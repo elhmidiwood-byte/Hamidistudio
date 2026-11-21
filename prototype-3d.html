@@ -36,7 +36,17 @@ button{cursor:pointer;background:#293234}button.primary{background:var(--gold);c
 <label>اللون</label><select id="finish"><option value="#a8794f">خشابي جوزي</option><option value="#d6c5a4">بيج فاتح</option><option value="#e6e4dc">أوف وايت</option><option value="#555b5b">رمادي</option><option value="#292d30">فحمي</option></select>
 <div class="price">التغييرات هنا للعرض التجريبي. الحساب التصنيعي الدقيق وربط CutList مرحلة الدمج التالية.</div>
 </section>
-<div id="view"><canvas id="canvas"></canvas><div class="hint">اسحب لتدوير القطعة • عجلة الماوس للتقريب • اضغط على أي جزء لتحديده</div></div>
+<div id="view"><div id="fallbackModel" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;background:radial-gradient(ellipse at center,#394346,#171d1f 72%)">
+<div style="position:relative;width:min(54%,280px);height:min(76%,390px);min-height:230px;filter:drop-shadow(18px 20px 12px #0008);perspective:700px">
+<div style="position:absolute;inset:0 0 0 13%;background:linear-gradient(90deg,#805b3d,#b58a5e 18%,#9a704b 80%,#67472f);border:5px solid #493523;transform:skewY(-1deg);box-shadow:inset 0 0 0 3px #d0a579"></div>
+<div style="position:absolute;top:0;bottom:0;left:0;width:15%;background:linear-gradient(90deg,#60442f,#a77b51);transform:skewY(9deg);transform-origin:right;border:3px solid #493523"></div>
+<div style="position:absolute;top:0;bottom:0;left:16%;width:2px;background:#493523"></div>
+<div style="position:absolute;top:0;bottom:0;left:56%;width:2px;background:#493523"></div>
+<div style="position:absolute;left:17%;right:3%;top:33%;height:3px;background:#593e2b;box-shadow:0 2px 0 #d2a77b"></div>
+<div style="position:absolute;left:17%;right:3%;top:66%;height:3px;background:#593e2b;box-shadow:0 2px 0 #d2a77b"></div>
+<div style="position:absolute;top:46%;left:50%;height:30px;width:5px;border-radius:5px;background:#d4bd8a;box-shadow:0 0 3px #111"></div>
+<div style="position:absolute;top:46%;left:86%;height:30px;width:5px;border-radius:5px;background:#d4bd8a"></div>
+</div><div style="position:absolute;top:12px;left:12px;background:#111b;padding:7px 10px;border-radius:8px;font-size:12px;color:#e9d4ad">معاينة احتياطية — بانتظار تشغيل 3D</div></div><canvas id="canvas"></canvas><div class="hint">اسحب لتدوير القطعة • عجلة الماوس للتقريب • اضغط على أي جزء لتحديده</div></div>
 <section class="panel">
 <h3>الجزء المحدد</h3><div id="selection">اضغط على جنب أو رف أو ضلفة داخل المجسم لاختياره.</div>
 <label>اسم الجزء</label><input id="partName" placeholder="مثال: رف أوسط">
@@ -84,7 +94,7 @@ function addHandles(a,b,D,T,H){const type=handle.value;if(type==='none')return;c
 function updateSelection(obj){selected=obj;selection.textContent=obj?('تم تحديد: '+obj.userData.name+' — اضبط بيانات الجزء من الخانات.'): 'اضغط على جنب أو رف أو ضلفة داخل المجسم لاختياره.';partName.value=obj?.userData.name||'';partW.value=obj?Math.round(obj.userData.base[0]*100):'';partH.value=obj?Math.round(obj.userData.base[1]*100):'';parts.forEach(p=>p.material.emissive.set(p===obj?0x59451e:0x000000))}
 function resize(){const r=view.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(view);resize();build();
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(parts);if(hits.length)updateSelection(hits[0].object)});
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);const fb=$('fallbackModel');if(fb)fb.style.display='none'}animate();
 applyBtn.onclick=build;
 const libraryModel=$('libraryModel');
 libraryModel.addEventListener('change',()=>{const n=libraryModel.value;if(!n)return;let W=100,H=200,D=50,F='doors',K='wardrobe';if(/مطبخ|وحدة أرضية|حوض|بوتاجاز/.test(n)){W=80;H=72;D=58;K='base'}if(/علوية|فوق الثلاجة/.test(n)){W=80;H=70;D=32;K='wall'}if(/مكتب|ترابيزة|كونسول/.test(n)){W=140;H=75;D=60;K='base'}if(/مكتبة|رفوف|ستاند|عرض/.test(n)){W=100;H=180;D=35;K='book';F='open'}if(/سرير/.test(n)){W=160;H=120;D=200;K='base';F='open'}if(/ضلفة|دولاب|شيفونيرة|كومودينو|جزامة|بوفيه|نيش/.test(n)){K='wardrobe'}if(/مفتوحة|بدون ضلف|مفتوح/.test(n))F='open';if(/أدراج/.test(n))F='drawers';w.value=W;h.value=H;d.value=D;kind.value=K;front.value=F;build();projectName.value=n;});
