@@ -1018,7 +1018,7 @@ r();
      const p=svgPoint(svg,ev);pointers.set(ev.pointerId,{x:p.x,y:p.y});
      try{svg.setPointerCapture(ev.pointerId)}catch(_){}
      if(ev.target.closest&&ev.target.closest('[data-hw-rotate-handle]')){
-       const c={x:cx,y:b.y+b.height/2};gesture={kind:'rotate',cx:c.x,cy:c.y,startRot:state.rot,startAngle:Math.atan2(p.y-c.y,p.x-c.x)*180/Math.PI,moved:false};
+       const c={x:cx,y:b.y+b.height/2};gesture={kind:'rotate',cx:c.x,cy:c.y,startRot:state.rot,startAngle:Math.atan2(p.y-c.y,p.x-c.x)*180/Math.PI,startX:p.x,startY:p.y,moved:false};
      }else if(pointers.size>=2){
        const q=[...pointers.values()],m=mid(q[0],q[1]);gesture={kind:'pinch',startDist:dist(q[0],q[1]),startScale:state.scale,startMid:m,startX:state.x,startY:state.y,moved:false};
      }else if(state.mode==='move'){
@@ -1030,7 +1030,7 @@ r();
      const p=svgPoint(svg,ev);pointers.set(ev.pointerId,{x:p.x,y:p.y});
      if(gesture.kind==='tap')return;
      if(gesture.kind==='pan'||gesture.kind==='rotate'){
-       if(!gesture.moved&&Math.hypot(p.x-(gesture.last?.x??p.x),p.y-(gesture.last?.y??p.y))<4)return;
+       if(!gesture.moved&&Math.hypot(p.x-(gesture.last?.x??gesture.startX??p.x),p.y-(gesture.last?.y??gesture.startY??p.y))<4)return;
        gesture.moved=true;suppressClick=true;
        if(gesture.kind==='pan')apply('pan',p);else apply('rotate',p);
      }else if(gesture.kind==='pinch'&&pointers.size>=2){
