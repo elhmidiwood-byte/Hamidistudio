@@ -53,7 +53,12 @@ button{cursor:pointer;background:#293234}button.primary{background:var(--gold);c
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-const canvas=document.querySelector('#canvas'), view=document.querySelector('#view');
+const $=id=>document.getElementById(id);
+const canvas=$('canvas'), view=$('view');
+const w=$('w'),h=$('h'),d=$('d'),t=$('t'),finish=$('finish'),kind=$('kind'),front=$('front'),handle=$('handle');
+const selection=$('selection'),partName=$('partName'),partW=$('partW'),partH=$('partH'),projectName=$('projectName');
+const boardPrice=$('boardPrice'),tapePrice=$('tapePrice'),archive=$('archive');
+const applyBtn=$('apply'),addShelfBtn=$('addShelf'),renameBtn=$('rename'),saveBtn=$('save'),newBtn=$('new');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#202729');
 const camera=new THREE.PerspectiveCamera(42,1,.1,1000);camera.position.set(3.4,2.7,4.8);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;
@@ -80,14 +85,14 @@ function updateSelection(obj){selected=obj;selection.textContent=obj?('تم تح
 function resize(){const r=view.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(view);resize();build();
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(parts);if(hits.length)updateSelection(hits[0].object)});
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
-apply.onclick=build;kind.onchange=build;front.onchange=build;finish.onchange=build;handle.onchange=build;
-addShelf.onclick=()=>{const W=+w.value/100,H=+h.value/100,D=+d.value/100,T=+t.value/1000;const n=parts.filter(p=>p.userData.name.startsWith('رف')).length+1;const shelf=addPart('رف إضافي '+n,0,H*.5,D/2-T/2,W-2*T,T,D-T,finish.value);updateSelection(shelf)};
-rename.onclick=()=>{if(!selected)return;selected.userData.name=partName.value||selected.userData.name;selected.userData.base[0]=+partW.value/100||selected.userData.base[0];selected.userData.base[1]=+partH.value/100||selected.userData.base[1];selected.scale.set(selected.userData.base[0]/selected.geometry.parameters.width,selected.userData.base[1]/selected.geometry.parameters.height,1);updateSelection(selected)};
+applyBtn.onclick=build;kind.onchange=build;front.onchange=build;finish.onchange=build;handle.onchange=build;
+addShelfBtn.onclick=()=>{const W=+w.value/100,H=+h.value/100,D=+d.value/100,T=+t.value/1000;const n=parts.filter(p=>p.userData.name.startsWith('رف')).length+1;const shelf=addPart('رف إضافي '+n,0,H*.5,D/2-T/2,W-2*T,T,D-T,finish.value);updateSelection(shelf)};
+renameBtn.onclick=()=>{if(!selected)return;selected.userData.name=partName.value||selected.userData.name;selected.userData.base[0]=+partW.value/100||selected.userData.base[0];selected.userData.base[1]=+partH.value/100||selected.userData.base[1];selected.scale.set(selected.userData.base[0]/selected.geometry.parameters.width,selected.userData.base[1]/selected.geometry.parameters.height,1);updateSelection(selected)};
 function snapshot(){return {name:projectName.value||'مشروع بدون اسم',dims:{w:w.value,h:h.value,d:d.value,t:t.value},kind:kind.value,front:front.value,finish:finish.value,handle:handle.value,boardPrice:boardPrice.value,tapePrice:tapePrice.value,parts:parts.map(p=>({name:p.userData.name,position:p.position.toArray(),size:p.userData.base})) ,date:new Date().toLocaleString('ar-EG')}}
 function load(p){w.value=p.dims.w;h.value=p.dims.h;d.value=p.dims.d;t.value=p.dims.t;kind.value=p.kind;front.value=p.front;finish.value=p.finish;handle.value=p.handle;boardPrice.value=p.boardPrice;tapePrice.value=p.tapePrice;projectName.value=p.name;build()}
 function renderArchive(){const arr=JSON.parse(localStorage.getItem('hw3d_archive')||'[]');archive.innerHTML='';arr.forEach((p,i)=>{const el=document.createElement('div');el.className='archiveItem';const title=document.createElement('span');title.textContent=p.name+' · '+p.date;const open=document.createElement('button');open.textContent='فتح';open.onclick=()=>load(p);const del=document.createElement('button');del.textContent='حذف';del.onclick=()=>{arr.splice(i,1);localStorage.setItem('hw3d_archive',JSON.stringify(arr));renderArchive()};el.append(title,open,del);archive.append(el)})}
-save.onclick=()=>{const arr=JSON.parse(localStorage.getItem('hw3d_archive')||'[]');arr.unshift(snapshot());localStorage.setItem('hw3d_archive',JSON.stringify(arr));renderArchive()};
-new.onclick=()=>{projectName.value='';w.value=120;h.value=200;d.value=55;t.value=18;kind.value='wardrobe';front.value='doors';finish.value='#a8794f';handle.value='bar';build()};
+saveBtn.onclick=()=>{const arr=JSON.parse(localStorage.getItem('hw3d_archive')||'[]');arr.unshift(snapshot());localStorage.setItem('hw3d_archive',JSON.stringify(arr));renderArchive()};
+newBtn.onclick=()=>{projectName.value='';w.value=120;h.value=200;d.value=55;t.value=18;kind.value='wardrobe';front.value='doors';finish.value='#a8794f';handle.value='bar';build()};
 renderArchive();
 </script>
 </body></html>
