@@ -933,128 +933,64 @@ r();
 })();
 </script>
 
-<style id="HW_TOUCH_EDITOR_V1">
-#pv .hw-editor-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 9px;padding:8px;background:var(--cd,#fff);border:1px solid var(--bd,#ddd);border-radius:10px}
-#pv .hw-editor-tools button{width:auto;min-width:42px;padding:7px 9px;border:1px solid var(--bd,#ddd);border-radius:8px;background:var(--bg,#f5f5f5);color:var(--tx,#222);font:600 12px 'Tajawal',sans-serif;cursor:pointer}
-#pv .hw-editor-tools button.on{background:var(--gd,#c9a227);color:#111;border-color:var(--gd,#c9a227)}
-#pv .hw-editor-tools .hw-tool-spacer{flex:1}
-#pv svg.hw-gesture-svg{width:100%;max-height:440px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;overflow:visible}
-#pv svg.hw-gesture-svg.hw-dragging{cursor:grabbing}
-#pv svg.hw-gesture-svg [data-hw-rotate-handle]{cursor:grab;touch-action:none}
-#pv .hw-gesture-hint{font-size:11px;color:var(--mu,#777);margin:-3px 0 8px}
+<style id="HW_DESIGNER_STUDIO_V2">
+#pv .hw-studio-bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:0 0 10px;padding:10px;background:linear-gradient(135deg,#29251e,#40382b);border:1px solid #796647;border-radius:13px;box-shadow:0 5px 18px #0002;direction:rtl}
+#pv .hw-studio-title{width:100%;display:flex;align-items:center;justify-content:space-between;color:#f4e8ce;font:700 13px 'Tajawal',sans-serif;padding:0 2px 4px}
+#pv .hw-studio-title small{font-weight:400;color:#c9b994}
+#pv .hw-studio-bar button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:38px;padding:7px 11px;border:1px solid #9b8359;border-radius:9px;background:#f4ead5;color:#382d1b;font:700 12px 'Tajawal',sans-serif;cursor:pointer;transition:transform .12s,background .12s}
+#pv .hw-studio-bar button:active{transform:scale(.96);background:#e3c78f}
+#pv .hw-studio-bar button.primary{background:#c9a45d;color:#21190e;border-color:#e0c58e}
+#pv .hw-studio-bar button.split{background:#393329;color:#f2e4c5;border-color:#8a7654}
+#pv .hw-studio-bar .hw-studio-spacer{flex:1}
+#pv .hw-studio-help{font-size:11px;color:var(--mu,#777);margin:-3px 0 8px;line-height:1.7}
+#pv svg.hw-studio-canvas{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#pv .hw-studio-status{font-size:11px;color:#e8d8b8;background:#ffffff12;border:1px solid #ffffff20;border-radius:8px;padding:6px 9px}
+@media(max-width:480px){#pv .hw-studio-bar{gap:6px;padding:8px}#pv .hw-studio-bar button{flex:1 1 calc(33.33% - 6px);padding:7px 5px;font-size:11px}#pv .hw-studio-title{font-size:12px}}
 </style>
-<script id="HW_TOUCH_EDITOR_V1">
+<script id="HW_DESIGNER_STUDIO_V2">
 (()=>{
  'use strict';
- const STATE_KEY='__hwTouchEditorState';
- const state=window[STATE_KEY]||(window[STATE_KEY]={x:0,y:0,scale:1,rot:0,mode:'move',active:null});
- const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
- const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
- const svgPoint=(svg,e)=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
- const setTransform=svg=>{
-   const g=svg.querySelector('[data-hw-transform]');if(!g)return;
-   const b=svg.viewBox.baseVal,cx=b.x+b.width/2,cy=b.y+b.height/2;
-   g.setAttribute('transform','translate('+state.x+' '+state.y+') translate('+cx+' '+cy+') rotate('+state.rot+') scale('+state.scale+') translate('+(-cx)+' '+(-cy)+')');
- };
- const makeToolbar=()=>{
-   const bar=document.createElement('div');bar.className='hw-editor-tools';
-   bar.innerHTML='<button type="button" data-hw-action="move" class="on" title="تحريك الوحدة">✥ تحريك</button>'+
-    '<button type="button" data-hw-action="select" title="تحديد جزء">▣ تحديد</button>'+
-    '<button type="button" data-hw-action="door" title="إضافة ضلفة للخانة المختارة">▯ ضلفة</button>'+
-    '<button type="button" data-hw-action="shelf" title="إضافة رف للخانة المختارة">▤ رف</button>'+
-    '<button type="button" data-hw-action="drawer" title="إضافة أدراج للخانة المختارة">▥ درج</button>'+
-    '<button type="button" data-hw-action="glass" title="تحويل الخانة المختارة لزجاج">◇ زجاج</button>'+
-    '<button type="button" data-hw-action="rotate" title="تدوير العرض">↻ لف</button>'+
-    '<button type="button" data-hw-action="zoomout" title="تصغير">−</button>'+
-    '<button type="button" data-hw-action="zoomin" title="تكبير">+</button>'+
-    '<span class="hw-tool-spacer"></span><button type="button" data-hw-action="reset" title="إعادة ضبط العرض">⟲</button>';
-   return bar;
- };
- const decorate=()=>{
-   const pv=document.getElementById('pv');if(!pv)return;
-   const svg=pv.querySelector('svg');if(!svg||svg.dataset.hwGestureReady==='1')return;
-   svg.dataset.hwGestureReady='1';svg.classList.add('hw-gesture-svg');
-   const b=svg.viewBox.baseVal;
-   const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('data-hw-transform','1');
-   while(svg.firstChild)g.appendChild(svg.firstChild);
-   svg.appendChild(g);
-   const cx=b.x+b.width/2,handleY=b.y+Math.max(5,b.height*.035),radius=Math.max(3,Math.min(b.width,b.height)*.022);
-   const guide=document.createElementNS('http://www.w3.org/2000/svg','line');
-   guide.setAttribute('x1',cx);guide.setAttribute('y1',handleY+radius);guide.setAttribute('x2',cx);guide.setAttribute('y2',0);
-   guide.setAttribute('stroke','#1685d5');guide.setAttribute('stroke-width','1.5');guide.setAttribute('vector-effect','non-scaling-stroke');
-   const hg=document.createElementNS('http://www.w3.org/2000/svg','g');hg.setAttribute('data-hw-rotate-handle','1');
-   const halo=document.createElementNS('http://www.w3.org/2000/svg','circle');halo.setAttribute('cx',cx);halo.setAttribute('cy',handleY);halo.setAttribute('r',radius*1.9);halo.setAttribute('fill','#1685d5');halo.setAttribute('opacity','.18');
-   const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');circle.setAttribute('cx',cx);circle.setAttribute('cy',handleY);circle.setAttribute('r',radius);circle.setAttribute('fill','#1685d5');circle.setAttribute('stroke','#fff');circle.setAttribute('stroke-width','1.5');circle.setAttribute('vector-effect','non-scaling-stroke');
-   hg.append(halo,circle);svg.append(guide,hg);
-   let bar=pv.querySelector('.hw-editor-tools');if(!bar){bar=makeToolbar();pv.insertBefore(bar,svg);}
-   if(!pv.querySelector('.hw-gesture-hint')){const hint=document.createElement('div');hint.className='hw-gesture-hint';hint.textContent='اسحب جسم الوحدة للتحريك · اسحب المقبض الأزرق للّف · بإصبعين للتكبير والتصغير · اضغط على خانة لتحديدها';bar.insertAdjacentElement('afterend',hint);}
-   const updateButtons=()=>bar.querySelectorAll('[data-hw-action="move"],[data-hw-action="select"]').forEach(x=>x.classList.toggle('on',x.dataset.hwAction===state.mode));
+ const pv=()=>document.getElementById('pv');
+ const build=()=>{
+  const root=pv();if(!root)return;
+  const svg=root.querySelector('svg');
+  if(!svg)return;
+  svg.classList.add('hw-studio-canvas');
+  let bar=root.querySelector('.hw-studio-bar');
+  if(!bar){
+   bar=document.createElement('div');bar.className='hw-studio-bar';
+   bar.innerHTML='<div class="hw-studio-title"><span>استوديو التصميم <small>أدوات سريعة للوحدة المحددة</small></span><span>HAMIDI WOOD</span></div>'+
+    '<button class="primary" data-do="door">▯ إضافة ضلفة</button>'+
+    '<button data-do="shelf">▤ إضافة رف</button>'+
+    '<button data-do="drawer">▥ إضافة درج</button>'+
+    '<button data-do="glass">◇ ضلفة زجاج</button>'+
+    '<button class="split" data-do="split-v">↔ تقسيم رأسي</button>'+
+    '<button class="split" data-do="split-h">↕ تقسيم أفقي</button>'+
+    '<span class="hw-studio-spacer"></span><span class="hw-studio-status">حدد الخانة بالضغط عليها</span>';
+   root.insertBefore(bar,svg);
    bar.addEventListener('click',ev=>{
-     const btn=ev.target.closest('button[data-hw-action]');if(!btn)return;
-     ev.preventDefault();ev.stopPropagation();
-     const a=btn.dataset.hwAction;
-     if(a==='move'||a==='select'){state.mode=a;updateButtons();return;}
-     if(a==='door'&&window.frSet)window.frSet('c','door');
-     if(a==='shelf'&&window.frSet){window.frSet('c','open');window.frSet('n',1);}
-     if(a==='drawer'&&window.frSet){window.frSet('c','drawers');window.frSet('n',3);}
-     if(a==='glass'&&window.frSet)window.frSet('c','glass');
-     if(a==='rotate')state.rot=(state.rot+15)%360;
-     if(a==='zoomin')state.scale=clamp(state.scale*1.15,.45,3);
-     if(a==='zoomout')state.scale=clamp(state.scale/1.15,.45,3);
-     if(a==='reset'){state.x=0;state.y=0;state.scale=1;state.rot=0;}
-     setTransform(svg);
+    const btn=ev.target.closest('button[data-do]');if(!btn)return;
+    ev.preventDefault();ev.stopPropagation();
+    const action=btn.dataset.do;
+    if(action==='door'&&typeof window.frSet==='function')window.frSet('c','door');
+    else if(action==='shelf'&&typeof window.frSet==='function'){window.frSet('c','open');if(typeof window.frSet==='function')window.frSet('n',1);}
+    else if(action==='drawer'&&typeof window.frSet==='function'){window.frSet('c','drawers');if(typeof window.frSet==='function')window.frSet('n',3);}
+    else if(action==='glass'&&typeof window.frSet==='function')window.frSet('c','glass');
+    else if(action==='split-v'||action==='split-h'){
+      const dir=document.getElementById('frd'),size=document.getElementById('frz');
+      if(!dir||!size||typeof window.frSplit!=='function'){const st=bar.querySelector('.hw-studio-status');if(st)st.textContent='اختر خانة أولاً من الرسم';return;}
+      dir.value=action==='split-v'?'v':'h';
+      if(!size.value){const st=bar.querySelector('.hw-studio-status');if(st)st.textContent='اكتب مقاس الجزء الأول في لوحة الخانة';return;}
+      window.frSplit();
+    }
    });
-   updateButtons();
-   const pointers=new Map();let gesture=null,suppressClick=false;
-   const apply=(kind,p)=>{
-     if(kind==='pan'){state.x+=p.x-gesture.last.x;state.y+=p.y-gesture.last.y;gesture.last=p;}
-     else if(kind==='rotate'){const a=Math.atan2(p.y-gesture.cy,p.x-gesture.cx)*180/Math.PI;state.rot=gesture.startRot+(a-gesture.startAngle);}
-     else if(kind==='pinch'&&p.second){const d=dist(p.first,p.second),m=mid(p.first,p.second);state.scale=clamp(gesture.startScale*d/Math.max(1,gesture.startDist),.45,3);state.x=gesture.startX+(m.x-gesture.startMid.x);state.y=gesture.startY+(m.y-gesture.startMid.y);}
-     setTransform(svg);
-   };
-   svg.addEventListener('pointerdown',ev=>{
-     if(ev.button!==undefined&&ev.button!==0)return;
-     const p=svgPoint(svg,ev);pointers.set(ev.pointerId,{x:p.x,y:p.y});
-     try{svg.setPointerCapture(ev.pointerId)}catch(_){}
-     if(ev.target.closest&&ev.target.closest('[data-hw-rotate-handle]')){
-       const c={x:cx,y:b.y+b.height/2};gesture={kind:'rotate',cx:c.x,cy:c.y,startRot:state.rot,startAngle:Math.atan2(p.y-c.y,p.x-c.x)*180/Math.PI,startX:p.x,startY:p.y,moved:false};
-     }else if(pointers.size>=2){
-       const q=[...pointers.values()],m=mid(q[0],q[1]);gesture={kind:'pinch',startDist:dist(q[0],q[1]),startScale:state.scale,startMid:m,startX:state.x,startY:state.y,moved:false};
-     }else if(state.mode==='move'){
-       gesture={kind:'pan',last:p,startX:state.x,startY:state.y,moved:false};
-     }else gesture={kind:'tap',moved:false};
-   });
-   svg.addEventListener('pointermove',ev=>{
-     if(!pointers.has(ev.pointerId)||!gesture)return;
-     const p=svgPoint(svg,ev);pointers.set(ev.pointerId,{x:p.x,y:p.y});
-     if(gesture.kind==='tap')return;
-     if(gesture.kind==='pan'||gesture.kind==='rotate'){
-       if(!gesture.moved&&Math.hypot(p.x-(gesture.last?.x??gesture.startX??p.x),p.y-(gesture.last?.y??gesture.startY??p.y))<4)return;
-       gesture.moved=true;suppressClick=true;
-       if(gesture.kind==='pan')apply('pan',p);else apply('rotate',p);
-     }else if(gesture.kind==='pinch'&&pointers.size>=2){
-       gesture.moved=true;suppressClick=true;const q=[...pointers.values()];apply('pinch',{first:q[0],second:q[1]});
-     }
-   });
-   const endPointer=ev=>{
-     pointers.delete(ev.pointerId);
-     if(gesture&&gesture.moved)svg.classList.remove('hw-dragging');
-     if(pointers.size===1){const p=[...pointers.values()][0];gesture=state.mode==='move'?{kind:'pan',last:p,moved:true}:{kind:'tap',moved:false};}
-     else if(!pointers.size){gesture=null;if(suppressClick)setTimeout(()=>{suppressClick=false},0);}
-   };
-   svg.addEventListener('pointerup',endPointer);svg.addEventListener('pointercancel',endPointer);
-   svg.addEventListener('pointermove',()=>{if(gesture&&gesture.kind!=='tap')svg.classList.add('hw-dragging')});
-   svg.addEventListener('click',ev=>{if(suppressClick){ev.preventDefault();ev.stopImmediatePropagation();suppressClick=false;}},true);
-   svg.addEventListener('wheel',ev=>{
-     ev.preventDefault();const before=svgPoint(svg,ev),old=state.scale;state.scale=clamp(old*(ev.deltaY<0?1.1:.9),.45,3);
-     const ratio=state.scale/old;state.x=before.x-(before.x-state.x)*ratio;state.y=before.y-(before.y-state.y)*ratio;setTransform(svg);
-   },{passive:false});
-   setTransform(svg);
+  }
+  const hint=root.querySelector('.hw-studio-help');
+  if(!hint){const el=document.createElement('div');el.className='hw-studio-help';el.textContent='اضغط على أي خانة في الرسم لتحديدها، ثم استخدم الأدوات لإضافة مكون أو تقسيم الخانة. كل إضافة تستخدم نظام المصمم الأصلي وحساباته.';bar.insertAdjacentElement('afterend',el);}
  };
- const observer=new MutationObserver(()=>decorate());
+ const observer=new MutationObserver(build);
  observer.observe(document.body,{childList:true,subtree:true});
- decorate();
+ build();
 })();
 </script>
 
