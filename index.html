@@ -648,9 +648,9 @@ function frPit(l,d,n){const hs=Array.isArray(l.n.hs)?l.n.hs:[],dh=+l.n.dh||0;let
 function frStat(u){const F=frLay(u),t=F.t,s={doors:0,drawers:0,hinges:0,handles:0,gl:[],F};
  const hg=h=>h<=100?2:h<=180?3:4;
  F.lv.forEach(l=>{const c=l.n.c,n=Math.max(0,Math.round(+l.n.n||0)),d=frDD(l,t);
-  if(c==='door'||c==='glass'){s.doors++;s.hinges+=hg(d.h);s.handles++;if(c==='glass')s.gl.push({w:d.w-.3,h:d.h-.3})}
-  else if(c==='door2'){s.doors+=2;s.hinges+=2*hg(d.h);s.handles+=2}
-  else if(c==='drawers'){s.drawers+=n;s.handles+=n}});
+  if(c==='door'||c==='glass'){s.doors++;s.hinges+=hg(d.h);if(l.n.handle!=='none')s.handles++;if(c==='glass')s.gl.push({w:d.w-.3,h:d.h-.3})}
+  else if(c==='door2'){s.doors+=2;s.hinges+=2*hg(d.h);if(l.n.handle!=='none')s.handles+=2}
+  else if(c==='drawers'){s.drawers+=n;if(l.n.handle!=='none')s.handles+=n}});
  return s}
 GX.free=(u,P,t)=>{const W=+u.w,H=+u.h,D=+u.d,iw=W-2*t,fm=fmid(u),dd=D-1.5,st=frStat(u),F=st.F,M=new Map();
  u.doors=st.doors;u.drawers=st.drawers;
@@ -678,7 +678,7 @@ function frWarn(u){const F=frLay(u),W=F.wn.slice(),t=F.t,D=+u.d;
 function frPrev(u){const W=+u.w||100,H=+u.h||200,F=frLay(u),t=F.t,fs=Math.max(W,H)/26,m=fs*3.6,V='vector-effect="non-scaling-stroke"',live=!FRQ&&u===U();
  const R=(x,y,w,h,fl,sw,st,ex)=>`<rect x="${x}" y="${y}" width="${Math.max(w,0)}" height="${Math.max(h,0)}" fill="${fl}" stroke="${st||'#5b3f17'}" stroke-width="${sw||1}" ${V} ${ex||''}/>`;
  const T=(x,y,s,sz,r)=>`<text ${r?`transform="translate(${x} ${y}) rotate(-90)"`:`x="${x}" y="${y}"`} font-size="${sz||fs}" text-anchor="middle" fill="#8a6d1f">${s}</text>`;
- const hdl=(x,y,v)=>v?R(x-.5,y-fs*.7,1,fs*1.4,'#3b2a0c',.8,'#3b2a0c'):R(x-fs*.7,y-.5,fs*1.4,1,'#3b2a0c',.8,'#3b2a0c');
+ const hdl=(x,y,v,typ)=>{if(typ==='none')return'';if(typ==='builtin')return v?R(x-.35,y-fs*.5,.7,fs,'#6b4c1e',.5,'#6b4c1e'):R(x-fs*.5,y-.35,fs,.7,'#6b4c1e',.5,'#6b4c1e');return v?R(x-.5,y-fs*.7,1,fs*1.4,'#3b2a0c',.8,'#3b2a0c'):R(x-fs*.7,y-.5,fs*1.4,1,'#3b2a0c',.8,'#3b2a0c')};
  let s=R(0,0,W,H,'#d9b46a',1.4);
  F.lv.forEach(l=>{s+=R(l.x,l.y,l.w,l.h,l.n.c==='empty'?'#f3ece0':'#fbf4e2',.5,'#9c7a3c')});
  F.pt.forEach(p=>{s+=p.d==='v'?R(p.x,p.y,t,p.len,'#d9b46a',1):R(p.x,p.y,p.len,t,'#d9b46a',1)});
@@ -687,12 +687,12 @@ function frPrev(u){const W=+u.w||100,H=+u.h||200,F=frLay(u),t=F.t,fs=Math.max(W,
   else if(c==='door'||c==='glass'){const g=c==='glass',x=d.x+.15,y=d.y+.15,w=d.w-.3,h=d.h-.3,hx=hr?x+w:x,ox=hr?x:x+w;
    s+=g?R(x,y,w,h,'#b9c3cc',1.2)+R(x+2,y+2,w-4,h-4,'#d6ecf7',.6,'#7a8a96'):R(x,y,w,h,'#e8c98a',1.2);
    s+=`<polyline points="${ox},${y+h/2} ${hx},${y} ${hx},${y+h} ${ox},${y+h/2}" fill="none" stroke="#8a6d1f" stroke-width=".7" stroke-dasharray="3 2" ${V}/>`;
-   s+=hdl(hr?x+fs*.9:x+w-fs*.9,y+h/2,1)}
+   s+=hdl(hr?x+fs*.9:x+w-fs*.9,y+h/2,1,l.n.handle)}
   else if(c==='door2'){const x=d.x+.15,y=d.y+.15,w=d.w-.3,h=d.h-.3,hw=w/2;
    s+=R(x,y,hw-.15,h,'#e8c98a',1.2)+R(x+hw+.15,y,hw-.15,h,'#e8c98a',1.2);
-   s+=hdl(x+hw-fs*.9,y+h/2,1)+hdl(x+hw+fs*.9,y+h/2,1)}
+   s+=hdl(x+hw-fs*.9,y+h/2,1,l.n.handle)+hdl(x+hw+fs*.9,y+h/2,1,l.n.handle)}
   else if(c==='drawers'&&n){const ps=frPit(l,d,n);let yb=d.y+d.h;
-   for(let k=n-1;k>=0;k--){const pc=ps[k],y=yb-pc+.15;s+=R(d.x+.15,y,d.w-.3,pc-.3,'#e8c98a',1.2)+hdl(d.x+d.w/2,y+(pc-.3)/2,0);yb-=pc}}
+   for(let k=n-1;k>=0;k--){const pc=ps[k],y=yb-pc+.15;s+=R(d.x+.15,y,d.w-.3,pc-.3,'#e8c98a',1.2)+hdl(d.x+d.w/2,y+(pc-.3)/2,0,l.n.handle);yb-=pc}}
   else if(c==='app'){const a=APD[l.n.ap];s+=R(l.x+1,l.y+1,l.w-2,l.h-2,'#cfd4da',1,'#6b7280')+T(l.x+l.w/2,l.y+l.h/2,a?a[0]:'جهاز',fs*.8)}});
  if(!FRQ){F.lv.forEach((l,i)=>{const lb=(FRC[l.n.c]||''),c=l.n.c;
   if(c==='empty')s+=T(l.x+l.w/2,l.y+l.h/2+fs*.3,lb,fs*.7);
@@ -712,7 +712,7 @@ function frSplit(){const u=frUnit();if(!u)return;const F=frLay(u),l=F.lv.find(x=
  const n=frGet(u,frS),old=frCp(n);Object.keys(n).forEach(k=>delete n[k]);Object.assign(n,{k:'s',d,a:z,A:old,B:frNew()});frS=frCh(frS,'A');sv();r()}
 function frSet(k,v){const u=frUnit();if(!u)return;const n=frGet(u,frS);if(!n||n.k!=='c')return;
  if(k==='c'){n.c=v;if(v==='open')n.n=n.n>0?n.n:1;if(v==='drawers'){n.n=n.n>0?n.n:3;n.dh=n.dh||0}if(v==='app')n.ap=n.ap||'micro';if(v==='door'||v==='glass')n.hd=n.hd||'r'}
- else n[k]=(k==='hd'||k==='ap')?v:(+v||0);sv();r()}
+ else if(k==='handle'||k==='hd'||k==='ap')n[k]=v;else n[k]=(+v||0);sv();r()}
 function frDh(i,v){const u=frUnit();if(!u)return;const n=frGet(u,frS);if(!n||n.k!=='c')return;n.hs=Array.isArray(n.hs)?n.hs:[];n.hs[i]=+v||0;sv();r()}
 function frSize(v){const u=frUnit();if(!u||!frS)return;const F=frLay(u),pp=frS.split('.').slice(0,-1).join('.'),side=frS.split('.').pop(),par=frGet(u,pp),R=F.sp[pp];if(!par||!R)return;
  const full=R.v?R.w:R.h,z=+v;if(!(z>=1&&z<=full-F.t-1)){alert('اكتب مقاس بين 1 و '+f1(full-F.t-1)+' سم');r();return}
@@ -723,12 +723,12 @@ function frReset(){const u=frUnit();if(!u||!confirm('تمسح كل التقسي�
 function frCard(u){const F=frLay(u);let l=F.lv.find(x=>x.p===frS);if(!l){l=F.lv[0];frS=l.p}
  const n=l.n,i=F.lv.indexOf(l),c=n.c,pp=frS?frS.split('.').slice(0,-1).join('.'):null,par=frS?frGet(u,pp):null,R=par?F.sp[pp]:null;
  const hr=(n.hd||'r')==='r',v=(k,x)=>`<option value="${k}" ${x===k?'selected':''}>`;
- let h=`<div class="cd" id="frc"><h3>المصمم الحر — قسّم الوحدة لخانات</h3><div class="mu">اضغط على أي خانة في الرسم تختارها، وبعدين قسّمها أو اختار محتواها. الخانة المختارة: <b>رقم ${i+1}</b> — صافي ${f1(l.w)}×${f1(l.h)} سم.</div>`;
+ let h=`<div class="cd" id="frc"><h3>المصمم الحر — قسّم الوحدة لخانات</h3><div class="mu">اضغط على أي خانة في الرسم تختارها، وبعدين قسّمها أو اختار محتواها. الخانة المختارة: <b>رقم ${i+1}</b> — صافي ${f1(l.w)}×${f1(l.h)} سم.</div><div class="row" style="margin:8px 0;flex-wrap:wrap"><b>إضافة سريعة للخانة:</b><button class="b" onclick="frSet('c','door')">＋ ضلفة</button><button class="b" onclick="frSet('c','open')">＋ رفوف</button><button class="b" onclick="frSet('c','drawers')">＋ أدراج</button><button class="b" onclick="frSet('c','glass')">＋ زجاج</button><button class="b" onclick="frSet('c','empty')">مسح المحتوى</button></div>`;
  h+=`<div class="row" style="margin-top:8px"><label style="flex-direction:row;align-items:center;gap:6px">قسّم<select id="frd" style="width:auto"><option value="v">رأسي (جنب بعض)</option><option value="h">أفقي (فوق وتحت)</option></select></label><label style="flex-direction:row;align-items:center;gap:6px">مقاس الجزء الأول (الشمال / الفوق) سم<input id="frz" type="number" step="any" style="width:80px" value="${Math.round((l.w/2-F.t/2)*10)/10}"></label><button class="b" onclick="frSplit()">قسّم الخانة</button></div>`;
  h+=`<div class="g" style="margin-top:8px"><label>محتوى الخانة<select onchange="frSet('c',this.value)">${Object.keys(FRC).map(k=>v(k,c)+FRC[k]+'</option>').join('')}</select></label>`;
  if(c==='open')h+=`<label>عدد الأرفف<input type="number" min="0" value="${n.n||0}" onchange="frSet('n',this.value)"></label>`;
- if(c==='door'||c==='glass')h+=`<label>المفصلات ناحية<select onchange="frSet('hd',this.value)">${v('r',n.hd||'r')}يمين (الفتح ناحية الشمال)</option>${v('l',n.hd||'r')}شمال (الفتح ناحية اليمين)</option></select></label>`;
- if(c==='drawers')h+=`<label>عدد الأدراج<input type="number" min="1" value="${n.n||0}" onchange="frSet('n',this.value)"></label><label>ارتفاع الدرج الموحّد سم (0 = يملأ الخانة)<input type="number" step="any" min="0" value="${n.dh||0}" onchange="frSet('dh',this.value)"></label>`+(()=>{const k=Math.max(0,Math.round(+n.n||0)),ps=frPit(l,frDD(l,F.t),k);return Array.from({length:k},(_,j)=>`<label>درج ${j+1} (من فوق) سم — 0 = تلقائي (فعلياً ${f1(ps[j])})<input type="number" step="any" min="0" value="${(n.hs&&n.hs[j])||0}" onchange="frDh(${j},this.value)"></label>`).join('')})();
+ if(c==='door'||c==='glass')h+=`<label>نوع المقبض<select onchange="frSet('handle',this.value)"><option value="normal" ${(n.handle||'normal')==='normal'?'selected':''}>عادي</option><option value="builtin" ${n.handle==='builtin'?'selected':''}>بلت إن</option><option value="none" ${n.handle==='none'?'selected':''}>بدون مقبض</option></select></label><label>المفصلات ناحية<select onchange="frSet('hd',this.value)">${v('r',n.hd||'r')}يمين (الفتح ناحية الشمال)</option>${v('l',n.hd||'r')}شمال (الفتح ناحية اليمين)</option></select></label>`;
+ if(c==='drawers')h+=`<label>نوع المقبض<select onchange="frSet('handle',this.value)"><option value="normal" ${(n.handle||'normal')==='normal'?'selected':''}>عادي</option><option value="builtin" ${n.handle==='builtin'?'selected':''}>بلت إن</option><option value="none" ${n.handle==='none'?'selected':''}>بدون مقبض</option></select></label><label>عدد الأدراج<input type="number" min="1" value="${n.n||0}" onchange="frSet('n',this.value)"></label><label>ارتفاع الدرج الموحّد سم (0 = يملأ الخانة)<input type="number" step="any" min="0" value="${n.dh||0}" onchange="frSet('dh',this.value)"></label>`+(()=>{const k=Math.max(0,Math.round(+n.n||0)),ps=frPit(l,frDD(l,F.t),k);return Array.from({length:k},(_,j)=>`<label>درج ${j+1} (من فوق) سم — 0 = تلقائي (فعلياً ${f1(ps[j])})<input type="number" step="any" min="0" value="${(n.hs&&n.hs[j])||0}" onchange="frDh(${j},this.value)"></label>`).join('')})();
  if(c==='app')h+=`<label>الجهاز<select onchange="frSet('ap',this.value)">${Object.keys(APD).map(k=>v(k,n.ap)+APD[k][0]+'</option>').join('')}</select></label>`;
  if(R)h+=`<label>${R.v?'عرض':'ارتفاع'} هذه الخانة سم (صافي)<input type="number" step="any" value="${Math.round((R.v?l.w:l.h)*10)/10}" onchange="frSize(this.value)"></label>`;
  h+=`</div><div class="row" style="margin-top:8px">${par?`<button class="b" onclick="frMerge()">ادمج مع الجزء المجاور</button>`:''}<button class="b r" onclick="frReset()">مسح التصميم</button></div>`;
