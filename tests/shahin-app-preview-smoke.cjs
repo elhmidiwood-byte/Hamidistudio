@@ -7,10 +7,13 @@ const { chromium } = require('playwright');
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error' && !m.text().includes('freesvg.org')) errors.push(m.text()); });
     await page.addInitScript(() => { window.SHAHIN_API_URL = 'https://mock-shahin.test/chat'; });
-    await page.route('https://mock-shahin.test/chat', route => route.fulfill({
-      status: 200, contentType: 'application/json',
-      body: JSON.stringify({ reply: 'رد تجريبي من محرك شاهين الذكي' })
-    }));
+    await page.route('https://mock-shahin.test/chat', route => {
+      const body = route.request().postDataJSON();
+      const payload = body.message === 'CREATE_TEST_UNIT'
+        ? { reply: 'هضيف الوحدة المقترحة، راجع التفاصيل ووافق قبل التنفيذ.', action: { type: 'create_unit', template: 'وحدة أرضية ضلفتين', name: 'وحدة اختبار شاهين', width: 80, height: 72, depth: 58, doors: 2, shelves: 1, drawers: 0 } }
+        : { reply: 'رد تجريبي من محرك شاهين الذكي' };
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(payload) });
+    });
     await page.goto('http://127.0.0.1:4173/shahin-app-preview/index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#shahin-preview-fab', { timeout: 15000 });
     await page.waitForFunction(() => window.__shahinWidgetReady === true, { timeout: 15000 });
@@ -18,6 +21,8 @@ const { chromium } = require('playwright');
     if (!(await page.locator('header').count())) throw new Error('Original app header missing');
     if (!(await page.locator('#shahin-preview-fab').isVisible())) throw new Error('Floating Shahin button is not visible');
     if (!(await page.locator('#shahin-preview-fab').innerText()).trim()) throw new Error('Carpenter button label is missing');
+    const appContext = await page.evaluate(() => window.__shahinGetAppContext?.());
+    if (!appContext?.connected || !Array.isArray(appContext.materials) || !appContext.estimate) throw new Error('Shahin cannot read live Hammidi Studio context');
     await page.locator('#shahin-preview-fab').click();
     await page.waitForFunction(() => document.querySelector('#shahin-preview-panel').classList.contains('open'));
     await page.locator('[data-shahin-q]').first().click();
@@ -26,6 +31,14 @@ const { chromium } = require('playwright');
     await page.locator('#shahin-preview-form button').click();
     await page.waitForFunction(() => document.querySelectorAll('#shahin-preview-messages .sh-user').length >= 2);
     if (!(await page.locator('#shahin-preview-messages').innerText()).includes('رد تجريبي من محرك شاهين')) throw new Error('AI endpoint response missing');
+    const beforeUnits = await page.evaluate(() => window.__shahinGetAppContext().units.length);
+    await page.locator('#shahin-preview-input').fill('CREATE_TEST_UNIT');
+    await page.locator('#shahin-preview-form button').click();
+    await page.waitForSelector('.sh-action-card .sh-approve', { timeout: 10000 });
+    await page.locator('.sh-action-card .sh-approve').click();
+    await page.waitForFunction(n => window.__shahinGetAppContext().units.length === n + 1, beforeUnits);
+    const created = await page.evaluate(() => window.__shahinGetAppContext().selectedUnit);
+    if (created?.name !== 'وحدة اختبار شاهين' || created?.width !== 80) throw new Error('Approved AI unit action did not update the live app model');
     await page.locator('#shahin-preview-panel .sh-close').click();
     if (await page.locator('#shahin-preview-panel').evaluate(el => el.classList.contains('open'))) throw new Error('Shahin panel did not close');
     await page.screenshot({ path: '/tmp/shahin-app-preview-mobile.png', fullPage: true });
@@ -33,6 +46,6 @@ const { chromium } = require('playwright');
     await page.locator('#shahin-preview-fab').click();
     await page.screenshot({ path: '/tmp/shahin-app-preview-desktop.png', fullPage: true });
     if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
-    console.log('PASS: original app loads, new carpenter image, floating button, panel open/close, mocked AI quick and typed replies, no browser errors.');
+    console.log('PASS: original app loads, Shahin reads live app context, floating button, panel open/close, mocked AI replies, approval applies a new unit to the live app model, no browser errors.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
