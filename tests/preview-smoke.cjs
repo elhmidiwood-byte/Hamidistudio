@@ -63,6 +63,17 @@ const { chromium } = require('playwright');
     await page.waitForTimeout(250);
     const after=await page.locator('.hw3d-angle').innerText();
     if(before===after) throw new Error('3D rotation did not update angle label');
+    if(/NaN|undefined/.test(after)) throw new Error('3D angle became invalid after drag: '+after);
+    await stage.evaluate(el=>{
+      const r=el.getBoundingClientRect(),send=(type,id,x,y)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:id,pointerType:'touch',isPrimary:id===8,clientX:x,clientY:y}));
+      send('pointerdown',8,r.left+r.width*.35,r.top+r.height*.5);send('pointerdown',9,r.left+r.width*.65,r.top+r.height*.5);
+      send('pointermove',9,r.left+r.width*.72,r.top+r.height*.5);send('pointerup',9,r.left+r.width*.72,r.top+r.height*.5);
+      send('pointermove',8,r.left+r.width*.4,r.top+r.height*.5);send('pointerup',8,r.left+r.width*.4,r.top+r.height*.5);
+    });
+    await page.waitForTimeout(150);
+    const pinchAngle=await page.locator('.hw3d-angle').innerText();
+    if(/NaN|undefined/.test(pinchAngle)) throw new Error('Angle invalid after pinch-to-rotate transition: '+pinchAngle);
+    if(!(await page.locator('#pv .hw3d-real-stage svg polygon').count())) throw new Error('3D quality/render disappeared after pinch gesture');
     await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
     const parts=page.locator('.hw3d-real-parts button');
     if(!(await parts.count())) throw new Error('No selectable parts');

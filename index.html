@@ -762,6 +762,7 @@ window.hwStudioApply=function(path,bay,action){
   const chosen=Math.max(0,Math.min(count,Math.round(+bay||0)));for(let i=0;i<chosen;i++)targetPath=frCh(targetPath,'B');if(chosen<count)targetPath=frCh(targetPath,'A');
  }
  const target=frGet(u,targetPath);if(!target||target.k!=='c')return false;
+ if(action==='divider'){const leaf=frLay(u).lv.find(x=>x.p===targetPath);if(!leaf||leaf.w<frLay(u).t*2+3)return false;const original=frCp(target),split=Math.max(1,(leaf.w-frLay(u).t)/2);Object.keys(target).forEach(k=>delete target[k]);Object.assign(target,{k:'s',d:'v',a:split,A:original,B:frNew()});frS=targetPath+'.B';sv();r();return true}
  target.c=({door:'door',door2:'door2',shelf:'open',drawer:'drawers',glass:'glass'})[action]||'empty';
  if(action==='shelf')target.n=1;if(action==='drawer'){target.n=3;target.dh=target.dh||0}
  if(action==='door'||action==='door2'||action==='glass'){target.handle=target.handle||'normal';target.hd=target.hd||'r'}
@@ -1002,9 +1003,14 @@ r();
 .hw3d-additions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:9px 10px;background:#f7f1e6;border:1px solid #d8c8aa;border-radius:10px;margin:8px 0}
 .hw3d-additions>[data-hw-add-toggle]{border:1px solid #8c6a35;background:#76542e;color:#fff;border-radius:8px;padding:8px 14px;font-weight:700}
 .hw3d-add-tray{display:flex;flex-wrap:wrap;gap:6px}.hw3d-add-tray[hidden]{display:none}
-.hw3d-add-tray button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:58px;min-height:54px;border:1px solid #d4c3a5;background:#fffdf8;border-radius:8px;color:#443522;font-size:11px}
-.hw3d-add-tray button span{font-size:22px;line-height:1.1;color:#8a6635}
-.hw3d-add-tray button[aria-pressed=true]{outline:2px solid #b38b4a;background:#f0e4ce}
+.hw3d-add-tray button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:76px;min-height:72px;padding:7px 9px;border:1px solid #d4c3a5;background:linear-gradient(180deg,#fffefa,#f5eddf);border-radius:11px;color:#443522;font-size:11px;box-shadow:0 2px 5px #49351b12;transition:border-color .15s,transform .15s}
+.hw3d-add-tray button svg{width:42px;height:34px;fill:none;stroke:#87643a;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.hw3d-add-tray button b{font-weight:700;white-space:nowrap}
+.hw3d-add-tray button[aria-pressed=true]{outline:2px solid #b38b4a;background:#eee0c6;border-color:#9b783e;transform:translateY(-1px)}
+.hw3d-additions>[data-hw-add-toggle]{display:flex;align-items:center;gap:7px}
+.hw3d-additions>[data-hw-add-toggle]::before{content:'✣';font-size:17px}
+.hw3d-real-stage{overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.hw3d-real-stage svg{display:block;width:100%;height:auto;max-height:440px;touch-action:none;user-select:none}
 .hw3d-additions small{width:100%;font-size:11px;color:#76664f;line-height:1.5}
 .hw3d-real-stage svg{display:block;width:100%;height:auto;max-height:440px;touch-action:none}
 </style><script id="HW_DESIGNER_STUDIO_V2">
@@ -1197,6 +1203,7 @@ r();
   return {W,H,D,t,kt,bodyH,doorH,boards,rm,free};
  };
  const makeSvg=(u,angle,zoom,selected)=>{
+  angle=Number.isFinite(+angle)?+angle:-28;zoom=Number.isFinite(+zoom)?Math.max(.55,Math.min(1.8,+zoom)):1;
   const g=geometry(u),{W,H,D,t,boards}=g,[base,shadow,light]=mat();
   const rad=angle*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad),cx=0,cy=g.H/2,cz=g.D/2,cam=900;
   const raw=(x,y,z)=>{const xx=x*ca+ (z-cz)*sa,zz=-(x)*sa+(z-cz)*ca;return {x:xx,y:y-cy,z:zz}};
@@ -1261,7 +1268,7 @@ r();
   const original=oldPrev(u);
   const state=geometry(u);
   const labels=state.boards.map(b=>'<button type="button" data-hw-pick="'+esc(b.id)+'" aria-pressed="'+(selected===b.id)+'">'+esc(b.label)+'</button>').join('');
-  const addMenu=u.ty==='free'?'<div class="hw3d-additions"><button type="button" data-hw-add-toggle aria-expanded="'+additionsOpen+'">＋ إضافات</button><div class="hw3d-add-tray" '+(additionsOpen?'':'hidden')+'><button type="button" data-hw-add="drawer"><span>▤</span> درج</button><button type="button" data-hw-add="shelf"><span>▱</span> رف</button><button type="button" data-hw-add="door"><span>▯</span> ضلفة</button><button type="button" data-hw-add="glass"><span>◇</span> ضلفة زجاج</button><button type="button" data-hw-add="door2"><span>▥</span> ضلفتين</button></div><small data-hw-add-status>اختار الإضافة ثم اضغط على مكانها داخل الوحدة بعد إخفاء الضلف</small></div>':'';
+  const addMenu=u.ty==='free'?'<div class="hw3d-additions"><button type="button" data-hw-add-toggle aria-expanded="'+additionsOpen+'">＋ إضافات</button><div class="hw3d-add-tray" '+(additionsOpen?'':'hidden')+'><button type="button" data-hw-add="drawer"><svg viewBox="0 0 42 34" aria-hidden="true"><rect x="5" y="3" width="32" height="28" rx="2"/><path d="M6 12h30M6 21h30M18 8h6M18 17h6M18 26h6"/></svg><b>درج</b></button><button type="button" data-hw-add="shelf"><svg viewBox="0 0 42 34" aria-hidden="true"><path d="M5 5h32v24H5zM7 16h28M9 18h24"/><path d="M9 7v7m24-7v7"/></svg><b>رف</b></button><button type="button" data-hw-add="divider"><svg viewBox="0 0 42 34" aria-hidden="true"><path d="M6 4h30v26H6zM20 5v24"/><path d="M17 9h6M17 25h6"/></svg><b>قائم / سواس</b></button><button type="button" data-hw-add="door"><svg viewBox="0 0 42 34" aria-hidden="true"><rect x="8" y="3" width="26" height="28" rx="1"/><path d="M29 16v5"/></svg><b>ضلفة</b></button><button type="button" data-hw-add="glass"><svg viewBox="0 0 42 34" aria-hidden="true"><rect x="8" y="3" width="26" height="28" rx="1"/><path d="M12 7h18v20H12zM29 16v5M13 24l15-15"/></svg><b>زجاج</b></button><button type="button" data-hw-add="door2"><svg viewBox="0 0 42 34" aria-hidden="true"><rect x="5" y="3" width="32" height="28" rx="1"/><path d="M21 4v26M18 16v5m6-5v5"/></svg><b>ضلفتين</b></button></div><small data-hw-add-status>اختار الإضافة ثم اضغط على مكانها داخل الوحدة بعد إخفاء الضلف</small></div>':'';
   const scene='<section class="hw3d-real"><div class="hw3d-real-head"><span>معاينة الوحدة ثلاثية الأبعاد</span><span class="hw3d-angle">زاوية '+Math.round((angle%360+360)%360)+'°</span></div>'+addMenu+'<div class="hw3d-real-stage" data-hw-stage>'+makeSvg(u,angle,zoom,selected)+'</div><div class="hw3d-real-controls"><button type="button" data-hw-rotate="-15">↶ تدوير</button><button type="button" data-hw-rotate="15">تدوير ↷</button><button type="button" data-hw-zoom="-1">− تصغير</button><button type="button" data-hw-zoom="1">+ تكبير</button><button type="button" data-hw-home>الزاوية الأصلية</button><button type="button" data-hw-door-toggle aria-pressed="'+showDoors+'">'+(showDoors?'إخفاء الضلف':'إظهار الضلف')+'</button></div><div class="hw3d-real-toolbar"><button type="button" data-hw-parts-toggle aria-expanded="'+partsOpen+'">الأجزاء والتعديل <span>'+(partsOpen?'⌃':'⌄')+'</span></button><div class="hw3d-real-parts-panel" '+(partsOpen?'':'hidden')+'><div class="hw3d-real-parts">'+labels+'</div><div class="hw3d-real-controls"><button type="button" class="danger" data-hw-delete>حذف الجزء المحدد</button><button type="button" data-hw-restore>استعادة الأجزاء</button></div></div></div><div class="hw3d-real-note" data-hw-note>اسحب بإصبعك للدوران. يمكنك عرض الوحدة بالضلف أو من الداخل، وتحديد أي لوح لحذفه.</div></section>'+original;
   return scene;
  };
@@ -1307,15 +1314,18 @@ r();
   if(zm){zoom=Math.max(.55,Math.min(1.8,zoom+(+zm.dataset.hwZoom)*.12));r();return}
   if(home){angle=-28;zoom=1;selected=null;r()}
  });
- let drag=null,pointers=new Map();
- document.addEventListener('pointerdown',ev=>{const stage=ev.target.closest('[data-hw-stage]');if(!stage)return;pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(pointers.size===1)drag={x:ev.clientX,y:ev.clientY,a:angle};else if(pointers.size===2){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);drag={dist,z:zoom}}try{stage.setPointerCapture(ev.pointerId)}catch(e){}});
+ let drag=null,pointers=new Map(),activeStage=null;
+ const safeAngle=()=>{if(!Number.isFinite(angle))angle=-28;return angle};
+ const safeZoom=()=>{if(!Number.isFinite(zoom))zoom=1;zoom=Math.max(.55,Math.min(1.8,zoom));return zoom};
+ const redrawStage=()=>{const stage=activeStage||document.querySelector('.hw3d-real [data-hw-stage]');if(!stage)return;stage.innerHTML=makeSvg(selectedUnit(),safeAngle(),safeZoom(),selected);const tag=stage.closest('.hw3d-real')?.querySelector('.hw3d-angle');if(tag)tag.textContent='زاوية '+Math.round((safeAngle()%360+360)%360)+'°'};
+ document.addEventListener('pointerdown',ev=>{const stage=ev.target.closest('[data-hw-stage]');if(!stage)return;activeStage=stage;pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(pointers.size===1)drag={mode:'rotate',x:ev.clientX,y:ev.clientY,a:safeAngle()};else if(pointers.size===2){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);drag={mode:'pinch',dist:Math.max(dist,1),z:safeZoom()}}try{stage.setPointerCapture(ev.pointerId)}catch(e){}});
  document.addEventListener('pointermove',ev=>{
   if(!pointers.has(ev.pointerId))return;
   pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
-  if(pointers.size===1&&drag){angle=drag.a+(ev.clientX-drag.x)*.85;const stage=ev.target.closest('[data-hw-stage]');if(stage){const u=selectedUnit();stage.innerHTML=makeSvg(u,angle,zoom,selected);const tag=stage.closest('.hw3d-real')?.querySelector('.hw3d-angle');if(tag)tag.textContent='زاوية '+Math.round((angle%360+360)%360)+'°'}}
-  else if(pointers.size===2){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(!drag)drag={dist,z:zoom};zoom=Math.max(.55,Math.min(1.8,drag.z*dist/Math.max(drag.dist,1)));const stage=ev.target.closest('[data-hw-stage]');if(stage)stage.innerHTML=makeSvg(selectedUnit(),angle,zoom,selected)}
+  if(pointers.size===1){const p=pointers.get(ev.pointerId);if(!drag||drag.mode!=='rotate')drag={mode:'rotate',x:p.x,y:p.y,a:safeAngle()};angle=drag.a+(p.x-drag.x)*.85;if(!Number.isFinite(angle))angle=-28;redrawStage()}
+  else if(pointers.size===2){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(!drag||drag.mode!=='pinch')drag={mode:'pinch',dist:Math.max(dist,1),z:safeZoom()};zoom=Math.max(.55,Math.min(1.8,drag.z*dist/Math.max(drag.dist,1)));redrawStage()}
  });
- const stop=ev=>{pointers.delete(ev.pointerId);if(!pointers.size)drag=null};document.addEventListener('pointerup',stop);document.addEventListener('pointercancel',stop);
+ const stop=ev=>{pointers.delete(ev.pointerId);if(pointers.size===1){const p=[...pointers.values()][0];drag={mode:'rotate',x:p.x,y:p.y,a:safeAngle()}}else if(!pointers.size){drag=null;activeStage=null}};document.addEventListener('pointerup',stop);document.addEventListener('pointercancel',stop);
  document.addEventListener('wheel',ev=>{const stage=ev.target.closest('[data-hw-stage]');if(!stage)return;ev.preventDefault();zoom=Math.max(.55,Math.min(1.8,zoom+(ev.deltaY<0?.08:-.08)));stage.innerHTML=makeSvg(selectedUnit(),angle,zoom,selected)},{passive:false});
  r();
 })();
