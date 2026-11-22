@@ -1774,12 +1774,13 @@ function safeAction(action){
   }
   if(!Object.prototype.hasOwnProperty.call(TPL,template))return null;
   const base=TPL[template]||{};
-  const userConversation=(Array.isArray(chatHistory)?chatHistory:[]).filter(x=>x.role==='user').map(x=>String(x.content||'')).join(' ');
+  const userConversation=(Array.isArray(chatHistory)?chatHistory:[]).filter(x=>x.role==='user').slice(-8).map(x=>String(x.content||'')).join(' ');
   if(/ميلامين|ملامين/.test(userConversation)){
    const selectedMelamine=(S.mats||[]).find(m=>/ميلامين|ملامين/.test(String(m.n||'')));
    if(selectedMelamine)action.body_material=selectedMelamine.n;
   }
   if(/^سرير/.test(template)){
+   delete action.door_material;
    if(!/(ارتفاع|طول)\s*[:：]?\s*\d/.test(userConversation)&&Number(base.h)>0)action.height=base.h;
    if(!/عمق\s*[:：]?\s*\d/.test(userConversation)&&Number(base.d)>0)action.depth=base.d;
   }
