@@ -1632,6 +1632,19 @@ fab.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggle(t
 panel.querySelector('.sh-close')?.addEventListener('click',e=>{e.preventDefault();toggle(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)});
 function add(text,kind){const el=document.createElement('div');el.className='sh-msg '+(kind==='user'?'sh-user':'sh-bot');el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;return el}
+function resolveLocalDesignIntent(q){
+ const normalize=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase();
+ const trigger=/^(?:صمم(?:\s*(?:اه|أه|بقى|دلوقتي))?|ابدأ(?:\s*التصميم)?|نفذ(?:\s*التصميم)?|اعمل(?:\s*التصميم)?|تمام\s*صمم)$/i.test(normalize(q).trim());
+ if(!trigger)return null;
+ const prior=chatHistory.filter(x=>x.role==='user').map(x=>normalize(x.content)).join(' ');
+ const all=prior+' '+normalize(q);
+ const widthMatch=all.match(/(?:سرير[^\d٠-٩]{0,20}|عرض(?:ه)?\s*)?(\d{2,3})\s*(?:سم|سنتيمتر)/);
+ if(/سرير/.test(all)&&/مفرد/.test(all)&&widthMatch){
+  const width=Number(widthMatch[1]),tpl=TPL['سرير مفرد'];
+  if(width>0&&width<=250&&tpl)return {type:'create_unit',template:'سرير مفرد',name:'سرير مفرد '+width+' سم',width,height:Number(tpl.h)||100,depth:Number(tpl.d)||200,doors:0,shelves:0,drawers:0};
+ }
+ return null;
+}
 function appContext(){
  try{
   if(typeof S==='undefined'||typeof U!=='function'||typeof calc!=='function')return {connected:false,note:'تعذر قراءة بيانات البرنامج'};
@@ -1744,6 +1757,15 @@ async function send(q){
  if(!API_URL){add('يا صديقي، شاهين مش متاح دلوقتي. جرّب تاني بعد شوية.','bot');return}
  sendBtn.disabled=true;sendBtn.textContent='...';const wait=add('يا صديقي، لحظة واحدة وبجهزلك الرد...','bot');
  try{
+  const localAction=resolveLocalDesignIntent(q);
+  if(localAction){
+   const localReply='يا صديقي، جهزتلك مقترح السرير المفرد بعرض '+localAction.width+' سم. راجع الرسمة ووافق لو مناسب.';
+   wait.textContent=localReply;
+   chatHistory.push({role:'user',content:q},{role:'assistant',content:localReply});
+   if(chatHistory.length>12)chatHistory.splice(0,chatHistory.length-12);
+   if(!showAction(localAction,wait))throw new Error('تعذر تجهيز معاينة السرير');
+   return;
+  }
   const controller=new AbortController();const timeoutId=setTimeout(()=>controller.abort(),45000);
   let res;try{res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history:chatHistory.slice(-8),context:appContext()}),signal:controller.signal})}finally{clearTimeout(timeoutId)}
   const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||('خطأ في الاتصال ('+res.status+')'));
