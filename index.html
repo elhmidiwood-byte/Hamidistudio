@@ -1696,7 +1696,7 @@ function appContext(){
   if(typeof S==='undefined'||typeof U!=='function'||typeof calc!=='function')return {connected:false,note:'تعذر قراءة بيانات البرنامج'};
   const u=U(),c=calc();
   return {connected:true,page:({u:'الوحدات والتصميم',c:'التقطيع',g:'الغرفة',t:'التكلفة وعرض السعر',o:'طلب الخامات',p:'الأسعار والخامات'})[S.tab]||S.tab,
-   selectedUnit:u?{name:u.n,type:u.tp||u.ty||'وحدة',width:u.w,height:u.h,depth:u.d,doors:u.doors,shelves:u.shelves,drawers:u.drawers,quantity:u.q,bodyMaterial:(S.mats.find(m=>m.id==u.bm)||{}).n,bodyMaterialPrice:(S.mats.find(m=>m.id==u.bm)||{}).price,doorMaterial:(S.mats.find(m=>m.id==u.fm)||{}).n||'نفس خامة الجسم',handle:u.handle||'normal',glassDoors:(u.dg||[]).filter(Boolean).length,finish:S.hwFinish||'5085'}:null,
+   selectedUnit:u?{name:u.n,type:u.tp||u.ty||'وحدة',width:u.w,height:u.h,depth:u.d,doors:u.doors,shelves:u.shelves,drawers:u.drawers,quantity:u.q,bodyMaterial:(S.mats.find(m=>m.id==u.bm)||{}).n,bodyMaterialPrice:(S.mats.find(m=>m.id==u.bm)||{}).price,doorMaterial:(S.mats.find(m=>m.id==u.fm)||{}).n||'نفس خامة الجسم',handle:u.handle||'normal',glassDoors:(u.dg||[]).filter(Boolean).length,finish:S.hwFinish||'5085',parts:window.hwGetDesignModel?window.hwGetDesignModel(u).parts.map(p=>({id:p.id,label:p.label,width:p.width,height:p.height,depth:p.depth,kind:p.kind})):[],zones:window.hwGetDesignModel?window.hwGetDesignModel(u).zones.map((z,i)=>({id:z.id,label:'المساحة '+(i+1),width:z.w,height:z.h})):[],selectedPart:(document.querySelector('#pv .hw3d-real-stage .hw-part.selected')?.getAttribute('data-hw-part')||null)}:null,
    units:(S.u||[]).map(x=>({name:x.n,width:x.w,height:x.h,depth:x.d,doors:x.doors,shelves:x.shelves,drawers:x.drawers,quantity:x.q})),
    materials:(S.mats||[]).map(x=>({id:x.id,name:x.n,kind:x.k,thickness:x.t,length:x.L,width:x.W,price:x.price})),
    accessories:(S.acc||[]).map(x=>({name:x.n,price:x.price})),
@@ -1721,6 +1721,33 @@ function safeAction(action){
   const glassDoors=action.glass_doors!=null&&Number.isInteger(Number(action.glass_doors))&&Number(action.glass_doors)>=0&&Number(action.glass_doors)<=+fields.doors?Number(action.glass_doors):null;
   if(action.glass_doors!=null&&glassDoors===null)return null;
   return {type:'create_unit',template,name:String(fields.name||template).slice(0,80),width:+fields.width,height:+fields.height,depth:+fields.depth,doors:+fields.doors,shelves:+fields.shelves,drawers:+fields.drawers,bodyMaterialId:bodyMat?.id,doorMaterialId:doorMat?.id,handle,finish,glassDoors};
+ }
+ if(action.type==='add_part'){
+  const u=U();if(!u||u.ty==='free')return null;
+  const type=String(action.part_type||'');
+  if(!['shelf','drawer','divider','door','door2','glass'].includes(type))return null;
+  const zoneId=String(action.zone_id||'');
+  const zone=(window.hwGetDesignModel?window.hwGetDesignModel(u).zones:[]).find(z=>z.id===zoneId);
+  if(!zone||zone.w<8||zone.h<8)return null;
+  const dims={};
+  for(const k of ['width','height','depth'])if(action[k]!=null){
+   const v=Number(action[k]);if(!Number.isFinite(v)||v<=0||v>1000)return null;dims[k]=v;
+  }
+  if(type==='drawer'&&dims.height!=null&&dims.height>zone.h)return null;
+  if(type==='drawer'&&dims.width!=null&&dims.width>zone.w)return null;
+  return {type:'add_part',partType:type,zoneId,width:dims.width,height:dims.height,depth:dims.depth};
+ }
+ if(action.type==='update_part'||action.type==='remove_part'){
+  const u=U();if(!u)return null;
+  const partId=String(action.part_id||'');
+  const part=(window.hwGetDesignModel?window.hwGetDesignModel(u).parts:[]).find(p=>p.id===partId);
+  if(!part)return null;
+  if(action.type==='remove_part')return {type:'remove_part',partId};
+  const dimensions={};
+  for(const k of ['width','height','depth'])if(action[k]!=null){
+   const v=Number(action[k]);if(!Number.isFinite(v)||v<=0||v>1000)return null;dimensions[k]=Math.min(v,k==='width'?1000:k==='height'?1000:1000);
+  }
+  return Object.keys(dimensions).length?{type:'update_part',partId,dimensions}:null;
  }
  if(action.type==='update_unit'){
   if(typeof U!=='function'||!U())return null;
@@ -1751,7 +1778,7 @@ function showAction(action,replyEl){
  pendingAction=a;
  const targetUnit=a.type==='update_unit'?U():null,targetIndex=S.sel;
  const labels={n:'الاسم',w:'العرض',h:'الارتفاع',d:'العمق',doors:'الضلف',shelves:'الأرفف',drawers:'الأدراج',body_material:'خامة الجسم',door_material:'خامة الضلف',handle:'المقابض',finish:'اللون/التشطيب',glass_doors:'الضلف الزجاج'};
- const desc=a.type==='create_unit'?('إضافة وحدة: '+a.name+' — '+a.width+'×'+a.height+'×'+a.depth+' سم، '+a.doors+' ضلفة، '+a.shelves+' رف، '+a.drawers+' درج'+(a.bodyMaterialId!=null?'، خامة الجسم: '+(S.mats.find(m=>m.id==a.bodyMaterialId)?.n||''):'')+(a.doorMaterialId!=null?'، خامة الضلف: '+(S.mats.find(m=>m.id==a.doorMaterialId)?.n||'نفس خامة الجسم'):'')+(a.handle?'، المقابض: '+a.handle:'')+(a.finish?'، التشطيب: '+a.finish:'')):('تعديل الوحدة الحالية: '+Object.entries(a.changes).map(([k,v])=>labels[k]+': '+(k==='body_material'||k==='door_material'?(S.mats.find(m=>m.id==v)?.n||'نفس خامة الجسم'):v)).join('، '));
+ const desc=a.type==='create_unit'?('إضافة وحدة: '+a.name+' — '+a.width+'×'+a.height+'×'+a.depth+' سم، '+a.doors+' ضلفة، '+a.shelves+' رف، '+a.drawers+' درج'+(a.bodyMaterialId!=null?'، خامة الجسم: '+(S.mats.find(m=>m.id==a.bodyMaterialId)?.n||''):'')+(a.doorMaterialId!=null?'، خامة الضلف: '+(S.mats.find(m=>m.id==a.doorMaterialId)?.n||'نفس خامة الجسم'):'')+(a.handle?'، المقابض: '+a.handle:'')+(a.finish?'، التشطيب: '+a.finish:'')):a.type==='update_unit'?('تعديل الوحدة الحالية: '+Object.entries(a.changes).map(([k,v])=>labels[k]+': '+(k==='body_material'||k==='door_material'?(S.mats.find(m=>m.id==v)?.n||'نفس خامة الجسم'):v)).join('، ')):a.type==='add_part'?('إضافة '+({shelf:'رف',drawer:'درج',divider:'قائم / فاصل',door:'ضلفة',door2:'ضلفتين',glass:'ضلفة زجاج'}[a.partType]||'جزء')+' في '+a.zoneId):a.type==='update_part'?('تعديل مقاس الجزء '+a.partId+': '+Object.entries(a.dimensions).map(([k,v])=>({width:'العرض',height:'الارتفاع',depth:'العمق'}[k])+': '+v+' سم').join('، ')):('حذف الجزء '+a.partId);
  const box=document.createElement('div');box.className='sh-action-card';
  box.innerHTML='<b>مقترح تعديل داخل البرنامج</b><div class="sh-action-desc">'+esc(desc)+'</div><div class="sh-action-buttons"><button type="button" class="sh-approve">موافق، نفّذ التعديل</button><button type="button" class="sh-reject">إلغاء</button></div><small>لن يتغير التصميم إلا بعد موافقتك.</small>';
  box.querySelector('.sh-approve').addEventListener('click',()=>{
@@ -1762,7 +1789,7 @@ function showAction(action,replyEl){
     if(a.bodyMaterialId!=null)u.bm=a.bodyMaterialId;if(a.doorMaterialId!=null)u.fm=a.doorMaterialId;if(a.handle)u.handle=a.handle;if(a.finish)S.hwFinish=a.finish;
     if(a.glassDoors!=null)u.dg=Array.from({length:u.doors},(_,i)=>i<a.glassDoors?1:0);
     S.u.push(u);S.sel=S.u.length-1;
-   }else{
+   }else if(a.type==='update_unit'){
     if(S.sel!==targetIndex||U()!==targetUnit)throw new Error('الوحدة المحددة اتغيرت بعد اقتراح التعديل. ابعت طلب التعديل مرة تانية.');
     const changes={...a.changes};
     if(changes.body_material!=null){targetUnit.bm=changes.body_material;delete changes.body_material}
@@ -1771,6 +1798,18 @@ function showAction(action,replyEl){
     if(changes.glass_doors!=null){targetUnit.dg=Array.from({length:Math.max(0,+targetUnit.doors||0)},(_,i)=>i<changes.glass_doors?1:0);delete changes.glass_doors}
     if(changes.handle!=null){targetUnit.handle=changes.handle;targetUnit.ao=targetUnit.ao||{};S.acc.filter(x=>x.rule==='g'||x.rule==='bi').forEach(x=>{targetUnit.ao[x.id]=null});delete changes.handle}
     Object.assign(targetUnit,changes);
+   }else if(a.type==='add_part'){
+    if(S.sel!==targetIndex||U()!==targetUnit)throw new Error('الوحدة المحددة اتغيرت بعد اقتراح الإضافة. ابعت الطلب مرة تانية.');
+    targetUnit.hw3dAdds=Array.isArray(targetUnit.hw3dAdds)?targetUnit.hw3dAdds:[];
+    const id=String(targetUnit.hw3dAdds.reduce((m,x)=>Math.max(m,Number(x.id)||0),0)+1);
+    const item={id,zone:a.zoneId,type:a.partType,width:a.width,height:a.height,depth:a.depth};
+    targetUnit.hw3dAdds.push(item);selected='hwadd-'+id;selectedOwner=targetUnit;selectedZone=a.zoneId;
+   }else if(a.type==='update_part'){
+    if(S.sel!==targetIndex||U()!==targetUnit)throw new Error('الوحدة المحددة اتغيرت بعد اقتراح تعديل الجزء. ابعت الطلب مرة تانية.');
+    targetUnit.hw3dDims=targetUnit.hw3dDims||{};targetUnit.hw3dDims[a.partId]={...(targetUnit.hw3dDims[a.partId]||{}),...a.dimensions};selected=a.partId;selectedOwner=targetUnit;
+   }else if(a.type==='remove_part'){
+    if(S.sel!==targetIndex||U()!==targetUnit)throw new Error('الوحدة المحددة اتغيرت بعد اقتراح حذف الجزء. ابعت الطلب مرة تانية.');
+    targetUnit.hwRemoved=targetUnit.hwRemoved||{};targetUnit.hwRemoved[a.partId]=1;selected=null;selectedOwner=null;
    }
    sv();S.tab='u';r();pendingAction=null;box.remove();add('تم تطبيق التعديل على الوحدة داخل البرنامج، وتم تحديث الرسم والحسابات والمعاينة.','bot');
   }catch(e){add('لم أستطع تطبيق التعديل: '+String(e?.message||e),'bot')}
