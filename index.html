@@ -1769,6 +1769,7 @@ function safeAction(action){
    if(n.kind==='horizontal'||n.kind==='vertical'){const position=Number(n.position);if(!Number.isFinite(position)||position<5||position>1000)return null;const A=node(n.top??n.left,level+1),B=node(n.bottom??n.right,level+1);return A&&B?{k:'s',d:n.kind==='vertical'?'v':'h',a:position,A,B}:null}
    if(n.kind==='double_doors')return{k:'c',c:'door2'};
    if(n.kind==='single_door')return{k:'c',c:'door'};
+   if(n.kind==='glass')return{k:'c',c:'glass'};
    if(n.kind==='drawers'){const count=Number(n.count);return Number.isInteger(count)&&count>=1&&count<=12?{k:'c',c:'drawers',n:count}:null}
    if(n.kind==='open_shelves'){const count=Number(n.count);return Number.isInteger(count)&&count>=1&&count<=20?{k:'c',c:'open',n:count}:null}
    if(n.kind==='empty')return{k:'c',c:'empty'};
