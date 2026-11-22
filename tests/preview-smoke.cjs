@@ -21,6 +21,8 @@ const { chromium } = require('playwright');
           ?{reply:'مقترح حذف الرف المضاف.',action:{type:'remove_part',part_id:'hwadd-1'}}
         :message==='اختبار أمر غير صالح'
           ?{reply:'تم تنفيذ التعديل بنجاح.',action:{type:'remove_part',part_id:'part-does-not-exist'}}
+        :message==='اختبار إنشاء مطبخ كامل'
+          ?{reply:'دي معاينة المطبخ كاملة.',action:{type:'create_batch',project_name:'مطبخ تجريبي',wall_limits:{'A|lower':100,'A|upper':100},units:[{level:'lower',wall:'A',template:'وحدة أرضية ضلفتين',name:'سفلية 1',width:100,height:72,depth:58,doors:2,shelves:1,drawers:0},{level:'upper',wall:'A',template:'وحدة علوية ضلفتين',name:'علوية 1',width:100,height:70,depth:32,doors:2,shelves:1,drawers:0}]}}
           :{reply:'رد تجريبي من شاهين — الاتصال يعمل.'};
       return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(payload)});
     });
@@ -663,6 +665,20 @@ const { chromium } = require('playwright');
     await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('اقتراح شاهين غير قابل للتنفيذ'));
     const afterInvalid=await page.evaluate(()=>({count:S.u.length,units:S.u.map(u=>u.n)}));
     if(JSON.stringify(beforeInvalid)!==JSON.stringify(afterInvalid))throw new Error('Invalid Shahin action changed the app despite failing validation');
+    await page.locator('#shahin-preview-input').fill('اختبار إنشاء مطبخ كامل');
+    await page.locator('#shahin-preview-form button').evaluate(el=>el.click());
+    await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000});
+    const batchPreview=await page.evaluate(()=>({cards:document.querySelectorAll('.sh-batch-unit').length,svg:document.querySelectorAll('.sh-batch-unit svg[data-hw-thumbnail="true"]').length,button:document.querySelector('.sh-action-card .sh-approve')?.innerText}));
+    if(batchPreview.cards!==2||batchPreview.svg!==2||!batchPreview.button.includes('اعتماد وإضافة كل الوحدات'))throw new Error('Shahin kitchen batch did not show all unit sketches and one approval action: '+JSON.stringify(batchPreview));
+    const beforeBatch=await page.evaluate(()=>S.u.length);
+    await page.locator('.sh-action-card .sh-approve').evaluate(el=>el.click());
+    await page.waitForFunction(()=>S.u.length===beforeBatch+2&&S.u.some(u=>u.n==='سفلية 1')&&S.u.some(u=>u.n==='علوية 1'));
+    const batchApplied=await page.evaluate(()=>({count:S.u.length,lower:S.u.find(u=>u.n==='سفلية 1')?.w,upper:S.u.find(u=>u.n==='علوية 1')?.w,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.length,history:JSON.parse(localStorage.getItem('hammidi_shahin_conversation_v2')||'[]').length}));
+    if(batchApplied.count!==beforeBatch+2||batchApplied.lower!==100||batchApplied.upper!==100||batchApplied.stored!==batchApplied.count||batchApplied.history<2)throw new Error('Kitchen batch approval or Shahin memory did not persist: '+JSON.stringify(batchApplied));
+    await page.reload({waitUntil:'networkidle'});
+    await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('اختبار إنشاء مطبخ كامل'));
+    const restored=await page.evaluate(()=>({units:S.u.length,conversation:document.querySelector('#shahin-preview-messages')?.innerText.includes('اختبار إنشاء مطبخ كامل')}));
+    if(restored.units!==batchApplied.count||!restored.conversation)throw new Error('Kitchen design or Shahin conversation did not survive refresh: '+JSON.stringify(restored));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
   } finally {
