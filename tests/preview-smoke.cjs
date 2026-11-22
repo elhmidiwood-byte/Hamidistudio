@@ -302,7 +302,7 @@ const { chromium } = require('playwright');
 
 
     const addedGlassAudit=await page.evaluate(()=>{
-      const u=U();u.hw3dAdds=[{id:994,type:'glass',zone:'zone-0-0'}];u.hw3dDims={};sv();r();
+      const u=U();showDoors=true;u.ty='';u.hw3dAdds=[{id:994,type:'glass',zone:'zone-0-0'}];u.hw3dDims={};sv();r();
       const p=window.hwGetDesignModel(u).parts.find(x=>x.id==='hwadd-994');
       if(!p)return {error:'added glass panel missing from 3D model'};
       u.hw3dDims[p.id]={width:p.width-4,height:p.height-5};sv();r();
