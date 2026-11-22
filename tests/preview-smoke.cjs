@@ -74,7 +74,7 @@ const { chromium } = require('playwright');
     const pinchAngle=await page.locator('.hw3d-angle').innerText();
     if(/NaN|undefined/.test(pinchAngle)) throw new Error('Angle invalid after pinch-to-rotate transition: '+pinchAngle);
     if(!(await page.locator('#pv .hw3d-real-stage svg polygon').count())) throw new Error('3D quality/render disappeared after pinch gesture');
-    await page.locator('[data-hw-rotate="15"]').evaluate(el=>{for(let i=0;i<12;i++)el.click()});
+    await page.evaluate(()=>{for(let i=0;i<12;i++)document.querySelector('[data-hw-rotate="15"]')?.click()});
     const turnedFaces=await stage.locator('[data-hw-face]').evaluateAll(nodes=>[...new Set(nodes.map(n=>n.dataset.hwFace))]);
     if(turnedFaces.includes('front')||!turnedFaces.includes('back'))throw new Error('Hidden cabinet front face remained visible from the back: '+turnedFaces.join(','));
     await page.locator('[data-hw-home]').evaluate(el=>el.click());
