@@ -549,7 +549,8 @@ calc=function(){const c=calc0(),p=S.p,G={};
  ex.forEach(x=>{if(x.ord&&x.qty>0&&!(x.cost>0))W.push('سعر «'+x.key+'» غير مكتوب (تبويب الخامات)')});
  Object.keys(c.A).forEach(id=>{const rr=c.A[id],nm=MT(id).n;if(rr.un.length)W.push('قطع أكبر من اللوح في «'+nm+'»: '+rr.un.map(x=>x.n+' '+f1(x.l)+'×'+f1(x.w)).join('، '));if(verify(rr))W.push('خطأ في توزيع قطع «'+nm+'» — غيّر الخطة من تبويب التقطيع')});
  S.u.forEach(u=>{if(u.ty!=='door')apChk(u).forEach(s=>W.push('«'+u.n+'»: '+s))});S.u.forEach(u=>{if(u.ty==='free')frWarn(u).forEach(s=>W.push('«'+u.n+'»: '+s))});c.warn=W;return c};
-const qprev=u=>{try{FRQ=1;const m=(()=>{try{return prev(u)}finally{FRQ=0}})().match(/<svg[\s\S]*?<\/svg>/);return m?m[0].replace(/ onclick="togD\(\d+\)"/g,'').replace(/cursor:pointer/g,''):''}catch(e){return''}};
+const qprev=u=>{try{const prior=showDoors;showDoors=true;FRQ=1;const rendered=(()=>{try{return prev(u)}finally{FRQ=0;showDoors=prior}})();const m=rendered.match(/<svg[\s\S]*?<\/svg>/);return m?m[0].replace(/ onclick="togD\(\d+\)"/g,'').replace(/cursor:pointer/g,''):''}catch(e){showDoors=true;return''}};
+
 /* خامات خاصة */
 const SPK={s:['عيدان خشب طبيعي (بالمتر الطولي) — للأسرّة والترابيزات والأجزاء الرفيعة',[['n','الاسم',130],['sw','عرض المقطع سم',70],['st','سمك المقطع سم',70],['price','سعر المتر الطولي ج',100]],{n:'عيدان جديدة',sw:4,st:4,price:0}],
  a:['قطاع ألومنيوم (بالمتر الطولي) — إطار ضلف الزجاج',[['n','الاسم',150],['sw','عرض القطاع الظاهر سم',90],['price','سعر المتر الطولي ج',100]],{n:'قطاع ألومنيوم جديد',sw:3,price:0}],
@@ -1233,7 +1234,7 @@ r();
     :'<line x1="'+sx(hp.x)+'" y1="'+sy(hp.y-3.4)+'" x2="'+sx(hp.x)+'" y2="'+sy(hp.y+3.4)+'" stroke="#493a2b" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+sx(hp.x)+'" cy="'+sy(hp.y-3.4)+'" r="1.3" fill="#c9a66d"/><circle cx="'+sx(hp.x)+'" cy="'+sy(hp.y+3.4)+'" r="1.3" fill="#c9a66d"/>';
    return '<g class="hw-door-overlay" pointer-events="none"><polygon points="'+points+'" fill="url(#hwWoodGrain)" fill-opacity=".98" stroke="#3e2c20" stroke-width="2.1" vector-effect="non-scaling-stroke"/><polygon points="'+ip+'" fill="none" stroke="#e3c99d" stroke-opacity=".9" stroke-width="1.1" vector-effect="non-scaling-stroke"/>'+handle+'</g>';
   }).join('');
-  const drawerOverlay=boards.filter(b=>/^drawer\\d+$/.test(b.id)).map(b=>{
+  const drawerOverlay=boards.filter(b=>/^drawer\d+$/.test(b.id)).map(b=>{
    if((u.handle||'normal')==='none')return '';
    const p1=project({x:b.x+b.w*.42,y:b.y+b.h*.5,z:b.z-.08}),p2=project({x:b.x+b.w*.58,y:b.y+b.h*.5,z:b.z-.08});
    if(u.handle==='builtin'){const cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2;return '<path d="M'+sx(cx-3)+' '+sy(cy-1)+' Q'+sx(cx)+' '+sy(cy+1.8)+' '+sx(cx+3)+' '+sy(cy-1)+'" fill="none" stroke="#59432b" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'}
