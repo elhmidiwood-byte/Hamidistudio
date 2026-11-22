@@ -470,11 +470,11 @@ nightstand:(u,P,t)=>{const w=Math.max(15,+u.w||45),h=Math.max(15,+u.h||50),d=Mat
  if(+u.doors>0)P('ضلفة',bodyH-dr*dh-.3,iw-.3,+u.doors,'b',2,2,fmid(u));
  if(dr){P('وش درج',w-.3,dh-.3,dr,'b',2,2,fmid(u));P('جنب درج',d-5,dh-4,dr*2,'b',1,0);P('وش/ظهر درج داخلي',w-2*t-5,dh-4,dr*2,'b',1,0);P('قاع درج',w-2*t-5,d-6,dr,'k',0,0)}
  return P.o},
-door:(u,P,t)=>{const W=+u.w||90,H=+u.h||210,fw=+u.d||10,ft=(+u.ft||1.5)*2.54,lt=(+u.lt||1.25)*2.54,lm=+u.lm||10,mr=Math.max(0,Math.round(+u.mr||0)),cl=+u.cl||0,lw=W-2*cl,lh=H-2*cl,
+door:(u,P,t)=>{const W=+u.w||90,H=+u.h||210,fw=+u.d||10,ft=(+u.ft||1.5)*2.54,lt=(+u.lt||1.25)*2.54,lm=Math.max(4,+u.lm||10),mr=Math.max(0,Math.round(+u.mr||0)),cl=+u.cl||0,lw=W-2*cl,lh=H-2*cl,rail=Math.max(2,Math.min(lm,lh/5)),middleH=Math.max(2,Math.min(lm,Math.max(1,lh-2*rail)/(mr+1))),
   wm=SM(u.wm)||firstK('w'),wid=wm?wm.id:0,cf=SM(u.cf),cd=SM(u.cd),fc=fw+2*ft;
  P('جنب حلق',H+ft,fw,2,'w',0,0,wid,ft);P('عتب حلق (أفقي)',W,fw,1,'w',0,0,wid,ft);
  if(+u.lk){const n=Math.max(1,Math.ceil(lw/lm)),gap=.35,slatW=Math.max(.5,(lw-gap*(n-1))/n);P('شريحة ضلفة مصمتة',lh,slatW,n,'w',0,0,wid,lt)}
- else{P('قائم ضلفة',lh,lm,2,'w',0,0,wid,lt);P('عارضة علوية/سفلية',lw-2*lm,lm,2,'w',0,0,wid,lt);P('عارضة وسطى',lw-2*lm,lm,mr,'w',0,0,wid,lt)}
+ else{P('قائم ضلفة',lh,lm,2,'w',0,0,wid,lt);P('عارضة علوية/سفلية',lw-2*lm,rail,2,'w',0,0,wid,lt);P('عارضة وسطى',lw-2*lm,middleH,mr,'w',0,0,wid,lt)}
  if(cf){P('تجليد حلق (جنب)',H+ft,fc,2,'c',0,0,cf.id,cf.t/10);P('تجليد حلق (عتب)',W,fc,1,'c',0,0,cf.id,cf.t/10)}
  if(cd)P('تجليد ضلفة',lh,lw,(+u.cs===1?1:2),'c',0,0,cd.id,cd.t/10);
  return P.o}};
