@@ -1570,6 +1570,8 @@ r();
  };
  const repaint=()=>{sv();r()};
  const selectedUnit=()=>U();
+ window.hwSelectDesignPart=(u,id)=>{selected=id;selectedOwner=u;selectedZone=null;partsOpen=true;};
+ window.hwClearDesignPart=()=>{selected=null;selectedOwner=null;selectedZone=null;};
  Object.entries(TEX).forEach(([code,data])=>{const chip=document.querySelector('[data-hw-finish="'+code+'"] .hw-f-chip');if(chip){chip.style.backgroundImage='url(data:image/jpeg;base64,'+data+')';chip.style.backgroundSize='cover';chip.style.backgroundPosition='center'}});
 
  /* التقاط زر الضلف في مرحلة capture حتى لا تمنع مستمعات الواجهة الأصلية النقر */
@@ -1803,13 +1805,13 @@ function showAction(action,replyEl){
     targetUnit.hw3dAdds=Array.isArray(targetUnit.hw3dAdds)?targetUnit.hw3dAdds:[];
     const id=String(targetUnit.hw3dAdds.reduce((m,x)=>Math.max(m,Number(x.id)||0),0)+1);
     const item={id,zone:a.zoneId,type:a.partType,width:a.width,height:a.height,depth:a.depth};
-    targetUnit.hw3dAdds.push(item);selected='hwadd-'+id;selectedOwner=targetUnit;selectedZone=a.zoneId;
+    targetUnit.hw3dAdds.push(item);if(typeof window.hwSelectDesignPart==='function')window.hwSelectDesignPart(targetUnit,'hwadd-'+id);
    }else if(a.type==='update_part'){
     if(S.sel!==targetIndex||U()!==targetUnit)throw new Error('الوحدة المحددة اتغيرت بعد اقتراح تعديل الجزء. ابعت الطلب مرة تانية.');
-    targetUnit.hw3dDims=targetUnit.hw3dDims||{};targetUnit.hw3dDims[a.partId]={...(targetUnit.hw3dDims[a.partId]||{}),...a.dimensions};selected=a.partId;selectedOwner=targetUnit;
+    targetUnit.hw3dDims=targetUnit.hw3dDims||{};targetUnit.hw3dDims[a.partId]={...(targetUnit.hw3dDims[a.partId]||{}),...a.dimensions};if(typeof window.hwSelectDesignPart==='function')window.hwSelectDesignPart(targetUnit,a.partId);
    }else if(a.type==='remove_part'){
     if(S.sel!==targetIndex||U()!==targetUnit)throw new Error('الوحدة المحددة اتغيرت بعد اقتراح حذف الجزء. ابعت الطلب مرة تانية.');
-    targetUnit.hwRemoved=targetUnit.hwRemoved||{};targetUnit.hwRemoved[a.partId]=1;selected=null;selectedOwner=null;
+    targetUnit.hwRemoved=targetUnit.hwRemoved||{};targetUnit.hwRemoved[a.partId]=1;if(typeof window.hwClearDesignPart==='function')window.hwClearDesignPart();
    }
    sv();S.tab='u';r();pendingAction=null;box.remove();add('تم تطبيق التعديل على الوحدة داخل البرنامج، وتم تحديث الرسم والحسابات والمعاينة.','bot');
   }catch(e){add('لم أستطع تطبيق التعديل: '+String(e?.message||e),'bot')}
