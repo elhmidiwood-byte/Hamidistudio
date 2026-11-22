@@ -1644,7 +1644,7 @@ r();
 'use strict';
 const fab=document.getElementById('shahin-preview-fab'),panel=document.getElementById('shahin-preview-panel'),messages=document.getElementById('shahin-preview-messages'),form=document.getElementById('shahin-preview-form'),input=document.getElementById('shahin-preview-input'),sendBtn=form?.querySelector('button');
 if(!fab||!panel||!messages||!form||!input)return;
-const API_URL=window.SHAHIN_API_URL||'',chatHistory=[];let pendingAction=null;
+const API_URL=(typeof window.SHAHIN_API_URL==='string'&&window.SHAHIN_API_URL.trim())?window.SHAHIN_API_URL.trim():'https://hammidi-shahin.elhmidiwood.workers.dev/chat',chatHistory=[];window.SHAHIN_API_URL=API_URL;let pendingAction=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toggle(force){const open=typeof force==='boolean'?force:!panel.classList.contains('open');panel.classList.toggle('open',open);panel.style.display=open?'flex':'none';fab.setAttribute('aria-expanded',String(open));if(open)setTimeout(()=>input.focus(),80)}
 window.__shahinToggle=toggle;
