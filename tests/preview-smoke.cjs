@@ -300,6 +300,19 @@ const { chromium } = require('playwright');
     });
     if(freeGlassAudit.error||!freeGlassAudit.ok)throw new Error('Free-design glass edit did not update glass area and aluminium edging: '+JSON.stringify(freeGlassAudit));
 
+
+    const addedGlassAudit=await page.evaluate(()=>{
+      const u=U();u.hw3dAdds=[{id:994,type:'glass',zone:'zone-0-0'}];u.hw3dDims={};sv();r();
+      const p=window.hwGetDesignModel(u).parts.find(x=>x.id==='hwadd-994');
+      if(!p)return {error:'added glass panel missing from 3D model'};
+      u.hw3dDims[p.id]={width:p.width-4,height:p.height-5};sv();r();
+      const edited=window.hwGetDesignModel(U()).parts.find(x=>x.id==='hwadd-994'),rows=gen(U(),S.sel).filter(x=>x.hwPartId==='hwadd-994'),cost=calc().parts.filter(x=>x.hwPartId==='hwadd-994'),ex=extra(U(),S.sel).L;
+      const glass=ex.find(x=>x.unit==='م²'&&x.key.includes('زجاج')),al=ex.find(x=>x.unit==='متر'&&x.key.includes('قطاع'));
+      const fw=(SM(U().am)||firstK('a'))?.sw||3,wantArea=Math.max(edited.width-2*fw,0)*Math.max(edited.height-2*fw,0)/1e4*(+U().q||1),wantEdge=2*(edited.width+edited.height)/100*(+U().q||1);
+      return {kind:edited.kind,rows:rows.length,cost:cost.length,glass:glass?.qty,al:al?.qty,wantArea,wantEdge,ok:edited.kind==='glass'&&rows.length===0&&cost.length===0&&!!glass&&!!al&&Math.abs(glass.qty-wantArea)<.001&&Math.abs(al.qty-wantEdge)<.001};
+    });
+    if(addedGlassAudit.error||!addedGlassAudit.ok)throw new Error('Added glass panel must be costed as glass and aluminium, not as a wood door: '+JSON.stringify(addedGlassAudit));
+
     const tabChecks=[['التقطيع','تقطيع'],['الغرفة','الغرفة'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الخامات والألواح'],['الوحدات','اختار شكل الوحدة']];
     for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='الوحدات'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='الوحدات'){if(!(await page.locator('#m .hw3d-real-stage svg').count()))throw new Error('3D preview missing from units')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing');el.click()});
