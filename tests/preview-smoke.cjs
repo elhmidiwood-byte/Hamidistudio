@@ -164,6 +164,27 @@ const { chromium } = require('playwright');
       return results;
     });
     if(allStandardPartsSync.length<10||allStandardPartsSync.some(x=>!x.ok))throw new Error('One or more standard cabinet part edits failed to synchronize with cutting/costing: '+JSON.stringify(allStandardPartsSync));
+    // Standard built-in drawer internals must follow the selected 3D drawer front.
+    const baseDrawerInternalsAudit=await page.evaluate(()=>{
+      const u=U();u.ty='';u.divs=0;u.shelves=0;u.drawers=2;u.doors=0;u.hw3dAdds=[];u.hw3dDims={};sv();r();
+      const before=window.hwGetDesignModel(u).parts.find(p=>p.id==='drawer0');
+      u.hw3dDims.drawer0={width:before.width-6,height:before.height-5};sv();r();
+      const p=window.hwGetDesignModel(U()).parts.find(x=>x.id==='drawer0'),rows=gen(U(),S.sel),cost=calc().parts;
+      const expected={
+        'وش درج':[Math.max(p.width-.3,p.height-.3),Math.min(p.width-.3,p.height-.3),1],
+        'جنب درج':[Math.max((+U().d||55)-5,p.height-4),Math.min((+U().d||55)-5,p.height-4),2],
+        'وش/ظهر درج داخلي':[Math.max(p.width-5,p.height-4),Math.min(p.width-5,p.height-4),2],
+        'قاع درج':[Math.max(p.width-5,(+U().d||55)-6),Math.min(p.width-5,(+U().d||55)-6),1]
+      };
+      const result=Object.entries(expected).map(([n,w])=>{
+        const a=rows.find(x=>x.hwPartId==='drawer0'&&x.n===n),b=cost.find(x=>x.hwPartId==='drawer0'&&x.n===n);
+        return {n,w,row:a&&[a.l,a.w,a.q],cost:b&&[b.l,b.w,b.q],ok:!!a&&!!b&&Math.abs(a.l-w[0])<.01&&Math.abs(a.w-w[1])<.01&&a.q===w[2]&&Math.abs(b.l-w[0])<.01&&Math.abs(b.w-w[1])<.01&&b.q===w[2]};
+      });
+      return {result,visible:document.querySelector('#pv')?.innerText||''};
+    });
+    if(baseDrawerInternalsAudit.result.length!==4||baseDrawerInternalsAudit.result.some(x=>!x.ok))throw new Error('Built-in drawer internal cut rows did not follow the edited 3D drawer: '+JSON.stringify(baseDrawerInternalsAudit.result));
+    if(!baseDrawerInternalsAudit.visible.includes('جنب درج')||!baseDrawerInternalsAudit.visible.includes('قاع درج'))throw new Error('Updated drawer internal pieces are not visible in the live cutting preview');
+
     const orthographicDimensions=await page.evaluate(()=>{
       const m=window.hwGetDesignModel(U()),p=m.parts.find(x=>x.id==='left'),views=[...document.querySelectorAll('#pv .hw3d-canonical-preview .hw3d-ortho-view svg')];
       if(!p||views.length!==2)return {error:'expected exactly two orthographic views'};
