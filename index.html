@@ -129,7 +129,7 @@ main{padding-bottom:96px}
 #shahin-preview-panel .sh-avatar{width:62px;height:62px;border-radius:17px;background:#e7d7b8;display:grid;place-items:center;flex:none;overflow:hidden;border:1px solid #d1b77f}
 #shahin-preview-panel .sh-avatar img{width:100%;height:100%;object-fit:contain}
 #shahin-preview-panel .sh-head strong{font-size:16px;display:block}#shahin-preview-panel .sh-head small{font-size:11px;color:#e7d8b6;display:block;margin-top:5px}
-#shahin-preview-panel .sh-close{margin-inline-start:auto;background:#ffffff20;color:white;border:1px solid #ffffff40;border-radius:11px;width:36px;height:36px;font-size:22px;cursor:pointer}
+#shahin-preview-panel .sh-new-chat{margin-inline-start:auto;border:1px solid #ffffff55;background:#ffffff16;color:#fff;border-radius:10px;padding:8px 10px;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}#shahin-preview-panel .sh-new-chat:active{background:#ffffff30}#shahin-preview-panel .sh-close{margin-inline-start:auto;background:#ffffff20;color:white;border:1px solid #ffffff40;border-radius:11px;width:36px;height:36px;font-size:22px;cursor:pointer}
 #shahin-preview-panel .sh-disclaimer{padding:9px 13px;background:#f6f0e2;border-bottom:1px solid #e9dfca;font-size:11px;line-height:1.8;color:#78643d}
 #shahin-preview-panel .sh-messages{grid-row:3;padding:14px;display:flex;flex-direction:column;gap:10px;overflow:auto;overflow-x:hidden;min-height:0;min-width:0;position:relative;z-index:1;overscroll-behavior:contain;background:linear-gradient(#fffdf8,#faf8f2)}
 #shahin-preview-panel .sh-msg{max-width:92%;padding:11px 13px;border-radius:15px;font-size:13px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -1733,7 +1733,7 @@ r();
 <path d="M72 25l9-13 4 3-8 14" fill="none" stroke="#b88632" stroke-width="3.2" stroke-linecap="round"/>
 <path d="M74 23l7-10" stroke="#f0d69a" stroke-width="1" stroke-linecap="round"/>
 <path d="M31 80l17 8 17-8" fill="none" stroke="#d9c99f" stroke-width="1.8"/>
-</svg></div><div><strong>شاهين النجار الذكي</strong><small>مساعدك في كل أسئلة النجارة والأخشاب</small></div><button class="sh-close" type="button" aria-label="إغلاق">×</button></div>
+</svg></div><div><strong>شاهين النجار الذكي</strong><small>مساعدك في كل أسئلة النجارة والأخشاب</small></div><button class="sh-new-chat" type="button" title="بدء محادثة جديدة">محادثة جديدة</button><button class="sh-close" type="button" aria-label="إغلاق">×</button></div>
 <div class="sh-disclaimer">اتكلم مع شاهين بطريقتك؛ يقدر يناقشك ويساعدك في التصميم والتنفيذ داخل البرنامج.</div>
 <div class="sh-messages" id="shahin-preview-messages" aria-live="polite"></div>
 <div class="sh-quick"><button type="button" data-shahin-q="إيه الفرق بين MDF والكونتر؟">MDF ولا كونتر؟</button><button type="button" data-shahin-q="إزاي أحسب شريط الحواف؟">حساب شريط الحواف</button><button type="button" data-shahin-q="إيه أهم حاجة في مفصلات المطبخ؟">مفصلات المطبخ</button></div>
@@ -1762,6 +1762,15 @@ const SHAHIN_MEMORY_KEY='hammidi_shahin_conversation_v2';
 const chatHistory=(()=>{try{const saved=JSON.parse(localStorage.getItem(SHAHIN_MEMORY_KEY)||'[]');if(!Array.isArray(saved))return[];const clean=[];for(const item of saved){if(!item||!['user','assistant'].includes(item.role)||typeof item.content!=='string')continue;const content=item.content.trim();if(!content)continue;if(item.role==='assistant'&&/^(أنا شاهين، الوكيل الذكي المدمج داخل برنامج الحميدي ستوديو|أنا شاهين، الوكيل الذكي داخل برنامج الحميدي ستوديو|أهلاً بك! أنا شاهين)/.test(content))continue;const prior=clean[clean.length-1];if(item.role==='assistant'&&prior?.role==='assistant'&&prior.content.replace(/\s+/g,' ')===content.replace(/\s+/g,' '))continue;clean.push({role:item.role,content})}return clean.slice(-28)}catch{return[]}})();
 function saveShahinMemory(){try{localStorage.setItem(SHAHIN_MEMORY_KEY,JSON.stringify(chatHistory.slice(-40)))}catch(e){console.warn('Shahin conversation memory unavailable',e)}}
 window.SHAHIN_API_URL=API_URL;let pendingAction=null;
+const newChatBtn=panel.querySelector('.sh-new-chat');
+newChatBtn?.addEventListener('click',()=>{
+ if(sendBtn?.disabled){add('استنى لما شاهين يخلص الرد الحالي، وبعدها ابدأ محادثة جديدة.','bot');return}
+ if(!window.confirm('تبدأ محادثة جديدة؟ سيتم مسح سجل كلام شاهين فقط، ولن يتغير تصميمك أو وحداتك في البرنامج.'))return;
+ chatHistory.length=0;pendingAction=null;messages.replaceChildren();saveShahinMemory();
+ add('بدأنا محادثة جديدة. احكيلي عايز تعمل إيه؟','bot');
+ input.value='';input.focus();
+});
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toggle(force){const open=typeof force==='boolean'?force:!panel.classList.contains('open');if(open)syncPanelViewport();panel.classList.toggle('open',open);panel.style.display=open?'flex':'none';fab.setAttribute('aria-expanded',String(open));if(open)setTimeout(()=>{syncPanelViewport();input.focus()},80)}
 window.__shahinToggle=toggle;
