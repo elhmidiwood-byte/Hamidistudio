@@ -59,13 +59,25 @@ const { chromium } = require('playwright');
     await page.waitForTimeout(200);
     const sideQty=await page.locator('#pv table tr').evaluateAll(rows=>{const row=rows.find(r=>r.children[0]?.textContent.trim()==='جنب');return row?.children[3]?.textContent.trim()||null});
     if(sideQty!=='1') throw new Error('Removing one side did not update the cut list quantity; got '+sideQty);
-    for(const tab of ['الخامات','التقطيع','الغرفة','التكلفة','طلب خامات','الأسعار','الوحدات']){
+    for(const tab of ['التقطيع','الغرفة','التكلفة','طلب خامات','الأسعار','الوحدات']){
       await page.locator('#nv button').evaluateAll((els,label)=>{const el=els.find(x=>x.textContent.trim()===label);if(!el)throw new Error('Missing tab '+label);el.click()},tab);
       await page.waitForTimeout(100);
       if(!(await page.locator('#hw-global-finish').count())) throw new Error('Finish palette disappeared on tab '+tab);
     }
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing');el.click()});
     await page.waitForTimeout(250);
+    const handleSelect=page.locator('#uf label').filter({hasText:'نوع المقابض'}).locator('select');
+    if(!(await handleSelect.count())) throw new Error('Handle type selector missing from unit editor');
+    await handleSelect.selectOption('builtin');
+    await page.waitForTimeout(120);
+    await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الأسعار');if(!el)throw new Error('Unified prices tab missing');el.click()});
+    await page.waitForTimeout(150);
+    const pricesText=await page.locator('#m').innerText();
+    for(const label of ['الخامات والألواح','الإكسسوارات','مقبض عادي','مقبض بلت إن','أسعار وإعدادات']) {
+      if(!pricesText.includes(label)) throw new Error('Unified price page missing '+label);
+    }
+    if(await page.locator('#nv button').filter({hasText:'الخامات'}).count()) throw new Error('Legacy separate materials tab is still visible');
+
     const categoryButtons=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip');
     const categoryCount=await categoryButtons.count();
     const seenNames=new Set(),duplicateNames=[];
