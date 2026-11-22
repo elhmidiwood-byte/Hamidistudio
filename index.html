@@ -1377,7 +1377,7 @@ r();
    }else if(part.id==='back'){a=part.height;b=part.width}
    else if(['left','right'].includes(part.id)||/^divider\d+$/.test(part.id))a=part.height;
    else if(/^door\d+$/.test(part.id)||part.id==='sliding'){a=part.height;b=part.width}
-   else if(/^drawer\d+$/.test(part.id)){a=part.width;b=part.height}
+   else if(/^drawer\d+$/.test(part.id)){a=part.width-.3;b=part.height-.3}
    const l=Math.max(a,b),w=Math.min(a,b);
    if(!(Number.isFinite(l)&&Number.isFinite(w)&&l>0&&w>0))return;
    if(Math.abs(src.l-l)<.001&&Math.abs(src.w-w)<.001)return;
