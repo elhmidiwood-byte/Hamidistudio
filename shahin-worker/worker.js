@@ -196,9 +196,10 @@ ${context}`;
    if(!reply){console.error("Empty/invalid AI result",JSON.stringify(result).slice(0,1000));return Response.json({error:"شاهين لم يرجّع إجابة واضحة. جرّب صياغة السؤال تاني."},{status:502,headers})}
    let action=parsed.action&&typeof parsed.action==="object"?parsed.action:null;
    let finalReply=reply;
-   if(!action){
-    const fallback=deterministicCreateFallback(message,history,sourceContext);
-    if(fallback){action=fallback.action;finalReply=fallback.reply;console.log("Shahin deterministic design fallback",JSON.stringify({build:BUILD,template:action.template,width:action.width,height:action.height}));}
+   const fallback=deterministicCreateFallback(message,history,sourceContext);
+   if(fallback&&(!action||action.type!=="create_unit"||action.template!==fallback.action.template||Number(action.width)!==fallback.action.width||Number(action.height)!==fallback.action.height)){
+    action=fallback.action;finalReply=fallback.reply;
+    console.log("Shahin deterministic design fallback",JSON.stringify({build:BUILD,template:action.template,width:action.width,height:action.height}));
    }
    return Response.json({reply:finalReply,action},{headers});
   }catch(error){console.error("Shahin AI error:",error?.stack||error);return Response.json({error:"حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة."},{status:502,headers})}
