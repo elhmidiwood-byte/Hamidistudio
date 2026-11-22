@@ -149,7 +149,7 @@ const { chromium } = require('playwright');
         left:['جنب','height','depth'],right:['جنب','height','depth'],
         top:['سقف/قاعدة','width','depth'],bottom:['سقف/قاعدة','width','depth'],
         back:['ظهر','height','width'],divider0:['قائم رأسي (فاصل)','height','depth'],
-        shelf0:['رف','width','depth'],door0:['ضلفة','height','width'],
+        'shelf0-0':['رف','width','depth'],'shelf0-1':['رف','width','depth'],door0:['ضلفة','height','width'],
         door1:['ضلفة','height','width'],drawer0:['وش درج','width','height']
       };
       const results=[];
@@ -163,7 +163,7 @@ const { chromium } = require('playwright');
       }
       return results;
     });
-    if(allStandardPartsSync.length<9||allStandardPartsSync.some(x=>!x.ok))throw new Error('One or more standard cabinet part edits failed to synchronize with cutting: '+JSON.stringify(allStandardPartsSync));
+    if(allStandardPartsSync.length<10||allStandardPartsSync.some(x=>!x.ok))throw new Error('One or more standard cabinet part edits failed to synchronize with cutting: '+JSON.stringify(allStandardPartsSync));
     // Free design additions: select a tool in the 3D preview, then tap a compartment.
     await page.evaluate(()=>{
       window.__hwTestOriginalUnit=JSON.parse(JSON.stringify(U()));
