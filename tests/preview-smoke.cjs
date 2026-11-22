@@ -323,7 +323,7 @@ const { chromium } = require('playwright');
     if(!(await page.locator('.hw3d-real-stage .hw-part.selected').count())||!(await page.locator('.hw3d-edit-panel').count()))throw new Error('Mouse click did not select a 3D part and open its dimension editor');
 
     await page.locator('[data-hw-add="glass"]').evaluate(el=>el.click());
-    const doorFace=page.locator('.hw3d-real-stage .hw-part[data-hw-part="door0"] polygon');
+    const doorFace=page.locator('.hw3d-real-stage .hw-part[data-hw-part="door0"] polygon').first();
     if(!(await doorFace.count()))throw new Error('Existing door was hidden before selecting glass mode');
     const doorBox=await doorFace.boundingBox();if(!doorBox)throw new Error('Existing door face is not clickable');
     await page.mouse.click(doorBox.x+doorBox.width/2,doorBox.y+doorBox.height/2);
