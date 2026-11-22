@@ -403,7 +403,7 @@ ${JSON.stringify(learningNotes)}
    let result=null,lastInferenceError=null;
    for(let attempt=0;attempt<2;attempt++){
     try{
-     result=await env.AI.run(MODEL,{messages:[{role:"system",content:system},...history,{role:"user",content:message}],max_completion_tokens:2300,temperature:0.62,reasoning_effort:"low",chat_template_kwargs:{enable_thinking:false,clear_thinking:true}});
+     result=await env.AI.run(MODEL,{messages:[{role:"system",content:system},...history,{role:"user",content:message}],max_tokens:1800,temperature:0.45});
      if(extractModelText(result))break;
      lastInferenceError=new Error("AI returned no text");
     }catch(error){lastInferenceError=error;console.warn("Shahin inference attempt failed",JSON.stringify({attempt:attempt+1,error:String(error?.message||error)}))}
