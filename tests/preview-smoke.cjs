@@ -466,19 +466,28 @@ const { chromium } = require('playwright');
       if(!bedAudit.includes(id))throw new Error('Bed geometry is missing '+id+': '+bedAudit.join(','));
     // Sweep every visible library category and validate every template's canonical 3D parts.
     const fullCatalogAudit=await page.evaluate(()=>{
-      const rows=[],missing=[];
-      for(const [category,names] of CAT){
-        for(const name of names){
-          if(!Object.prototype.hasOwnProperty.call(TPL,name)){missing.push(category+': '+name);continue}
-          applyTpl(name);const u=U(),m=window.hwGetDesignModel(u);
-          const invalid=m.parts.filter(p=>![p.x,p.y,p.z,p.width,p.height,p.depth].every(Number.isFinite)||p.width<=0||p.height<=0||p.depth<=0);
-          if(!m.parts.length||invalid.length)rows.push({category,name,type:u.ty,partCount:m.parts.length,invalid:invalid.map(p=>p.id)});
+      const rows=[],missing=[],cutFailures=[];
+      const savedUnits=S.u,savedSel=S.sel;
+      try{
+        for(const [category,names] of CAT){
+          for(const name of names){
+            if(!Object.prototype.hasOwnProperty.call(TPL,name)){missing.push(category+': '+name);continue}
+            applyTpl(name);const u=U(),m=window.hwGetDesignModel(u);
+            const invalid=m.parts.filter(p=>![p.x,p.y,p.z,p.width,p.height,p.depth].every(Number.isFinite)||p.width<=0||p.height<=0||p.depth<=0);
+            if(!m.parts.length||invalid.length)rows.push({category,name,type:u.ty,partCount:m.parts.length,invalid:invalid.map(p=>p.id)});
+            S.u=[u];S.sel=0;
+            const cut=gen(u,0),cost=calc(),badCut=cut.filter(x=>![x.l,x.w,x.q].every(Number.isFinite)||x.l<=0||x.w<=0||x.q<=0);
+            const rowTotal=cost.rows.reduce((sum,x)=>sum+x.cost,0);
+            if(badCut.length||!Number.isFinite(cost.cost)||!Number.isFinite(cost.sell)||Math.abs(rowTotal-cost.cost)>.02)
+              cutFailures.push({category,name,cutCount:cut.length,badCut:badCut.map(x=>x.n),cost:cost.cost,sell:cost.sell,rowTotal});
+            S.u=savedUnits;S.sel=savedSel;
+          }
         }
-      }
-      return {categories:CAT.length,templates:CAT.reduce((n,c)=>n+c[1].length,0),missing,invalid:rows};
+      }finally{S.u=savedUnits;S.sel=savedSel}
+      return {categories:CAT.length,templates:CAT.reduce((n,c)=>n+c[1].length,0),missing,invalid:rows,cutFailures};
     });
-    if(fullCatalogAudit.missing.length||fullCatalogAudit.invalid.length)
-      throw new Error('Full catalog geometry audit failed: '+JSON.stringify(fullCatalogAudit));
+    if(fullCatalogAudit.missing.length||fullCatalogAudit.invalid.length||fullCatalogAudit.cutFailures.length)
+      throw new Error('Full catalog geometry/cutting/cost audit failed: '+JSON.stringify(fullCatalogAudit));
     // Audit every office/library catalog entry: all must resolve to a real template,
     // and desks/tables must use dedicated, furniture-appropriate geometry.
     const officeAudit=await page.evaluate(()=>{
