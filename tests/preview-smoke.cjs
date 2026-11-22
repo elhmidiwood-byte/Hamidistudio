@@ -308,7 +308,7 @@ const { chromium } = require('playwright');
       u.hw3dDims[p.id]={width:p.width-4,height:p.height-5};sv();r();
       const edited=window.hwGetDesignModel(U()).parts.find(x=>x.id==='hwadd-994'),rows=gen(U(),S.sel).filter(x=>x.hwPartId==='hwadd-994'),cost=calc().parts.filter(x=>x.hwPartId==='hwadd-994'),ex=extra(U(),S.sel).L;
       const glass=ex.find(x=>x.unit==='م²'&&x.key.includes('زجاج')),al=ex.find(x=>x.unit==='متر'&&x.key.includes('قطاع'));
-      const fw=(SM(U().am)||firstK('a'))?.sw||3,wantArea=Math.max(edited.width-2*fw,0)*Math.max(edited.height-2*fw,0)/1e4*(+U().q||1),wantEdge=2*(edited.width+edited.height)/100*(+U().q||1);
+      const fw=(SM(U().am)||firstK('a'))?.sw||3,wantArea=Math.max(edited.width-2*fw,0)*Math.max(edited.height-2*fw,0)/1e4*(+U().q||1),wantEdge=2*(edited.width+edited.height)/100*(+U().q||1)*(1+(+S.p.aw||0)/100);
       return {kind:edited.kind,rows:rows.length,cost:cost.length,glass:glass?.qty,al:al?.qty,wantArea,wantEdge,ok:edited.kind==='glass'&&rows.length===0&&cost.length===0&&!!glass&&!!al&&Math.abs(glass.qty-wantArea)<.001&&Math.abs(al.qty-wantEdge)<.001};
     });
     if(addedGlassAudit.error||!addedGlassAudit.ok)throw new Error('Added glass panel must be costed as glass and aluminium, not as a wood door: '+JSON.stringify(addedGlassAudit));
