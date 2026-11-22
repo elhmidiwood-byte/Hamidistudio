@@ -473,7 +473,7 @@ nightstand:(u,P,t)=>{const w=Math.max(15,+u.w||45),h=Math.max(15,+u.h||50),d=Mat
 door:(u,P,t)=>{const W=+u.w||90,H=+u.h||210,fw=+u.d||10,ft=(+u.ft||1.5)*2.54,lt=(+u.lt||1.25)*2.54,lm=+u.lm||10,mr=Math.max(0,Math.round(+u.mr||0)),cl=+u.cl||0,lw=W-2*cl,lh=H-2*cl,
   wm=SM(u.wm)||firstK('w'),wid=wm?wm.id:0,cf=SM(u.cf),cd=SM(u.cd),fc=fw+2*ft;
  P('جنب حلق',H+ft,fw,2,'w',0,0,wid,ft);P('عتب حلق (أفقي)',W,fw,1,'w',0,0,wid,ft);
- if(+u.lk){const n=Math.max(1,Math.ceil(lw/lm));P('شريحة ضلفة مصمتة',lh,lw/n,n,'w',0,0,wid,lt)}
+ if(+u.lk){const n=Math.max(1,Math.ceil(lw/lm)),gap=.35,slatW=Math.max(.5,(lw-gap*(n-1))/n);P('شريحة ضلفة مصمتة',lh,slatW,n,'w',0,0,wid,lt)}
  else{P('قائم ضلفة',lh,lm,2,'w',0,0,wid,lt);P('عارضة علوية/سفلية',lw-2*lm,lm,2,'w',0,0,wid,lt);P('عارضة وسطى',lw-2*lm,lm,mr,'w',0,0,wid,lt)}
  if(cf){P('تجليد حلق (جنب)',H+ft,fc,2,'c',0,0,cf.id,cf.t/10);P('تجليد حلق (عتب)',W,fc,1,'c',0,0,cf.id,cf.t/10)}
  if(cd)P('تجليد ضلفة',lh,lw,(+u.cs===1?1:2),'c',0,0,cd.id,cd.t/10);
@@ -1769,7 +1769,7 @@ r();
    const jamb=Math.max(2,(+u.ft||1.5)*2.54),frameDepth=Math.max(3,+u.d||10);
    add('door-jamb-left','جنب حلق أيسر',-W/2-jamb,0,0,jamb,H+jamb,frameDepth,'door-jamb');
    add('door-jamb-right','جنب حلق أيمن',W/2,0,0,jamb,H+jamb,frameDepth,'door-jamb');
-   add('door-jamb-head','عتب حلق علوي',-W/2-jamb,H,0,W+2*jamb,jamb,frameDepth,'door-jamb');
+   add('door-jamb-head','عتب حلق علوي',-W/2,H,0,W,jamb,frameDepth,'door-jamb');
    if(+u.lk){
     const gap=.35,n=Math.max(1,Math.ceil(innerW/lm)),slatW=Math.max(.5,(innerW-gap*(n-1))/n);
     for(let k=0;k<n;k++)add('door-solid-slat-'+k,'عود موسكي مصمت '+(k+1),-W/2+cl+k*(slatW+gap),cl,-t*.72,slatW,innerH,t,'door-slat');
@@ -1845,7 +1845,7 @@ r();
   const polygons=visibleFaces.map(f=>{
    const pts=f.pts.map(p=>sx(p.x)+','+sy(p.y)).join(' ');
    const front=f.front;
-   const faceFill=front?(f.kind==='door-clad-hpl'?'#d9c49f':f.kind==='door-clad-mdf'?'#c9b99f':'url(#hwWoodGrain)'):f.color;
+   const faceFill=front?'url(#hwWoodGrain)':f.color;
    return '<g data-hw-part="'+esc(f.id)+'" data-hw-label="'+esc(f.label)+'" class="hw-part '+(selected===f.id?'selected':'')+'" data-hw-face="'+f.face+'" style="cursor:pointer"><polygon points="'+pts+'" fill="'+faceFill+'" fill-opacity="1" stroke="'+(f.kind==='door-clad-hpl'?'#8c6b3d':f.kind==='door-clad-mdf'?'#897b68':'#59402d')+'" stroke-width="1.1" stroke-linejoin="round"/></g>';
   }).join('');
   /* واجهة الضلف: فواصل واضحة، برواز خفيف ومقابض ظاهرة بدل اندماج الضلفة مع جسم الوحدة */
