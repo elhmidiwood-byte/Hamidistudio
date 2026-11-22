@@ -141,6 +141,19 @@ const { chromium } = require('playwright');
     const after=await page.locator('.hw3d-angle').innerText();
     if(before===after) throw new Error('3D rotation did not update angle label');
     if(/NaN|undefined/.test(after)) throw new Error('3D angle became invalid after drag: '+after);
+    // Room mode must live in the same preview and retain the unit preview.
+    await page.locator('[data-hw-room-toggle]').click();
+    if(await page.locator('.hw-room-svg').count()!==1) throw new Error('3D room view did not replace the preview stage');
+    if(await page.locator('[data-rm-dim]').count()!==3) throw new Error('Room width, length and height controls are missing');
+    await page.locator('[data-rm-dim="W"]').fill('420');
+    if(!(await page.locator('.hw-room-svg').innerText()).includes('420')) throw new Error('Room width did not update in the 3D scene');
+    if(!(await page.locator('[data-rm-select]').count())) throw new Error('Room unit selector is missing');
+    await page.locator('[data-rm-select]').first().click();
+    if(!(await page.locator('[data-rm-pos="wall"]').count())) throw new Error('Selected room unit has no wall placement controls');
+    await page.locator('[data-rm-turn="1"]').click();
+    if(await page.locator('.hw-room-svg').count()!==1) throw new Error('Room camera rotation removed the 3D scene');
+    await page.locator('[data-hw-room-toggle]').click();
+    if(!(await page.locator('.hw3d-real-stage svg').count())) throw new Error('Returning from room mode did not restore the original unit preview');
     await stage.evaluate(el=>{
       const r=el.getBoundingClientRect(),send=(type,id,x,y)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:id,pointerType:'touch',isPrimary:id===8,clientX:x,clientY:y}));
       send('pointerdown',8,r.left+r.width*.35,r.top+r.height*.5);send('pointerdown',9,r.left+r.width*.65,r.top+r.height*.5);
