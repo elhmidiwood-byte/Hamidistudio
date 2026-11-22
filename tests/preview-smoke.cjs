@@ -7,6 +7,11 @@ const { chromium } = require('playwright');
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   try {
     await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
+    await page.waitForSelector('#hw-update-announcement', {timeout:15000});
+    if(!(await page.locator('#hw-update-announcement .hw-update-logo img').count()))throw new Error('Update notice is missing the Hammidi logo');
+    await page.locator('#hw-update-announcement .hw-update-close').evaluate(el=>el.click());
+    await page.reload({waitUntil:'networkidle'});
+    if(await page.locator('#hw-update-announcement').count())throw new Error('Update announcement appeared more than once');
     await page.waitForSelector('#m', {timeout:15000});
     await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');

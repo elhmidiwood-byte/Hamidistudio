@@ -78,7 +78,20 @@ main{padding-bottom:96px}
 .qh img{height:66px;width:auto;flex:none}.qh b{display:block;font-size:20px;color:#8a6a16}.qh .tg{color:#5c4713;font-size:14px}
 .wb{border-top-color:#b91c1c!important}.wb ul{margin:6px 0 0;padding-inline-start:20px}.wb li{margin:2px 0}
 @media print{.wa,.ft{display:none!important}.qh img{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-</style><!-- Preview build: PWA manifest disabled to keep this test isolated. -->
+</style><style id="hw-update-announcement-style">
+#hw-update-announcement{position:fixed;inset:0;z-index:1000002;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(24,18,10,.72);backdrop-filter:blur(5px);direction:rtl;font-family:inherit}
+#hw-update-announcement .hw-update-card{width:min(440px,100%);padding:25px 22px 20px;border:1px solid #d7c08b;border-radius:20px;background:linear-gradient(155deg,#fffdf7,#f1e7d4);box-shadow:0 22px 70px #0005;text-align:center;color:#3d2d19}
+#hw-update-announcement .hw-update-logo{display:flex;justify-content:center;align-items:center;height:82px;margin-bottom:5px}
+#hw-update-announcement .hw-update-logo img{max-width:190px;max-height:72px;object-fit:contain;animation:hwUpdateLogoOnce 2.35s ease-in-out 1 both}
+@keyframes hwUpdateLogoOnce{0%{opacity:0;transform:translateY(9px) scale(.82)}22%{opacity:1;transform:translateY(0) scale(1)}68%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-7px) scale(1.04)}}
+#hw-update-announcement h2{margin:5px 0 8px;font-size:22px;color:#775523}
+#hw-update-announcement .hw-update-sub{margin:0 0 15px;color:#66543a;font-size:14px;line-height:1.8}
+#hw-update-announcement ul{margin:0;padding:12px 22px;background:#f8f1e5;border:1px solid #e4d6bd;border-radius:12px;text-align:right;font-size:13px;line-height:2;color:#4a3a25}
+#hw-update-announcement .hw-update-sign{margin:16px 0 14px;font-size:12px;line-height:1.8;color:#786444}
+#hw-update-announcement .hw-update-close{width:100%;border:0;border-radius:10px;padding:12px 16px;background:linear-gradient(135deg,#98713a,#6d4d25);color:#fff;font:700 14px inherit;cursor:pointer}
+@media(prefers-reduced-motion:reduce){#hw-update-announcement .hw-update-logo img{animation:none;opacity:0}}
+</style>
+<!-- Preview build: PWA manifest disabled to keep this test isolated. -->
 <meta name="theme-color" content="#ffffff">
 <!-- Preview build: service worker disabled to avoid stale production caches. -->
 <style id="hw-preview-isolation">
@@ -1329,6 +1342,17 @@ r();
  const stop=ev=>{pointers.delete(ev.pointerId);if(pointers.size===1){const p=[...pointers.values()][0];drag={mode:'rotate',x:p.x,y:p.y,a:safeAngle()}}else if(!pointers.size){drag=null;activeStage=null}};document.addEventListener('pointerup',stop);document.addEventListener('pointercancel',stop);
  document.addEventListener('wheel',ev=>{const stage=ev.target.closest('[data-hw-stage]');if(!stage)return;ev.preventDefault();zoom=Math.max(.55,Math.min(1.8,zoom+(ev.deltaY<0?.08:-.08)));stage.innerHTML=makeSvg(selectedUnit(),angle,zoom,selected)},{passive:false});
  r();
+})();
+</script>
+<script id="HW_UPDATE_ANNOUNCEMENT_V1">
+(()=>{
+ const key='hw_update_notice_20261122_v1';
+ try{if(localStorage.getItem(key)==='1')return;localStorage.setItem(key,'1')}catch(e){return}
+ const layer=document.createElement('div');layer.id='hw-update-announcement';layer.setAttribute('role','dialog');layer.setAttribute('aria-modal','true');layer.setAttribute('aria-labelledby','hw-update-title');
+ layer.innerHTML='<div class="hw-update-card"><div class="hw-update-logo"><img alt="شعار الحميدي وود"></div><h2 id="hw-update-title">تحديث جديد في الحميدي ستوديو</h2><p class="hw-update-sub">أهلاً بيك — جهزنا لك مجموعة تحسينات جديدة لتجربة تصميم وتسعير أسهل.</p><ul><li>تحسين عرض الوحدة ثلاثية الأبعاد أثناء الدوران والتقريب</li><li>إضافات مباشرة للتصميم: درج ورف وضلفة وقائم / سواس</li><li>تحسينات في اختيار الأجزاء والتحكم في تفاصيل التصميم</li></ul><p class="hw-update-sign">مع تحيات مطور الحميدي ستوديو<br>وإدارة الحميدي وود</p><button type="button" class="hw-update-close">تمام، ابدأ الاستخدام</button></div>';
+ const source=document.querySelector('header img.logo');const img=layer.querySelector('img');if(source&&source.src)img.src=source.src;else img.remove();
+ document.body.appendChild(layer);
+ layer.querySelector('.hw-update-close').addEventListener('click',()=>layer.remove());
 })();
 </script>
 </body>
