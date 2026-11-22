@@ -428,9 +428,12 @@ const { chromium } = require('playwright');
     await page.locator('[data-hw-home]').evaluate(el=>el.click());
     const mouseTarget=page.locator('.hw3d-real-stage .hw-part[data-hw-part] polygon').first();
     const mouseBox=await mouseTarget.boundingBox();if(!mouseBox)throw new Error('No clickable 3D face is available');
-    await page.mouse.click(mouseBox.x+mouseBox.width/2,mouseBox.y+mouseBox.height/2);
+    const clickPoint={x:mouseBox.x+mouseBox.width/2,y:mouseBox.y+mouseBox.height/2};
+    await page.evaluate(()=>{window.__hwClickDebug=null;document.addEventListener('click',ev=>{if(ev.target.closest?.('.hw3d-real-stage'))window.__hwClickDebug={target:ev.target.outerHTML?.slice(0,240),closest:!!ev.target.closest?.('.hw3d-real-stage .hw-part[data-hw-part]'),stack:document.elementsFromPoint(ev.clientX,ev.clientY).slice(0,5).map(x=>({tag:x.tagName,cls:x.getAttribute?.('class'),part:x.getAttribute?.('data-hw-part')}))}},true)});
+    await page.mouse.click(clickPoint.x,clickPoint.y);
     await page.waitForTimeout(100);
-    if(!(await page.locator('.hw3d-real-stage .hw-part.selected').count())||!(await page.locator('.hw3d-edit-panel').count()))throw new Error('Mouse click did not select a 3D part and open its dimension editor');
+    const clickDebug=await page.evaluate(()=>window.__hwClickDebug);
+    if(!(await page.locator('.hw3d-real-stage .hw-part.selected').count())||!(await page.locator('.hw3d-edit-panel').count()))throw new Error('Mouse click did not select a 3D part and open its dimension editor: '+JSON.stringify({clickPoint,clickDebug,selected:await page.locator('.hw3d-real-stage .hw-part.selected').count()}));
 
     await page.locator('[data-hw-add="glass"]').evaluate(el=>el.click());
     const doorFace=page.locator('.hw3d-real-stage .hw-part[data-hw-part="door0"] polygon').first();
