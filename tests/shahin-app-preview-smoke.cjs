@@ -78,7 +78,7 @@ const { chromium } = require('playwright');
     await page.evaluate(() => {const u=nu('تصميم حر (فاضي)',TPL['تصميم حر (فاضي)']);u.n='اختبار سواسين';u.w=120;u.h=200;u.d=50;u.tree=frNew();S.u.push(u);S.sel=S.u.length-1;S.tab='u';frS='';r();});
     await page.evaluate(() => window.hwStudioDragBegin('v'));
     await page.evaluate(() => window.hwStudioDragSetPosition(35));
-    const dragPreview = await page.evaluate(() => ({distance:frDragDistance(),expected:frLay(U()).lv.find(x=>x.p===frDrag.path).w-35-frLay(U()).t/2,path:frDrag.path,axis:frDrag.axis,overlay:!!document.getElementById('fr-drag-line')}));
+    const dragPreview = await page.evaluate(() => ({distance:frDragDistance(),expected:frLay(U()).lv.find(x=>x.p===frDrag.path).w-35-frLay(U()).t/2,path:frDrag.path,axis:frDrag.axis,overlay:!!document.getElementById('fr-drag-line'),markupHasOverlay:frPrev(U()).includes('fr-drag-line'),frq:FRQ,unitType:U().ty,pvHasFree:document.querySelector('#pv')?.innerHTML.includes('fr-drag-line')}));
     if (Math.abs(dragPreview.distance-dragPreview.expected)>0.2 || dragPreview.path!=='' || dragPreview.axis!=='v' || !dragPreview.overlay) throw new Error('Draggable sawas preview failed: '+JSON.stringify(dragPreview));
     await page.evaluate(() => window.hwStudioDragCommit());
     const draggedSplit = await page.evaluate(() => ({root:U().tree.k,axis:U().tree.d,offset:U().tree.a,leaves:frLay(U()).lv.length,drag:frDrag}));
