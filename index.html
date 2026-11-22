@@ -1715,9 +1715,9 @@ r();
  r();
 })();
 </script>
-<button id="shahin-preview-fab" type="button" aria-label="افتح شاهين النجار الذكي" aria-expanded="false" title="شاهين النجار الذكي"><span class="sh-fab-avatar"><img src="assets/shahin-awake.jpg" alt="شاهين"><i class="sh-avatar-status" aria-hidden="true"></i><span class="sh-sleep-face" aria-hidden="true"></span><b class="sh-sleep-z" aria-hidden="true">Zzz</b></span><span class="sh-fab-copy"><strong>شاهين النجار الذكي</strong><small><i class="sh-online"></i> اسأل عن أي حاجة</small></span></button>
+<button id="shahin-preview-fab" type="button" aria-label="افتح شاهين النجار الذكي" aria-expanded="false" title="شاهين النجار الذكي"><span class="sh-fab-avatar"><img src="https://elhmidiwood-byte.github.io/Hamidistudio/assets/shahin-awake.jpg" alt="شاهين"><i class="sh-avatar-status" aria-hidden="true"></i><span class="sh-sleep-face" aria-hidden="true"></span><b class="sh-sleep-z" aria-hidden="true">Zzz</b></span><span class="sh-fab-copy"><strong>شاهين النجار الذكي</strong><small><i class="sh-online"></i> اسأل عن أي حاجة</small></span></button>
 <section id="shahin-preview-panel" role="dialog" aria-label="شاهين النجار الذكي" aria-modal="false">
-<div class="sh-head"><div class="sh-avatar"><img src="assets/shahin-awake.jpg" alt="شاهين"></div><div><strong>شاهين النجار الذكي</strong><small>مساعدك في كل أسئلة النجارة والأخشاب</small></div><button class="sh-new-chat" type="button" title="بدء محادثة جديدة">محادثة جديدة</button><button class="sh-close" type="button" aria-label="إغلاق">×</button></div>
+<div class="sh-head"><div class="sh-avatar"><img src="https://elhmidiwood-byte.github.io/Hamidistudio/assets/shahin-awake.jpg" alt="شاهين"></div><div><strong>شاهين النجار الذكي</strong><small>مساعدك في كل أسئلة النجارة والأخشاب</small></div><button class="sh-new-chat" type="button" title="بدء محادثة جديدة">محادثة جديدة</button><button class="sh-close" type="button" aria-label="إغلاق">×</button></div>
 <div class="sh-disclaimer">اتكلم مع شاهين بطريقتك؛ يقدر يناقشك ويساعدك في التصميم والتنفيذ داخل البرنامج.</div>
 <div class="sh-messages" id="shahin-preview-messages" aria-live="polite"></div>
 
@@ -1764,7 +1764,8 @@ panel.querySelector('.sh-close')?.addEventListener('click',e=>{e.preventDefault(
 document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)});
 function add(text,kind){const el=document.createElement('div');el.className='sh-msg '+(kind==='user'?'sh-user':'sh-bot');el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;return el}
 const SHAHIN_SLEEP_KEY='hammidi_shahin_sleeping_v1';
-const SHAHIN_SLEEP_IMAGE="assets/shahin-sleep.jpg";
+const SHAHIN_AWAKE_IMAGE="https://elhmidiwood-byte.github.io/Hamidistudio/assets/shahin-awake.jpg";
+const SHAHIN_SLEEP_IMAGE="https://elhmidiwood-byte.github.io/Hamidistudio/assets/shahin-sleep.jpg";
 function setShahinSleep(sleeping){
  fab.classList.toggle('sh-sleeping',!!sleeping);
  try{if(sleeping)localStorage.setItem(SHAHIN_SLEEP_KEY,'1');else localStorage.removeItem(SHAHIN_SLEEP_KEY)}catch(e){}
@@ -1773,8 +1774,10 @@ function setShahinSleep(sleeping){
  const small=fab.querySelector('.sh-fab-copy small');
  if(small)small.textContent=sleeping?'شاهين مش شغال دلوقتي':'اسأل عن أي حاجة';
  document.querySelectorAll('#shahin-preview-fab .sh-fab-avatar img,#shahin-preview-panel .sh-avatar img').forEach(img=>{
-  if(!img.dataset.awakeSrc)img.dataset.awakeSrc=img.currentSrc||img.src;
-  img.src=sleeping?SHAHIN_SLEEP_IMAGE:img.dataset.awakeSrc;
+  if(!img.dataset.awakeSrc)img.dataset.awakeSrc=SHAHIN_AWAKE_IMAGE;
+  img.onerror=()=>{img.onerror=null;img.alt='';img.style.visibility='hidden'};
+  img.style.visibility='visible';
+  img.src=sleeping?SHAHIN_SLEEP_IMAGE:SHAHIN_AWAKE_IMAGE;
  });
 }
 try{if(localStorage.getItem(SHAHIN_SLEEP_KEY)==='1')setShahinSleep(true)}catch(e){}
