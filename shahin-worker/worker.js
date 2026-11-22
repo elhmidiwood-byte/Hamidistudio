@@ -440,7 +440,7 @@ ${JSON.stringify(learningNotes)}
     }
    }
    return Response.json({reply:finalReply,action},{headers});
-  }catch(error){console.error("Shahin AI error:",JSON.stringify({stage:inferenceStage,error:error?.stack||String(error)}));if(freeDesignFallback){const action=normalizeFreeFormAction(freeDesignFallback.action);return Response.json({reply:freeDesignFallback.reply,action},{headers})}return Response.json({error:"حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة.",stage:inferenceStage},{status:502,headers})}
+  }catch(error){console.error("Shahin AI error:",JSON.stringify({stage:inferenceStage,error:error?.stack||String(error)}));if(freeDesignFallback){const action=normalizeFreeFormAction(freeDesignFallback.action);return Response.json({reply:freeDesignFallback.reply,action},{headers})}return Response.json({error:"حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة.",stage:inferenceStage,detail:String(error?.message||error).slice(0,700)},{status:502,headers})}
  }
 };
 
