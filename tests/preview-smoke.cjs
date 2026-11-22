@@ -57,15 +57,19 @@ const { chromium } = require('playwright');
       setA(normal.id,'price',12);setA(builtin.id,'price',35);
       const choose=v=>{const sel=[...document.querySelectorAll('#uf select')].find(x=>x.parentElement.textContent.includes('نوع المقابض'));if(!sel)throw new Error('Handle selector missing');sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}))};
       choose('normal');
-      const normalCost=calc().rows[S.sel].acc,normalModel=window.hwGetDesignModel(u).parts.filter(p=>p.kind==='door').map(p=>p.handle);
+      const normalCalc=calc(),normalCost=normalCalc.rows[S.sel].acc,normalModel=window.hwGetDesignModel(u).parts.filter(p=>p.kind==='door').map(p=>p.handle);
+      const normalSummary=normalCalc.accT.find(x=>x.n===normal.n)?.q??null;
       choose('builtin');
-      const builtinCost=calc().rows[S.sel].acc,builtinModel=window.hwGetDesignModel(u).parts.filter(p=>p.kind==='door').map(p=>p.handle);
+      const builtinCalc=calc(),builtinCost=builtinCalc.rows[S.sel].acc,builtinModel=window.hwGetDesignModel(u).parts.filter(p=>p.kind==='door').map(p=>p.handle);
+      const builtinSummary=builtinCalc.accT.find(x=>x.n===builtin.n)?.q??null;
       choose('none');
       const noneCost=calc().rows[S.sel].acc;
-      return {selected:u.handle,normalCost,builtinCost,noneCost,normalModel,builtinModel,normalPrice:normal.price,builtinPrice:builtin.price};
+      return {selected:u.handle,normalCost,builtinCost,noneCost,normalModel,builtinModel,normalSummary,builtinSummary,normalPrice:normal.price,builtinPrice:builtin.price};
     });
     if(handlePricingRegressionResult.normalCost!==72||handlePricingRegressionResult.builtinCost!==210||handlePricingRegressionResult.noneCost!==0)
       throw new Error('Handle pricing does not follow selected type and quantity: '+JSON.stringify(handlePricingRegressionResult));
+    if(handlePricingRegressionResult.normalSummary!==6||handlePricingRegressionResult.builtinSummary!==6)
+      throw new Error('Handle quantities are not shown under the matching accessory names in the cost breakdown: '+JSON.stringify(handlePricingRegressionResult));
     if(!handlePricingRegressionResult.normalModel.includes('normal')||!handlePricingRegressionResult.builtinModel.includes('builtin')||handlePricingRegressionResult.selected!=='none')
       throw new Error('Handle selection did not propagate to 3D parts: '+JSON.stringify(handlePricingRegressionResult));
     const doorsBefore=await doorCount();
