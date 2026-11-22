@@ -1641,13 +1641,13 @@ function appContext(){
   if(typeof S==='undefined'||typeof U!=='function'||typeof calc!=='function')return {connected:false,note:'تعذر قراءة بيانات البرنامج'};
   const u=U(),c=calc();
   return {connected:true,page:({u:'الوحدات والتصميم',c:'التقطيع',g:'الغرفة',t:'التكلفة وعرض السعر',o:'طلب الخامات',p:'الأسعار والخامات'})[S.tab]||S.tab,
-   selectedUnit:u?{name:u.n,type:u.tp||u.ty||'وحدة',width:u.w,height:u.h,depth:u.d,doors:u.doors,shelves:u.shelves,drawers:u.drawers,quantity:u.q,bodyMaterial:(S.mats.find(m=>m.id==u.bm)||{}).n,bodyMaterialPrice:(S.mats.find(m=>m.id==u.bm)||{}).price}:null,
+   selectedUnit:u?{name:u.n,type:u.tp||u.ty||'وحدة',width:u.w,height:u.h,depth:u.d,doors:u.doors,shelves:u.shelves,drawers:u.drawers,quantity:u.q,bodyMaterial:(S.mats.find(m=>m.id==u.bm)||{}).n,bodyMaterialPrice:(S.mats.find(m=>m.id==u.bm)||{}).price,doorMaterial:(S.mats.find(m=>m.id==u.fm)||{}).n||'نفس خامة الجسم',handle:u.handle||'normal',glassDoors:(u.dg||[]).filter(Boolean).length,finish:S.hwFinish||'5085'}:null,
    units:(S.u||[]).map(x=>({name:x.n,width:x.w,height:x.h,depth:x.d,doors:x.doors,shelves:x.shelves,drawers:x.drawers,quantity:x.q})),
    materials:(S.mats||[]).map(x=>({id:x.id,name:x.n,kind:x.k,thickness:x.t,length:x.L,width:x.W,price:x.price})),
    accessories:(S.acc||[]).map(x=>({name:x.n,price:x.price})),
    settings:{cuttingPerBoard:S.p.cut,edgeBandPerMeter:S.p.edge,assemblyPerMeter:S.p.asm,drawerFactor:S.p.drw,profitMarginPercent:S.p.mg},
    estimate:{cost:c.cost,sellingPrice:c.sell,boardCount:c.nS,edgeBandMeters:c.em,missingPrices:c.W||[],unitRows:(c.rows||[]).map(x=>({name:x.u.n,cost:x.cost,sellingPrice:x.sell}))},
-   templates:(typeof TPL!=='undefined'?Object.keys(TPL):[]).slice(0,100)};
+   templates:(typeof TPL!=='undefined'?Object.keys(TPL):[]).slice(0,100),availableFinishes:['solid-light','solid-dark','5085','W533','2710','2025','W477/1','W433']};
  }catch(e){return {connected:false,error:String(e?.message||e)}}
 }
 function safeAction(action){
@@ -1673,7 +1673,8 @@ function showAction(action,replyEl){
  const a=safeAction(action);if(!a)return;
  pendingAction=a;
  const box=document.createElement('div');box.className='sh-action-card';
- const desc=a.type==='create_unit'?('إضافة وحدة: '+a.name+' — '+a.width+'×'+a.height+'×'+a.depth+' سم، '+a.doors+' ضلفة، '+a.shelves+' رف، '+a.drawers+' درج'):('تعديل الوحدة الحالية: '+Object.entries(a.changes).map(([k,v])=>({name:'الاسم',w:'العرض',h:'الارتفاع',d:'العمق',doors:'الضلف',shelves:'الأرفف',drawers:'الأدراج'}[k]||k)+': '+v).join('، '));
+ const targetUnit=a.type==='update_unit'?U():null,targetIndex=S.sel;
+ const desc=a.type==='create_unit'?('إضافة وحدة: '+a.name+' — '+a.width+'×'+a.height+'×'+a.depth+' سم، '+a.doors+' ضلفة، '+a.shelves+' رف، '+a.drawers+' درج'):('تعديل الوحدة الحالية: '+Object.entries(a.changes).map(([k,v])=>({name:'الاسم',w:'العرض',h:'الارتفاع',d:'العمق',doors:'الضلف',shelves:'الأرفف',drawers:'الأدراج',body_material:'خامة الجسم',door_material:'خامة الضلف',handle:'المقابض',finish:'اللون/التشطيب',glass_doors:'الضلف الزجاج'}[k]||k)+': '+v).join('، '));
  box.innerHTML='<b>مقترح تعديل داخل البرنامج</b><div class="sh-action-desc">'+esc(desc)+'</div><div class="sh-action-buttons"><button type="button" class="sh-approve">موافق، نفّذ التعديل</button><button type="button" class="sh-reject">إلغاء</button></div><small>لن يتغير التصميم إلا بعد موافقتك.</small>';
  box.querySelector('.sh-approve').addEventListener('click',()=>{
   if(pendingAction!==a)return;
