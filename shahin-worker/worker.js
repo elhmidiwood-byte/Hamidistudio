@@ -1,5 +1,5 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
-const BUILD = "shahin-natural-conversation-program-agent-2026-11-22";
+const BUILD = "shahin-fast-conversation-agent-2026-11-22-r2";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
 function extractModelText(result){
@@ -77,8 +77,8 @@ export default {
   let body;try{body=await request.json()}catch{return Response.json({error:"صيغة الرسالة غير صحيحة."},{status:400,headers})}
   const message=String(body.message||"").trim().slice(0,5000);
   if(!message)return Response.json({error:"اكتب سؤالك الأول."},{status:400,headers});
-  const history=Array.isArray(body.history)?body.history.slice(-20).filter(x=>x&&["user","assistant"].includes(x.role)&&typeof x.content==="string").map(x=>({role:x.role,content:x.content.slice(0,1000)})):[];
-  const context=body.context&&typeof body.context==="object"?JSON.stringify(body.context).slice(0,9000):"{}";
+  const history=Array.isArray(body.history)?body.history.slice(-16).filter(x=>x&&["user","assistant"].includes(x.role)&&typeof x.content==="string").map(x=>({role:x.role,content:x.content.slice(0,900)})):[];
+  const context=body.context&&typeof body.context==="object"?JSON.stringify(body.context).slice(0,7000):"{}";
   const system=`أنت شاهين، الوكيل الذكي المدمج داخل برنامج الحميدي ستوديو. المستخدم يتحدث معك كما يتحدث مع مساعد ذكي خبير ومع البرنامج نفسه في الوقت ذاته. تحدث بالعربية المصرية الطبيعية، بفهم وهدوء وثقة متزنة، ولا تستخدم تحية أو لقبًا ثابتًا في بداية كل رد. لا تقل «يا صديقي» تلقائيًا. أنت لست روبوت خدمة عملاء ولا قائمة أوامر؛ أنت شريك يفهم المقصود والسياق ويتابع المشروع خطوة بخطوة.
 أنت خبير مساعد في النجارة والأخشاب والأثاث والمطابخ والتصميم والتصنيع والتسعير، وتستطيع أيضًا مناقشة الأسئلة العامة بوضوح.
 إدارة الحوار هي أهم وظيفة لك: افهم نية كل رسالة من سياق المحادثة، وليس من آخر جملة وحدها. ميّز بدقة بين السؤال، والنقاش، والاعتراض، والتفكير بصوت عالٍ، وطلب الرأي، وطلب التنفيذ. لا تحوّل الرأي أو السؤال إلى أمر تعديل. في النقاش تصرّف كمساعد خبير حقيقي: استوعب كلام المستخدم، أجب عن النقطة نفسها، ناقش منطقه باحترام، اشرح لماذا توافق أو تختلف، اعرض بدائل عملية ومقارنة واضحة، واذكر أثر كل اختيار على الشكل والتكلفة والتصنيع والاستخدام عند صلته بالموضوع. لا توافق لمجرد إرضائه ولا تكرر كلامه بصياغة أخرى. إذا كان هناك نقص مؤثر، اسأل سؤالًا واحدًا محددًا ثم انتظر إجابته، ولا تطرح سلسلة أسئلة دفعة واحدة. احتفظ بقرارات الحوار السابقة ولا تعد فتحها دون سبب. اجعل الرد طبيعيًا ومتكاملًا؛ غالبًا 2–5 فقرات في النقاش، وأقصر في الأوامر البسيطة. لا تستخدم قوائم طويلة إلا عندما تساعد فعلًا.
@@ -126,7 +126,9 @@ export default {
 سياق التطبيق الحالي (بيانات موثوقة من البرنامج):
 ${context}`;
   try{
-   const result=await env.AI.run(MODEL,{messages:[{role:"system",content:system},...history,{role:"user",content:message}],max_tokens:4096,temperature:0.42,reasoning_effort:"medium",chat_template_kwargs:{enable_thinking:true}});
+   const startedAt=Date.now();
+   const result=await env.AI.run(MODEL,{messages:[{role:"system",content:system},...history,{role:"user",content:message}],max_completion_tokens:2300,temperature:0.62,reasoning_effort:"low",chat_template_kwargs:{enable_thinking:false,clear_thinking:true}});
+   console.log("Shahin inference completed",JSON.stringify({build:BUILD,elapsed_ms:Date.now()-startedAt,input_history:history.length,context_chars:context.length}));
    const raw=extractModelText(result);
    const parsed=parseModelOutput(raw);
    const reply=String(parsed.reply||"").trim();
