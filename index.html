@@ -1352,10 +1352,10 @@ r();
    // A standard drawer is a complete assembly: keep its internal cut pieces
    // tied to the same edited front dimensions instead of leaving stale rows.
    if(u.ty!=='free'&&/^drawer\d+$/.test(part.id)){
-    const drawerHeight=part.height;
+    const drawerHeight=part.height,drawerUnitQty=Math.max(1,+u.q||1);
     const splitDrawerRow=(name,a,b,count,edge)=>{
      const ix=adjusted.findIndex(x=>x.n===name);if(ix<0)return;
-     const src=adjusted[ix],need=count*unitQty;if(src.q<need)return;
+     const src=adjusted[ix],need=count*drawerUnitQty;if(src.q<need)return;
      const left={...src,q:src.q-need};
      if(left.q>0)adjusted[ix]=left;else adjusted.splice(ix,1);
      adjusted.push({...src,l:Math.max(a,b),w:Math.min(a,b),q:need,E:edge,hwPartId:part.id});
