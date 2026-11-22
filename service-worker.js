@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "hamidi-studio-v5";
+const CACHE_NAME = "hamidi-studio-v6";
 const CACHE_PREFIX = "hamidi-studio-";
 
 const APP_SHELL = new URL(
@@ -8,6 +8,9 @@ const APP_SHELL = new URL(
 ).href;
 
 // تثبيت التطبيق وحفظ الصفحة الرئيسية
+self.addEventListener("message", event => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+});
 self.addEventListener("install", event => {
   event.waitUntil(
     (async () => {

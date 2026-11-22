@@ -7,9 +7,16 @@ const { chromium } = require('playwright');
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   try {
     await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
+    if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
+    await page.waitForFunction(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(Boolean),null,{timeout:15000});
     await page.waitForSelector('#hw-update-announcement', {timeout:15000});
     if(!(await page.locator('#hw-update-announcement .hw-update-logo img').count()))throw new Error('Update notice is missing the Hammidi logo');
+    const noticeKey=await page.evaluate(()=>localStorage.getItem('hw_update_notice_20261122_v1'));
+    if(noticeKey!==null)throw new Error('Update notice was marked as seen before the user closed it');
+    const logoOpacity=await page.locator('#hw-update-announcement .hw-update-logo img').evaluate(el=>getComputedStyle(el).opacity);
+    if(Number(logoOpacity)<0.95)throw new Error('Hammidi logo faded out while the announcement was open');
     await page.locator('#hw-update-announcement .hw-update-close').evaluate(el=>el.click());
+    if(await page.evaluate(()=>localStorage.getItem('hw_update_notice_20261122_v1'))!=='1')throw new Error('Update notice was not marked as seen after closing');
     await page.reload({waitUntil:'networkidle'});
     if(await page.locator('#hw-update-announcement').count())throw new Error('Update announcement appeared more than once');
     await page.waitForSelector('#m', {timeout:15000});
@@ -121,9 +128,15 @@ const { chromium } = require('playwright');
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الأسعار');if(!el)throw new Error('Unified prices tab missing');el.click()});
     await page.waitForTimeout(150);
     const pricesText=await page.locator('#m').innerText();
-    for(const label of ['الخامات والألواح','الإكسسوارات','مقبض عادي','مقبض بلت إن','إعدادات التقطيع']) {
+    for(const label of ['الخامات والألواح','الإكسسوارات','مقبض عادي','مقبض بلت إن','الأسعار والإعدادات','تقطيع اللوح']) {
       if(!pricesText.includes(label)) throw new Error('Unified price page missing '+label);
     }
+    if(pricesText.includes('إعدادات التقطيع')) throw new Error('Cutting controls leaked into the unified price page');
+    await page.locator('#nv button').filter({hasText:'التقطيع'}).evaluate(el=>el.click());
+    await page.waitForTimeout(120);
+    if(!(await page.locator('#m').innerText()).includes('إعدادات التقطيع')) throw new Error('Cutting settings are missing from the cutting page');
+    await page.locator('#nv button').filter({hasText:'الأسعار'}).evaluate(el=>el.click());
+    await page.waitForTimeout(120);
     if(await page.locator('#nv button').filter({hasText:'الخامات'}).count()) throw new Error('Legacy separate materials tab is still visible');
     if(await page.locator('#m .hw3d-real-stage').count()) throw new Error('3D preview should be absent from the unified prices page');
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing before catalog tests');el.click()});
