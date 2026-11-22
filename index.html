@@ -1182,7 +1182,7 @@ r();
    const clearW=Math.max(0,W-2*t),clearH=Math.max(0,bodyH-2*t-dr*dh),cellW=(clearW-dv*t)/(dv+1);
    for(let i=0;i<dv;i++)add('divider'+i,'فاصل رأسي '+(i+1),-W/2+t+(i+1)*cellW+i*t,t+dr*dh,0,t,clearH,D-kt,'separator');
    for(let i=0;i<shelves;i++){const y=t+dr*dh+(i+1)*(clearH/(shelves+1));add('shelf'+i,'رف '+(i+1),-W/2+t,y-t/2,0,clearW,t,D-kt,'shelf')}
-   if(u.ty!=='door'&&showDoors){const n=Math.max(0,Math.round(+u.doors||0)),doorW=clearW/Math.max(n,1),gap=Math.max(.9,Math.min(1.6,W*.008));if(!+u.sd)for(let i=0;i<n;i++)add('door'+i,'ضلفة '+(i+1),-W/2+t+i*doorW+gap/2,t+dr*dh,-t*.55,doorW-gap,Math.max(doorH-gap,t),'door',u.handle||'normal');else if(n)add('sliding','ضلف سحاب',-W/2+t,t+dr*dh,-t*.55,clearW,Math.max(doorH-gap,t),t,'door',u.handle||'normal')}
+   if(u.ty!=='door'&&showDoors){const n=Math.max(0,Math.round(+u.doors||0)),doorW=clearW/Math.max(n,1),gap=Math.max(.9,Math.min(1.6,W*.008));if(!+u.sd)for(let i=0;i<n;i++)add('door'+i,'ضلفة '+(i+1),-W/2+t+i*doorW+gap/2,t+dr*dh,-t*.55,doorW-gap,Math.max(doorH-gap,t),t,'door',u.handle||'normal');else if(n)add('sliding','ضلف سحاب',-W/2+t,t+dr*dh,-t*.55,clearW,Math.max(doorH-gap,t),t,'door',u.handle||'normal')}
    for(let i=0;i<dr;i++)add('drawer'+i,'وش درج '+(i+1),-W/2+t,t+i*dh,-t*.6,clearW,dh-t*.5,t,'drawer',u.handle||'normal');
   }
   return {W,H,D,t,kt,bodyH,doorH,boards,rm,free};
