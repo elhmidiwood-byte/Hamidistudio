@@ -1780,8 +1780,8 @@ function safeAction(action){
    if(selectedMelamine)action.body_material=selectedMelamine.n;
   }
   if(/^سرير/.test(template)){
-   if(!/(ارتفاع|طول)\\s*[:：]?\\s*\\d/.test(userConversation)&&Number(base.h)>0)action.height=base.h;
-   if(!/عمق\\s*[:：]?\\s*\\d/.test(userConversation)&&Number(base.d)>0)action.depth=base.d;
+   if(!/(ارتفاع|طول)\s*[:：]?\s*\d/.test(userConversation)&&Number(base.h)>0)action.height=base.h;
+   if(!/عمق\s*[:：]?\s*\d/.test(userConversation)&&Number(base.d)>0)action.depth=base.d;
   }
   const pick=(key,fallback)=>action[key]!==undefined&&action[key]!==null&&action[key]!==''?action[key]:fallback;
   const fields={name:action.name,width:pick('width',base.w),height:pick('height',base.h),depth:pick('depth',base.d),doors:pick('doors',base.doors??0),shelves:pick('shelves',base.shelves??0),drawers:pick('drawers',base.drawers??0)};
