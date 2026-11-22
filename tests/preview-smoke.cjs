@@ -162,8 +162,8 @@ const { chromium } = require('playwright');
     const freeShelfSync=await page.evaluate(()=>{
       const path=frS,node=frGet(U(),path);if(!node||node.k!=='c')return {error:'selected free-design leaf is unavailable'};
       node.c='open';node.n=1;sv();r();
-      const u=U(),part=window.hwGetDesignModel(u).parts.find(p=>/^free-\\d+-shelf-1$/.test(p.id));
-      if(!part)return {error:'shelf board missing from canonical model'};
+      const u=U(),modelNow=window.hwGetDesignModel(u),part=modelNow.parts.find(p=>/^free-\\d+-shelf-1$/.test(p.id));
+      if(!part)return {error:'shelf board missing from canonical model',path,node:frGet(u,path),tree:u.tree,free:modelNow.geometry.free,leaves:frLay(u).lv.map(x=>({p:x.p,c:x.n.c,n:x.n.n})) ,parts:modelNow.parts.map(p=>p.id)};
       u.hw3dDims=u.hw3dDims||{};u.hw3dDims[part.id]={width:part.width-4,depth:part.depth-2};
       sv();r();
       const edited=window.hwGetDesignModel(U()).parts.find(p=>p.id===part.id);
