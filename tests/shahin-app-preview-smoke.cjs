@@ -11,7 +11,9 @@ const { chromium } = require('playwright');
       const body = route.request().postDataJSON();
       const payload = body.message === 'CREATE_TEST_UNIT'
         ? { reply: 'هضيف الوحدة المقترحة، راجع التفاصيل ووافق قبل التنفيذ.', action: { type: 'create_unit', template: 'وحدة أرضية ضلفتين', name: 'وحدة اختبار شاهين', width: 80, height: 72, depth: 58, doors: 2, shelves: 1, drawers: 0, body_material: 'كونتر ميلامين', door_material: 'نفس خامة الجسم', handle: 'normal', finish: 'W533', glass_doors: 1 } }
-        : { reply: 'رد تجريبي من محرك شاهين الذكي' };
+        : body.message === 'UPDATE_TEST_UNIT'
+          ? { reply: 'هعدل الوحدة الحالية بعد موافقتك.', action: { type: 'update_unit', changes: { name: 'وحدة شاهين المعدلة', width: 90, handle: 'builtin', finish: 'W533', glass_doors: 1 } } }
+          : { reply: 'رد تجريبي من محرك شاهين الذكي' };
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(payload) });
     });
     await page.goto('http://127.0.0.1:4173/shahin-app-preview/index.html', { waitUntil: 'domcontentloaded' });
