@@ -1055,11 +1055,9 @@ r();
   const b=ev.target.closest('[data-hw-finish]');if(!b)return;
   S.hwFinish=b.dataset.hwFinish;sv();r();
  });
- const oldR=r;
- r=function(){oldR();const host=document.getElementById('m');if(host){const old=host.querySelector('#hw-global-finish');if(old)old.remove();host.insertAdjacentHTML('afterbegin',palette())}};
  r();
  const finishHost=document.getElementById('m');
- if(finishHost){const ensurePalette=()=>{if(!finishHost.querySelector('#hw-global-finish'))finishHost.insertAdjacentHTML('afterbegin',palette())};new MutationObserver(ensurePalette).observe(finishHost,{childList:true});ensurePalette()}
+ if(finishHost&&!document.getElementById('hw-global-finish'))finishHost.insertAdjacentHTML('beforebegin',palette())
 })();
 </script>
 
