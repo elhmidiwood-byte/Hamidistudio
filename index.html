@@ -1803,7 +1803,7 @@ function safeAction(action){
  return null;
 }
 function showAction(action,replyEl){
- const a=safeAction(action);if(!a)return;
+ const a=safeAction(action);if(!a){if(action&&typeof action==='object')add('اقتراح شاهين غير قابل للتنفيذ أو بياناته ناقصة؛ لم يتم تغيير أي شيء في التصميم. حدّد الوحدة أو الجزء المطلوب واطلب اقتراحًا جديدًا.','bot');return;}
  pendingAction=a;
  const targetUnit=['update_unit','add_part','update_part','remove_part'].includes(a.type)?U():null,targetIndex=S.sel;
  const labels={n:'الاسم',w:'العرض',h:'الارتفاع',d:'العمق',doors:'الضلف',shelves:'الأرفف',drawers:'الأدراج',body_material:'خامة الجسم',door_material:'خامة الضلف',handle:'المقابض',finish:'اللون/التشطيب',glass_doors:'الضلف الزجاج'};
