@@ -1334,15 +1334,15 @@ r();
    let row=cutRowByPart[part.id],freeInfo=null;
    if(u.ty==='free'){
     let m;
-    if((m=/^free-sep-(\\d+)$/.exec(part.id))){const fp=geom.free&&geom.free.pt[+m[1]];if(fp){row=fp.d==='v'?'قائم رأسي (فاصل)':'رف ثابت (فاصل أفقي)';freeInfo={axis:fp.d==='v'?'height':'width',offset:0}}}
-    else if(/^free-\\d+-shelf-\\d+$/.test(part.id)){row='رف';freeInfo={axis:'width',offset:.2}}
-    else if(/^free-\\d+-door(?:-\\d+)?$/.test(part.id)){row='ضلفة';freeInfo={axis:'height',offset:.3,second:'width',secondOffset:.3}}
-    else if(/^free-\\d+-drawer-\\d+$/.test(part.id)){row='وش درج';freeInfo={axis:'width',second:'height'}}
+    if((m=/^free-sep-(\d+)$/.exec(part.id))){const fp=geom.free&&geom.free.pt[+m[1]];if(fp){row=fp.d==='v'?'قائم رأسي (فاصل)':'رف ثابت (فاصل أفقي)';freeInfo={axis:fp.d==='v'?'height':'width',offset:0}}}
+    else if(/^free-\d+-shelf-\d+$/.test(part.id)){row='رف';freeInfo={axis:'width',offset:.2}}
+    else if(/^free-\d+-door(?:-\d+)?$/.test(part.id)){row='ضلفة';freeInfo={axis:'height',offset:.3,second:'width',secondOffset:.3}}
+    else if(/^free-\d+-drawer-\d+$/.test(part.id)){row='وش درج';freeInfo={axis:'width',second:'height'}}
    }
-   if(!row&&/^divider\\d+$/.test(part.id))row='قائم رأسي (فاصل)';
-   if(!row&&/^shelf\\d+$/.test(part.id))row='رف';
-   if(!row&&/^door\\d+$/.test(part.id))row='ضلفة';
-   if(!row&&/^drawer\\d+$/.test(part.id))row='وش درج';
+   if(!row&&/^divider\d+$/.test(part.id))row='قائم رأسي (فاصل)';
+   if(!row&&/^shelf\d+$/.test(part.id))row='رف';
+   if(!row&&/^door\d+$/.test(part.id))row='ضلفة';
+   if(!row&&/^drawer\d+$/.test(part.id))row='وش درج';
    if(!row)return;
    const ix=adjusted.findIndex(x=>x.n===row);
    if(ix<0)return;
@@ -1353,9 +1353,9 @@ r();
     a=part[freeInfo.axis]-(freeInfo.offset||0);
     if(freeInfo.second)b=part[freeInfo.second]-(freeInfo.secondOffset||0);
    }else if(part.id==='back'){a=part.height;b=part.width}
-   else if(['left','right'].includes(part.id)||/^divider\\d+$/.test(part.id))a=part.height;
-   else if(/^door\\d+$/.test(part.id)||part.id==='sliding'){a=part.height;b=part.width}
-   else if(/^drawer\\d+$/.test(part.id)){a=part.width;b=part.height}
+   else if(['left','right'].includes(part.id)||/^divider\d+$/.test(part.id))a=part.height;
+   else if(/^door\d+$/.test(part.id)||part.id==='sliding'){a=part.height;b=part.width}
+   else if(/^drawer\d+$/.test(part.id)){a=part.width;b=part.height}
    const l=Math.max(a,b),w=Math.min(a,b);
    if(!(Number.isFinite(l)&&Number.isFinite(w)&&l>0&&w>0))return;
    if(Math.abs(src.l-l)<.001&&Math.abs(src.w-w)<.001)return;
