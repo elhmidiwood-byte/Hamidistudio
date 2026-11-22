@@ -1,6 +1,25 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
+function extractModelText(result){
+  const candidates=[
+    result?.choices?.[0]?.message?.content,
+    result?.choices?.[0]?.text,
+    result?.response,
+    result?.result?.response,
+    result?.output_text,
+    result?.message?.content,
+    result?.content
+  ];
+  for(const value of candidates){
+    if(typeof value==="string"&&value.trim())return value.trim();
+    if(Array.isArray(value)){
+      const joined=value.map(part=>typeof part==="string"?part:(part?.text||"")).filter(Boolean).join("\n").trim();
+      if(joined)return joined;
+    }
+  }
+  return "";
+}
 function parseModelOutput(raw){
   const text=String(raw||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
   try { const parsed=JSON.parse(text); if(parsed&&typeof parsed==="object") return parsed; } catch {}
@@ -44,8 +63,8 @@ export default {
 سياق التطبيق الحالي (بيانات موثوقة من البرنامج):
 ${context}`;
   try{
-   const result=await env.AI.run(MODEL,{messages:[{role:"system",content:system},...history,{role:"user",content:message}],max_tokens:1000,temperature:0.25});
-   const raw=result?.response??result?.result?.response??result?.output_text??"";
+   const result=await env.AI.run(MODEL,{messages:[{role:"system",content:system},...history,{role:"user",content:message}],max_tokens:1000,temperature:0.25,chat_template_kwargs:{enable_thinking:false}});
+   const raw=extractModelText(result);
    const parsed=parseModelOutput(raw);
    const reply=String(parsed.reply||"").trim();
    if(!reply){console.error("Empty/invalid AI result",JSON.stringify(result).slice(0,1000));return Response.json({error:"شاهين لم يرجّع إجابة واضحة. جرّب صياغة السؤال تاني."},{status:502,headers})}
