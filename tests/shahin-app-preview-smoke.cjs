@@ -13,7 +13,9 @@ const { chromium } = require('playwright');
         ? { reply: 'هضيف الوحدة المقترحة، راجع التفاصيل ووافق قبل التنفيذ.', action: { type: 'create_unit', template: 'وحدة أرضية ضلفتين', name: 'وحدة اختبار شاهين', width: 80, height: 72, depth: 58, doors: 2, shelves: 1, drawers: 0, body_material: 'كونتر ميلامين', door_material: 'نفس خامة الجسم', handle: 'normal', finish: 'W533', glass_doors: 1 } }
         : body.message === 'UPDATE_TEST_UNIT'
           ? { reply: 'هعدل الوحدة الحالية بعد موافقتك.', action: { type: 'update_unit', changes: { name: 'وحدة شاهين المعدلة', width: 90, handle: 'builtin', finish: 'W533', glass_doors: 1 } } }
-          : { reply: 'رد تجريبي من محرك شاهين الذكي' };
+          : body.message === 'FALSE_DONE_TEST'
+            ? { reply: 'تم تعديل الوحدة بالفعل.', action: null }
+            : { reply: 'رد تجريبي من محرك شاهين الذكي' };
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(payload) });
     });
     await page.goto('http://127.0.0.1:4173/shahin-app-preview/index.html', { waitUntil: 'domcontentloaded' });
@@ -46,10 +48,17 @@ const { chromium } = require('playwright');
     await page.locator('#shahin-preview-input').fill('UPDATE_TEST_UNIT');
     await page.locator('#shahin-preview-form button').click();
     await page.waitForFunction(() => document.querySelectorAll('.sh-action-card .sh-approve').length > 0, { timeout: 10000 });
+    if (!(await page.locator('.sh-action-preview svg[data-hw-thumbnail]').count())) throw new Error('Shahin edit proposal did not render the updated unit preview');
+    const beforeApproval = await page.evaluate(() => window.__shahinGetAppContext().selectedUnit);
+    if (beforeApproval?.name !== 'وحدة اختبار شاهين' || beforeApproval?.width !== 80) throw new Error('Edit proposal changed the live unit before approval');
     await page.locator('.sh-action-card .sh-approve').last().click();
     await page.waitForFunction(() => window.__shahinGetAppContext().selectedUnit.name === 'وحدة شاهين المعدلة');
     const updated = await page.evaluate(() => window.__shahinGetAppContext().selectedUnit);
     if (updated?.width !== 90 || updated?.handle !== 'builtin' || updated?.finish !== 'W533' || updated?.glassDoors !== 1) throw new Error('Approved AI edit did not update dimensions, hardware, finish and glass in the live model');
+    await page.locator('#shahin-preview-input').fill('FALSE_DONE_TEST');
+    await page.locator('#shahin-preview-form button').click();
+    await page.waitForFunction(() => document.querySelector('#shahin-preview-messages').innerText.includes('مفيش إجراء قابل للتنفيذ وصل من المحرك'));
+    if (await page.locator('.sh-action-card').count()) throw new Error('False completion response unexpectedly displayed an action card');
     await page.locator('#shahin-preview-panel .sh-close').click();
     if (await page.locator('#shahin-preview-panel').evaluate(el => el.classList.contains('open'))) throw new Error('Shahin panel did not close');
     await page.screenshot({ path: '/tmp/shahin-app-preview-mobile.png', fullPage: true });
