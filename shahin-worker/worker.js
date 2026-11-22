@@ -21,9 +21,42 @@ function extractModelText(result){
   return "";
 }
 function parseModelOutput(raw){
-  const text=String(raw||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
-  try { const parsed=JSON.parse(text); if(parsed&&typeof parsed==="object") return parsed; } catch {}
-  return {reply:text,action:null};
+  const text=String(raw||"").trim();
+  const fenced=Array.from(text.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi));
+  const candidates=[text];
+  for(const match of fenced)candidates.push(String(match[1]||"").trim());
+  for(const candidate of candidates){
+    try{
+      const parsed=JSON.parse(candidate);
+      if(parsed && typeof parsed==="object" && typeof parsed.reply==="string"){
+        let reply=parsed.reply.trim();
+        let action=parsed.action && typeof parsed.action==="object" ? parsed.action : null;
+        const nested=Array.from(reply.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi));
+        for(const match of nested){
+          try{
+            const inner=JSON.parse(String(match[1]||"").trim());
+            if(inner && typeof inner==="object" && typeof inner.reply==="string"){
+              reply=inner.reply.trim();
+              if(inner.action && typeof inner.action==="object")action=inner.action;
+              break;
+            }
+          }catch{}
+        }
+        return {reply:reply,action:action};
+      }
+    }catch{}
+  }
+  for(const match of fenced){
+    try{
+      const parsed=JSON.parse(String(match[1]||"").trim());
+      if(parsed && typeof parsed==="object" && parsed.action && typeof parsed.action==="object"){
+        const prose=text.slice(0,match.index).trim();
+        return {reply:prose || String(parsed.reply||"").trim(),action:parsed.action};
+      }
+    }catch{}
+  }
+  const clean=text.replace(/```(?:json)?[\s\S]*?```/gi,"").trim();
+  return {reply:clean || text,action:null};
 }
 export default {
  async fetch(request,env){
