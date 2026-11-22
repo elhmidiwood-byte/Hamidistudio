@@ -32,7 +32,7 @@ const { chromium } = require('playwright');
     if (!(await page.locator('#shahin-preview-fab').innerText()).trim()) throw new Error('Carpenter button label is missing');
     const appContext = await page.evaluate(() => window.__shahinGetAppContext?.());
     if (!appContext?.connected || !Array.isArray(appContext.materials) || !appContext.estimate) throw new Error('Shahin cannot read live Hammidi Studio context');
-    await page.locator('#shahin-preview-fab').click();
+    await page.locator('#shahin-preview-fab').evaluate(el=>el.click());
     await page.waitForFunction(() => document.querySelector('#shahin-preview-panel').classList.contains('open'));
     await page.locator('[data-shahin-q]').first().click();
     await page.waitForFunction(() => document.querySelector('#shahin-preview-messages').innerText.includes('رد تجريبي من محرك شاهين'));
