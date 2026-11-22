@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "hamidi-studio-v10";
+const CACHE_NAME = "hamidi-studio-v11";
 const CACHE_PREFIX = "hamidi-studio-";
 
 const APP_SHELL = new URL(
