@@ -1,5 +1,5 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
-const BUILD = "shahin-free-design-engine-2026-11-22-r4";
+const BUILD = "shahin-free-design-engine-2026-11-22-r5";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
 function extractModelText(result){
