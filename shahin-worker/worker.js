@@ -65,7 +65,7 @@ function deterministicCreateFallback(message,history,app){
   if(asksDoor)action.doors=1;
   if(explicitlyNoDrawers)action.drawers=0;
  }
- return {reply:"جهزت اقتراح "+templateMatch.name+" بمقاس "+width+" × "+height+" سم"+(asksDoor&&explicitlyNoDrawers+"، ضلفة واحدة وبدون أدراج")+". راجع المعاينة قبل الإضافة.",action};
+ return {reply:"جهزت اقتراح "+templateMatch.name+" بمقاس "+width+" × "+height+" سم"+(asksDoor&&explicitlyNoDrawers?"، ضلفة واحدة وبدون أدراج":"")+". راجع المعاينة قبل الإضافة.",action};
 }
 function normalizedizedIncludes(text,needle){return text.includes(needle)}
 
