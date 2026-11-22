@@ -1,92 +1,56 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
-const ALLOWED_ORIGINS = new Set([
-  "https://elhmidiwood-byte.github.io",
-  "https://raw.githack.com"
-]);
-
-function cors(origin) {
-  return {
-    "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
-    "Vary": "Origin"
-  };
+const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
+function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
+function parseModelOutput(raw){
+  const text=String(raw||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
+  try { const parsed=JSON.parse(text); if(parsed&&typeof parsed==="object") return parsed; } catch {}
+  return {reply:text,action:null};
 }
-
 export default {
-  async fetch(request, env) {
-    const origin = request.headers.get("Origin") || "";
-    if (!ALLOWED_ORIGINS.has(origin)) {
-      return Response.json({ error: "Origin not allowed" }, { status: 403 });
-    }
-
-    const headers = cors(origin);
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
-
-    const url = new URL(request.url);
-    if (url.pathname !== "/chat" || request.method !== "POST") {
-      return Response.json({ error: "Not found" }, { status: 404, headers });
-    }
-    if (!env.AI) {
-      return Response.json({ error: "محرك الذكاء الاصطناعي غير مفعّل على الخادم." }, { status: 503, headers });
-    }
-
-    const length = Number(request.headers.get("Content-Length") || 0);
-    if (length > 16000) {
-      return Response.json({ error: "الرسالة طويلة جدًا. اختصرها وجرب تاني." }, { status: 413, headers });
-    }
-
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return Response.json({ error: "صيغة الرسالة غير صحيحة." }, { status: 400, headers });
-    }
-
-    const message = String(body.message || "").trim().slice(0, 5000);
-    if (!message) return Response.json({ error: "اكتب سؤالك الأول." }, { status: 400, headers });
-
-    const history = Array.isArray(body.history) ? body.history.slice(-8)
-      .filter(item => item && ["user", "assistant"].includes(item.role) && typeof item.content === "string")
-      .map(item => ({ role: item.role, content: item.content.slice(0, 1500) })) : [];
-
-    const instructions = `أنت شاهين، المساعد الذكي داخل برنامج الحميدي ستوديو.
-تحدث دائمًا بالعربية المصرية الواضحة وبأسلوب ودود وعملي ومباشر.
-أنت مساعد عام قادر على فهم أي سؤال مفيد، ولست محصورًا في قائمة أسئلة جاهزة.
-تخصصك الأقوى هو النجارة والأخشاب والأثاث والمطابخ والتصميم والرسم الهندسي والتسعير.
-أجب عن الأسئلة العامة والتقنية والحسابية أيضًا، وإذا كان السؤال خارج معرفتك فاشرح حدود معرفتك بوضوح بدل رفضه لمجرد أنه ليس عن النجارة.
-افهم صياغة المستخدم حتى لو كانت عامية أو بها أخطاء إملائية، واطلب توضيحًا فقط عندما تكون المعلومة الناقصة ضرورية.
-في الحسابات، اذكر خطوات الحساب والنتيجة والوحدات. لا تخترع أسعارًا أو مخزونًا أو مواصفات خاصة بالحميدي؛ اطلب السعر الحالي أو وضّح أنه يحتاج تأكيدًا.
-عند اقتراح تعديل تصميم، اشرح التعديل المطلوب ولا تدّع أنك غيّرت الرسم فعليًا إلا إذا كانت أداة التعديل قد نفذته بالفعل.
-استخدم سياق المحادثة السابقة ولا تطلب من المستخدم تكرار ما قاله بالفعل.`;
-
-    try {
-      const result = await env.AI.run(MODEL, {
-        messages: [
-          { role: "system", content: instructions },
-          ...history,
-          { role: "user", content: message }
-        ],
-        max_tokens: 1200,
-        temperature: 0.45
-      });
-
-      const reply = String(
-        result?.response ??
-        result?.result?.response ??
-        result?.output_text ??
-        ""
-      ).trim();
-
-      if (!reply) {
-        console.error("Workers AI returned an empty or unexpected result", JSON.stringify(result).slice(0, 1200));
-        return Response.json({ error: "شاهين استقبل السؤال لكن محرك الذكاء لم يرجّع إجابة واضحة. جرّب صياغة السؤال بشكل مختلف." }, { status: 502, headers });
-      }
-
-      return Response.json({ reply }, { headers });
-    } catch (error) {
-      console.error("Shahin Workers AI error:", error?.stack || error);
-      return Response.json({ error: "حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة." }, { status: 502, headers });
-    }
-  }
+ async fetch(request,env){
+  const origin=request.headers.get("Origin")||"";
+  if(!ALLOWED_ORIGINS.has(origin))return Response.json({error:"Origin not allowed"},{status:403});
+  const headers=cors(origin);
+  if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+  const url=new URL(request.url);
+  if(url.pathname!=="/chat"||request.method!=="POST")return Response.json({error:"Not found"},{status:404,headers});
+  if(!env.AI)return Response.json({error:"محرك الذكاء الاصطناعي غير مفعّل على الخادم."},{status:503,headers});
+  const length=Number(request.headers.get("Content-Length")||0);
+  if(length>24000)return Response.json({error:"الطلب طويل جدًا. اختصره وجرب تاني."},{status:413,headers});
+  let body;try{body=await request.json()}catch{return Response.json({error:"صيغة الرسالة غير صحيحة."},{status:400,headers})}
+  const message=String(body.message||"").trim().slice(0,5000);
+  if(!message)return Response.json({error:"اكتب سؤالك الأول."},{status:400,headers});
+  const history=Array.isArray(body.history)?body.history.slice(-8).filter(x=>x&&["user","assistant"].includes(x.role)&&typeof x.content==="string").map(x=>({role:x.role,content:x.content.slice(0,1200)})):[];
+  const context=body.context&&typeof body.context==="object"?JSON.stringify(body.context).slice(0,12000):"{}";
+  const system=`أنت شاهين، المساعد الذكي داخل برنامج الحميدي ستوديو. تحدث بالعربية المصرية الواضحة.
+أنت مساعد عام ومتخصص في النجارة والأخشاب والأثاث والمطابخ والتصميم والتسعير.
+بيانات البرنامج الحقيقية الحالية موجودة في سياق التطبيق. استخدمها فقط ولا تخترع أسعارًا أو خامات أو نتائج حساب.
+إذا سأل المستخدم عن تسعير، استخدم ناتج الحساب الحالي في السياق. إذا كان سعر خامة مطلوبًا غير موجود أو صفرًا، وضح اسم الخامة واطلب منه إدخال سعرها من صفحة الأسعار والخامات ثم إعادة الحساب.
+إذا طلب رسم وحدة جديدة أو تعديل الوحدة الحالية، اقترح إجراءً قابلًا للتنفيذ باستخدام action. لا تقل إن التعديل تم قبل موافقة المستخدم.
+أخرج دائمًا JSON صالحًا فقط بالشكل:
+{"reply":"ردك للمستخدم","action":null}
+أو اقترح إجراءً واحدًا فقط:
+{"reply":"شرح موجز للتعديل المقترح","action":{"type":"create_unit","template":"اسم قالب مطابق حرفيًا لقائمة القوالب","name":"اسم الوحدة","width":80,"height":72,"depth":58,"doors":2,"shelves":1,"drawers":0}}
+أو:
+{"reply":"شرح التعديل المقترح","action":{"type":"update_unit","changes":{"width":90,"height":75,"depth":58,"doors":2,"shelves":2,"drawers":0,"name":"اسم جديد"}}}
+قواعد الإجراءات:
+- create_unit فقط عند طلب إنشاء وحدة جديدة. template يجب أن يطابق واحدًا من القوالب المتاحة في السياق حرفيًا.
+- update_unit فقط لتعديل الوحدة المحددة حاليًا. لا ترسل إلا المفاتيح التي طلب المستخدم تغييرها من: name,width,height,depth,doors,shelves,drawers.
+- الأبعاد بالسنتيمتر، والعدد أعداد صحيحة غير سالبة. لا تخترع أبعادًا ناقصة؛ اسأل المستخدم عنها بدل action.
+- لا تقترح إجراءً لتغيير أسعار خامات البرنامج أو قيم مالية. المستخدم يعدل الأسعار بنفسه في صفحة الأسعار والخامات.
+- لا تقترح إجراءً إذا كان الطلب مجرد سؤال أو حساب أو استشارة.
+- لا تقل إنك نفذت الإجراء؛ قل إنه مقترح ينتظر موافقته.
+- إذا كان المطلوب غير واضح اسأل سؤالًا واحدًا مباشرًا.
+سياق التطبيق الحالي (بيانات موثوقة من البرنامج):
+${context}`;
+  try{
+   const result=await env.AI.run(MODEL,{messages:[{role:"system",content:system},...history,{role:"user",content:message}],max_tokens:1000,temperature:0.25});
+   const raw=result?.response??result?.result?.response??result?.output_text??"";
+   const parsed=parseModelOutput(raw);
+   const reply=String(parsed.reply||"").trim();
+   if(!reply){console.error("Empty/invalid AI result",JSON.stringify(result).slice(0,1000));return Response.json({error:"شاهين لم يرجّع إجابة واضحة. جرّب صياغة السؤال تاني."},{status:502,headers})}
+   const action=parsed.action&&typeof parsed.action==="object"?parsed.action:null;
+   return Response.json({reply,action},{headers});
+  }catch(error){console.error("Shahin AI error:",error?.stack||error);return Response.json({error:"حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة."},{status:502,headers})}
+ }
 };
