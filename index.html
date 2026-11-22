@@ -82,14 +82,14 @@ main{padding-bottom:96px}
 #hw-update-announcement{position:fixed;inset:0;z-index:1000002;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(24,18,10,.72);backdrop-filter:blur(5px);direction:rtl;font-family:inherit}
 #hw-update-announcement .hw-update-card{width:min(440px,100%);padding:25px 22px 20px;border:1px solid #d7c08b;border-radius:20px;background:linear-gradient(155deg,#fffdf7,#f1e7d4);box-shadow:0 22px 70px #0005;text-align:center;color:#3d2d19}
 #hw-update-announcement .hw-update-logo{display:flex;justify-content:center;align-items:center;height:82px;margin-bottom:5px}
-#hw-update-announcement .hw-update-logo img{max-width:190px;max-height:72px;object-fit:contain;animation:hwUpdateLogoOnce 2.35s ease-in-out 1 both}
-@keyframes hwUpdateLogoOnce{0%{opacity:0;transform:translateY(9px) scale(.92)}100%{opacity:1;transform:translateY(0) scale(1)}}
+#hw-update-announcement .hw-update-logo img{max-width:190px;max-height:72px;object-fit:contain;opacity:1}
+
 #hw-update-announcement h2{margin:5px 0 8px;font-size:22px;color:#775523}
 #hw-update-announcement .hw-update-sub{margin:0 0 15px;color:#66543a;font-size:14px;line-height:1.8}
 #hw-update-announcement ul{margin:0;padding:12px 22px;background:#f8f1e5;border:1px solid #e4d6bd;border-radius:12px;text-align:right;font-size:13px;line-height:2;color:#4a3a25}
 #hw-update-announcement .hw-update-sign{margin:16px 0 14px;font-size:12px;line-height:1.8;color:#786444}
 #hw-update-announcement .hw-update-close{width:100%;border:0;border-radius:10px;padding:12px 16px;background:linear-gradient(135deg,#98713a,#6d4d25);color:#fff;font:700 14px inherit;cursor:pointer}
-@media(prefers-reduced-motion:reduce){#hw-update-announcement .hw-update-logo img{animation:none;opacity:1}}
+
 </style>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#E8DDC9">
@@ -666,7 +666,7 @@ Object.assign(TPL,{
  'وحدة ثلاجة':{w:75,h:200,d:65,pl:0,doors:0,shelves:0,drawers:0,ap:'fridge',apc:1,apy:0,aph:185,apw:70,acc:150}
 });
 CAT[0][1].splice(0,0,'وحدة ركنة أرضية (L)');
-CAT[0][1].push('وحدة ركنة علوية (L)','وحدة ميكرويف (دولاب عالي)','وحدة فرن بلت إن','وحدة غسالة','وحدة غسالة أطباق','وحدة ثلاجة');
+CAT[0][1].push('وحدة ركنة علوية (L)','وحدة ميكرويف (دولاب عالي)','وحدة فرن بلت إن','وحدة غسالة','وحدة ثلاجة');
 
 /* ===== ترحيل الخامات القديمة + هوية الحميدي وود ===== */
 [['كونتر سادة حور',11],['فايبر سادة حور',12]].forEach(a=>{if(!S.mats.some(x=>x.n===a[0])){let id=a[1];while(S.mats.some(x=>x.id==id))id++;S.mats.push({id,n:a[0],t:18,L:244,W:122,price:1500,k:'b',pt:1})}});
