@@ -21,6 +21,42 @@ function extractModelText(result){
   }
   return "";
 }
+
+function normalizeArabicDigits(value){
+ return String(value||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/[ًٌٍَُِّْـ]/g," ").replace(/\s+/g," ").trim();
+}
+function deterministicCreateFallback(message,history,app){
+ const all=[...(Array.isArray(history)?history:[]),{role:"user",content:message}];
+ const userText=all.filter(x=>x.role==="user").map(x=>String(x.content||"")).join(" ");
+ const normalized=normalizeArabicDigits(userText).toLowerCase();
+ const current=normalizeArabicDigits(message).toLowerCase();
+ const explicitIntent=/(اعمل|اعملي|اعمللي|صمم|صمملي|نفذ|نفذلي|جهز|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم)/.test(current);
+ const latestAssistant=[...(Array.isArray(history)?history:[])].reverse().find(x=>x.role==="assistant")?.content||"";
+ const clarification=/^(منتصف|في المنتصف|تحت|فوق|يمين|شمال|يسار|مفرد|مزدوج|ثلاثه|ثلاث|درجتين|درجين|ثلاث ادراج)$/i.test(current);
+ const priorQuestion=/(\?|تقصد|اختار|حدد|مكان الادراج|عدد الادراج)/i.test(latestAssistant);
+ const hasPriorIntent=/(اعمل|اعملي|اعمللي|صمم|صمملي|نفذ|نفذلي|جهز|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم)/.test(normalized);
+ if(!explicitIntent&&!(clarification&&priorQuestion&&hasPriorIntent))return null;
+ const templates=Array.isArray(app?.templates)?app.templates.filter(x=>typeof x==="string"):[];
+ const normalizedTemplates=templates.map(name=>({name,n:normalizeArabicDigits(name).toLowerCase()}));
+ let templateMatch=normalizedTemplates.filter(x=>x.n&&normalizedizedIncludes(normalized,x.n)).sort((a,b)=>b.n.length-a.n.length)[0];
+ function choose(name){return templates.includes(name)?name:null}
+ if(!templateMatch&&/(كومودينو)/.test(normalized))templateMatch={name:choose(/(3|ثلاث)/.test(normalized)?"كومودينو 3 أدراج":/(ضلفه ودرج|ضلفه ودرج)/.test(normalized)?"كومودينو ضلفة ودرج":"كومودينو"),n:"كومودينو"};
+ if(!templateMatch&&/(مكتب)/.test(normalized))templateMatch={name:choose(/مدير/.test(normalized)?"مكتب مدير":/بدون ادراج/.test(normalized)?"مكتب بدون أدراج":"مكتب موظف"),n:"مكتب"};
+ if(!templateMatch&&/(شيفونيره)/.test(normalized))templateMatch={name:choose("شيفونيرة"),n:"شيفونيره"};
+ if(!templateMatch)return null;
+ const numbers=normalized.match(/\d+(?:\.\d+)?/g)||[];
+ const pair=normalized.match(/(\d+(?:\.\d+)?)\s*(?:سم)?\s*(?:×|x|\*|في)\s*(\d+(?:\.\d+)?)(?:\s*(?:×|x|\*)\s*(\d+(?:\.\d+)?))?/i);
+ if(!pair)return null;
+ const width=Number(pair[1]),height=Number(pair[2]),depth=pair[3]?Number(pair[3]):undefined;
+ if(!(width>0&&height>0&&width<=1000&&height<=1000&&(depth===undefined||(depth>0&&depth<=1000))))return null;
+ const action={type:"create_unit",template:templateMatch.name,name:templateMatch.name+" "+width+"×"+height,width,height};
+ if(depth!==undefined)action.depth=depth;
+ const drawerMatch=normalized.match(/(\d+)\s*(?:ادراج|درج)/);
+ if(drawerMatch)action.drawers=Number(drawerMatch[1]);
+ return {reply:"جهزت اقتراح "+templateMatch.name+" بمقاس "+width+" × "+height+" سم. راجع المعاينة واضغط إضافة للتصميم لو مناسب.",action};
+}
+function normalizedizedIncludes(text,needle){return text.includes(needle)}
+
 function parseModelOutput(raw){
   const source=String(raw||"").trim();
   const candidates=[source];
@@ -158,8 +194,13 @@ ${context}`;
    const parsed=parseModelOutput(raw);
    const reply=String(parsed.reply||"").trim();
    if(!reply){console.error("Empty/invalid AI result",JSON.stringify(result).slice(0,1000));return Response.json({error:"شاهين لم يرجّع إجابة واضحة. جرّب صياغة السؤال تاني."},{status:502,headers})}
-   const action=parsed.action&&typeof parsed.action==="object"?parsed.action:null;
-   return Response.json({reply,action},{headers});
+   let action=parsed.action&&typeof parsed.action==="object"?parsed.action:null;
+   let finalReply=reply;
+   if(!action){
+    const fallback=deterministicCreateFallback(message,history,sourceContext);
+    if(fallback){action=fallback.action;finalReply=fallback.reply;console.log("Shahin deterministic design fallback",JSON.stringify({build:BUILD,template:action.template,width:action.width,height:action.height}));}
+   }
+   return Response.json({reply:finalReply,action},{headers});
   }catch(error){console.error("Shahin AI error:",error?.stack||error);return Response.json({error:"حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة."},{status:502,headers})}
  }
 };
