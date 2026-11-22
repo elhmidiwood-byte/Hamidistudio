@@ -672,7 +672,7 @@ const { chromium } = require('playwright');
     if(batchPreview.cards!==2||batchPreview.svg!==2||!batchPreview.button.includes('اعتماد وإضافة كل الوحدات'))throw new Error('Shahin kitchen batch did not show all unit sketches and one approval action: '+JSON.stringify(batchPreview));
     const beforeBatch=await page.evaluate(()=>S.u.length);
     await page.locator('.sh-action-card .sh-approve').evaluate(el=>el.click());
-    await page.waitForFunction(()=>S.u.length===beforeBatch+2&&S.u.some(u=>u.n==='سفلية 1')&&S.u.some(u=>u.n==='علوية 1'));
+    await page.waitForFunction(expected=>S.u.length===expected&&S.u.some(u=>u.n==='سفلية 1')&&S.u.some(u=>u.n==='علوية 1'),beforeBatch+2);
     const batchApplied=await page.evaluate(()=>({count:S.u.length,lower:S.u.find(u=>u.n==='سفلية 1')?.w,upper:S.u.find(u=>u.n==='علوية 1')?.w,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.length,history:JSON.parse(localStorage.getItem('hammidi_shahin_conversation_v2')||'[]').length}));
     if(batchApplied.count!==beforeBatch+2||batchApplied.lower!==100||batchApplied.upper!==100||batchApplied.stored!==batchApplied.count||batchApplied.history<2)throw new Error('Kitchen batch approval or Shahin memory did not persist: '+JSON.stringify(batchApplied));
     await page.reload({waitUntil:'networkidle'});
