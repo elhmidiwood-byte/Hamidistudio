@@ -1810,7 +1810,7 @@ r();
   const visibleFaces=faces.filter(f=>{if(f.face==='front')return Math.cos(rad)>.015;if(f.face==='back')return Math.cos(rad)<-.015;if(f.face==='left')return Math.sin(rad)<-.015;if(f.face==='right')return Math.sin(rad)>.015;return false});
   if(!visibleFaces.length)return '<svg viewBox="0 0 320 180" role="img" aria-label="لا توجد أجزاء في الوحدة"><rect x="1" y="1" width="318" height="178" rx="12" fill="#f7f2e9" stroke="#cbb99b"/><text x="160" y="94" text-anchor="middle" font-size="14" fill="#6b5a43">لا توجد أجزاء — استخدم استعادة الأجزاء</text></svg>';
   const all=visibleFaces.flatMap(f=>f.pts),minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x)),minY=Math.min(...all.map(p=>p.y)),maxY=Math.max(...all.map(p=>p.y));
-  const pad=45,ww=Math.max(200,maxX-minX+pad*2),hh=Math.max(180,maxY-minY+pad*2),scale=Math.min(ww/(maxX-minX+pad*2),hh/(maxY-minY+pad*2));
+  const thumbMode=FRQ===1,pad=thumbMode?12:45,ww=Math.max(thumbMode?100:200,maxX-minX+pad*2),hh=Math.max(thumbMode?90:180,maxY-minY+pad*2),scale=Math.min(ww/(maxX-minX+pad*2),hh/(maxY-minY+pad*2));
   const sx=x=>(x-minX+pad)*scale,sy=y=>(y-minY+pad)*scale;
   const photo=TEX[S.hwFinish||'5085'],isSolid=String(S.hwFinish||'5085').startsWith('solid-');const defs=isSolid?'<defs><pattern id="hwWoodGrain" patternUnits="userSpaceOnUse" width="90" height="180"><rect width="90" height="180" fill="'+base+'"/></pattern></defs>':photo?'<defs><pattern id="hwWoodGrain" patternUnits="userSpaceOnUse" width="90" height="180"><image href="data:image/jpeg;base64,'+photo+'" x="0" y="0" width="90" height="180" preserveAspectRatio="xMidYMid slice"/></pattern></defs>':'<defs><pattern id="hwWoodGrain" patternUnits="userSpaceOnUse" width="90" height="180"><rect width="90" height="180" fill="'+base+'"/><path d="M8 0 C18 35 2 70 13 110 S18 150 8 180 M31 0 C24 45 43 78 30 120 S40 160 29 180 M58 0 C68 32 49 67 62 100 S56 150 66 180 M78 0 C72 45 86 80 76 130 S82 160 79 180" fill="none" stroke="'+shadow+'" stroke-width="2" opacity=".27"/><path d="M20 0 C29 50 15 90 24 180 M49 0 C43 55 56 95 47 180 M70 0 C80 50 67 115 75 180" fill="none" stroke="'+light+'" stroke-width="1.6" opacity=".25"/></pattern></defs>';
   const polygons=visibleFaces.map(f=>{
@@ -1825,14 +1825,14 @@ r();
    const corners=[{x:b.x,y:b.y,z},{x:b.x+b.w,y:b.y,z},{x:b.x+b.w,y:b.y+b.h,z},{x:b.x,y:b.y+b.h,z}].map(project),points=corners.map(p=>sx(p.x)+','+sy(p.y)).join(' ');
    const inner=[{x:b.x+inset,y:b.y+inset,z},{x:b.x+b.w-inset,y:b.y+inset,z},{x:b.x+b.w-inset,y:b.y+b.h-inset,z},{x:b.x+inset,y:b.y+b.h-inset,z}].map(project),ip=inner.map(p=>sx(p.x)+','+sy(p.y)).join(' ');
    const hx=b.x+(i===doorBoards.length-1?b.w*.13:b.w*.87),hy=b.y+b.h*.52,hp=project({x:hx,y:hy,z:z-.06}),mode=b.handle||u.handle||'normal';
-   const handle=mode==='none'?'':mode==='builtin'?'<path d="M'+sx(hp.x-3.8)+' '+sy(hp.y-5.5)+' Q'+sx(hp.x-2.6)+' '+sy(hp.y-6.5)+' '+sx(hp.x)+' '+sy(hp.y-5.5)+' L'+sx(hp.x)+' '+sy(hp.y+5.5)+' Q'+sx(hp.x+2.6)+' '+sy(hp.y+6.5)+' '+sx(hp.x+3.8)+' '+sy(hp.y+5.5)+'" fill="none" stroke="#3b2b20" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M'+sx(hp.x-2.2)+' '+sy(hp.y-4.2)+' L'+sx(hp.x-2.2)+' '+sy(hp.y+4.2)+'" stroke="#e7d4b3" stroke-width="1.1" vector-effect="non-scaling-stroke"/>':'<line x1="'+sx(hp.x)+'" y1="'+sy(hp.y-4.2)+'" x2="'+sx(hp.x)+'" y2="'+sy(hp.y+4.2)+'" stroke="#493a2b" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+sx(hp.x)+'" cy="'+sy(hp.y-4.2)+'" r="1.5" fill="#c9a66d"/><circle cx="'+sx(hp.x)+'" cy="'+sy(hp.y+4.2)+'" r="1.5" fill="#c9a66d"/>';
+   const handle=mode==='none'?'':mode==='builtin'?'<path d="M'+sx(hp.x-3.8)+' '+sy(hp.y-5.5)+' Q'+sx(hp.x-2.6)+' '+sy(hp.y-6.5)+' '+sx(hp.x)+' '+sy(hp.y-5.5)+' L'+sx(hp.x)+' '+sy(hp.y+5.5)+' Q'+sx(hp.x+2.6)+' '+sy(hp.y+6.5)+' '+sx(hp.x+3.8)+' '+sy(hp.y+5.5)+'" fill="none" stroke="#3b2b20" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M'+sx(hp.x-2.2)+' '+sy(hp.y-4.2)+' L'+sx(hp.x-2.2)+' '+sy(hp.y+4.2)+'" stroke="#e7d4b3" stroke-width="1.1" vector-effect="non-scaling-stroke"/>':'<line x1="'+sx(hp.x)+'" y1="'+sy(hp.y-4.2)+'" x2="'+sx(hp.x)+'" y2="'+sy(hp.y+4.2)+'" stroke="#493a2b" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+sx(hp.x)+'" cy="'+sy(hp.y-4.2)+'" r=".8" fill="#c9a66d"/><circle cx="'+sx(hp.x)+'" cy="'+sy(hp.y+4.2)+'" r=".8" fill="#c9a66d"/>';
    return '<g class="hw-door-overlay" pointer-events="none"><polygon points="'+points+'" fill="'+(isGlass?'#d8eaf2':'url(#hwWoodGrain)')+'" fill-opacity="'+(isGlass?'.72':'.98')+'" stroke="'+(isGlass?'#647e8c':'#3e2c20')+'" stroke-width="2.1" vector-effect="non-scaling-stroke"/><polygon points="'+ip+'" fill="none" stroke="'+(isGlass?'#ffffff':'#e3c99d')+'" stroke-opacity=".9" stroke-width="1.1" vector-effect="non-scaling-stroke"/>'+handle+'</g>';
   }).join(''):'');
   const drawerOverlay=(Math.cos(rad)>.015?boards.filter(b=>b.kind==='drawer'||/^drawer\\d+$/.test(b.id)).map(b=>{
    const mode=b.handle||u.handle||'normal';if(mode==='none')return '';
    const p1=project({x:b.x+b.w*.42,y:b.y+b.h*.5,z:b.z-.08}),p2=project({x:b.x+b.w*.58,y:b.y+b.h*.5,z:b.z-.08});
-   if(mode==='builtin'){const cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2;return '<path d="M'+sx(cx-5)+' '+sy(cy-2)+' Q'+sx(cx)+' '+sy(cy+2)+' '+sx(cx+5)+' '+sy(cy-2)+'" fill="none" stroke="#3b2b20" stroke-width="3.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M'+sx(cx-3.8)+' '+sy(cy-2)+' Q'+sx(cx)+' '+sy(cy+.3)+' '+sx(cx+3.8)+' '+sy(cy-2)+'" fill="none" stroke="#e7d4b3" stroke-width="1.1" vector-effect="non-scaling-stroke"/>'}
-   return '<line x1="'+sx(p1.x)+'" y1="'+sy(p1.y)+'" x2="'+sx(p2.x)+'" y2="'+sy(p2.y)+'" stroke="#493a2b" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+sx(p1.x)+'" cy="'+sy(p1.y)+'" r="1.2" fill="#c9a66d"/><circle cx="'+sx(p2.x)+'" cy="'+sy(p2.y)+'" r="1.2" fill="#c9a66d"/>';
+   if(mode==='builtin'){const cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2;return '<path d="M'+sx(cx-5)+' '+sy(cy-2)+' Q'+sx(cx)+' '+sy(cy+2)+' '+sx(cx+5)+' '+sy(cy-2)+'" fill="none" stroke="#3b2b20" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M'+sx(cx-3.8)+' '+sy(cy-2)+' Q'+sx(cx)+' '+sy(cy+.3)+' '+sx(cx+3.8)+' '+sy(cy-2)+'" fill="none" stroke="#e7d4b3" stroke-width=".7" vector-effect="non-scaling-stroke"/>'}
+   return '<line x1="'+sx(p1.x)+'" y1="'+sy(p1.y)+'" x2="'+sx(p2.x)+'" y2="'+sy(p2.y)+'" stroke="#493a2b" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+sx(p1.x)+'" cy="'+sy(p1.y)+'" r=".7" fill="#c9a66d"/><circle cx="'+sx(p2.x)+'" cy="'+sy(p2.y)+'" r=".7" fill="#c9a66d"/>';
   }).join(''):'');
   const sliding=boards.find(b=>b.id==='sliding');
   const slidingOverlay=sliding?(()=>{
@@ -2390,13 +2390,13 @@ window.__shahinGetAppContext=appContext;window.__shahinWidgetReady=true;
 </script>
 <style id="HW_CATALOG_DOOR_POLISH_V1">
 /* Compact unit catalog: cards fit the thumbnail instead of leaving oversized empty space. */
-.shg{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:7px}
-.shp{position:relative;min-width:0;min-height:0;padding:5px;border:1px solid #e5dac7;border-radius:10px;background:#fffefa;box-shadow:0 1px 4px rgba(66,48,25,.045);gap:4px;transition:border-color .16s ease,box-shadow .16s ease}
+.shg{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px}
+.shp{position:relative;min-width:0;min-height:0;padding:3px;border:1px solid #e5dac7;border-radius:9px;background:#fffefa;box-shadow:0 1px 4px rgba(66,48,25,.045);gap:2px;transition:border-color .16s ease,box-shadow .16s ease}
 .shp:hover{border-color:#b99a65;box-shadow:0 3px 9px rgba(66,48,25,.09)}
 .shp:focus-visible{outline:2px solid #a98242;outline-offset:2px}
-.shp svg{display:block;height:84px!important;max-height:84px!important;width:100%;border-radius:6px;background:#faf7f0;padding:2px;box-sizing:border-box}
-.shp span{font-size:11px;font-weight:600;color:#4b3a28;line-height:1.35;min-height:0}
-@media(max-width:430px){.shg{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.shp{padding:4px}.shp svg{height:78px!important;max-height:78px!important}.shp span{font-size:10.5px}}
+.shp svg{display:block;height:112px!important;max-height:112px!important;width:100%;border-radius:5px;background:#faf7f0;padding:0;box-sizing:border-box}
+.shp span{font-size:11px;font-weight:600;color:#4b3a28;line-height:1.2;min-height:0;padding:1px 0}
+@media(max-width:430px){.shg{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.shp{padding:2px;gap:1px}.shp svg{height:100px!important;max-height:100px!important}.shp span{font-size:10px;line-height:1.15}}
 /* Refined slab-door finish: subtle bevel, inset frame and lighter hardware. */
 .hw-door-overlay{filter:drop-shadow(0 1px 1.2px rgba(28,19,10,.28))}
 .hw-door-overlay polygon:first-child{stroke-width:1.45}
