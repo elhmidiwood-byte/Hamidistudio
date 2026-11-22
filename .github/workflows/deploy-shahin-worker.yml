@@ -38,12 +38,14 @@ jobs:
         run: |
           set -euo pipefail
           echo "Sending a real short Arabic chat request to the live Worker..."
-          curl --fail --silent --show-error --max-time 90 \
+          http_code=$(curl --silent --show-error --max-time 90 -o /tmp/shahin-chat-response.json -w '%{http_code}' \
             -H "Origin: https://elhmidiwood-byte.github.io" \
             -H "Content-Type: application/json" \
             -d '{"message":"رد بكلمة واحدة: أهلاً","history":[],"context":{}}' \
-            -w '\nHTTP_STATUS=%{http_code}\nTOTAL_SECONDS=%{time_total}\n' \
-            https://hammidi-shahin.elhmidiwood.workers.dev/chat
+            https://hammidi-shahin.elhmidiwood.workers.dev/chat)
+          cat /tmp/shahin-chat-response.json | jq .
+          echo "HTTP_STATUS=$http_code"
+          [[ "$http_code" == "200" ]]
       - name: Verify learning feedback endpoint is available
         shell: bash
         run: |
