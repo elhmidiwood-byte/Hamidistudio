@@ -23,7 +23,7 @@ const { chromium } = require('playwright');
       await page.locator('[data-hw-finish="'+code+'"]').evaluate(el=>el.click());
       await page.waitForTimeout(120);
       if(await page.locator('.hw-f-tray .hw-f-btn:visible').count()) throw new Error('Finish tray did not close after selection');
-      await trigger.click();
+      await trigger.evaluate(el=>el.click());
     }
     const textureLoaded=await page.locator('[data-hw-finish="5085"] .hw-f-chip').evaluate(el=>new Promise(resolve=>{const bg=getComputedStyle(el).backgroundImage;const url=bg.match(/url\\(["']?(.*?)["']?\\)/)?.[1];if(!url)return resolve(false);const img=new Image();img.onload=()=>resolve(true);img.onerror=()=>resolve(false);img.src=url}));
     if(!textureLoaded) throw new Error('Catalog wood sample image failed to load');
