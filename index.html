@@ -485,13 +485,13 @@ function pk(items,UL,UW,k,sp,key,rot){const s=[],un=[];
   const a=h?{x:r.x+pw+k,y:r.y,w:lw,h:ph}:{x:r.x+pw+k,y:r.y,w:lw,h:r.h},c=h?{x:r.x,y:r.y+ph+k,w:r.w,h:lh}:{x:r.x,y:r.y+ph+k,w:pw,h:lh};
   [a,c].forEach(q=>{if(q.w>.5&&q.h>.5)bs.f.push(q)})}
  return{s,un}}
-function opt(items,mt){const p=S.p;if(!items.length)return null;const UL=mt.L-2*p.trim,UW=mt.W-2*p.trim;
+function opt(items,mt,allowRotate){const p=S.p;if(!items.length)return null;const rotate=allowRotate==null?!p.grain:!!allowRotate,UL=mt.L-2*p.trim,UW=mt.W-2*p.trim;
   const K=[(a,b)=>b.l*b.w-a.l*a.w,(a,b)=>b.l-a.l||b.w-a.w,(a,b)=>b.w-a.w||b.l-a.l,(a,b)=>(b.l+b.w)-(a.l+a.w),(a,b)=>b.l*b.w-a.l*a.w||b.l-a.l],SP=p.first==='A'?['H','V','A']:[p.first],R=[];
-  for(const k of K)for(const sp of SP){const r=pk(items,UL,UW,p.kerf,sp,k,!p.grain);r.sp=sp;r.UL=UL;r.UW=UW;R.push(r)}
+  for(const k of K)for(const sp of SP){const r=pk(items,UL,UW,p.kerf,sp,k,rotate);r.sp=sp;r.UL=UL;r.UW=UW;R.push(r)}
   /* تجارب ترتيب إضافية (ثابتة النتيجة) لتقليل عدد الألواح والهالك */
   let sd=20240611;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};const N=items.length>150?10:40;
   for(let t=0;t<N;t++){const o=items.map(x=>[x,x.l*x.w*(.55+.9*rnd())]).sort((a,b)=>b[1]-a[1]).map(a=>a[0]);
-   for(const sp of SP){const r=pk(o,UL,UW,p.kerf,sp,null,!p.grain);r.sp=sp;r.UL=UL;r.UW=UW;R.push(r)}}
+   for(const sp of SP){const r=pk(o,UL,UW,p.kerf,sp,null,rotate);r.sp=sp;r.UL=UL;r.UW=UW;R.push(r)}}
   R.forEach(r=>{const l=r.s[r.s.length-1];r.sc=r.s.length*1e7-(l?Math.max(0,...l.f.map(q=>q.w*q.h)):0)+r.un.length*1e9});
   R.sort((a,b)=>a.sc-b.sc);const U=[];for(const r of R)if(!U.some(x=>x.sc===r.sc))U.push(r);return U.slice(0,3)}
 function verify(r){let e=0;const UL=r.UL,UW=r.UW;
@@ -584,16 +584,49 @@ function tUnits(){const u=U(),D=u.ty==='door',ci=S.cat||0;
  <div class="cd" id="pv"></div></div>${accCard(u)}${D?'':xCard(u)}`}
 function sheetSvg(sh,i,r){const UL=r.UL,UW=r.UW;let s=`<svg viewBox="-2 -2 ${UL+4} ${UW+4}"><rect width="${UL}" height="${UW}" fill="#f4efe3" stroke="#333" vector-effect="non-scaling-stroke"/>`;
  sh.f.forEach(q=>{if(q.w>10&&q.h>10)s+=`<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" fill="none" stroke="#999" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>`});
- sh.pl.forEach(x=>{const nm=x.p.n+' '+S.u[x.p.u].n,fs=Math.max(1.8,Math.min(x.h/3.4,x.w/(nm.length*.5),6));s+=`<rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" fill="hsl(${x.p.u*67%360},55%,78%)" stroke="#222" vector-effect="non-scaling-stroke"/>`;
+ sh.pl.forEach(x=>{const unitName=x.p.u!=null&&S.u[x.p.u]?S.u[x.p.u].n:(x.p.sourceName||'إدخال يدوي'),nm=x.p.n+' '+unitName,fs=Math.max(1.8,Math.min(x.h/3.4,x.w/(nm.length*.5),6)),hue=((Number(x.p.u)||0)*67)%360;s+=`<rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" fill="hsl(${hue},55%,78%)" stroke="#222" vector-effect="non-scaling-stroke"/>`;
   if(x.w>12&&x.h>6)s+=`<text x="${x.x+x.w/2}" y="${x.y+x.h/2-fs*.1}" font-size="${fs}" text-anchor="middle" fill="#111">${x.p.n}</text><text x="${x.x+x.w/2}" y="${x.y+x.h/2+fs*1.1}" font-size="${fs*.9}" text-anchor="middle" fill="#111">${f1(x.w)}×${f1(x.h)}</text>`});
  return s+'</svg>'}
-function tCut(){const c=calc(),p=S.p,names={b:'ألواح الجسم والضلف',k:'ألواح الظهر والأدراج'},lab=['الخطة 1: أقل عدد ألواح','الخطة 2: بديلة','الخطة 3: بديلة'];
- let h=`<div class="cd"><h3>إعدادات التقطيع</h3><div class="g"><label>سُمك المنشار (Kerf) سم<input type="number" step="0.05" value="${p.kerf}" onchange="setP('kerf',this.value)"></label><label>هامش الحافة سم<input type="number" step="0.1" value="${p.trim}" onchange="setP('trim',this.value)"></label><label>العروق<select onchange="setP('grain',this.value)"><option value="0" ${p.grain?'':'selected'}>السماح بالتدوير</option><option value="1" ${p.grain?'selected':''}>تثبيت العروق (بدون تدوير)</option></select></label><label>اتجاه القص<select onchange="setP('first',this.value)">${[['A','تلقائي (الأفضل)'],['H','أفقي أولاً'],['V','رأسي أولاً']].map(a=>`<option value="${a[0]}" ${p.first===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select></label></div>
- <div class="row" style="margin-top:8px">${[0,1,2].map(i=>`<button class="chip ${S.plan==i?'on':''}" onclick="S.plan=${i};sv();r()">${lab[i]}</button>`).join('')}</div><p class="mu">التقطيع بخوارزمية Guillotine تقريبية (أفضل ملاءمة + عدة ترتيبات وتجربة اتجاهات القص) وتُعرض أفضل النتائج؛ لا يُدّعى أنها مثالية عالمياً. كل القصات من حافة لحافة وقابلة للتنفيذ على منشار الألواح.</p></div>`;
- for(const m of Object.keys(c.A)){const r=c.A[m],mt=MT(m),tot=r.s.length*r.UL*r.UW,used=r.s.reduce((s,x)=>s+x.pl.reduce((a,b)=>a+b.w*b.h,0),0),v=verify(r);
-  h+=`<div class="cd"><h3>${mt.n} (${mt.L}×${mt.W})</h3><div class="k"><span>عدد الألواح</span><b>${r.s.length}</b></div><div class="k"><span>نسبة الاستغلال</span><b>${f1(tot?used/tot*100:0)}%</b></div><div class="k"><span>نسبة الهالك (تشمل المتبقي القابل للاستخدام)</span><b>${f1(tot?100-used/tot*100:0)}%</b></div><div class="k"><span>فحص التداخل/الخروج عن اللوح</span><b class="${v?'er':'ok'}">${v?v+' خطأ':'✓ سليم'}</b></div>${r.un.length?`<p class="er">قطع لا يمكن توزيعها (أكبر من اللوح): ${r.un.map(x=>x.n+' '+f1(x.l)+'×'+f1(x.w)).join('، ')}</p>`:''}</div>`;
-  r.s.forEach((sh,i)=>{const u=sh.pl.reduce((a,b)=>a+b.w*b.h,0),fr=sh.f.filter(q=>q.w>20&&q.h>20).sort((a,b)=>b.w*b.h-a.w*a.h)[0];h+=`<div class="cd"><b>لوح ${i+1}</b> — استغلال ${f1(u/(r.UL*r.UW)*100)}% — ${sh.pl.length} قطعة${fr?` — أكبر متبقٍ: ${f1(fr.w)}×${f1(fr.h)} سم`:''}${sheetSvg(sh,i,r)}</div>`})}
- return h||'<div class="cd">لا توجد قطع.</div>'}
+function cutSetMode(v){S.cutMode=v;S.cutCalculated=false;sv();r()}
+function cutSetStrategy(v){S.cutStrategy=v;S.cutCalculated=false;sv();r()}
+function cutSetMat(v){S.cutMat=+v;S.cutCalculated=false;sv();r()}
+function cutSetRow(i,k,v){S.cutManual=S.cutManual||[];if(!S.cutManual[i])S.cutManual[i]={width:'',height:'',qty:1};S.cutManual[i][k]=v;S.cutCalculated=false;sv()}
+function cutAddRow(){S.cutManual=S.cutManual||[];S.cutManual.push({width:'',height:'',qty:1});S.cutCalculated=false;sv();r()}
+function cutRemoveRow(i){S.cutManual=S.cutManual||[];S.cutManual.splice(i,1);if(!S.cutManual.length)S.cutManual.push({width:'',height:'',qty:1});S.cutCalculated=false;sv();r()}
+function cutBuildResults(){
+ const groups={};let sourcePieces=[];
+ if(S.cutMode!=='manual'){
+  S.u.forEach((u,i)=>gen(u,i).forEach(part=>{for(let q=0;q<Math.max(0,+part.q||0);q++)sourcePieces.push({...part,q:1,sourceName:u.n})}));
+ }else{
+  const mt=MT(S.cutMat||S.mats.find(m=>m.k==='b')?.id,'b');
+  (S.cutManual||[]).forEach((row,i)=>{const w=+row.width,h=+row.height,n=Math.max(0,Math.floor(+row.qty||0));if(w>0&&h>0&&n>0)for(let q=0;q<n;q++)sourcePieces.push({n:'قطعة '+(i+1),l:Math.max(w,h),w:Math.min(w,h),q:1,u:null,mid:mt.id,sourceName:'إدخال يدوي'})});
+ }
+ sourcePieces.forEach(part=>{const id=part.mid;if(!groups[id])groups[id]=[];groups[id].push(part)});
+ const allowRotate=(S.cutStrategy||'waste')==='waste';
+ return Object.keys(groups).map(id=>{const mt=MT(+id),result=opt(groups[id],mt,allowRotate);if(!result)return null;return{id:+id,mt,result}}).filter(Boolean);
+}
+function cutCalculate(){S.cutCalculated=true;S.cutOutput=cutBuildResults();r()}
+function tCut(){
+ S.cutMode=S.cutMode||'auto';S.cutStrategy=S.cutStrategy||'waste';S.cutManual=S.cutManual||[{width:'',height:'',qty:1}];
+ const mats=S.mats.filter(m=>m.k==='b'||m.k==='k'),manual=S.cutMode==='manual',chosen=MT(S.cutMat||mats[0]?.id,'b');
+ if(!S.cutMat&&chosen)S.cutMat=chosen.id;
+ let h=`<div class="cd np" id="cut-controls"><h3>إعداد التقطيع</h3><div class="g">
+ <label>مصدر القطع<select value="${S.cutMode}" onchange="cutSetMode(this.value)"><option value="auto" ${!manual?'selected':''}>تلقائي من تصميم الوحدات</option><option value="manual" ${manual?'selected':''}>إدخال يدوي</option></select></label>
+ <label>طريقة التقطيع<select value="${S.cutStrategy}" onchange="cutSetStrategy(this.value)"><option value="waste" ${S.cutStrategy==='waste'?'selected':''}>أقل هالك</option><option value="grain" ${S.cutStrategy==='grain'?'selected':''}>أقل هالك مع الحفاظ على اتجاه العروق</option></select></label>
+ </div>
+ ${manual?`<div class="g" style="margin-top:9px"><label>الخامة ومقاس اللوح<select onchange="cutSetMat(this.value)">${mats.map(m=>`<option value="${m.id}" ${chosen&&chosen.id===m.id?'selected':''}>${m.n} — ${m.L}×${m.W} سم</option>`).join('')}</select></label><div class="mu" style="align-self:end">سُمك المنشار ${f1(S.p.kerf)} سم — هامش الحافة ${f1(S.p.trim)} سم</div></div>
+ <div class="w" style="margin-top:8px"><table><thead><tr><th>العرض سم</th><th>الارتفاع سم</th><th>العدد</th><th></th></tr></thead><tbody>${S.cutManual.map((row,i)=>`<tr><td><input type="number" min="0" step="0.1" placeholder="عرض" value="${row.width??''}" onchange="cutSetRow(${i},'width',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();cutAddRow()}"></td><td><input type="number" min="0" step="0.1" placeholder="ارتفاع" value="${row.height??''}" onchange="cutSetRow(${i},'height',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();cutAddRow()}"></td><td><input type="number" min="1" step="1" value="${row.qty??1}" onchange="cutSetRow(${i},'qty',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();cutAddRow()}"></td><td><button class="chip" type="button" onclick="cutRemoveRow(${i})">×</button></td></tr>`).join('')}</tbody></table></div><button class="chip" type="button" onclick="cutAddRow()">+ إضافة سطر</button>`: `<p class="mu">هيتم سحب كل القطع والخامات ومقاسات الألواح من الوحدات المصممة تلقائيًا، وتجميع كل خامة في خطة تقطيع مستقلة.</p><div class="mu">سُمك المنشار ${f1(S.p.kerf)} سم — هامش الحافة ${f1(S.p.trim)} سم</div>`}
+ <div class="row" style="margin-top:10px"><button class="b g2" type="button" onclick="cutCalculate()">احسب التقطيع</button><button class="b" type="button" onclick="window.print()">حفظ PDF / طباعة</button></div></div>`;
+ if(!S.cutCalculated)return h+`<div class="cd"><p class="mu">${manual?'أدخل مقاسات القطع ثم اضغط «احسب التقطيع». اضغط Enter في آخر خانة لإضافة سطر جديد.':'اضغط «احسب التقطيع» لعرض توزيع القطع على الألواح.'}</p></div>`;
+ const results=S.cutOutput||cutBuildResults();
+ if(!results.length)return h+`<div class="cd"><p class="er">${manual?'مفيش قطع بمقاسات صحيحة. راجع العرض والارتفاع والعدد.':'لا توجد قطع ناتجة من تصميم الوحدات حتى الآن.'}</p></div>`;
+ h+=`<div id="cut-print-area"><div class="cd"><h3>نتيجة التقطيع — ${manual?'إدخال يدوي':'من تصميم الوحدات'}</h3><div class="k"><span>طريقة التقطيع</span><b>${S.cutStrategy==='grain'?'الحفاظ على اتجاه العروق':'أقل هالك مع السماح بالتدوير'}</b></div></div>`;
+ results.forEach(({id,mt,result})=>{const r=result,total=r.s.length*r.UL*r.UW,used=r.s.reduce((sum,sh)=>sum+sh.pl.reduce((a,p)=>a+p.w*p.h,0),0),v=verify(r);
+  h+=`<div class="cd"><h3>${mt.n} — اللوح ${mt.L}×${mt.W} سم</h3><div class="k"><span>عدد الألواح</span><b>${r.s.length}</b></div><div class="k"><span>نسبة استغلال الألواح</span><b>${f1(total?used/total*100:0)}%</b></div><div class="k"><span>نسبة الهالك</span><b>${f1(total?100-used/total*100:0)}%</b></div><div class="k"><span>فحص التداخل والخروج عن اللوح</span><b class="${v?'er':'ok'}">${v?v+' خطأ':'✓ سليم'}</b></div>${r.un.length?`<p class="er">قطع لم تتسع على اللوح: ${r.un.map(x=>x.n+' '+f1(x.l)+'×'+f1(x.w)).join('، ')}</p>`:''}</div>`;
+  r.s.forEach((sh,i)=>{const area=sh.pl.reduce((a,p)=>a+p.w*p.h,0),largest=sh.f.filter(q=>q.w>20&&q.h>20).sort((a,b)=>b.w*b.h-a.w*a.h)[0];h+=`<div class="cd cut-sheet"><b>لوح ${i+1}</b> — استغلال ${f1(area/(r.UL*r.UW)*100)}% — ${sh.pl.length} قطعة${largest?' — أكبر متبقٍ: '+f1(largest.w)+'×'+f1(largest.h)+' سم':''}${sheetSvg(sh,i,r)}</div>`})
+ });
+ return h+'</div>';
+}
 function tCost(){const c=calc(),p=S.p,today=new Date().toISOString().slice(0,10);
  const K=(a,b,t)=>`<div class="k ${t||''}"><span>${a}</span><span>${b}</span></div>`;
  let h=`<div class="cd np"><div class="row"><button class="chip ${S.cust?'':'on'}" onclick="S.cust=0;sv();r()">عرض داخلي (تكلفة وربح)</button><button class="chip ${S.cust?'on':''}" onclick="S.cust=1;sv();r()">عرض للعميل</button><button class="b g2" onclick="window.print()">طباعة / PDF</button></div><div class="g"><label>اسم العميل<input value="${S.cl}" oninput="S.cl=this.value;sv()"></label><label>رقم العرض<input value="${S.qn}" oninput="S.qn=this.value;sv()"></label><label>صلاحية العرض (يوم)<input type="number" value="${S.vd}" oninput="S.vd=+this.value;sv()"></label></div></div>`+warnBox(c);
@@ -2164,5 +2197,14 @@ window.__shahinGetAppContext=appContext;window.__shahinWidgetReady=true;
 #shahin-preview-fab.sh-sleeping .sh-fab-copy small{color:#c84a4a!important;font-weight:800!important}
 #shahin-preview-fab.sh-sleeping .sh-online{background:#d94343!important}
 #shahin-preview-panel .sh-sleep-note{display:none!important}
+</style><style id="HW_CUTLIST_PRINT_V1">
+@media print{
+ body{background:#fff!important;color:#111!important}
+ #cut-controls,.np,header,nav{display:none!important}
+ #cut-print-area{display:block!important}
+ #cut-print-area .cd{box-shadow:none!important;border:1px solid #bbb!important;break-inside:avoid-page;background:#fff!important}
+ #cut-print-area .cut-sheet{break-inside:avoid-page}
+ #cut-print-area svg{width:100%!important;max-height:235mm!important}
+}
 </style></body>
 </html>
