@@ -1842,7 +1842,7 @@ function shahinProposalPreview(a){
   }
   if(!u)return '';
   const prior=S.hwFinish;
-  try{if(a.finish)S.hwFinish=a.finish;return typeof qprev==='function'?qprev(u):''}
+  try{if(a.finish)S.hwFinish=a.finish;return typeof prev==='function'?prev(u):(typeof qprev==='function'?qprev(u):'')}
   finally{S.hwFinish=prior}
  }catch(e){console.warn('Shahin proposal drawing failed',e);return ''}
 }
