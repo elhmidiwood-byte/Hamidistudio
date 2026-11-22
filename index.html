@@ -233,11 +233,7 @@ const CAT=[
  ['معيشة وسفرة',['وحدة تلفزيون بأدراج','وحدة تلفزيون مفتوحة','يونيت تلفزيون كبير','بوفيه','بوفيه بأدراج','نيش ضلف زجاج','نيش بأدراج سفلية','مكتبة جدارية مفتوحة','مكتبة بضلف سفلية','وحدة تلفزيون معلقة','وحدة تلفزيون بأرفف جانبية','كونسول مدخل','ترابيزة سفرة 4 كراسي','ترابيزة سفرة 6 كراسي','ترابيزة سفرة 8 كراسي','ترابيزة قهوة','ترابيزة جانبية']],
  ['محلات وعرض',['وحدة عرض 7 أرفف','وحدة عرض 6 أرفف + درج سفلي','ستاند عرض مفتوح','وحدة عرض زجاج (فاترينة)','كاونتر كاشير','كاونتر استقبال','كاونتر عرض بأرفف','فاترينة عرض ببابين زجاج','وحدة تخزين بضلف','ترابيزة عرض']],
  ['أبواب',['باب موسكي (هيكل)','باب موسكي (مصمت)','باب مجلد HPL 8 مم','باب مجلد MDF 8 مم']]];
-/* تنظيف كتالوج المكتبة: إزالة الاسم المكرر والبطاقات التي لا تملك قالباً فعلياً */
-(()=>{
- const seen=new Set();
- CAT.forEach(group=>{group[1]=group[1].filter(name=>TPL[name]&&!seen.has(name)&&seen.add(name));});
-})();
+/* تنظيف المكتبة بعد اكتمال تعريف جميع القوالب في نهاية تعريفات TPL. */
 if(!S.u.length)S.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];
 const f=n=>Math.round(n).toLocaleString('en-US'),f1=n=>(Math.round(n*10)/10).toLocaleString('en-US');
 const DH=u=>+u.dh>0?+u.dh:S.p.dh;
@@ -574,7 +570,7 @@ calc=function(){const c=calc0(),p=S.p,G={};
  ex.forEach(x=>{if(x.ord&&x.qty>0&&!(x.cost>0))W.push('سعر «'+x.key+'» غير مكتوب (تبويب الخامات)')});
  Object.keys(c.A).forEach(id=>{const rr=c.A[id],nm=MT(id).n;if(rr.un.length)W.push('قطع أكبر من اللوح في «'+nm+'»: '+rr.un.map(x=>x.n+' '+f1(x.l)+'×'+f1(x.w)).join('، '));if(verify(rr))W.push('خطأ في توزيع قطع «'+nm+'» — غيّر الخطة من تبويب التقطيع')});
  S.u.forEach(u=>{if(u.ty!=='door')apChk(u).forEach(s=>W.push('«'+u.n+'»: '+s))});S.u.forEach(u=>{if(u.ty==='free')frWarn(u).forEach(s=>W.push('«'+u.n+'»: '+s))});c.warn=W;return c};
-const qprev=input=>{const prior=showDoors;try{const u=typeof input==='string'?(TPL[input]?nu(input,TPL[input]):null):input;if(!u||typeof u!=='object')throw new Error('Invalid unit data for thumbnail');showDoors=true;FRQ=1;const renderer=window.hwUnifiedThumbnailRenderer||window.hwFinishThumbnailRenderer||window.hwThumbnailRenderer||prev;const rendered=renderer(u);const m=rendered.match(/<svg[\s\S]*?<\/svg>/);if(!m)return'';return m[0].replace('<svg','<svg data-hw-thumbnail="true" data-hw-thumb-door-count="'+Math.max(0,Math.round(+u.doors||0))+'"').replace(/ onclick="togD\(\d+\)"/g,'').replace(/cursor:pointer/g,'')}catch(e){try{const currentRenderer=window.hwFinishThumbnailRenderer||window.hwThumbnailRenderer||prev;if(currentRenderer){const fallback=String(currentRenderer(u)||'');const a=fallback.indexOf('<svg'),b=fallback.indexOf('</svg>',a);if(a>=0&&b>a)return fallback.slice(a,b+6).replace('<svg','<svg data-hw-thumbnail="true"');}}catch(fallbackError){console.error('Unit thumbnail render failed',e,fallbackError)}console.error('Unit thumbnail render failed',e);return '<svg data-hw-thumbnail="true" viewBox="0 0 160 110" role="img" aria-label="تعذر رسم المعاينة"><rect x="8" y="8" width="144" height="94" rx="5" fill="#eadfc9" stroke="#806747" stroke-width="3"/><path d="M20 25H140M20 55H140M20 85H140" stroke="#9b8060" stroke-width="2"/></svg>'}finally{FRQ=0;showDoors=prior}};
+const qprev=input=>{const prior=showDoors;try{const u=typeof input==='string'?(TPL[input]?nu(input,TPL[input]):null):input;if(!u||typeof u!=='object')throw new Error('Invalid unit data for thumbnail');showDoors=true;FRQ=1;const renderer=window.hwUnifiedThumbnailRenderer||window.hwFinishThumbnailRenderer;if(!renderer)throw new Error('Isolated thumbnail renderer unavailable');const rendered=renderer(u);const m=rendered.match(/<svg[\s\S]*?<\/svg>/);if(!m)return'';return m[0].replace('<svg','<svg data-hw-thumbnail="true" data-hw-thumb-door-count="'+Math.max(0,Math.round(+u.doors||0))+'"').replace(/ onclick="togD\(\d+\)"/g,'').replace(/cursor:pointer/g,'')}catch(e){try{const currentRenderer=window.hwUnifiedThumbnailRenderer||window.hwFinishThumbnailRenderer;if(currentRenderer){const fallback=String(currentRenderer(u)||'');const a=fallback.indexOf('<svg'),b=fallback.indexOf('</svg>',a);if(a>=0&&b>a)return fallback.slice(a,b+6).replace('<svg','<svg data-hw-thumbnail="true"').replace(/class="hw-part selected"/g,'class="hw-part"');}}catch(fallbackError){console.error('Unit thumbnail render failed',e,fallbackError)}console.error('Unit thumbnail render failed',e);return '<svg data-hw-thumbnail="true" viewBox="0 0 160 110" role="img" aria-label="تعذر رسم المعاينة"><rect x="8" y="8" width="144" height="94" rx="5" fill="#eadfc9" stroke="#806747" stroke-width="3"/><path d="M20 25H140M20 55H140M20 85H140" stroke="#9b8060" stroke-width="2"/></svg>'}finally{FRQ=0;showDoors=prior}};
 
 /* خامات خاصة */
 const SPK={s:['عيدان خشب طبيعي (بالمتر الطولي) — للأسرّة والترابيزات والأجزاء الرفيعة',[['n','الاسم',130],['sw','عرض المقطع سم',70],['st','سمك المقطع سم',70],['price','سعر المتر الطولي ج',100]],{n:'عيدان جديدة',sw:4,st:4,price:0}],
@@ -668,16 +664,20 @@ function pvC(u){const A=+u.w||90,B=+u.w2||A,d=Math.min(+u.d||58,A,B),h=+u.h||72,
 ['وحدة أرضية ضلفتين','وحدة أرضية ضلفة','وحدة أرضية أدراج','وحدة حوض','وحدة بوتاجاز','وحدة أرضية 3 ضلف','وحدة أرضية ضلفتين + درج','وحدة أرضية درجين'].forEach(n=>{TPL[n].h=82;TPL[n].pl=10});
 TPL['دولاب مطبخ عالي'].pl=10;
 Object.assign(TPL,{
- 'وحدة ركنة أرضية (L)':{ty:'corner',w:90,w2:90,h:82,d:58,pl:10,shelves:1,doors:2,drawers:0,acc:350},
- 'وحدة ركنة علوية (L)':{ty:'corner',w:60,w2:60,h:70,d:32,pl:0,shelves:1,doors:2,drawers:0,acc:250},
+ 'وحدة ركنية أرضية':{ty:'corner',w:90,w2:90,h:82,d:58,pl:10,shelves:1,doors:2,drawers:0,acc:350},
+ 'وحدة ركنية علوية':{ty:'corner',w:70,w2:70,h:70,d:32,pl:0,shelves:1,doors:2,drawers:0,acc:250},
  'وحدة ميكرويف (دولاب عالي)':{w:60,h:210,d:58,pl:10,doors:0,shelves:0,drawers:1,dh:22,ap:'micro',apc:1,apy:110,aph:36,apw:55,acc:250},
  'وحدة فرن بلت إن':{w:60,h:210,d:58,pl:10,doors:0,shelves:0,drawers:1,dh:22,ap:'oven',apc:1,apy:85,aph:60,apw:56,acc:250},
  'وحدة غسالة':{w:65,h:90,d:62,pl:0,doors:0,shelves:0,drawers:0,ap:'wash',apc:1,apy:0,aph:88,apw:60,acc:150},
  'وحدة غسالة أطباق':{w:65,h:90,d:62,pl:0,doors:0,shelves:0,drawers:0,ap:'dish',apc:1,apy:0,aph:86,apw:60,acc:150},
  'وحدة ثلاجة':{w:75,h:200,d:65,pl:0,doors:0,shelves:0,drawers:0,ap:'fridge',apc:1,apy:0,aph:185,apw:70,acc:150}
 });
-CAT[0][1].splice(0,0,'وحدة ركنة أرضية (L)');
-CAT[0][1].push('وحدة ركنة علوية (L)','وحدة ميكرويف (دولاب عالي)','وحدة فرن بلت إن','وحدة غسالة','وحدة ثلاجة');
+CAT[0][1].push('وحدة ميكرويف (دولاب عالي)','وحدة فرن بلت إن','وحدة غسالة','وحدة ثلاجة');
+/* إزالة التكرار والبطاقات غير المرتبطة بقالب بعد اكتمال كل تعريفات الوحدات. */
+(()=>{
+ const seen=new Set();
+ CAT.forEach(group=>{group[1]=group[1].filter(name=>Object.prototype.hasOwnProperty.call(TPL,name)&&!seen.has(name)&&seen.add(name));});
+})();
 
 /* ===== ترحيل الخامات القديمة + هوية الحميدي وود ===== */
 [['كونتر سادة حور',11],['فايبر سادة حور',12]].forEach(a=>{if(!S.mats.some(x=>x.n===a[0])){let id=a[1];while(S.mats.some(x=>x.id==id))id++;S.mats.push({id,n:a[0],t:18,L:244,W:122,price:1500,k:'b',pt:1})}});
@@ -1209,6 +1209,26 @@ r();
   const dr=Math.max(0,+u.drawers||0),dh=dr?Math.min(H*.3,+DH(u)||20):0,pl=Math.max(0,+u.pl||0),bodyH=Math.max(10,H-pl),doorH=Math.max(0,bodyH-dr*dh);
   const dv=Math.max(0,Math.round(+u.divs||0)),shelves=Math.max(0,Math.round(+u.shelves||0)),rm=removed(u),boards=[],free=u.ty==='free'?frLay(u):null,zones=[];if(!free){const zx=-W/2+t,zy=t+dr*dh,zw=Math.max(0,W-2*t),zh=Math.max(0,bodyH-2*t-dr*dh),cols=dv+1,cw=Math.max(0,(zw-dv*t)/cols),rows=shelves+1,rh=zh/rows;for(let c=0;c<cols;c++)for(let r=0;r<rows;r++)zones.push({id:'zone-'+c+'-'+r,x:zx+c*(cw+t),y:zy+r*rh,w:cw,h:rh,col:c,row:r})}
   const add=(id,label,x,y,z,w,h,d,kind,handle)=>{const edit=u.hw3dDims&&u.hw3dDims[id];if(edit){const nw=Number.isFinite(+edit.width)&&+edit.width>0?Math.min(W,+edit.width):w,nh=Number.isFinite(+edit.height)&&+edit.height>0?Math.min(H,+edit.height):h,nd=Number.isFinite(+edit.depth)&&+edit.depth>0?Math.min(D,+edit.depth):d;w=nw;h=nh;d=nd;x=Math.max(-W/2+t,Math.min(W/2-t-w,x));y=Math.max(0,Math.min(bodyH-h,y));z=Math.max(-t,Math.min(D-d,z))}if(w>0.1&&h>0.1&&d>0.1&&!rm[id])boards.push({id,label,x,y,z,w,h,d,kind,handle})};
+  if(u.ty==='corner'){
+   const A=Math.max(30,+u.w||90),B=Math.max(30,+u.w2||A),dep=Math.max(20,Math.min(+u.d||58,A-2*t,B-2*t)),body=Math.max(10,bodyH),armA=Math.max(10,A-dep-t),armB=Math.max(10,B-dep-t),rmC=removed(u),cb=[];
+   const ca=(id,label,x,y,z,w,h,d,kind='panel')=>{if(rmC[id]||w<=.1||h<=.1||d<=.1)return;const e=u.hw3dDims&&u.hw3dDims[id]||{},ww=Math.max(.1,Math.min(A,+e.width||w)),hh=Math.max(.1,Math.min(body,+e.height||h)),dd=Math.max(.1,Math.min(B,+e.depth||d));cb.push({id,label,x,y,z,w:ww,h:hh,d:dd,kind})};
+   // L footprint: the two arms meet once at the corner without double-counting the overlap.
+   ca('corner-side-a','جنب خارجي الذراع الأول',-A/2,0,0,t,body,dep);
+   ca('corner-side-b','جنب خارجي الذراع الثاني',-A/2,0,dep,t,body,B-dep);
+   ca('corner-end-a','جنب نهاية الذراع الأول',A/2-t,0,0,t,body,dep);
+   ca('corner-end-b','جنب نهاية الذراع الثاني',-A/2,0,B-t,dep,body,t);
+   ca('corner-top-a','سقف الذراع الأول',-A/2+t,body-t,0,A-t*2,t,dep);
+   ca('corner-top-b','سقف الذراع الثاني',-A/2+t,body-t,dep,A-t,t,B-dep-t);
+   ca('corner-base-a','قاعدة الذراع الأول',-A/2+t,0,0,A-t*2,t,dep);
+   ca('corner-base-b','قاعدة الذراع الثاني',-A/2+t,0,dep,A-t,t,B-dep-t);
+   if(u.back){ca('corner-back-a','ظهر الذراع الأول',-A/2+t,0,dep-kt,A-t*2,body,kt);ca('corner-back-b','ظهر الذراع الثاني',-A/2+dep-kt,0,dep,kt,body,B-dep-t)}
+   const gap=1.2,doorA=Math.max(0,armA-gap),doorB=Math.max(0,armB-gap);
+   if(showDoors&&+u.doors>0){ca('corner-door-a','ضلفة الذراع الأول',-A/2+dep+gap/2,t,-t*.55,doorA,Math.max(1,body-pl-t),t,u.dg&&u.dg[0]?'glass':'door');ca('corner-door-b','ضلفة الذراع الثاني',-A/2-t*.55,t,dep+gap/2,t,Math.max(1,body-pl-t),doorB,u.dg&&u.dg[1]?'glass':'door')}
+   const shelfN=Math.max(0,Math.round(+u.shelves||0));
+   for(let i=0;i<shelfN;i++){const y=t+(i+1)*(Math.max(1,body-2*t)/(shelfN+1));ca('corner-shelf-a-'+i,'رف الذراع الأول '+(i+1),-A/2+t,y,0,armA,t,dep-1.5,'shelf');ca('corner-shelf-b-'+i,'رف الذراع الثاني '+(i+1),-A/2+t,y,dep,dep-t,t,B-dep-t-1.5,'shelf')}
+   const czones=[{id:'zone-corner-a',x:-A/2+dep,y:t,w:armA,h:Math.max(0,body-2*t),col:0,row:0},{id:'zone-corner-b',x:-A/2+t,y:t,w:dep-t,h:Math.max(0,body-2*t),col:1,row:0}];
+   return {W:A,H,D:B,t,kt,bodyH:body,doorH:Math.max(0,body-pl),boards:cb,rm:rmC,free:null,zones:czones};
+  }
   if(u.ty==='bed'){
    const sh=Math.max(8,+u.sh||25),lg=Math.max(5,+u.lg||12),fh=Math.max(0,u.fh==null?35:+u.fh),sl=Math.max(0,Math.round(+u.sl||12)),rail=Math.max(1.8,t),leg=Math.max(4,Math.min(8,+u.leg||6)),dr=Math.max(0,Math.round(+u.drawers||0));
    add('bed-headboard','رأس السرير',-W/2-t,0,D-t,W+2*t,H,t,'bed-panel');
