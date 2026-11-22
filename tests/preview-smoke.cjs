@@ -13,6 +13,12 @@ const { chromium } = require('playwright');
         ?{reply:'مقترح إنشاء وحدة اختبار.',action:{type:'create_unit',template:'وحدة أرضية ضلفتين',name:'وحدة اختبار شاهين',width:91,height:72,depth:58,doors:2,shelves:2,drawers:1}}
         :message==='اختبار تنفيذ تعديل وحدة'
           ?{reply:'مقترح تعديل الوحدة الحالية.',action:{type:'update_unit',changes:{width:105,drawers:2}}}
+        :message==='اختبار إضافة رف'
+          ?{reply:'مقترح إضافة رف.',action:{type:'add_part',part_type:'shelf',zone_id:'zone-0-0'}}
+        :message==='اختبار تعديل جزء'
+          ?{reply:'مقترح تعديل الجزء العلوي.',action:{type:'update_part',part_id:'top',width:100}}
+        :message==='اختبار حذف جزء'
+          ?{reply:'مقترح حذف الرف المضاف.',action:{type:'remove_part',part_id:'hwadd-1'}}
           :{reply:'رد تجريبي من شاهين — الاتصال يعمل.'};
       return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(payload)});
     });
@@ -594,6 +600,31 @@ const { chromium } = require('playwright');
     if(updated.width!==105||updated.drawers!==2||updated.stored!==105||!updated.cut||!Number.isFinite(updated.cost)||!updated.preview)
       throw new Error('Shahin update-unit approval did not synchronize model, preview, cut list, cost and persistence: '+JSON.stringify(updated));
     await page.waitForTimeout(100);
+    // AI-added parts must become real model parts and feed the cutting/cost engine.
+    const sendShahin=async message=>{
+      await page.locator('#shahin-preview-input').fill(message);
+      await page.locator('#shahin-preview-form button').click();
+      await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000});
+      await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
+    };
+    await sendShahin('اختبار إضافة رف');
+    await page.waitForFunction(()=>!!window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1'));
+    const addedPart=await page.evaluate(()=>{
+      const part=window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1');
+      const row=gen(U(),S.sel).find(x=>x.hwPartId==='hwadd-1');
+      const cost=calc().parts.find(x=>x.hwPartId==='hwadd-1');
+      return {part:!!part,row:!!row,cost:!!cost,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.hw3dAdds?.length};
+    });
+    if(!addedPart.part||!addedPart.row||!addedPart.cost||addedPart.stored!==1)
+      throw new Error('Shahin add-part action did not reach 3D, cut list, cost and persistence: '+JSON.stringify(addedPart));
+    await sendShahin('اختبار تعديل جزء');
+    await page.waitForFunction(()=>Math.abs(window.hwGetDesignModel(U()).parts.find(p=>p.id==='top')?.width-100)<.01);
+    const editedPart=await page.evaluate(()=>({width:window.hwGetDesignModel(U()).parts.find(p=>p.id==='top')?.width,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.hw3dDims?.top?.width}));
+    if(editedPart.width!==100||editedPart.stored!==100)throw new Error('Shahin update-part action did not change and persist the actual 3D part: '+JSON.stringify(editedPart));
+    await sendShahin('اختبار حذف جزء');
+    await page.waitForFunction(()=>!window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1'));
+    const removedPart=await page.evaluate(()=>({exists:!!window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1'),row:!!gen(U(),S.sel).find(x=>x.hwPartId==='hwadd-1'),stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.hwRemoved?.['hwadd-1']}));
+    if(removedPart.exists||removedPart.row||removedPart.stored!==1)throw new Error('Shahin remove-part action did not remove the part from model, cut list and persistence: '+JSON.stringify(removedPart));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
   } finally {
