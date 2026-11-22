@@ -41,6 +41,7 @@ function deterministicFreeDesignFallback(message){
  const shelfCount=countMatch?Math.max(1,Math.min(20,Number(countMatch[1]))):(/مكتبه|رفوف|ارفف/.test(current)?4:2);
  const drawers=/(ادراج|درج)/.test(current);
  const doors=/(ضلف|ابواب|باب|خزانه|مغلقه|جزء مغلق)/.test(current);
+ if(!shelves&&!doors&&!drawers)return null;
  const asym=/غير متماثل|غير متماثله|متفاوت/.test(current);
  let layout;
  if(shelves&&doors){
