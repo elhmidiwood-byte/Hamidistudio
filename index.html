@@ -1866,12 +1866,12 @@ window.__shahinGetAppContext=appContext;window.__shahinWidgetReady=true;
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.contains(layer))dismiss()},{once:true});
 })();
 </script>
-<script id="HW_PWA_UPDATE_V8">
+<script id="HW_PWA_UPDATE_V9">
 (()=>{
  if(!('serviceWorker' in navigator))return;
  const hadController=!!navigator.serviceWorker.controller;
  let reloaded=false;
- const reloadKey='hw_sw_reloaded_v8';
+ const reloadKey='hw_sw_reloaded_v9';
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
   if(!hadController||reloaded)return;
   reloaded=true;
