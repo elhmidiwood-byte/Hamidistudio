@@ -47,6 +47,27 @@ const { chromium } = require('playwright');
     const doorCount=()=>page.locator('#pv [data-hw-part^="door"]').count();
     const overlaysBefore=await page.locator('#pv .hw-door-overlay').count();
     if(overlaysBefore===0) throw new Error('3D door outlines and handles are missing');
+    // Handle selection must preserve its string value, update the actual 3D model,
+    // and charge the correct per-piece price for the selected type only.
+    const handleAudit=await page.evaluate(()=>{
+      applyTpl('وحدة أرضية ضلفتين');
+      const u=U();u.doors=2;u.drawers=1;u.q=2;u.acc=0;u.handle='normal';u.ao={};
+      const normal=S.acc.find(a=>a.rule==='g'),builtin=S.acc.find(a=>a.rule==='bi');
+      if(!normal||!builtin)throw new Error('Both normal and built-in handle price rows must exist');
+      setA(normal.id,'price',12);setA(builtin.id,'price',35);
+      const choose=v=>{const sel=[...document.querySelectorAll('#uf select')].find(x=>x.parentElement.textContent.includes('نوع المقابض'));if(!sel)throw new Error('Handle selector missing');sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}))};
+      choose('normal');
+      const normalCost=calc().rows[S.sel].acc,normalModel=window.hwGetDesignModel(u).parts.filter(p=>p.kind==='door').map(p=>p.handle);
+      choose('builtin');
+      const builtinCost=calc().rows[S.sel].acc,builtinModel=window.hwGetDesignModel(u).parts.filter(p=>p.kind==='door').map(p=>p.handle);
+      choose('none');
+      const noneCost=calc().rows[S.sel].acc;
+      return {selected:u.handle,normalCost,builtinCost,noneCost,normalModel,builtinModel,normalPrice:normal.price,builtinPrice:builtin.price};
+    });
+    if(handleAudit.normalCost!==72||handleAudit.builtinCost!==210||handleAudit.noneCost!==0)
+      throw new Error('Handle pricing does not follow selected type and quantity: '+JSON.stringify(handleAudit));
+    if(!handleAudit.normalModel.includes('normal')||!handleAudit.builtinModel.includes('builtin')||handleAudit.selected!=='none')
+      throw new Error('Handle selection did not propagate to 3D parts: '+JSON.stringify(handleAudit));
     const doorsBefore=await doorCount();
     await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
     const doorsHidden=await doorCount();
