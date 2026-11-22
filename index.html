@@ -887,17 +887,46 @@ function frPrev(u){const W=+u.w||100,H=+u.h||200,F=frLay(u),t=F.t,fs=Math.max(W,
   const n=Math.max(0,Math.round(+l.n.n||0)),bays=l.n.c==='open'&&n>0?n+1:1;
   if(l.p===frS)s+=R(l.x,l.y,l.w,l.h,'rgba(201,162,39,.22)',2.4,'#c9a227','pointer-events="none"');
   for(let bay=0;bay<bays;bay++){const yy=l.y+bay*l.h/bays,hh=l.h/bays;s+=`<rect x="${l.x}" y="${yy}" width="${Math.max(l.w,0)}" height="${Math.max(hh,0)}" fill="transparent" data-fr-cell="${l.p}" data-fr-bay="${bay}" onclick="frSel('${l.p}')" style="cursor:pointer"/>`;}
- })}
+ })};
+ if(live&&frDrag){const dl=F.lv.find(x=>x.p===frDrag.path);if(dl){
+  const x=frDrag.axis==='v'?dl.x+frDrag.pos:dl.x+dl.w/2,y=frDrag.axis==='h'?dl.y+frDrag.pos:dl.y+dl.h/2;
+  s+=`<rect x="${dl.x}" y="${dl.y}" width="${dl.w}" height="${dl.h}" fill="transparent" data-fr-drag-hit="1" style="cursor:crosshair;pointer-events:all"/>
+  ${frDrag.axis==='v'? `<line id="fr-drag-line" x1="${x}" x2="${x}" y1="${dl.y}" y2="${dl.y+dl.h}" stroke="#d4a72c" stroke-width="2.4" stroke-dasharray="5 2" pointer-events="none"/>`:`<line id="fr-drag-line" x1="${dl.x}" x2="${dl.x+dl.w}" y1="${y}" y2="${y}" stroke="#d4a72c" stroke-width="2.4" stroke-dasharray="5 2" pointer-events="none"/>`}
+  <circle id="fr-drag-handle" cx="${x}" cy="${y}" r="${Math.max(fs*.65,4)}" fill="#d4a72c" stroke="#fff" stroke-width="1.5" data-fr-drag-hit="1" style="cursor:grab"/>
+  <text x="${frDrag.axis==='v'?x:x}" y="${frDrag.axis==='v'?dl.y+fs*1.5:y-fs*.8}" font-size="${fs*.8}" text-anchor="middle" fill="#7a5310" stroke="#fff" stroke-width="2" paint-order="stroke" pointer-events="none">اسحب لتحديد المكان</text>`;
+ }}
  s+=T(W/2,-fs*.6,f1(W)+' سم')+T(W+fs*1.8,H/2,f1(H)+' سم',fs,1);
- return `<svg viewBox="${-m} ${-fs*2} ${W+2*m} ${H+fs*4.6}" style="width:100%;max-height:380px">${s}</svg><div class="mu">الوحدة ${f1(W)}×${f1(H)}×${f1(+u.d||0)} سم — ${F.lv.length} خانة</div>`}
+ return `<svg viewBox="${-m} ${-fs*2} ${W+2*m} ${H+fs*4.6}" style="width:100%;max-height:380px;${live&&frDrag?'touch-action:none;user-select:none':''}" ${live&&frDrag?'onpointerdown="frDragPointerDown(event)" onpointermove="frDragPointerMove(event)" onpointerup="frDragPointerUp(event)" onpointercancel="frDragPointerUp(event)"':''}>${s}</svg><div class="mu">الوحدة ${f1(W)}×${f1(H)}×${f1(+u.d||0)} سم — ${F.lv.length} خانة</div>`}
 const frPrev0=prev;prev=function(u){return u.ty==='free'?frPrev(u):frPrev0(u)};
 const frUnit=()=>{const u=U();return u&&u.ty==='free'?u:null};
 function frRef(){const u=frUnit(),e=document.getElementById('frc');if(!u)return;if(e)e.outerHTML=frCard(u);rp()}
 function frSel(p){frS=p;frRef();const e=document.getElementById('frc');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'nearest'})}
-function frSplit(){const u=frUnit();if(!u)return;const F=frLay(u),l=F.lv.find(x=>x.p===frS);if(!l)return;
- const d=document.getElementById('frd').value,z=+document.getElementById('frz').value,full=d==='v'?l.w:l.h;
- if(!(z>=1&&z<=full-F.t-1)){alert('اكتب مقاس بين 1 و '+f1(full-F.t-1)+' سم');return}
- const n=frGet(u,frS),old=frCp(n);Object.keys(n).forEach(k=>delete n[k]);Object.assign(n,{k:'s',d,a:z,A:old,B:frNew()});frS=frCh(frS,'A');sv();r()}
+function frSplitNode(u,path,d,a){const F=frLay(u),l=F.lv.find(x=>x.p===path),n=frGet(u,path);if(!l||!n||n.k!=='c')return false;const full=d==='v'?l.w:l.h;if(!(a>=1&&a<=full-F.t-1))return false;const old=frCp(n);Object.keys(n).forEach(k=>delete n[k]);Object.assign(n,{k:'s',d,a,A:old,B:frNew()});frS=frCh(path,'A');sv();r();return true}
+function frSplit(){const u=frUnit();if(!u)return;const F=frLay(u),l=F.lv.find(x=>x.p===frS);if(!l)return;const d=document.getElementById('frd').value,z=+document.getElementById('frz').value;frSplitNode(u,frS,d,z)}
+let frDrag=null;
+function frDragBegin(axis='v'){
+ const u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p===frS);
+ if(!u||!l||!frGet(u,frS)||frGet(u,frS).k!=='c'){alert('اختار باكية مفتوحة الأول');return}
+ frDrag={path:frS,axis:axis==='h'?'h':'v',pos:(axis==='h'?l.h:l.w)/2,active:false};r();
+ const pv=document.getElementById('pv');if(pv){const html=pv.innerHTML,svgEnd=html.indexOf('</svg>'),dimEnd=html.indexOf('</div>',svgEnd);if(svgEnd>=0)pv.innerHTML=frPrev(u)+(dimEnd>=0?html.slice(dimEnd+6):html.slice(svgEnd+6));}
+}
+function frDragDistance(){const u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p===frDrag?.path);if(!l)return 0;return Math.max(0,(frDrag.axis==='v'?l.w-frDrag.pos-F.t/2:l.h-frDrag.pos-F.t/2))}
+function frDragSetPosition(pos){
+ const u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p===frDrag?.path);if(!l)return;
+ const full=frDrag.axis==='v'?l.w:l.h;frDrag.pos=Math.max(F.t+1,Math.min(full-F.t-1,+pos||0));
+ const line=document.getElementById('fr-drag-line'),handle=document.getElementById('fr-drag-handle'),svg=document.querySelector('#frc svg');
+ const x=frDrag.axis==='v'?l.x+frDrag.pos:l.x+l.w/2,y=frDrag.axis==='h'?l.y+frDrag.pos:l.y+l.h/2;
+ if(line){if(frDrag.axis==='v'){line.setAttribute('x1',x);line.setAttribute('x2',x)}else{line.setAttribute('y1',y);line.setAttribute('y2',y)}}
+ if(handle){handle.setAttribute('cx',x);handle.setAttribute('cy',y)}
+ const readout=document.getElementById('fr-drag-distance');if(readout)readout.textContent=f1(frDragDistance())+' سم';
+}
+function frDragPoint(ev){const svg=ev.currentTarget?.tagName?.toLowerCase()==='svg'?ev.currentTarget:document.querySelector('#frc svg');if(!svg)return null;const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+function frDragPointerDown(ev){if(!frDrag||!ev.target.closest('[data-fr-drag-hit]'))return;ev.preventDefault();frDrag.active=true;frDrag.pointerId=ev.pointerId;try{ev.currentTarget.setPointerCapture(ev.pointerId)}catch(_){}frDragPointerMove(ev)}
+function frDragPointerMove(ev){if(!frDrag?.active||frDrag.pointerId!==ev.pointerId)return;ev.preventDefault();const p=frDragPoint(ev),u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p===frDrag.path);if(!p||!l)return;frDragSetPosition(frDrag.axis==='v'?p.x-l.x:p.y-l.y)}
+function frDragPointerUp(ev){if(!frDrag?.active)return;frDrag.active=false;frDrag.pointerId=null}
+function frDragCommit(){if(!frDrag)return;const u=frUnit(),path=frDrag.path,axis=frDrag.axis,pos=frDrag.pos;frDrag=null;if(!frSplitNode(u,path,axis,pos)){alert('المكان قريب من الحافة أو لا يسمح بالتقسيم');frRef()}}
+function frDragCancel(){frDrag=null;r()}
+window.hwStudioDragBegin=frDragBegin;window.hwStudioDragSetPosition=frDragSetPosition;window.hwStudioDragCommit=frDragCommit;
 function frSet(k,v){const u=frUnit();if(!u)return;const n=frGet(u,frS);if(!n||n.k!=='c')return;
  if(k==='c'){n.c=v;if(v==='open')n.n=n.n>0?n.n:1;if(v==='drawers'){n.n=n.n>0?n.n:3;n.dh=n.dh||0}if(v==='app')n.ap=n.ap||'micro';if(v==='door'||v==='glass')n.hd=n.hd||'r'}
  else if(k==='handle'||k==='hd'||k==='ap')n[k]=v;else n[k]=(+v||0);sv();r()}
@@ -926,7 +955,14 @@ function frCard(u){const F=frLay(u);let l=F.lv.find(x=>x.p===frS);if(!l){l=F.lv[
  const n=l.n,i=F.lv.indexOf(l),c=n.c,pp=frS?frS.split('.').slice(0,-1).join('.'):null,par=frS?frGet(u,pp):null,R=par?F.sp[pp]:null;
  const hr=(n.hd||'r')==='r',v=(k,x)=>`<option value="${k}" ${x===k?'selected':''}>`;
  let h=`<div class="cd" id="frc"><h3>المصمم الحر — قسّم الوحدة لخانات</h3><div class="mu">اضغط على أي خانة في الرسم تختارها، وبعدين قسّمها أو اختار محتواها. الخانة المختارة: <b>رقم ${i+1}</b> — صافي ${f1(l.w)}×${f1(l.h)} سم.</div><div class="row" style="margin:8px 0;flex-wrap:wrap"><b>إضافة سريعة للخانة:</b><button class="b" onclick="frSet('c','door')">＋ ضلفة</button><button class="b" onclick="frSet('c','open')">＋ رفوف</button><button class="b" onclick="frSet('c','drawers')">＋ أدراج</button><button class="b" onclick="frSet('c','glass')">＋ زجاج</button><button class="b" onclick="frSet('c','empty')">مسح المحتوى</button></div>`;
- h+=`<div class="row" style="margin-top:8px"><label style="flex-direction:row;align-items:center;gap:6px">قسّم<select id="frd" style="width:auto"><option value="v">رأسي (جنب بعض)</option><option value="h">أفقي (فوق وتحت)</option></select></label><label style="flex-direction:row;align-items:center;gap:6px">مقاس الجزء الأول (الشمال / الفوق) سم<input id="frz" type="number" step="any" style="width:80px" value="${Math.round((l.w/2-F.t/2)*10)/10}"></label><button class="b" onclick="frSplit()">قسّم الخانة</button></div>`;
+ h+=`<div class="cd" style="margin-top:10px;padding:10px">
+ <b>إضافة فاصل بالمشاهدة المباشرة</b>
+ <div class="row" style="align-items:end;margin-top:7px">
+  <label style="flex:1">نوع الفاصل<select id="fr-drag-axis"><option value="v">سواس رأسي — يمين / شمال</option><option value="h">رف أفقي — فوق / تحت</option></select></label>
+  <button class="b g2" type="button" onclick="frDragBegin(document.getElementById('fr-drag-axis').value)">＋ حدد مكانه على الرسم</button>
+ </div>
+ ${frDrag&&frDrag.path===frS?`<div class="mu" style="margin-top:8px">اسحب الخط الذهبي داخل الخانة حتى يصل للمكان المطلوب. <b id="fr-drag-distance">${f1(frDragDistance())} سم</b> ${frDrag.axis==='v'?'من الجنب اليمين':'من القاعدة'}.</div><div class="row" style="margin-top:8px"><button class="b g2" onclick="frDragCommit()">تثبيت الفاصل</button><button class="b" onclick="frDragCancel()">إلغاء</button></div>`:`<div class="mu" style="margin-top:7px">اختار الخانة من الرسم، وحدد نوع الفاصل، وبعدها اسحب الخط لمكانه وثبّته. كل فاصل يقسم الخانة فعليًا، وتقدر تكمل تقسيم أي باكية جديدة.</div>`}
+ </div>`;
  h+=`<div class="g" style="margin-top:8px"><label>محتوى الخانة<select onchange="frSet('c',this.value)">${Object.keys(FRC).map(k=>v(k,c)+FRC[k]+'</option>').join('')}</select></label>`;
  if(c==='open')h+=`<label>عدد الأرفف<input type="number" min="0" value="${n.n||0}" onchange="frSet('n',this.value)"></label>`;
  if(c==='door'||c==='glass')h+=`<label>نوع المقبض<select onchange="frSet('handle',this.value)"><option value="normal" ${(n.handle||'normal')==='normal'?'selected':''}>عادي</option><option value="builtin" ${n.handle==='builtin'?'selected':''}>بلت إن</option><option value="none" ${n.handle==='none'?'selected':''}>بدون مقبض</option></select></label><label>المفصلات ناحية<select onchange="frSet('hd',this.value)">${v('r',n.hd||'r')}يمين (الفتح ناحية الشمال)</option>${v('l',n.hd||'r')}شمال (الفتح ناحية اليمين)</option></select></label>`;
@@ -1899,12 +1935,12 @@ async function send(q){
  if(!API_URL){add('محرك شاهين غير مربوط حاليًا. راجع إعدادات النسخة التجريبية.','bot');return}
  sendBtn.disabled=true;sendBtn.textContent='...';const wait=add('شاهين بيفكر وبيبص على بيانات البرنامج...','bot');
  try{
-  const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history:chatHistory.slice(-8),context:appContext()})});
+  const controller=new AbortController();const timeoutId=setTimeout(()=>controller.abort(),45000);let res;try{res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history:chatHistory.slice(-8),context:appContext()}),signal:controller.signal})}finally{clearTimeout(timeoutId)}
   const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||('خطأ في الاتصال ('+res.status+')'));
   const reply=String(data.reply||'').trim();if(!reply)throw new Error('المحرك لم يرجّع إجابة. جرّب مرة تانية.');
   wait.textContent=reply;chatHistory.push({role:'user',content:q},{role:'assistant',content:reply});if(chatHistory.length>12)chatHistory.splice(0,chatHistory.length-12);
   showAction(data.action,wait);
- }catch(err){wait.textContent='مش قادر أوصل لإجابة دلوقتي: '+(err.message||'مشكلة اتصال')+' . جرّب تاني.'}
+ }catch(err){wait.textContent=err?.name==='AbortError'?'شاهين اتأخر في الرد أكتر من 45 ثانية. الطلب اتوقف بدل ما يفضل معلّق؛ جرّب تبعت الطلب مرة تانية بصياغة أقصر.':'مش قادر أوصل لإجابة دلوقتي: '+(err.message||'مشكلة اتصال')+' . جرّب تاني.'}
  finally{sendBtn.disabled=false;sendBtn.textContent='إرسال';messages.scrollTop=messages.scrollHeight}
 }
 form.addEventListener('submit',e=>{e.preventDefault();send(input.value)});
