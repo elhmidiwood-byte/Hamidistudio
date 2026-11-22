@@ -25,12 +25,15 @@ const { chromium } = require('playwright');
     if(!textureLoaded) throw new Error('Catalog wood sample image failed to load');
     if(!(await page.locator('#pv svg pattern image').count())) throw new Error('3D material texture is missing');
     const doorCount=()=>page.locator('#pv [data-hw-part^="door"]').count();
+    const overlaysBefore=await page.locator('#pv .hw-door-overlay').count();
+    if(overlaysBefore===0) throw new Error('3D door outlines and handles are missing');
     const doorsBefore=await doorCount();
     await page.locator('[data-hw-door-toggle]').click();
     const doorsHidden=await doorCount();
     await page.locator('[data-hw-door-toggle]').click();
     const doorsAfter=await doorCount();
     if(doorsBefore===0||doorsHidden!==0||doorsAfter===0) throw new Error('Door visibility toggle failed: '+JSON.stringify({doorsBefore,doorsHidden,doorsAfter}));
+    if(await page.locator('#pv .hw-door-overlay').count()===0) throw new Error('Door overlay did not return after enabling doors');
     const partsToggle=page.locator('[data-hw-parts-toggle]');
     if(!(await partsToggle.count())) throw new Error('Parts toolbar is missing');
     if(await page.locator('.hw3d-real-parts-panel button').count()) throw new Error('Parts toolbar should start collapsed');
@@ -61,6 +64,24 @@ const { chromium } = require('playwright');
       await page.waitForTimeout(100);
       if(!(await page.locator('#hw-global-finish').count())) throw new Error('Finish palette disappeared on tab '+tab);
     }
+    await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing');el.click()});
+    await page.waitForTimeout(250);
+    const categoryButtons=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip');
+    const categoryCount=await categoryButtons.count();
+    const seenNames=new Set(),duplicateNames=[];
+    let thumbnailDoors=0,templateCards=0;
+    for(let i=0;i<categoryCount;i++){
+      await categoryButtons.nth(i).click();
+      await page.waitForTimeout(60);
+      const cards=page.locator('.shp');
+      templateCards+=await cards.count();
+      const names=await cards.locator('span').allTextContents();
+      for(const name of names){if(seenNames.has(name))duplicateNames.push(name);seenNames.add(name)}
+      thumbnailDoors+=await cards.locator('svg .hw-door-overlay').count();
+    }
+    if(templateCards<45) throw new Error('Unit library unexpectedly small: '+templateCards);
+    if(duplicateNames.length) throw new Error('Duplicate catalog entries remain: '+duplicateNames.join(','));
+    if(thumbnailDoors<4) throw new Error('Door details are missing from catalog thumbnails: '+thumbnailDoors);
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,browserErrors:errors.length}));
   } finally {
