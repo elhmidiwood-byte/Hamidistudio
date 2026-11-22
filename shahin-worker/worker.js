@@ -36,7 +36,7 @@ function deterministicCreateFallback(message,history,app){
  const priorQuestion=/(\?|؟|تقصد|اختار|حدد|مكان الادراج|عدد الادراج|الخامة|نوع السرير)/i.test(latestAssistant);
  const hasPriorIntent=/(اعمل|اعملي|اعمللي|اعملك|هعملك|هعمل|صمم|صمملي|نفذ|نفذلي|جهز|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم|ارسم)/.test(normalized);
  if(!explicitIntent&&!(clarification&&priorQuestion&&hasPriorIntent))return null;
- if(/دولاب/.test(normalized)&&/(ضلفتين|بابين|ضلفتان)/.test(normalized)&&/(درجين|درجتين|2\s*درج|درجين تحت|ادراج)/.test(normalized)){
+ if(/دولاب/.test(normalized)&&/(ضلفتين|بابين|ضلفتان|ضلفه|ضلفه واحده|باب واحد)/.test(normalized)&&/(درجين|درجتين|2\s*درج|درجين تحت|ادراج)/.test(normalized)){
   const pair=normalized.match(/(\d+(?:\.\d+)?)\s*(?:سم)?\s*(?:×|x|\*)\s*(\d+(?:\.\d+)?)/i);
   const widthLabel=normalized.match(/(?:العرض|عرض)\s*[:：]?\s*(\d+(?:\.\d+)?)/);
   const heightLabel=normalized.match(/(?:الارتفاع|ارتفاع)\s*[:：]?\s*(\d+(?:\.\d+)?)/);
@@ -46,7 +46,9 @@ function deterministicCreateFallback(message,history,app){
    const depthMatch=normalized.match(/(?:العمق|عمق)\s*[:：]?\s*(\d+(?:\.\d+)?)/);
    const depth=depthMatch?Number(depthMatch[1]):60;
    const drawerHeight=Math.min(40,Math.max(25,Math.round(height*.15)));
-   return {reply:"كوّنت لك دولابًا جديدًا من الصفر: ضلفتان في الجزء العلوي ودرجان سفليان، بمقاس "+width+" × "+height+" × "+depth+" سم. دي معاينة قابلة للتعديل قبل الإضافة.",action:{type:"create_free_unit",name:"دولاب ضلفتين ودرجين سفليين",width,height,depth,layout:{kind:"horizontal",position:height-drawerHeight,top:{kind:"double_doors"},bottom:{kind:"drawers",count:2}}}};
+   const singleDoor=/(ضلفه|ضلفه واحده|باب واحد)/.test(normalized)&&!/(ضلفتين|بابين|ضلفتان)/.test(normalized);
+   const topKind=singleDoor?"single_door":"double_doors";
+   return {reply:"كوّنت لك دولابًا جديدًا من الصفر: "+(singleDoor?"ضلفة علوية":"ضلفتان علويتان")+" ودرجان سفليان، بمقاس "+width+" × "+height+" × "+depth+" سم. دي معاينة قابلة للتعديل قبل الإضافة.",action:{type:"create_free_unit",name:singleDoor?"دولاب بضلفة ودرجين سفليين":"دولاب ضلفتين ودرجين سفليين",width,height,depth,layout:{kind:"horizontal",position:height-drawerHeight,top:{kind:topKind},bottom:{kind:"drawers",count:2}}}};
   }
  }
  const templates=Array.isArray(app?.templates)?app.templates.filter(x=>typeof x==="string"):[];
