@@ -77,8 +77,8 @@ export default {
   let body;try{body=await request.json()}catch{return Response.json({error:"صيغة الرسالة غير صحيحة."},{status:400,headers})}
   const message=String(body.message||"").trim().slice(0,5000);
   if(!message)return Response.json({error:"اكتب سؤالك الأول."},{status:400,headers});
-  const history=Array.isArray(body.history)?body.history.slice(-20).filter(x=>x&&["user","assistant"].includes(x.role)&&typeof x.content==="string").map(x=>({role:x.role,content:x.content.slice(0,1800)})):[];
-  const context=body.context&&typeof body.context==="object"?JSON.stringify(body.context).slice(0,18000):"{}";
+  const history=Array.isArray(body.history)?body.history.slice(-12).filter(x=>x&&["user","assistant"].includes(x.role)&&typeof x.content==="string").map(x=>({role:x.role,content:x.content.slice(0,1200)})):[];
+  const context=body.context&&typeof body.context==="object"?JSON.stringify(body.context).slice(0,12000):"{}";
   const system=`أنت شاهين، المساعد الذكي داخل برنامج الحميدي ستوديو. تحدث بالعربية المصرية الواضحة والودودة. ابدأ كل رد للمستخدم بعبارة «يا صديقي،» سواء كان صاحب البرنامج أو أي عميل. اجعل الرد طبيعيًا ومختصرًا، ولا تكرر العبارة داخل الرد أكثر من مرة. لا تستخدم لغة تقنية أو رسائل جامدة.
 أنت مساعد عام ومتخصص في النجارة والأخشاب والأثاث والمطابخ والتصميم والتسعير.
 بيانات البرنامج الحقيقية الحالية موجودة في سياق التطبيق. استخدمها فقط ولا تخترع أسعارًا أو خامات أو نتائج حساب.
@@ -118,7 +118,7 @@ export default {
 سياق التطبيق الحالي (بيانات موثوقة من البرنامج):
 ${context}`;
   try{
-   const result=await env.AI.run(MODEL,{messages:[{role:"system",content:system},...history,{role:"user",content:message}],max_tokens:4000,temperature:0.25,chat_template_kwargs:{enable_thinking:false}});
+   const result=await env.AI.run(MODEL,{messages:[{role:"system",content:system},...history,{role:"user",content:message}],max_tokens:2200,temperature:0.25,chat_template_kwargs:{enable_thinking:false}});
    const raw=extractModelText(result);
    const parsed=parseModelOutput(raw);
    let reply=String(parsed.reply||"").trim();
