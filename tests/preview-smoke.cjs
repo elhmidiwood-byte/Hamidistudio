@@ -116,7 +116,7 @@ const { chromium } = require('playwright');
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الأسعار');if(!el)throw new Error('Unified prices tab missing');el.click()});
     await page.waitForTimeout(150);
     const pricesText=await page.locator('#m').innerText();
-    for(const label of ['الخامات والألواح','الإكسسوارات','مقبض عادي','مقبض بلت إن','أسعار وإعدادات']) {
+    for(const label of ['الخامات والألواح','الإكسسوارات','مقبض عادي','مقبض بلت إن','إعدادات التقطيع']) {
       if(!pricesText.includes(label)) throw new Error('Unified price page missing '+label);
     }
     if(await page.locator('#nv button').filter({hasText:'الخامات'}).count()) throw new Error('Legacy separate materials tab is still visible');
