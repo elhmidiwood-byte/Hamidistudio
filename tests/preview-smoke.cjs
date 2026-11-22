@@ -132,6 +132,16 @@ const { chromium } = require('playwright');
       return {modelCount:model.parts.length,signature:sig,stageSig:stage?.dataset.hwModelSignature,orthoCount:orthos.length,orthoSigs:orthos.map(x=>x.dataset.hwModelSignature),thumbSig:thumb?.getAttribute('data-hw-model-signature'),thumbCount:thumb?.getAttribute('data-hw-part-count')};
     });
     if(synchronizedViews.orthoCount!==3||synchronizedViews.stageSig!==synchronizedViews.signature||synchronizedViews.orthoSigs.some(x=>x!==synchronizedViews.signature)||synchronizedViews.thumbSig!==synchronizedViews.signature||Number(synchronizedViews.thumbCount)!==synchronizedViews.modelCount)throw new Error('3D, lower orthographic preview and quote/catalog thumbnail are not using the same canonical model: '+JSON.stringify(synchronizedViews));
+    const backSync=await page.evaluate(()=>{
+      const u=U(),model=window.hwGetDesignModel(u),back=model.parts.find(p=>p.id==='back');
+      if(!back)return {skipped:true};
+      u.hw3dDims=u.hw3dDims||{};u.hw3dDims.back={width:back.width-3,height:back.height-4};
+      sv();r();
+      const edited=window.hwGetDesignModel(U()).parts.find(p=>p.id==='back');
+      const row=gen(U(),S.sel).find(x=>x.hwPartId==='back');
+      return {edited,row,expectedL:Math.max(edited.width,edited.height),expectedW:Math.min(edited.width,edited.height)};
+    });
+    if(!backSync.skipped&&(!backSync.row||Math.abs(backSync.row.l-backSync.expectedL)>.01||Math.abs(backSync.row.w-backSync.expectedW)>.01))throw new Error('Edited back panel dimensions do not match cut list (back is width × height, not depth × height): '+JSON.stringify(backSync));
     // Free design additions: select a tool in the 3D preview, then tap a compartment.
     await page.evaluate(()=>{
       window.__hwTestOriginalUnit=JSON.parse(JSON.stringify(U()));

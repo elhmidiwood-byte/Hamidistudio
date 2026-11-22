@@ -1342,7 +1342,8 @@ r();
    const src=adjusted[ix],unitQty=Math.max(1,+u.q||1);
    if(src.q<unitQty)return;
    let a=part.width,b=part.depth;
-   if(['left','right','back'].includes(part.id)||/^divider\\d+$/.test(part.id))a=part.height;
+   if(part.id==='back'){a=part.height;b=part.width}
+   else if(['left','right'].includes(part.id)||/^divider\\d+$/.test(part.id))a=part.height;
    else if(/^door\\d+$/.test(part.id)||part.id==='sliding'){a=part.height;b=part.width}
    else if(/^drawer\\d+$/.test(part.id)){a=part.width;b=part.height}
    const l=Math.max(a,b),w=Math.min(a,b);
