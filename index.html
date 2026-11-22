@@ -1193,7 +1193,7 @@ r();
   if(home){angle=-28;zoom=1;selected=null;r()}
  });
  let drag=null,pointers=new Map();
- document.addEventListener('pointerdown',ev=>{const stage=ev.target.closest('[data-hw-stage]');if(!stage)return;pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(pointers.size===1)drag={x:ev.clientX,y:ev.clientY,a:angle};try{stage.setPointerCapture(ev.pointerId)}catch(e){}});
+ document.addEventListener('pointerdown',ev=>{const stage=ev.target.closest('[data-hw-stage]');if(!stage)return;pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(pointers.size===1)drag={x:ev.clientX,y:ev.clientY,a:angle};else if(pointers.size===2){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);drag={dist,z:zoom}}try{stage.setPointerCapture(ev.pointerId)}catch(e){}});
  document.addEventListener('pointermove',ev=>{
   if(!pointers.has(ev.pointerId))return;
   pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
@@ -1202,6 +1202,7 @@ r();
  });
  const stop=ev=>{pointers.delete(ev.pointerId);if(!pointers.size)drag=null};document.addEventListener('pointerup',stop);document.addEventListener('pointercancel',stop);
  document.addEventListener('wheel',ev=>{const stage=ev.target.closest('[data-hw-stage]');if(!stage)return;ev.preventDefault();zoom=Math.max(.55,Math.min(1.8,zoom+(ev.deltaY<0?.08:-.08)));stage.innerHTML=makeSvg(selectedUnit(),angle,zoom,selected)},{passive:false});
+ r();
 })();
 </script>
 </body>
