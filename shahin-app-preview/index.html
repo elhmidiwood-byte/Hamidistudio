@@ -796,6 +796,7 @@ function frDragBegin(axis='v'){
  const u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p===frS);
  if(!u||!l||!frGet(u,frS)||frGet(u,frS).k!=='c'){alert('اختار باكية مفتوحة الأول');return}
  frWizard=null;frDrag={path:frS,axis:axis==='h'?'h':'v',pos:(axis==='h'?l.h:l.w)/2,active:false};r();
+ const pv=document.getElementById('pv');if(pv){const html=pv.innerHTML,svgEnd=html.indexOf('</svg>'),dimEnd=html.indexOf('</div>',svgEnd);if(svgEnd>=0)pv.innerHTML=frPrev(u)+(dimEnd>=0?html.slice(dimEnd+6):html.slice(svgEnd+6));}
 }
 function frDragDistance(){const u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p===frDrag?.path);if(!l)return 0;return Math.max(0,(frDrag.axis==='v'?l.w-frDrag.pos-F.t/2:l.h-frDrag.pos-F.t/2))}
 function frDragSetPosition(pos){
