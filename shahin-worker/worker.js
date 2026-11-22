@@ -138,3 +138,5 @@ ${context}`;
   }catch(error){console.error("Shahin AI error:",error?.stack||error);return Response.json({error:"حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة."},{status:502,headers})}
  }
 };
+
+// Deployment trigger: verify GitHub Actions Cloudflare credentials.
