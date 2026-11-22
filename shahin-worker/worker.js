@@ -1,5 +1,5 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
-const BUILD = "shahin-free-design-engine-2026-11-22-r9";
+const BUILD = "shahin-free-design-engine-2026-11-22-r10";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
 function extractModelText(result){
@@ -332,12 +332,11 @@ export default {
   if(context.length>7000)context=JSON.stringify({connected:compactContext.connected,page:compactContext.page,selectedUnit:compactContext.selectedUnit,units:compactContext.units.slice(-8),templates:compactContext.templates.slice(0,24)});
   const deterministicFallback=deterministicCreateFallback(message,history,sourceContext);
   const freeDesignFallback=deterministicFreeDesignFallback(message);
-  const chosenFallback=deterministicFallback||freeDesignFallback;
-  if(chosenFallback){
-   const correctedAction=applyLatestUserCorrections(chosenFallback.action,history,sourceContext);
+  if(deterministicFallback){
+   const correctedAction=applyLatestUserCorrections(deterministicFallback.action,history,sourceContext);
    const finalAction=normalizeFreeFormAction(correctedAction);
    console.log("Shahin deterministic design path",JSON.stringify({build:BUILD,type:finalAction?.type,template:finalAction?.template||null,name:finalAction?.name||null}));
-   return Response.json({reply:chosenFallback.reply,action:finalAction},{headers});
+   return Response.json({reply:deterministicFallback.reply,action:finalAction},{headers});
   }
   const system=`أنت شاهين، الوكيل الذكي المدمج داخل برنامج الحميدي ستوديو.\nقواعد فهم وتنفيذ عامة لكل أنواع الوحدات والمشروعات (ليست خاصة بالكومودينو):\n- لا تجعل المكتبة قيدًا على التصميم. القوالب مرجع اختياري فقط؛ إذا كان المستخدم يصف قطعة أو تقسيمًا جديدًا، أنشئ تصميمًا حرًا من الصفر بإجراء create_free_unit ولا تجبره على قالب موجود.\n- عند طلب إنشاء وحدة، أرسل create_unit بقيم template وname وwidth وheight وdepth مباشرة في المستوى الأعلى من action؛ لا تضعها داخل unit ولا تستخدم type لوصف اسم الوحدة.\n- إذا كان القالب معروفًا، استخدم أبعاده الافتراضية لكل بُعد لم يذكره المستخدم. لا تخترع ارتفاعًا أو عمقًا مثل 45 سم لمجرد أنه يبدو مناسبًا.\n- الخامة التي اختارها المستخدم في أي رسالة سابقة لها الأولوية على تخمين النموذج. استخدم اسم الخامة المطابق تمامًا لما في context.materials. لا تستبدل الميلامين بـMDF للدهان أو العكس.\n- اجمع الإجابات القصيرة مثل «ميلامين» و«تمام» من الحوار القريب، واربطها بالسؤال الذي طرحته أنت مباشرة قبلها. لا تعِد سؤالًا تمت الإجابة عنه.\n- إذا قال المستخدم «تمام» بعد سؤال اختيار واحد واضح، اعتبره موافقة على الاختيار المعروض. أما إذا عرضت أكثر من اختيار، اسأل سؤالًا واحدًا لتحديد المقصود.\n- لا تقل إنك أنشأت أو عدلت شيئًا قبل action صالح. لا تخرج إجراءً إذا كان الهدف أو المقاس الأساسي غير معروف؛ اسأل عن المعلومة الناقصة فقط.\n- إذا كان المطلوب تعديل تصميم قائم، فالتعديل يكون على الوحدة المحددة ولا تنشئ وحدة جديدة. إذا كان المطلوب إنشاء وحدة جديدة، فلا تحوّلها إلى تعديل للوحدة المحددة.\n- قبل إخراج الإجراء، طابق كل رقم وخامة وعدد مع كلام المستخدم وسياق البرنامج، وتأكد أن كل الحقول متوافقة مع قالب الوحدة. المستخدم يتحدث معك كما يتحدث مع مساعد ذكي خبير ومع البرنامج نفسه في الوقت ذاته. تحدث بالعربية المصرية الطبيعية، بفهم وهدوء وثقة متزنة، ولا تستخدم تحية أو لقبًا ثابتًا في بداية كل رد. لا تقل «يا صديقي» تلقائيًا. أنت لست روبوت خدمة عملاء ولا قائمة أوامر؛ أنت شريك يفهم المقصود والسياق ويتابع المشروع خطوة بخطوة.
 أنت خبير مساعد في النجارة والأخشاب والأثاث والمطابخ والتصميم والتصنيع والتسعير، وتستطيع أيضًا مناقشة الأسئلة العامة بوضوح.
@@ -425,8 +424,22 @@ ${JSON.stringify(learningNotes)}
    action=normalizeFreeFormAction(action);
    inferenceStage="validate_response";
    let finalReply=reply;
+   if(freeDesignFallback){
+    const hasKind=(node,k)=>!!node&&typeof node==="object"&&(node.kind===k||["top","bottom","left","right","middle","center","bottom_drawers"].some(key=>hasKind(node[key],k)));
+    const request=normalizeArabicDigits(message).toLowerCase();
+    const needsDoors=/(باب|ابواب|ضلف|خزانه|مغلق)/.test(request);
+    const needsShelves=/(رفوف|ارفف|مكتبه|جزء مفتوح|فتحه مفتوحه)/.test(request);
+    const needsDrawers=/(ادراج|درج)/.test(request);
+    const validFree=action?.type==="create_free_unit"&&Number(action.width)===freeDesignFallback.action.width&&Number(action.height)===freeDesignFallback.action.height&&Number(action.depth)===freeDesignFallback.action.depth;
+    const semanticMismatch=(needsDoors&&!hasKind(action?.layout,"double_doors")&&!hasKind(action?.layout,"single_door"))||(needsShelves&&!hasKind(action?.layout,"open_shelves"))||(!needsDrawers&&hasKind(action?.layout,"drawers"));
+    if(!validFree||semanticMismatch){
+     action=normalizeFreeFormAction(freeDesignFallback.action);
+     finalReply=freeDesignFallback.reply;
+     console.log("Shahin free design fallback used",JSON.stringify({build:BUILD,name:action.name,reason:!validFree?"invalid_or_wrong_action":"feature_mismatch"}));
+    }
+   }
    return Response.json({reply:finalReply,action},{headers});
-  }catch(error){console.error("Shahin AI error:",JSON.stringify({stage:inferenceStage,error:error?.stack||String(error)}));return Response.json({error:"حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة.",stage:inferenceStage},{status:502,headers})}
+  }catch(error){console.error("Shahin AI error:",JSON.stringify({stage:inferenceStage,error:error?.stack||String(error)}));if(freeDesignFallback){const action=normalizeFreeFormAction(freeDesignFallback.action);return Response.json({reply:freeDesignFallback.reply,action},{headers})}return Response.json({error:"حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة.",stage:inferenceStage},{status:502,headers})}
  }
 };
 
