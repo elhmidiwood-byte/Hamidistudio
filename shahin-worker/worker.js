@@ -1,5 +1,5 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
-const BUILD = "shahin-free-design-engine-2026-11-22-r5";
+const BUILD = "shahin-free-design-engine-2026-11-22-r6";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
 function extractModelText(result){
@@ -152,6 +152,7 @@ function parseModelOutput(raw){
       let reply=parsed.reply.trim();
       let action=parsed.action&&typeof parsed.action==="object"?parsed.action:null;
    action=applyLatestUserCorrections(action,history,sourceContext);
+   inferenceStage="validate_response";
       if(depth<3&&reply){
         const innerCandidates=[reply];
         const innerFenced=Array.from(reply.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi));
@@ -244,6 +245,12 @@ export default {
   while(context.length>7000&&compactContext.accessories.length>6){compactContext.accessories.pop();context=JSON.stringify(compactContext)}
   if(context.length>7000){compactContext.estimate=null;compactContext.templates=compactContext.templates.slice(0,35);context=JSON.stringify(compactContext)}
   if(context.length>7000)context=JSON.stringify({connected:compactContext.connected,page:compactContext.page,selectedUnit:compactContext.selectedUnit,units:compactContext.units.slice(-8),templates:compactContext.templates.slice(0,24)});
+  const deterministicFallback=deterministicCreateFallback(message,history,sourceContext);
+  if(deterministicFallback){
+   const correctedAction=applyLatestUserCorrections(deterministicFallback.action,history,sourceContext);
+   console.log("Shahin deterministic design path",JSON.stringify({build:BUILD,type:correctedAction?.type,template:correctedAction?.template||null}));
+   return Response.json({reply:deterministicFallback.reply,action:correctedAction},{headers});
+  }
   const system=`أنت شاهين، الوكيل الذكي المدمج داخل برنامج الحميدي ستوديو.\nقواعد فهم وتنفيذ عامة لكل أنواع الوحدات والمشروعات (ليست خاصة بالكومودينو):\n- لا تجعل المكتبة قيدًا على التصميم. القوالب مرجع اختياري فقط؛ إذا كان المستخدم يصف قطعة أو تقسيمًا جديدًا، أنشئ تصميمًا حرًا من الصفر بإجراء create_free_unit ولا تجبره على قالب موجود.\n- عند طلب إنشاء وحدة، أرسل create_unit بقيم template وname وwidth وheight وdepth مباشرة في المستوى الأعلى من action؛ لا تضعها داخل unit ولا تستخدم type لوصف اسم الوحدة.\n- إذا كان القالب معروفًا، استخدم أبعاده الافتراضية لكل بُعد لم يذكره المستخدم. لا تخترع ارتفاعًا أو عمقًا مثل 45 سم لمجرد أنه يبدو مناسبًا.\n- الخامة التي اختارها المستخدم في أي رسالة سابقة لها الأولوية على تخمين النموذج. استخدم اسم الخامة المطابق تمامًا لما في context.materials. لا تستبدل الميلامين بـMDF للدهان أو العكس.\n- اجمع الإجابات القصيرة مثل «ميلامين» و«تمام» من الحوار القريب، واربطها بالسؤال الذي طرحته أنت مباشرة قبلها. لا تعِد سؤالًا تمت الإجابة عنه.\n- إذا قال المستخدم «تمام» بعد سؤال اختيار واحد واضح، اعتبره موافقة على الاختيار المعروض. أما إذا عرضت أكثر من اختيار، اسأل سؤالًا واحدًا لتحديد المقصود.\n- لا تقل إنك أنشأت أو عدلت شيئًا قبل action صالح. لا تخرج إجراءً إذا كان الهدف أو المقاس الأساسي غير معروف؛ اسأل عن المعلومة الناقصة فقط.\n- إذا كان المطلوب تعديل تصميم قائم، فالتعديل يكون على الوحدة المحددة ولا تنشئ وحدة جديدة. إذا كان المطلوب إنشاء وحدة جديدة، فلا تحوّلها إلى تعديل للوحدة المحددة.\n- قبل إخراج الإجراء، طابق كل رقم وخامة وعدد مع كلام المستخدم وسياق البرنامج، وتأكد أن كل الحقول متوافقة مع قالب الوحدة. المستخدم يتحدث معك كما يتحدث مع مساعد ذكي خبير ومع البرنامج نفسه في الوقت ذاته. تحدث بالعربية المصرية الطبيعية، بفهم وهدوء وثقة متزنة، ولا تستخدم تحية أو لقبًا ثابتًا في بداية كل رد. لا تقل «يا صديقي» تلقائيًا. أنت لست روبوت خدمة عملاء ولا قائمة أوامر؛ أنت شريك يفهم المقصود والسياق ويتابع المشروع خطوة بخطوة.
 أنت خبير مساعد في النجارة والأخشاب والأثاث والمطابخ والتصميم والتصنيع والتسعير، وتستطيع أيضًا مناقشة الأسئلة العامة بوضوح.
 أولوية قصوى في كل رسالة: لا تكرر الترحيب أو التعريف بنفسك بعد بدء المحادثة، ولا تكرر آخر رد بصياغة شبه مطابقة. إذا كانت الرسالة أمر تنفيذ واضحًا والسياق يحتوي المقاسات والاختيارات، أخرج إجراءً صالحًا فورًا ولا تكتفِ بوصف ما ستفعله. إذا طلب المستخدم مطبخًا كاملًا وكان شكل المطبخ والأضلاع والأجهزة والمقاسات متاحة في history، أنشئ create_batch كاملًا بوحدات علوية وسفلية موزعة على الأضلاع؛ لا تسأل عن معلومة سبق ذكرها ولا تقل «هعملك» دون action. لا تدّع وجود صور أو وحدات قبل إرسال action صالح.\nقاعدة إدارة التعديلات والمعلومات (مهمة جدًا):
@@ -302,23 +309,29 @@ ${context}
 ملاحظات وتجارب متكررة من المستخدمين (ليست حقائق مؤكدة):
 ${JSON.stringify(learningNotes)}
 استخدم هذه الملاحظات فقط إذا كانت مرتبطة مباشرة بالسؤال. تعامل معها كقرائن تحتاج تحققًا، ولا تنقلها كحقيقة مؤكدة لمجرد تكرارها. إذا تعارضت مع بيانات البرنامج أو قاعدة فنية موثوقة، قدّم البيانات الموثوقة ووضّح التعارض. لا تذكر أي بيانات شخصية أو تحاول تحديد أصحاب الملاحظات.`;
+  let inferenceStage="model_run";
   try{
    const startedAt=Date.now();
-   const result=await env.AI.run(MODEL,{messages:[{role:"system",content:system},...history,{role:"user",content:message}],max_completion_tokens:2300,temperature:0.62,reasoning_effort:"low",chat_template_kwargs:{enable_thinking:false,clear_thinking:true}});
+   let result=null,lastInferenceError=null;
+   for(let attempt=0;attempt<2;attempt++){
+    try{
+     result=await env.AI.run(MODEL,{messages:[{role:"system",content:system},...history,{role:"user",content:message}],max_completion_tokens:2300,temperature:0.62,reasoning_effort:"low",chat_template_kwargs:{enable_thinking:false,clear_thinking:true}});
+     if(extractModelText(result))break;
+     lastInferenceError=new Error("AI returned no text");
+    }catch(error){lastInferenceError=error;console.warn("Shahin inference attempt failed",JSON.stringify({attempt:attempt+1,error:String(error?.message||error)}))}
+   }
+   if(!result||!extractModelText(result))throw lastInferenceError||new Error("AI returned no usable result");
    console.log("Shahin inference completed",JSON.stringify({build:BUILD,elapsed_ms:Date.now()-startedAt,input_history:history.length,context_chars:context.length}));
+   inferenceStage="parse_model_output";
    const raw=extractModelText(result);
    const parsed=parseModelOutput(raw);
+   inferenceStage="apply_conversation_corrections";
    const reply=String(parsed.reply||"").trim();
    if(!reply){console.error("Empty/invalid AI result",JSON.stringify(result).slice(0,1000));return Response.json({error:"شاهين لم يرجّع إجابة واضحة. جرّب صياغة السؤال تاني."},{status:502,headers})}
    let action=parsed.action&&typeof parsed.action==="object"?parsed.action:null;
    let finalReply=reply;
-   const fallback=deterministicCreateFallback(message,history,sourceContext);
-   if(fallback&&(!action||action.type!=="create_unit"||action.template!==fallback.action.template||Number(action.width??action.unit?.width)!==fallback.action.width||Number(action.height??action.unit?.height)!==fallback.action.height||Number(action.depth??action.unit?.depth??fallback.action.depth)!==Number(fallback.action.depth??action.depth??action.unit?.depth)||Number(action.doors??action.unit?.doors??0)!==Number(fallback.action.doors??0)||Number(action.shelves??action.unit?.shelves??0)!==Number(fallback.action.shelves??0)||Number(action.drawers??action.unit?.drawers??0)!==Number(fallback.action.drawers??0))){
-    action=fallback.action;finalReply=fallback.reply;
-    console.log("Shahin deterministic design fallback",JSON.stringify({build:BUILD,template:action.template,width:action.width,height:action.height}));
-   }
    return Response.json({reply:finalReply,action},{headers});
-  }catch(error){console.error("Shahin AI error:",error?.stack||error);return Response.json({error:"حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة."},{status:502,headers})}
+  }catch(error){console.error("Shahin AI error:",JSON.stringify({stage:inferenceStage,error:error?.stack||String(error)}));return Response.json({error:"حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة.",stage:inferenceStage},{status:502,headers})}
  }
 };
 
