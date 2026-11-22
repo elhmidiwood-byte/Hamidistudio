@@ -1758,6 +1758,7 @@ syncPanelViewport();
 window.addEventListener('resize',syncPanelViewport,{passive:true});
 if(window.visualViewport){window.visualViewport.addEventListener('resize',syncPanelViewport,{passive:true});window.visualViewport.addEventListener('scroll',syncPanelViewport,{passive:true});}
 const API_URL=(typeof window.SHAHIN_API_URL==='string'&&window.SHAHIN_API_URL.trim())?window.SHAHIN_API_URL.trim():'https://hammidi-shahin.elhmidiwood.workers.dev/chat';
+const FEEDBACK_URL=API_URL.replace(/\/chat\/?$/,'/feedback');
 const SHAHIN_MEMORY_KEY='hammidi_shahin_conversation_v2';
 const chatHistory=(()=>{try{const saved=JSON.parse(localStorage.getItem(SHAHIN_MEMORY_KEY)||'[]');if(!Array.isArray(saved))return[];const clean=[];for(const item of saved){if(!item||!['user','assistant'].includes(item.role)||typeof item.content!=='string')continue;const content=item.content.trim();if(!content)continue;if(item.role==='assistant'&&/^(أنا شاهين، الوكيل الذكي المدمج داخل برنامج الحميدي ستوديو|أنا شاهين، الوكيل الذكي داخل برنامج الحميدي ستوديو|أهلاً بك! أنا شاهين)/.test(content))continue;const prior=clean[clean.length-1];if(item.role==='assistant'&&prior?.role==='assistant'&&prior.content.replace(/\s+/g,' ')===content.replace(/\s+/g,' '))continue;clean.push({role:item.role,content})}return clean.slice(-28)}catch{return[]}})();
 function saveShahinMemory(){try{localStorage.setItem(SHAHIN_MEMORY_KEY,JSON.stringify(chatHistory.slice(-40)))}catch(e){console.warn('Shahin conversation memory unavailable',e)}}
@@ -1963,6 +1964,30 @@ function showAction(action,replyEl){
  box.querySelector('.sh-reject').addEventListener('click',()=>{pendingAction=null;box.remove();add('تمام، لم أغيّر أي حاجة في التصميم.','bot')});
  replyEl.appendChild(box);messages.scrollTop=messages.scrollHeight;
 }
+function addShahinFeedback(replyEl,userMessage,assistantReply){
+ const wrap=document.createElement('div');wrap.className='sh-feedback';
+ const promptText=document.createElement('span');promptText.textContent='هل كانت الإجابة مفيدة؟';
+ const helpful=document.createElement('button');helpful.type='button';helpful.textContent='مفيدة';
+ const correction=document.createElement('button');correction.type='button';correction.textContent='فيها تصحيح';
+ const status=document.createElement('small');status.textContent='تقييمك اختياري، ولن نرسل نص المحادثة.';
+ const finish=(message)=>{wrap.replaceChildren();status.textContent=message;wrap.appendChild(status)};
+ async function submit(payload){
+  helpful.disabled=true;correction.disabled=true;status.textContent='جارٍ إرسال التقييم...';
+  try{
+   const response=await fetch(FEEDBACK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||'تعذر حفظ التقييم');
+   finish('شكرًا، تقييمك هيساعدنا نحسّن شاهين.');
+  }catch(error){helpful.disabled=false;correction.disabled=false;status.textContent='لم يُحفظ التقييم. جرّب عند توفر الإنترنت.'}
+ }
+ helpful.addEventListener('click',()=>submit({rating:'helpful'}));
+ correction.addEventListener('click',()=>{
+  const note=window.prompt('اكتب التصحيح أو التجربة العملية، ووضّح الموضوع. لن نرسل نص المحادثة:');
+  if(!note||note.trim().length<8){status.textContent='لم يتم إرسال أي شيء. لو حابب، اكتب تصحيحًا أوضح.';return}
+  submit({rating:'needs_correction',correction:note.trim().slice(0,800)});
+ });
+ wrap.append(promptText,helpful,correction,status);replyEl.appendChild(wrap);
+}
 async function send(q){
  q=(q||'').trim();if(!q||sendBtn?.disabled)return;
  add(q,'user');chatHistory.push({role:'user',content:q});if(chatHistory.length>40)chatHistory.splice(0,chatHistory.length-40);saveShahinMemory();input.value='';
@@ -1974,7 +1999,8 @@ async function send(q){
   const reply=String(data.reply||'').trim();if(!reply)throw new Error('المحرك لم يرجّع إجابة. جرّب مرة تانية.');
   wait.textContent=reply;chatHistory.push({role:'assistant',content:reply});if(chatHistory.length>40)chatHistory.splice(0,chatHistory.length-40);saveShahinMemory();
   showAction(data.action,wait);
- }catch(err){wait.textContent=err?.name==='AbortError'?'شاهين ما قدرش يرجّع الرد خلال 60 ثانية. جرّب رسالة أقصر؛ ولو اتكرر، فالمحرك نفسه محتاج مراجعة.':'مش قادر أوصل لإجابة دلوقتي: '+(err.message||'مشكلة اتصال')+' . جرّب تاني.'}
+  addShahinFeedback(wait,q,reply);
+ }catch(err){wait.textContent=err?.name==='AbortError'?'شاهين ما قدرش يرجّع الرد خلال 60 ثانية. جرّب رسالة أقصر؛ ولو اتكرر، فالمحرك نفسه محتاج مراجعة.':(navigator.onLine===false||err?.name==='TypeError')?'البرنامج شغال وبياناتك محفوظة على الجهاز، لكن شاهين محتاج إنترنت عشان يرد. اتصل بالإنترنت وجرب تاني.':'مش قادر أوصل لإجابة دلوقتي: '+(err.message||'مشكلة اتصال')+' . جرّب تاني.'}
  finally{sendBtn.disabled=false;sendBtn.textContent='إرسال';messages.scrollTop=messages.scrollHeight}
 }
 form.addEventListener('submit',e=>{e.preventDefault();send(input.value)});
@@ -2048,5 +2074,11 @@ window.__shahinGetAppContext=appContext;window.__shahinWidgetReady=true;
 .shg{overflow:hidden;transition:max-height .2s ease,opacity .2s ease}
 .shp{min-height:148px}
 .hw-door-overlay{shape-rendering:geometricPrecision}
-</style></body>
+</style><style id="SHAHIN_FEEDBACK_V1">
+.sh-feedback{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:9px 2px 2px;padding:8px 10px;border:1px solid #e8e0d3;border-radius:10px;background:#fbf9f5;color:#665744;font-size:12px}
+.sh-feedback button{border:1px solid #d9cbb6;border-radius:7px;background:#fff;padding:5px 10px;color:#59462f;font:inherit;cursor:pointer}
+.sh-feedback button:disabled{opacity:.55;cursor:wait}
+.sh-feedback small{flex-basis:100%;color:#887c6b;font-size:11px}
+</style>
+</body>
 </html>

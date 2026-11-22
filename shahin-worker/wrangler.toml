@@ -5,3 +5,11 @@ workers_dev = true
 
 [ai]
 binding = "AI"
+
+[[durable_objects.bindings]]
+name = "LEARNING"
+class_name = "LearningStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LearningStore"]

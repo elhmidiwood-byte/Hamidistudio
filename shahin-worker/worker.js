@@ -1,5 +1,5 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
-const BUILD = "shahin-fast-conversation-agent-2026-11-22-r2";
+const BUILD = "shahin-learning-feedback-2026-11-22-r1";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
 function extractModelText(result){
@@ -101,11 +101,26 @@ function parseModelOutput(raw){
 export default {
  async fetch(request,env){
   const url=new URL(request.url);
-  if((request.method==="GET"||request.method==="HEAD")&&url.pathname==="/health")return Response.json({ok:true,service:"hammidi-shahin",model:MODEL,build:BUILD},{headers:{"Cache-Control":"no-store"}});
+  if((request.method==="GET"||request.method==="HEAD")&&url.pathname==="/health")return Response.json({ok:true,service:"hammidi-shahin",model:MODEL,build:BUILD,learning_enabled:!!env.LEARNING},{headers:{"Cache-Control":"no-store"}});
   const origin=request.headers.get("Origin")||"";
   if(!ALLOWED_ORIGINS.has(origin))return Response.json({error:"Origin not allowed"},{status:403});
   const headers=cors(origin);
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+  if(url.pathname==="/feedback"&&request.method==="POST"){
+   if(!env.LEARNING)return Response.json({error:"ميزة التعلم غير مفعلة حاليًا."},{status:503,headers});
+   let feedback;try{feedback=await request.json()}catch{return Response.json({error:"بيانات التقييم غير صحيحة."},{status:400,headers})}
+   const rating=String(feedback.rating||"");
+   const correction=String(feedback.correction||"").trim().slice(0,800);
+   if(!["helpful","needs_correction"].includes(rating))return Response.json({error:"نوع التقييم غير صحيح."},{status:400,headers});
+   if(rating==="needs_correction"&&correction.length<8)return Response.json({error:"اكتب التصحيح أو التجربة بشكل أوضح."},{status:400,headers});
+   try{
+    const id=env.LEARNING.idFromName("hammidi-shahin-shared-learning");
+    const store=env.LEARNING.get(id);
+    const saved=await store.fetch("https://learning/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({rating,correction})});
+    if(!saved.ok)throw new Error("learning store rejected feedback");
+    return Response.json({ok:true,message:"شكرًا، وصل تقييمك."},{headers});
+   }catch(error){console.error("Shahin feedback storage failed",error);return Response.json({error:"لم نتمكن من حفظ التقييم الآن."},{status:503,headers})}
+  }
   if(url.pathname!=="/chat"||request.method!=="POST")return Response.json({error:"Not found"},{status:404,headers});
   if(!env.AI)return Response.json({error:"محرك الذكاء الاصطناعي غير مفعّل على الخادم."},{status:503,headers});
   const length=Number(request.headers.get("Content-Length")||0);
@@ -133,6 +148,15 @@ export default {
    templates:Array.isArray(sourceContext.templates)?sourceContext.templates.slice(0,100):[],
    availableFinishes:sourceContext.availableFinishes
   };
+  let learningNotes=[];
+  if(env.LEARNING){
+   try{
+    const id=env.LEARNING.idFromName("hammidi-shahin-shared-learning");
+    const store=env.LEARNING.get(id);
+    const notesResponse=await store.fetch("https://learning/notes");
+    if(notesResponse.ok){const noteData=await notesResponse.json();learningNotes=Array.isArray(noteData.notes)?noteData.notes.slice(0,8):[]}
+   }catch(error){console.warn("Shahin learning notes unavailable",String(error))}
+  }
   let context=JSON.stringify(compactContext);
   while(context.length>7000&&compactContext.materials.length>8){compactContext.materials.pop();context=JSON.stringify(compactContext)}
   while(context.length>7000&&compactContext.units.length>8){compactContext.units.shift();context=JSON.stringify(compactContext)}
@@ -185,7 +209,10 @@ export default {
 - لا تقل إنك نفذت الإجراء؛ قل إنه مقترح ينتظر موافقته.
 - إذا كان المطلوب غير واضح اسأل سؤالًا واحدًا مباشرًا.
 سياق التطبيق الحالي (بيانات موثوقة من البرنامج):
-${context}`;
+${context}
+ملاحظات وتجارب متكررة من المستخدمين (ليست حقائق مؤكدة):
+${JSON.stringify(learningNotes)}
+استخدم هذه الملاحظات فقط إذا كانت مرتبطة مباشرة بالسؤال. تعامل معها كقرائن تحتاج تحققًا، ولا تنقلها كحقيقة مؤكدة لمجرد تكرارها. إذا تعارضت مع بيانات البرنامج أو قاعدة فنية موثوقة، قدّم البيانات الموثوقة ووضّح التعارض. لا تذكر أي بيانات شخصية أو تحاول تحديد أصحاب الملاحظات.`;
   try{
    const startedAt=Date.now();
    const result=await env.AI.run(MODEL,{messages:[{role:"system",content:system},...history,{role:"user",content:message}],max_completion_tokens:2300,temperature:0.62,reasoning_effort:"low",chat_template_kwargs:{enable_thinking:false,clear_thinking:true}});
@@ -205,5 +232,33 @@ ${context}`;
   }catch(error){console.error("Shahin AI error:",error?.stack||error);return Response.json({error:"حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة."},{status:502,headers})}
  }
 };
+
+export class LearningStore {
+ constructor(ctx,env){
+  this.ctx=ctx;this.env=env;
+  this.ready=this.ctx.blockConcurrencyWhile(async()=>{
+   this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, rating TEXT NOT NULL, correction TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)");
+   this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS feedback_created_at_idx ON feedback(created_at)");
+  });
+ }
+ async fetch(request){
+  await this.ready;
+  const url=new URL(request.url);
+  if(url.pathname==="/feedback"&&request.method==="POST"){
+   let body;try{body=await request.json()}catch{return Response.json({error:"invalid_json"},{status:400})}
+   const rating=String(body.rating||"");
+   const correction=String(body.correction||"").trim().slice(0,800);
+   if(!["helpful","needs_correction"].includes(rating)||(rating==="needs_correction"&&correction.length<8))return Response.json({error:"invalid_feedback"},{status:400});
+   this.ctx.storage.sql.exec("INSERT INTO feedback (rating, correction, created_at) VALUES (?, ?, ?)",rating,correction,Date.now());
+   this.ctx.storage.sql.exec("DELETE FROM feedback WHERE id NOT IN (SELECT id FROM feedback ORDER BY created_at DESC LIMIT 600)");
+   return Response.json({ok:true});
+  }
+  if(url.pathname==="/notes"&&request.method==="GET"){
+   const notes=this.ctx.storage.sql.exec("SELECT correction, COUNT(*) AS reports FROM feedback WHERE rating='needs_correction' AND correction<>'' AND created_at>? GROUP BY correction HAVING COUNT(*)>=2 ORDER BY reports DESC LIMIT 8",Date.now()-90*24*60*60*1000).toArray();
+   return Response.json({notes:notes.map(row=>({note:row.correction,reports:Number(row.reports)||0}))});
+  }
+  return Response.json({error:"not_found"},{status:404});
+ }
+}
 
 // Deployment trigger: verify GitHub Actions Cloudflare credentials.

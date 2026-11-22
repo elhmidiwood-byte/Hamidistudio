@@ -44,6 +44,12 @@ jobs:
             -d '{"message":"رد بكلمة واحدة: أهلاً","history":[],"context":{}}' \
             -w '\nHTTP_STATUS=%{http_code}\nTOTAL_SECONDS=%{time_total}\n' \
             https://hammidi-shahin.elhmidiwood.workers.dev/chat
+      - name: Verify learning feedback endpoint is available
+        shell: bash
+        run: |
+          set -euo pipefail
+          health=$(curl --fail --silent --show-error --max-time 20 https://hammidi-shahin.elhmidiwood.workers.dev/health)
+          echo "$health" | jq -e '.ok == true and .learning_enabled == true'
       - name: Verify simple woodworking design creates a usable action
         shell: bash
         run: |
