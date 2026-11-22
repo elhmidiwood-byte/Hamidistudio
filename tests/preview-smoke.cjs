@@ -314,6 +314,31 @@ const { chromium } = require('playwright');
     if(addedGlassAudit.error||!addedGlassAudit.ok)throw new Error('Added glass panel must be costed as glass and aluminium, not as a wood door: '+JSON.stringify(addedGlassAudit));
 
     await page.evaluate(()=>{const name='وحدة أرضية ضلفتين';S.u[S.sel]=nu(name,{...TPL[name]});S.cat=0;S.tab='u';sv();r()});
+
+    await page.locator('[data-hw-home]').evaluate(el=>el.click());
+    const mouseTarget=page.locator('.hw3d-real-stage .hw-part[data-hw-part] polygon').first();
+    const mouseBox=await mouseTarget.boundingBox();if(!mouseBox)throw new Error('No clickable 3D face is available');
+    await page.mouse.click(mouseBox.x+mouseBox.width/2,mouseBox.y+mouseBox.height/2);
+    await page.waitForTimeout(100);
+    if(!(await page.locator('.hw3d-real-stage .hw-part.selected').count())||!(await page.locator('.hw3d-edit-panel').count()))throw new Error('Mouse click did not select a 3D part and open its dimension editor');
+
+    await page.locator('[data-hw-add="glass"]').evaluate(el=>el.click());
+    const doorFace=page.locator('.hw3d-real-stage .hw-part[data-hw-part="door0"] polygon');
+    if(!(await doorFace.count()))throw new Error('Existing door was hidden before selecting glass mode');
+    const doorBox=await doorFace.boundingBox();if(!doorBox)throw new Error('Existing door face is not clickable');
+    await page.mouse.click(doorBox.x+doorBox.width/2,doorBox.y+doorBox.height/2);
+    await page.waitForTimeout(100);
+    const glassState=await page.evaluate(()=>({kind:window.hwGetDesignModel(U()).parts.find(p=>p.id==='door0')?.kind,glass:!!U().dg?.[0]}));
+    if(glassState.kind!=='glass'||!glassState.glass)throw new Error('Glass action did not convert the clicked door: '+JSON.stringify(glassState));
+
+    await page.locator('[data-hw-add="shelf"]').evaluate(el=>el.click());
+    const zoneHit=page.locator('.hw3d-real-stage [data-hw-cell][data-hw-zone]').first(),zoneBox=await zoneHit.boundingBox();
+    if(!zoneBox)throw new Error('No selectable cabinet zone was rendered for the shelf tool');
+    await page.mouse.click(zoneBox.x+zoneBox.width/2,zoneBox.y+zoneBox.height/2);
+    await page.waitForTimeout(100);
+    const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
+    if(addState.type!=='shelf'||addState.previews!==2)throw new Error('Shelf placement or the two live previews failed: '+JSON.stringify(addState));
+
     const tabChecks=[['التقطيع','تقطيع'],['الغرفة','الغرفة'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الخامات والألواح'],['الوحدات','اختار شكل الوحدة']];
     for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='الوحدات'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='الوحدات'){if(!(await page.locator('#m .hw3d-real-stage svg').count()))throw new Error('3D preview missing from units')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing');el.click()});
