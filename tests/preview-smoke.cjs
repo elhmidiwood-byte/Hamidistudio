@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
     await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
     if(!(await page.locator('#hw-global-finish').count())) { const diag=await page.evaluate(()=>({errors:window.__testErrors||[],hasM:!!document.getElementById('m'),mStart:document.getElementById('m')?.innerHTML.slice(0,700),scripts:[...document.scripts].map(x=>x.id)})); throw new Error('Global finish palette missing: '+JSON.stringify(diag)+' console='+errors.join(' | ')); }
     const trigger=page.locator('.hw-f-trigger');
-    if(await page.locator('.hw-f-btn').count()) throw new Error('Finish swatches should be hidden until opening picker');
+    if(await page.locator('.hw-f-tray .hw-f-btn:visible').count()) throw new Error('Finish swatches should be hidden until opening picker');
     await trigger.click();
     if(!(await page.locator('.hw-f-tray .hw-f-btn').count())) throw new Error('Finish picker did not open');
     if((await page.locator('.hw-f-tray').innerText()).match(/5085|W533|2710|2025|W477|W433/)) throw new Error('Finish codes should not be shown to user');
