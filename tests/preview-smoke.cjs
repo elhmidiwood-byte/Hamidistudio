@@ -19,6 +19,8 @@ const { chromium } = require('playwright');
           ?{reply:'مقترح تعديل الجزء العلوي.',action:{type:'update_part',part_id:'top',width:100}}
         :message==='اختبار حذف جزء'
           ?{reply:'مقترح حذف الرف المضاف.',action:{type:'remove_part',part_id:'hwadd-1'}}
+        :message==='اختبار أمر غير صالح'
+          ?{reply:'تم تنفيذ التعديل بنجاح.',action:{type:'remove_part',part_id:'part-does-not-exist'}}
           :{reply:'رد تجريبي من شاهين — الاتصال يعمل.'};
       return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(payload)});
     });
@@ -627,6 +629,12 @@ const { chromium } = require('playwright');
     await page.waitForFunction(()=>!window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1'));
     const removedPart=await page.evaluate(()=>({exists:!!window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1'),row:!!gen(U(),S.sel).find(x=>x.hwPartId==='hwadd-1'),stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.hwRemoved?.['hwadd-1']}));
     if(removedPart.exists||removedPart.row||removedPart.stored!==1)throw new Error('Shahin remove-part action did not remove the part from model, cut list and persistence: '+JSON.stringify(removedPart));
+    const beforeInvalid=await page.evaluate(()=>({count:S.u.length,units:S.u.map(u=>u.n)}));
+    await page.locator('#shahin-preview-input').fill('اختبار أمر غير صالح');
+    await page.locator('#shahin-preview-form button').click();
+    await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('اقتراح شاهين غير قابل للتنفيذ'));
+    const afterInvalid=await page.evaluate(()=>({count:S.u.length,units:S.u.map(u=>u.n)}));
+    if(JSON.stringify(beforeInvalid)!==JSON.stringify(afterInvalid))throw new Error('Invalid Shahin action changed the app despite failing validation');
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
   } finally {
