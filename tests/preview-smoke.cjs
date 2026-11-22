@@ -402,6 +402,36 @@ const { chromium } = require('playwright');
     if(templateCards<45) throw new Error('Unit library unexpectedly small: '+templateCards);
     if(duplicateNames.length) throw new Error('Duplicate catalog entries remain: '+duplicateNames.join(','));
     if(thumbnailDoors<4) throw new Error('Door details are missing from catalog thumbnails: '+thumbnailDoors);
+    // Catalog category behaves as an accordion: clicking the active label hides its cards.
+    const activeCategory=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip').first();
+    await activeCategory.evaluate(el=>el.click());await page.waitForTimeout(80);
+    if(await page.locator('.shg').count())throw new Error('Active catalog category did not collapse');
+    await activeCategory.evaluate(el=>el.click());await page.waitForTimeout(80);
+    if(!(await page.locator('.shg .shp').count()))throw new Error('Catalog category did not expand again');
+    // A 50x50 nightstand must expose both sides, top, base, optional back and drawers, with no timber-rod extra.
+    const nightstandAudit=await page.evaluate(()=>{
+      applyTpl('كومودينو');const u=U();u.w=50;u.h=50;u.d=40;u.shelves=0;u.back=1;sv();r();
+      const rows=gen(U(),S.sel),ex=extra(U(),S.sel);
+      return {rows:rows.map(x=>({n:x.n,q:x.q,l:x.l,w:x.w})),extras:ex.L.map(x=>x.key)};
+    });
+    for(const n of ['جنب كومودينو','سقف كومودينو','قاعدة كومودينو','ظهر كومودينو','وش درج','جنب درج','قاع درج'])
+      if(!nightstandAudit.rows.some(x=>x.n===n))throw new Error('Nightstand cut list is missing '+n+': '+JSON.stringify(nightstandAudit));
+    if(nightstandAudit.extras.some(x=>/عيدان|زان/.test(x)))throw new Error('Nightstand incorrectly generated a timber-rod special material: '+JSON.stringify(nightstandAudit.extras));
+    // Built-in and standard handles must produce visibly different geometry.
+    const handleAudit=await page.evaluate(()=>{
+      applyTpl('كومودينو ضلفة ودرج');const u=U();u.handle='builtin';sv();r();
+      const built=document.querySelector('#pv .hw-door-overlay')?.innerHTML||'',builtDrawer=document.querySelector('#pv .hw3d-real-stage svg')?.innerHTML||'';
+      u.handle='normal';sv();r();
+      const normal=document.querySelector('#pv .hw-door-overlay')?.innerHTML||'';
+      return {built,normal,builtDrawer};
+    });
+    if(!handleAudit.built.includes('stroke-width="3.2"')||handleAudit.built===handleAudit.normal)throw new Error('Built-in door handle does not visibly differ from normal handle');
+    if(!handleAudit.builtDrawer.includes('stroke-width="3.4"'))throw new Error('Built-in drawer groove is missing');
+    // Beds must be built from bed-specific parts rather than cabinet side panels.
+    const bedAudit=await page.evaluate(()=>{applyTpl('سرير مزدوج (راسية عالية)');return window.hwGetDesignModel(U()).parts.map(x=>x.id)});
+    for(const id of ['bed-headboard','bed-side-left','bed-side-right','bed-footboard'])
+      if(!bedAudit.includes(id))throw new Error('Bed geometry is missing '+id+': '+bedAudit.join(','));
+
     await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
     let removedParts=0;
     while(await page.locator('.hw3d-real-parts button[data-hw-pick]').count()){
