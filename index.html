@@ -560,7 +560,7 @@ calc=function(){const c=calc0(),p=S.p,G={};
  ex.forEach(x=>{if(x.ord&&x.qty>0&&!(x.cost>0))W.push('سعر «'+x.key+'» غير مكتوب (تبويب الخامات)')});
  Object.keys(c.A).forEach(id=>{const rr=c.A[id],nm=MT(id).n;if(rr.un.length)W.push('قطع أكبر من اللوح في «'+nm+'»: '+rr.un.map(x=>x.n+' '+f1(x.l)+'×'+f1(x.w)).join('، '));if(verify(rr))W.push('خطأ في توزيع قطع «'+nm+'» — غيّر الخطة من تبويب التقطيع')});
  S.u.forEach(u=>{if(u.ty!=='door')apChk(u).forEach(s=>W.push('«'+u.n+'»: '+s))});S.u.forEach(u=>{if(u.ty==='free')frWarn(u).forEach(s=>W.push('«'+u.n+'»: '+s))});c.warn=W;return c};
-const qprev=u=>{const prior=showDoors;try{showDoors=true;FRQ=1;const renderer=window.hwThumbnailRenderer||prev;const rendered=renderer(u);const m=rendered.match(/<svg[\s\S]*?<\/svg>/);if(!m)return'';return m[0].replace('<svg','<svg data-hw-thumbnail="true" data-hw-thumb-door-count="'+Math.max(0,Math.round(+u.doors||0))+'"').replace(/ onclick="togD\(\d+\)"/g,'').replace(/cursor:pointer/g,'')}catch(e){return''}finally{FRQ=0;showDoors=prior}};
+const qprev=u=>{const prior=showDoors;try{showDoors=true;FRQ=1;const renderer=window.hwThumbnailRenderer||prev;const rendered=renderer(u);const m=rendered.match(/<svg[\s\S]*?<\/svg>/);if(!m)return'';return m[0].replace('<svg','<svg data-hw-thumbnail="true" data-hw-thumb-door-count="'+Math.max(0,Math.round(+u.doors||0))+'"').replace(/ onclick="togD\(\d+\)"/g,'').replace(/cursor:pointer/g,'')}catch(e){try{const raw=window.hwThumbnailRendererRaw;if(raw){const fallback=raw(u);const fm=String(fallback||'').match(/<svg[\\s\\S]*?<\\/svg>/);if(fm)return fm[0].replace('<svg','<svg data-hw-thumbnail=\"true\"');}}catch(fallbackError){console.error('Unit thumbnail render failed',e,fallbackError)}console.error('Unit thumbnail render failed',e);return'<svg data-hw-thumbnail=\"true\" viewBox=\"0 0 160 110\" role=\"img\" aria-label=\"تعذر رسم المعاينة\"><rect x=\"8\" y=\"8\" width=\"144\" height=\"94\" rx=\"5\" fill=\"#eadfc9\" stroke=\"#806747\" stroke-width=\"3\"/><path d=\"M20 25H140M20 55H140M20 85H140\" stroke=\"#9b8060\" stroke-width=\"2\"/></svg>'}finally{FRQ=0;showDoors=prior}};
 
 /* خامات خاصة */
 const SPK={s:['عيدان خشب طبيعي (بالمتر الطولي) — للأسرّة والترابيزات والأجزاء الرفيعة',[['n','الاسم',130],['sw','عرض المقطع سم',70],['st','سمك المقطع سم',70],['price','سعر المتر الطولي ج',100]],{n:'عيدان جديدة',sw:4,st:4,price:0}],
@@ -1098,6 +1098,7 @@ r();
    .replace(/fill='(?:#d9b46a|#b98c45|#e3cd9c)'/gi,"fill='url(#hwFinish)'");
  };
  const oldPrev=prev;
+ window.hwThumbnailRendererRaw=oldPrev;
  prev=function(u){return paint(oldPrev(u))};
  window.hwThumbnailRenderer=prev;
  // qprev calls prev dynamically; the shared finish wrapper is applied there.
@@ -1356,12 +1357,12 @@ r();
  });
 })();
 </script>
-<script id="HW_PWA_UPDATE_V6">
+<script id="HW_PWA_UPDATE_V7">
 (()=>{
  if(!('serviceWorker' in navigator))return;
  const hadController=!!navigator.serviceWorker.controller;
  let reloaded=false;
- const reloadKey='hw_sw_reloaded_v6';
+ const reloadKey='hw_sw_reloaded_v7';
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
   if(!hadController||reloaded)return;
   reloaded=true;
