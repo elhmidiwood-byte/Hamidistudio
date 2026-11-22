@@ -540,10 +540,15 @@ function extra(u,i){
   if(u.ty&&sm)gen0(u,i).filter(x=>isStk(u,x)).forEach(x=>sl+=x.l*x.q/100);
   // Glass area and aluminium edging are derived from the same edited design parts as the 3D model.
   const priorShowDoors=showDoors;let glassParts=[];
-  try{showDoors=true;glassParts=designModel(u).parts.filter(part=>part.kind==='glass')}finally{showDoors=priorShowDoors}
+  try{showDoors=true;if(typeof window.hwGetDesignModel==='function')glassParts=window.hwGetDesignModel(u).parts.filter(part=>part.kind==='glass')}finally{showDoors=priorShowDoors}
   if(glassParts.length){const fw=am?(+am.sw||3):3;let a=0;
    glassParts.forEach(part=>{al+=2*(part.width+part.height)/100*q;a+=Math.max(part.width-2*fw,0)*Math.max(part.height-2*fw,0)/1e4*q});
    if(gm)ln(pre('زجاج',gm.n),a,'م²',a*gm.price,1);else ln('زجاج (ضيف خامة زجاج من تبويب الخامات)',a,'م²',0,1)}
+  else if(typeof window.hwGetDesignModel!=='function'){
+   const gc=+u.sd?0:gcnt(u);
+   if(gc&&!u.ty){const dw=u.w/Math.max(u.doors,1),dh=u.h-u.drawers*DH(u),fw=am?(+am.sw||3):3;al+=gc*2*(dw+dh)/100*q;const a=gc*Math.max(dw-2*fw,0)*Math.max(dh-2*fw,0)/1e4*q;if(gm)ln(pre('زجاج',gm.n),a,'م²',a*gm.price,1);else ln('زجاج (ضيف خامة زجاج من تبويب الخامات)',a,'م²',0,1)}
+   if(u.ty==='free'){const gl=frStat(u).gl;if(gl.length){const fw=am?(+am.sw||3):3;let a=0;gl.forEach(g=>{al+=2*(g.w+g.h)/100*q;a+=Math.max(g.w-2*fw,0)*Math.max(g.h-2*fw,0)/1e4*q});if(gm)ln(pre('زجاج',gm.n),a,'م²',a*gm.price,1);else ln('زجاج (ضيف خامة زجاج من تبويب الخامات)',a,'م²',0,1)}}
+  }
   if(u.ty=='desk'&&+u.mir>0&&gm){const a=Math.max(u.w-6,0)*(+u.mir)/1e4*q;ln('مراية ('+gm.n+')',a,'م²',a*gm.price,1)}
   if(sl>0&&sm){const m=sl*(1+p.sw/100);ln(pre('عيدان',sm.n),m,'متر',m*sm.price,1)}
   if(al>0){const m=al*(1+(+p.aw||0)/100);if(am)ln(pre('قطاع',am.n),m,'متر',m*am.price,1);else ln('قطاع ألومنيوم (ضيف خامة من تبويب الخامات)',m,'متر',0,1)}
