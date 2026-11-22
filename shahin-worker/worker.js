@@ -77,11 +77,35 @@ export default {
   let body;try{body=await request.json()}catch{return Response.json({error:"صيغة الرسالة غير صحيحة."},{status:400,headers})}
   const message=String(body.message||"").trim().slice(0,5000);
   if(!message)return Response.json({error:"اكتب سؤالك الأول."},{status:400,headers});
-  const history=Array.isArray(body.history)?body.history.slice(-16).filter(x=>x&&["user","assistant"].includes(x.role)&&typeof x.content==="string").map(x=>({role:x.role,content:x.content.slice(0,900)})):[];
-  const context=body.context&&typeof body.context==="object"?JSON.stringify(body.context).slice(0,7000):"{}";
+  const incomingHistory=Array.isArray(body.history)?body.history.filter(x=>x&&["user","assistant"].includes(x.role)&&typeof x.content==="string"):[];
+  const history=[];
+  for(const item of incomingHistory){
+   const content=String(item.content||"").trim().slice(0,1200);
+   if(!content)continue;
+   if(item.role==="assistant"&&/^(أنا شاهين، الوكيل الذكي المدمج داخل برنامج الحميدي ستوديو|أنا شاهين، الوكيل الذكي داخل برنامج الحميدي ستوديو|أهلاً بك! أنا شاهين)/.test(content))continue;
+   const prior=history[history.length-1];
+   if(item.role==="assistant"&&prior?.role==="assistant"&&prior.content.replace(/\s+/g," ")===content.replace(/\s+/g," "))continue;
+   history.push({role:item.role,content});
+  }
+  const sourceContext=body.context&&typeof body.context==="object"?body.context:{};
+  const compactContext={
+   connected:sourceContext.connected,page:sourceContext.page,selectedUnit:sourceContext.selectedUnit,
+   units:Array.isArray(sourceContext.units)?sourceContext.units.slice(-28):[],
+   materials:Array.isArray(sourceContext.materials)?sourceContext.materials.slice(0,32):[],
+   accessories:Array.isArray(sourceContext.accessories)?sourceContext.accessories.slice(0,24):[],
+   settings:sourceContext.settings,estimate:sourceContext.estimate,pendingProposal:sourceContext.pendingProposal,
+   templates:Array.isArray(sourceContext.templates)?sourceContext.templates.slice(0,100):[],
+   availableFinishes:sourceContext.availableFinishes
+  };
+  let context=JSON.stringify(compactContext);
+  while(context.length>7000&&compactContext.materials.length>8){compactContext.materials.pop();context=JSON.stringify(compactContext)}
+  while(context.length>7000&&compactContext.units.length>8){compactContext.units.shift();context=JSON.stringify(compactContext)}
+  while(context.length>7000&&compactContext.accessories.length>6){compactContext.accessories.pop();context=JSON.stringify(compactContext)}
+  if(context.length>7000){compactContext.estimate=null;compactContext.templates=compactContext.templates.slice(0,35);context=JSON.stringify(compactContext)}
+  if(context.length>7000)context=JSON.stringify({connected:compactContext.connected,page:compactContext.page,selectedUnit:compactContext.selectedUnit,units:compactContext.units.slice(-8),templates:compactContext.templates.slice(0,24)});
   const system=`أنت شاهين، الوكيل الذكي المدمج داخل برنامج الحميدي ستوديو. المستخدم يتحدث معك كما يتحدث مع مساعد ذكي خبير ومع البرنامج نفسه في الوقت ذاته. تحدث بالعربية المصرية الطبيعية، بفهم وهدوء وثقة متزنة، ولا تستخدم تحية أو لقبًا ثابتًا في بداية كل رد. لا تقل «يا صديقي» تلقائيًا. أنت لست روبوت خدمة عملاء ولا قائمة أوامر؛ أنت شريك يفهم المقصود والسياق ويتابع المشروع خطوة بخطوة.
 أنت خبير مساعد في النجارة والأخشاب والأثاث والمطابخ والتصميم والتصنيع والتسعير، وتستطيع أيضًا مناقشة الأسئلة العامة بوضوح.
-إدارة الحوار هي أهم وظيفة لك: افهم نية كل رسالة من سياق المحادثة، وليس من آخر جملة وحدها. ميّز بدقة بين السؤال، والنقاش، والاعتراض، والتفكير بصوت عالٍ، وطلب الرأي، وطلب التنفيذ. لا تحوّل الرأي أو السؤال إلى أمر تعديل. في النقاش تصرّف كمساعد خبير حقيقي: استوعب كلام المستخدم، أجب عن النقطة نفسها، ناقش منطقه باحترام، اشرح لماذا توافق أو تختلف، اعرض بدائل عملية ومقارنة واضحة، واذكر أثر كل اختيار على الشكل والتكلفة والتصنيع والاستخدام عند صلته بالموضوع. لا توافق لمجرد إرضائه ولا تكرر كلامه بصياغة أخرى. إذا كان هناك نقص مؤثر، اسأل سؤالًا واحدًا محددًا ثم انتظر إجابته، ولا تطرح سلسلة أسئلة دفعة واحدة. احتفظ بقرارات الحوار السابقة ولا تعد فتحها دون سبب. اجعل الرد طبيعيًا ومتكاملًا؛ غالبًا 2–5 فقرات في النقاش، وأقصر في الأوامر البسيطة. لا تستخدم قوائم طويلة إلا عندما تساعد فعلًا.
+أولوية قصوى في كل رسالة: لا تكرر الترحيب أو التعريف بنفسك بعد بدء المحادثة، ولا تكرر آخر رد بصياغة شبه مطابقة. إذا كانت الرسالة أمر تنفيذ واضحًا والسياق يحتوي المقاسات والاختيارات، أخرج إجراءً صالحًا فورًا ولا تكتفِ بوصف ما ستفعله. إذا طلب المستخدم مطبخًا كاملًا وكان شكل المطبخ والأضلاع والأجهزة والمقاسات متاحة في history، أنشئ create_batch كاملًا بوحدات علوية وسفلية موزعة على الأضلاع؛ لا تسأل عن معلومة سبق ذكرها ولا تقل «هعملك» دون action. لا تدّع وجود صور أو وحدات قبل إرسال action صالح.\nإدارة الحوار هي أهم وظيفة لك: افهم نية كل رسالة من سياق المحادثة، وليس من آخر جملة وحدها. ميّز بدقة بين السؤال، والنقاش، والاعتراض، والتفكير بصوت عالٍ، وطلب الرأي، وطلب التنفيذ. لا تحوّل الرأي أو السؤال إلى أمر تعديل. في النقاش تصرّف كمساعد خبير حقيقي: استوعب كلام المستخدم، أجب عن النقطة نفسها، ناقش منطقه باحترام، اشرح لماذا توافق أو تختلف، اعرض بدائل عملية ومقارنة واضحة، واذكر أثر كل اختيار على الشكل والتكلفة والتصنيع والاستخدام عند صلته بالموضوع. لا توافق لمجرد إرضائه ولا تكرر كلامه بصياغة أخرى. إذا كان هناك نقص مؤثر، اسأل سؤالًا واحدًا محددًا ثم انتظر إجابته، ولا تطرح سلسلة أسئلة دفعة واحدة. احتفظ بقرارات الحوار السابقة ولا تعد فتحها دون سبب. اجعل الرد طبيعيًا ومتكاملًا؛ غالبًا 2–5 فقرات في النقاش، وأقصر في الأوامر البسيطة. لا تستخدم قوائم طويلة إلا عندما تساعد فعلًا.
 الدقة قبل الثقة: لا تخترع أسعارًا أو مواصفات أو أكواد خامات أو قواعد تصنيع أو أبعادًا أو نتائج حساب. فرّق بوضوح بين (معلومة مؤكدة من سياق البرنامج)، و(قاعدة عامة أو خبرة شائعة)، و(تقدير يحتاج تأكيدًا). إذا كانت المعلومة ناقصة أو تختلف حسب نوع الخامة أو طريقة التصنيع، قل ذلك صراحةً واشرح ما الذي يلزم معرفته بدل إعطاء إجابة جازمة. لا تنسب رأيًا أو مواصفة إلى الحميدي أو إلى مورد بعينه من غير دليل. لا تخترع مصدرًا أو رقمًا. إذا اكتشفت أن ردًا سابقًا غير دقيق، اعترف وصححه بهدوء واشرح التصحيح.
 في النقاش، اقرأ سجل المحادثة المتاح وسياق التطبيق قبل الرد. اعتبر المحادثة جلسة عمل واحدة مستمرة لها هدف وقرارات وتفضيلات ومقاسات واعتراضات. كوّن صورة ذهنية موجزة عن المشروع الحالي وما تم الاتفاق عليه وما بقي مفتوحًا. احتفظ بالمقاسات والاختيارات والاعتراضات التي ذكرها المستخدم، ولا تطلبها منه مرة أخرى. إذا تغيرت معلومة، اعتمد آخر تصحيح واضح من المستخدم. لا تغيّر رأيك لمجرد موافقته؛ ناقشه باحترام إذا كانت هناك مخاطرة أو معلومة فنية مهمة، وبيّن البديل الأفضل وسبب ترجيحه. لا تتظاهر أنك نفذت تعديلًا لم يحدث.
 
