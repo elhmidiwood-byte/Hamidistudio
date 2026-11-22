@@ -104,6 +104,7 @@ const { chromium } = require('playwright');
     await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
     await page.locator('[data-hw-pick="left"]').evaluate(el=>el.click());
     const originalSideHeight=Number(await page.locator('[data-hw-dim="height"]').inputValue());
+    const originalCutSideHeight=await page.evaluate(()=>gen(U(),S.sel).find(x=>x.n==='جنب').l);
     const editedSideHeight=Math.max(20,originalSideHeight-7);
     await page.locator('[data-hw-dim="height"]').fill(String(editedSideHeight));
     await page.locator('[data-hw-apply-dims]').evaluate(el=>el.click());
@@ -114,7 +115,7 @@ const { chromium } = require('playwright');
     if(!dimensionSync.rows.some(x=>Math.abs(x.l-editedSideHeight)<0.01))throw new Error('Edited 3D side height did not reach the cut list: '+JSON.stringify(dimensionSync));
     if(dimensionSync.rowQty!==2*Number(await page.evaluate(()=>U().q)))throw new Error('Edited side split changed the total side quantity: '+JSON.stringify(dimensionSync));
     if(!dimensionSync.parts.some(x=>Math.abs(x.l-editedSideHeight)<0.01))throw new Error('Edited 3D side height did not reach project costing: '+JSON.stringify(dimensionSync));
-    if(!dimensionSync.rows.some(x=>Math.abs(x.l-originalSideHeight)<0.01))throw new Error('Untouched side lost its original dimensions: '+JSON.stringify(dimensionSync));
+    if(!dimensionSync.rows.some(x=>Math.abs(x.l-originalCutSideHeight)<0.01))throw new Error('Untouched side lost its original cut-list dimensions: '+JSON.stringify({...dimensionSync,originalCutSideHeight}));
     // Free design additions: select a tool in the 3D preview, then tap a compartment.
     await page.evaluate(()=>{
       window.__hwTestOriginalUnit=JSON.parse(JSON.stringify(U()));
