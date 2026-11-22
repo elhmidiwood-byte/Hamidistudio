@@ -54,7 +54,7 @@ const { chromium } = require('playwright');
     await page.waitForFunction(() => document.querySelectorAll('.sh-action-card .sh-approve').length > 0, { timeout: 10000 });
     if (!(await page.locator('.sh-action-preview svg[data-hw-thumbnail]').count())) throw new Error('Shahin edit proposal did not render the updated unit preview');
     const beforeApproval = await page.evaluate(() => window.__shahinGetAppContext().selectedUnit);
-    if (beforeApproval?.name !== 'وحدة اختبار شاهين' || beforeApproval?.width !== 80) throw new Error('Edit proposal changed the live unit before approval');
+    if (beforeApproval?.name !== 'دولاب اختبار شاهين' || beforeApproval?.width !== 120) throw new Error('Edit proposal changed the live unit before approval');
     await page.locator('.sh-action-card .sh-approve').last().click();
     await page.waitForFunction(() => window.__shahinGetAppContext().selectedUnit.name === 'وحدة شاهين المعدلة');
     const updated = await page.evaluate(() => window.__shahinGetAppContext().selectedUnit);
