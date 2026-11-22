@@ -1736,7 +1736,7 @@ async function send(q){
   const reply=String(data.reply||'').trim();if(!reply)throw new Error('المحرك لم يرجّع إجابة. جرّب مرة تانية.');
   wait.textContent=reply;chatHistory.push({role:'user',content:q},{role:'assistant',content:reply});if(chatHistory.length>12)chatHistory.splice(0,chatHistory.length-12);
   const shown=showAction(data.action,wait);
-  if(!shown&&/(تم\\s*(?:التعديل|التغيير|التنفيذ)|عدلت|اتعدل|غيرت لك|أضفت لك|تمت الإضافة)/i.test(reply))wait.textContent='مش هقولك إن التعديل اتنفّذ من غير ما يتطبق فعلًا. مفيش إجراء قابل للتنفيذ وصل من المحرك؛ وضّحلي التغيير المطلوب أو جرّب صياغته مرة تانية.';
+  if(!shown&&/(تم\s*(?:التعديل|التغيير|التنفيذ)|عدلت|اتعدل|غيرت لك|أضفت لك|تمت الإضافة)/i.test(reply))wait.textContent='مش هقولك إن التعديل اتنفّذ من غير ما يتطبق فعلًا. مفيش إجراء قابل للتنفيذ وصل من المحرك؛ وضّحلي التغيير المطلوب أو جرّب صياغته مرة تانية.';
  }catch(err){wait.textContent=err?.name==='AbortError'?'شاهين اتأخر في الرد أكتر من 45 ثانية. الطلب اتوقف بدل ما يفضل معلّق؛ جرّب تبعت الطلب مرة تانية بصياغة أقصر.':'مش قادر أوصل لإجابة دلوقتي: '+(err.message||'مشكلة اتصال')+' . جرّب تاني.'}
  finally{sendBtn.disabled=false;sendBtn.textContent='إرسال';messages.scrollTop=messages.scrollHeight}
 }
