@@ -7,7 +7,15 @@ const { chromium } = require('playwright');
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   try {
     await page.addInitScript(()=>{window.SHAHIN_API_URL='https://mock-shahin.test/chat'});
-    await page.route('https://mock-shahin.test/chat',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({reply:'رد تجريبي من شاهين — الاتصال يعمل.'})}));
+    await page.route('https://mock-shahin.test/chat',route=>{
+      const message=route.request().postDataJSON()?.message||'';
+      const payload=message==='اختبار تنفيذ إنشاء وحدة'
+        ?{reply:'مقترح إنشاء وحدة اختبار.',action:{type:'create_unit',template:'وحدة أرضية ضلفتين',name:'وحدة اختبار شاهين',width:91,height:72,depth:58,doors:2,shelves:2,drawers:1}}
+        :message==='اختبار تنفيذ تعديل وحدة'
+          ?{reply:'مقترح تعديل الوحدة الحالية.',action:{type:'update_unit',changes:{width:105,drawers:2}}}
+          :{reply:'رد تجريبي من شاهين — الاتصال يعمل.'};
+      return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(payload)});
+    });
     await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
     if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
     await page.waitForFunction(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(Boolean),null,{timeout:15000});
@@ -555,6 +563,37 @@ const { chromium } = require('playwright');
     if(!(await page.locator('.hw3d-real-stage svg text').filter({hasText:'لا توجد أجزاء'}).count())) throw new Error('Empty-unit 3D fallback did not render after deleting all parts');
     await page.locator('[data-hw-restore]').evaluate(el=>el.click());
     if(!(await page.locator('#pv .hw3d-real-stage [data-hw-part]').count())) throw new Error('Restore parts did not recover the 3D model');
+    // Shahin actions must mutate the actual app model only after explicit approval,
+    // then refresh the 3D preview, cut list, and calculation data.
+    await page.evaluate(()=>{
+      S.u=[nu('وحدة أرضية ضلفتين',{...TPL['وحدة أرضية ضلفتين']})];
+      S.sel=0;S.tab='u';S.cat=0;sv();r();
+    });
+    await page.locator('#shahin-preview-fab').evaluate(el=>el.click());
+    await page.locator('#shahin-preview-input').fill('اختبار تنفيذ إنشاء وحدة');
+    await page.locator('#shahin-preview-form button').click();
+    await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000});
+    const beforeCreate=await page.evaluate(()=>S.u.length);
+    await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
+    await page.waitForFunction(()=>S.u.length===2&&S.u[S.sel]?.n==='وحدة اختبار شاهين');
+    const created=await page.evaluate(()=>{
+      const u=U(),model=window.hwGetDesignModel(u),cut=gen(u,S.sel),cost=calc();
+      return {count:S.u.length,name:u.n,width:u.w,height:u.h,depth:u.d,doors:u.doors,shelves:u.shelves,drawers:u.drawers,
+        has3D:!!model.parts.length,hasCut:!!cut.length,hasCost:Number.isFinite(cost.cost)&&cost.cost>0,
+        selectedIndex:S.sel,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.length};
+    });
+    if(beforeCreate!==1||created.count!==2||created.name!=='وحدة اختبار شاهين'||created.width!==91||created.height!==72||created.depth!==58||created.drawers!==1||!created.has3D||!created.hasCut||!created.hasCost||created.stored!==2)
+      throw new Error('Shahin create-unit approval did not update model, preview, cut list, cost and persistence: '+JSON.stringify(created));
+    await page.locator('#shahin-preview-input').fill('اختبار تنفيذ تعديل وحدة');
+    await page.locator('#shahin-preview-form button').click();
+    await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000});
+    await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
+    await page.waitForFunction(()=>U().w===105&&U().drawers===2);
+    const updated=await page.evaluate(()=>({width:U().w,drawers:U().drawers,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.w,
+      cut:gen(U(),S.sel).length,cost:calc().cost,preview:!!document.querySelector('#pv .hw3d-real-stage svg')}));
+    if(updated.width!==105||updated.drawers!==2||updated.stored!==105||!updated.cut||!Number.isFinite(updated.cost)||!updated.preview)
+      throw new Error('Shahin update-unit approval did not synchronize model, preview, cut list, cost and persistence: '+JSON.stringify(updated));
+    await page.waitForTimeout(100);
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
   } finally {
