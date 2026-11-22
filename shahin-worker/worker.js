@@ -1,4 +1,5 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
+const BUILD = "shahin-action-parser-fix-2026-11-22";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
 function extractModelText(result){
@@ -60,11 +61,12 @@ function parseModelOutput(raw){
 }
 export default {
  async fetch(request,env){
+  const url=new URL(request.url);
+  if((request.method==="GET"||request.method==="HEAD")&&url.pathname==="/health")return Response.json({ok:true,service:"hammidi-shahin",model:MODEL,build:BUILD},{headers:{"Cache-Control":"no-store"}});
   const origin=request.headers.get("Origin")||"";
   if(!ALLOWED_ORIGINS.has(origin))return Response.json({error:"Origin not allowed"},{status:403});
   const headers=cors(origin);
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
-  const url=new URL(request.url);
   if(url.pathname!=="/chat"||request.method!=="POST")return Response.json({error:"Not found"},{status:404,headers});
   if(!env.AI)return Response.json({error:"محرك الذكاء الاصطناعي غير مفعّل على الخادم."},{status:503,headers});
   const length=Number(request.headers.get("Content-Length")||0);
