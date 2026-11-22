@@ -1789,11 +1789,11 @@ function safeAction(action){
  if(!action||typeof action!=='object')return null;
  if(action.type==='create_batch'){
   if(!Array.isArray(action.units)||action.units.length<2||action.units.length>24)return null;
-  const units=action.units.map(item=>safeAction({...item,type:'create_unit'}));
+  const units=action.units.map(item=>{const unit=safeAction({...item,type:'create_unit'});if(!unit)return null;unit.level=['upper','lower','tall'].includes(item.level)?item.level:(unit.height>100?'tall':'lower');unit.wall=String(item.wall||'A').slice(0,12);return unit});
   if(units.some(item=>!item))return null;
-  const total=units.reduce((n,u)=>n+u.width,0);
-  if(action.total_width!=null&&(!Number.isFinite(Number(action.total_width))||total>Number(action.total_width)+0.5))return null;
-  return {type:'create_batch',units,totalWidth:action.total_width==null?null:Number(action.total_width),projectName:String(action.project_name||'مشروع مطبخ').slice(0,80)};
+  const wallLimits={};for(const unit of units){const key=unit.wall+'|'+unit.level;wallLimits[key]=(wallLimits[key]||0)+unit.width}
+  if(action.wall_limits&&typeof action.wall_limits==='object'){for(const [key,total] of Object.entries(wallLimits)){const limit=Number(action.wall_limits[key]);if(!Number.isFinite(limit)||limit<=0||total>limit+0.5)return null}}
+  return {type:'create_batch',units,wallLimits,projectName:String(action.project_name||'مشروع مطبخ').slice(0,80)};
  }
  if(action.type==='create_unit'){
   const template=String(action.template||'');
@@ -1947,14 +1947,14 @@ function showAction(action,replyEl){
 }
 async function send(q){
  q=(q||'').trim();if(!q||sendBtn?.disabled)return;
- add(q,'user');input.value='';
+ add(q,'user');chatHistory.push({role:'user',content:q});if(chatHistory.length>40)chatHistory.splice(0,chatHistory.length-40);saveShahinMemory();input.value='';
  if(!API_URL){add('محرك شاهين غير مربوط حاليًا. راجع إعدادات النسخة التجريبية.','bot');return}
  sendBtn.disabled=true;sendBtn.textContent='...';const wait=add('شاهين بيفكر وبيبص على بيانات البرنامج...','bot');
  try{
   const controller=new AbortController();const timeoutId=setTimeout(()=>controller.abort(),45000);let res;try{res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history:chatHistory.slice(-20),context:appContext()}),signal:controller.signal})}finally{clearTimeout(timeoutId)}
   const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||('خطأ في الاتصال ('+res.status+')'));
   const reply=String(data.reply||'').trim();if(!reply)throw new Error('المحرك لم يرجّع إجابة. جرّب مرة تانية.');
-  wait.textContent=reply;chatHistory.push({role:'user',content:q},{role:'assistant',content:reply});if(chatHistory.length>40)chatHistory.splice(0,chatHistory.length-40);saveShahinMemory();
+  wait.textContent=reply;chatHistory.push({role:'assistant',content:reply});if(chatHistory.length>40)chatHistory.splice(0,chatHistory.length-40);saveShahinMemory();
   showAction(data.action,wait);
  }catch(err){wait.textContent=err?.name==='AbortError'?'شاهين اتأخر في الرد أكتر من 45 ثانية. الطلب اتوقف بدل ما يفضل معلّق؛ جرّب تبعت الطلب مرة تانية بصياغة أقصر.':'مش قادر أوصل لإجابة دلوقتي: '+(err.message||'مشكلة اتصال')+' . جرّب تاني.'}
  finally{sendBtn.disabled=false;sendBtn.textContent='إرسال';messages.scrollTop=messages.scrollHeight}
