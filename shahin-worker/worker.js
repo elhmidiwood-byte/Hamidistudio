@@ -152,6 +152,7 @@ function parseModelOutput(raw){
       let reply=parsed.reply.trim();
       let action=parsed.action&&typeof parsed.action==="object"?parsed.action:null;
    action=applyLatestUserCorrections(action,history,sourceContext);
+   action=applyLatestUserCorrections(action,history,sourceContext);
    inferenceStage="validate_response";
       if(depth<3&&reply){
         const innerCandidates=[reply];
