@@ -1,8 +1,5 @@
 name: Preview browser smoke test
 on:
-  push:
-    branches:
-      - preview-wood-realism-v2
   workflow_dispatch:
 permissions:
   contents: read

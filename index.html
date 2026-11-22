@@ -735,8 +735,11 @@ function frPrev(u){const W=+u.w||100,H=+u.h||200,F=frLay(u),t=F.t,fs=Math.max(W,
   if(c==='empty')s+=T(l.x+l.w/2,l.y+l.h/2+fs*.3,lb,fs*.7);
   s+=`<circle cx="${l.x+fs*.9}" cy="${l.y+fs*.9}" r="${fs*.75}" fill="#0f1b33" opacity=".85"/><text x="${l.x+fs*.9}" y="${l.y+fs*1.2}" font-size="${fs*.85}" text-anchor="middle" fill="#fff">${i+1}</text>`;
   if(l.w>fs*7&&l.h>fs*3)s+=T(l.x+l.w/2,l.y+l.h-fs*.4,f1(l.w)+'×'+f1(l.h),fs*.6)})}
- if(live){F.lv.forEach(l=>{if(l.p===frS)s+=R(l.x,l.y,l.w,l.h,'rgba(201,162,39,.22)',2.4,'#c9a227','pointer-events="none"');
-  s+=`<rect x="${l.x}" y="${l.y}" width="${Math.max(l.w,0)}" height="${Math.max(l.h,0)}" fill="transparent" onclick="frSel('${l.p}')" style="cursor:pointer"/>`})}
+ if(live){F.lv.forEach(l=>{
+  const n=Math.max(0,Math.round(+l.n.n||0)),bays=l.n.c==='open'&&n>0?n+1:1;
+  if(l.p===frS)s+=R(l.x,l.y,l.w,l.h,'rgba(201,162,39,.22)',2.4,'#c9a227','pointer-events="none"');
+  for(let bay=0;bay<bays;bay++){const yy=l.y+bay*l.h/bays,hh=l.h/bays;s+=`<rect x="${l.x}" y="${yy}" width="${Math.max(l.w,0)}" height="${Math.max(hh,0)}" fill="transparent" data-fr-cell="${l.p}" data-fr-bay="${bay}" onclick="frSel('${l.p}')" style="cursor:pointer"/>`;}
+ })}
  s+=T(W/2,-fs*.6,f1(W)+' سم')+T(W+fs*1.8,H/2,f1(H)+' سم',fs,1);
  return `<svg viewBox="${-m} ${-fs*2} ${W+2*m} ${H+fs*4.6}" style="width:100%;max-height:380px">${s}</svg><div class="mu">الوحدة ${f1(W)}×${f1(H)}×${f1(+u.d||0)} سم — ${F.lv.length} خانة</div>`}
 const frPrev0=prev;prev=function(u){return u.ty==='free'?frPrev(u):frPrev0(u)};
@@ -750,6 +753,19 @@ function frSplit(){const u=frUnit();if(!u)return;const F=frLay(u),l=F.lv.find(x=
 function frSet(k,v){const u=frUnit();if(!u)return;const n=frGet(u,frS);if(!n||n.k!=='c')return;
  if(k==='c'){n.c=v;if(v==='open')n.n=n.n>0?n.n:1;if(v==='drawers'){n.n=n.n>0?n.n:3;n.dh=n.dh||0}if(v==='app')n.ap=n.ap||'micro';if(v==='door'||v==='glass')n.hd=n.hd||'r'}
  else if(k==='handle'||k==='hd'||k==='ap')n[k]=v;else n[k]=(+v||0);sv();r()}
+window.hwStudioApply=function(path,bay,action){
+ const u=frUnit();if(!u)return false;const node=frGet(u,path);if(!node||node.k!=='c')return false;let targetPath=path;
+ const count=node.c==='open'?Math.max(0,Math.round(+node.n||0)):0;
+ if(count>0){const leaf=frLay(u).lv.find(x=>x.p===path);if(!leaf)return false;const t=frLay(u).t,g=leaf.h/(count+1);if(g-t<1)return false;let cursor=node;
+  for(let i=0;i<count;i++){const a=i===0?g-t/2:g-t,right=frNew();Object.keys(cursor).forEach(k=>delete cursor[k]);Object.assign(cursor,{k:'s',d:'h',a,A:frNew(),B:right});cursor=right;}
+  const chosen=Math.max(0,Math.min(count,Math.round(+bay||0)));for(let i=0;i<chosen;i++)targetPath=frCh(targetPath,'B');if(chosen<count)targetPath=frCh(targetPath,'A');
+ }
+ const target=frGet(u,targetPath);if(!target||target.k!=='c')return false;
+ target.c=({door:'door',door2:'door2',shelf:'open',drawer:'drawers',glass:'glass'})[action]||'empty';
+ if(action==='shelf')target.n=1;if(action==='drawer'){target.n=3;target.dh=target.dh||0}
+ if(action==='door'||action==='door2'||action==='glass'){target.handle=target.handle||'normal';target.hd=target.hd||'r'}
+ frS=targetPath;sv();r();return true;
+};
 function frDh(i,v){const u=frUnit();if(!u)return;const n=frGet(u,frS);if(!n||n.k!=='c')return;n.hs=Array.isArray(n.hs)?n.hs:[];n.hs[i]=+v||0;sv();r()}
 function frSize(v){const u=frUnit();if(!u||!frS)return;const F=frLay(u),pp=frS.split('.').slice(0,-1).join('.'),side=frS.split('.').pop(),par=frGet(u,pp),R=F.sp[pp];if(!par||!R)return;
  const full=R.v?R.w:R.h,z=+v;if(!(z>=1&&z<=full-F.t-1)){alert('اكتب مقاس بين 1 و '+f1(full-F.t-1)+' سم');r();return}
@@ -971,63 +987,36 @@ r();
 </script>
 
 <style id="HW_DESIGNER_STUDIO_V2">
-#pv .hw-studio-bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:0 0 10px;padding:10px;background:linear-gradient(135deg,#29251e,#40382b);border:1px solid #796647;border-radius:13px;box-shadow:0 5px 18px #0002;direction:rtl}
-#pv .hw-studio-title{width:100%;display:flex;align-items:center;justify-content:space-between;color:#f4e8ce;font:700 13px 'Tajawal',sans-serif;padding:0 2px 4px}
-#pv .hw-studio-title small{font-weight:400;color:#c9b994}
-#pv .hw-studio-bar button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:38px;padding:7px 11px;border:1px solid #9b8359;border-radius:9px;background:#f4ead5;color:#382d1b;font:700 12px 'Tajawal',sans-serif;cursor:pointer;transition:transform .12s,background .12s}
-#pv .hw-studio-bar button:active{transform:scale(.96);background:#e3c78f}
-#pv .hw-studio-bar button.primary{background:#c9a45d;color:#21190e;border-color:#e0c58e}
-#pv .hw-studio-bar button.split{background:#393329;color:#f2e4c5;border-color:#8a7654}
-#pv .hw-studio-bar .hw-studio-spacer{flex:1}
+#pv .hw-studio-bar{direction:rtl;display:flex;flex-direction:column;gap:8px;margin:0 0 10px;padding:11px;border:1px solid #8b7654;border-radius:13px;background:linear-gradient(145deg,#40382d,#211d18);box-shadow:0 5px 18px #0002}
+#pv .hw-studio-title{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#f4e8ce;font:700 14px 'Tajawal',sans-serif}
+#pv .hw-studio-title small{font-size:10px;font-weight:400;color:#d7c7a6}
+#pv .hw-studio-tools{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding:1px 0 4px}
+#pv .hw-studio-tools button{flex:1 0 auto;min-width:58px;min-height:40px;padding:7px 9px;border:1px solid #b49a6c;border-radius:9px;background:#f4ead5;color:#382d1b;font:700 12px 'Tajawal',sans-serif;cursor:pointer;white-space:nowrap}
+#pv .hw-studio-tools button[aria-pressed=true]{background:#c9a45d;color:#21190e;border-color:#f0d7a5;box-shadow:inset 0 0 0 1px #6e5228}
+#pv .hw-studio-status{font-size:11px;color:#e8d8b8;background:#ffffff12;border:1px solid #ffffff20;border-radius:8px;padding:7px 9px;line-height:1.6}
 #pv .hw-studio-help{font-size:11px;color:var(--mu,#777);margin:-3px 0 8px;line-height:1.7}
-#pv svg.hw-studio-canvas{touch-action:pan-y;user-select:none;-webkit-user-select:none}
-#pv .hw-studio-status{font-size:11px;color:#e8d8b8;background:#ffffff12;border:1px solid #ffffff20;border-radius:8px;padding:6px 9px}
-@media(max-width:480px){#pv .hw-studio-bar{gap:6px;padding:8px}#pv .hw-studio-bar button{flex:1 1 calc(33.33% - 6px);padding:7px 5px;font-size:11px}#pv .hw-studio-title{font-size:12px}}
+#pv svg [data-fr-cell]{cursor:crosshair}
 </style>
 <script id="HW_DESIGNER_STUDIO_V2">
 (()=>{
- 'use strict';
- const pv=()=>document.getElementById('pv');
+ 'use strict';let pending=null;
+ const host=()=>document.getElementById('pv'),unit=()=>typeof U==='function'?U():null;
+ const status=msg=>{const e=host()?.querySelector('.hw-studio-status');if(e)e.textContent=msg};
  const build=()=>{
-  const root=pv();if(!root)return;
-  const svg=root.querySelector('svg');
-  if(!svg)return;
-  svg.classList.add('hw-studio-canvas');
-  let bar=root.querySelector('.hw-studio-bar');
-  if(!bar){
-   bar=document.createElement('div');bar.className='hw-studio-bar';
-   bar.innerHTML='<div class="hw-studio-title"><span>استوديو التصميم <small>أدوات سريعة للوحدة المحددة</small></span><span>HAMIDI WOOD</span></div>'+
-    '<button class="primary" data-do="door">▯ إضافة ضلفة</button>'+
-    '<button data-do="shelf">▤ إضافة رف</button>'+
-    '<button data-do="drawer">▥ إضافة درج</button>'+
-    '<button data-do="glass">◇ ضلفة زجاج</button>'+
-    '<button class="split" data-do="split-v">↔ تقسيم رأسي</button>'+
-    '<button class="split" data-do="split-h">↕ تقسيم أفقي</button>'+
-    '<span class="hw-studio-spacer"></span><span class="hw-studio-status">حدد الخانة بالضغط عليها</span>';
-   const anchor=root.querySelector('.hw3d-real')||svg;if(anchor.parentNode===root)root.insertBefore(bar,anchor);else if(svg.parentNode===root)root.insertBefore(bar,svg);
-   bar.addEventListener('click',ev=>{
-    const btn=ev.target.closest('button[data-do]');if(!btn)return;
-    ev.preventDefault();ev.stopPropagation();
-    const action=btn.dataset.do;
-    if(action==='door'&&typeof window.frSet==='function')window.frSet('c','door');
-    else if(action==='shelf'&&typeof window.frSet==='function'){window.frSet('c','open');if(typeof window.frSet==='function')window.frSet('n',1);}
-    else if(action==='drawer'&&typeof window.frSet==='function'){window.frSet('c','drawers');if(typeof window.frSet==='function')window.frSet('n',3);}
-    else if(action==='glass'&&typeof window.frSet==='function')window.frSet('c','glass');
-    else if(action==='split-v'||action==='split-h'){
-      const dir=document.getElementById('frd'),size=document.getElementById('frz');
-      if(!dir||!size||typeof window.frSplit!=='function'){const st=bar.querySelector('.hw-studio-status');if(st)st.textContent='اختر خانة أولاً من الرسم';return;}
-      dir.value=action==='split-v'?'v':'h';
-      if(!size.value){const st=bar.querySelector('.hw-studio-status');if(st)st.textContent='اكتب مقاس الجزء الأول في لوحة الخانة';return;}
-      window.frSplit();
-    }
-   });
+  const root=host(),u=unit(),enabled=!!(root&&S.tab==='u'&&u&&u.ty==='free'&&root.querySelector('[data-fr-cell]'));
+  if(!root)return;let bar=root.querySelector('.hw-studio-bar'),hint=root.querySelector('.hw-studio-help');
+  if(!enabled){if(bar)bar.remove();if(hint)hint.remove();pending=null;return}
+  if(!bar){bar=document.createElement('div');bar.className='hw-studio-bar';
+   bar.innerHTML='<div class="hw-studio-title"><span>استوديو التصميم</span><small>اختار الأداة ثم اضغط على الجزء المطلوب</small></div><div class="hw-studio-tools"><button type="button" data-do="door">＋ ضلفة</button><button type="button" data-do="door2">＋ ضلفتين</button><button type="button" data-do="shelf">＋ رف</button><button type="button" data-do="drawer">＋ درج</button><button type="button" data-do="glass">◇ زجاج</button></div><div class="hw-studio-status" aria-live="polite">اضغط أداة ثم اختار المكان في الرسم الأمامي</div>';
+   const anchor=root.querySelector('.hw3d-real')||root.querySelector('[data-fr-cell]')?.ownerSVGElement;
+   if(anchor&&anchor.parentNode===root)root.insertBefore(bar,anchor);else root.insertBefore(bar,root.firstChild);
+   bar.addEventListener('click',ev=>{const btn=ev.target.closest('button[data-do]');if(!btn)return;ev.preventDefault();ev.stopPropagation();pending=btn.dataset.do;bar.querySelectorAll('button[data-do]').forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));status('تم اختيار '+btn.textContent.trim()+' — اضغط داخل المساحة المطلوبة في الرسم')});
   }
-  const hint=root.querySelector('.hw-studio-help');
-  if(!hint){const el=document.createElement('div');el.className='hw-studio-help';el.textContent='اضغط على أي خانة في الرسم لتحديدها، ثم استخدم الأدوات لإضافة مكون أو تقسيم الخانة. كل إضافة تستخدم نظام المصمم الأصلي وحساباته.';bar.insertAdjacentElement('afterend',el);}
+  if(!hint){hint=document.createElement('div');hint.className='hw-studio-help';hint.textContent='في الخانة المفتوحة ذات الأرفف، كل مساحة بين رفّين قابلة للاختيار منفردة. الإضافة في المساحة المحددة لا تلغي الأرفف الأخرى.';bar.insertAdjacentElement('afterend',hint)}
+  bar.querySelectorAll('button[data-do]').forEach(x=>x.setAttribute('aria-pressed',String(pending===x.dataset.do)));
  };
- const observer=new MutationObserver(build);
- observer.observe(document.body,{childList:true,subtree:true});
- build();
+ document.addEventListener('click',ev=>{const cell=ev.target.closest('[data-fr-cell]');if(!cell||!pending)return;if(S.tab!=='u'||!unit()||unit().ty!=='free')return;ev.preventDefault();ev.stopImmediatePropagation();const action=pending,path=cell.dataset.frCell,bay=Number(cell.dataset.frBay||0);pending=null;const ok=typeof window.hwStudioApply==='function'&&window.hwStudioApply(path,bay,action);if(!ok)status('لم تتم الإضافة: المساحة صغيرة أو غير صالحة. اختار مساحة أكبر.')},true);
+ const observer=new MutationObserver(build),root=host();if(root)observer.observe(root,{childList:true,subtree:true});build();
 })();
 </script>
 
@@ -1113,7 +1102,7 @@ r();
  });
  r();
  window.hwSyncFinishPalette=()=>{
-  const current=U(),inDesignPage=S.tab==='u'&&(((CAT[S.cat]||[])[0]==='تصميم حر')||(current&&current.ty==='free'));
+  const current=U(),inDesignPage=S.tab==='u';
   const existing=document.getElementById('hw-global-finish');
   if(!inDesignPage){if(existing)existing.remove();return}
   const host=document.getElementById('pv')||document.getElementById('m');if(!host)return;
@@ -1175,29 +1164,27 @@ r();
   const W=Math.max(15,+u.w||120),H=Math.max(15,+u.h||200),D=Math.max(10,+u.d||55);
   const t=Math.max(.8,Math.min(3.2,(+MT(u.bm,'b').t||18)/10)),kt=Math.max(.5,Math.min(2,(+MT(u.km,'k').t||6)/10));
   const dr=Math.max(0,+u.drawers||0),dh=dr?Math.min(H*.3,+DH(u)||20):0,pl=Math.max(0,+u.pl||0),bodyH=Math.max(10,H-pl),doorH=Math.max(0,bodyH-dr*dh);
-  const dv=Math.max(0,Math.round(+u.divs||0)),shelves=Math.max(0,Math.round(+u.shelves||0));
-  const rm=removed(u);
-  const boards=[];
-  const add=(id,label,x,y,z,w,h,d)=>{if(w>0.1&&h>0.1&&d>0.1&&!rm[id])boards.push({id,label,x,y,z,w,h,d})};
-  add('left','الجنب الأيسر',-W/2,0,0,t,bodyH,D);
-  add('right','الجنب الأيمن',W/2-t,0,0,t,bodyH,D);
-  add('top','السقف',-W/2,bodyH-t,0,W,t,D);
-  add('bottom','القاعدة',-W/2,0,0,W,t,D);
+  const dv=Math.max(0,Math.round(+u.divs||0)),shelves=Math.max(0,Math.round(+u.shelves||0)),rm=removed(u),boards=[],free=u.ty==='free'?frLay(u):null;
+  const add=(id,label,x,y,z,w,h,d,kind,handle)=>{if(w>0.1&&h>0.1&&d>0.1&&!rm[id])boards.push({id,label,x,y,z,w,h,d,kind,handle})};
+  add('left','الجنب الأيسر',-W/2,0,0,t,bodyH,D);add('right','الجنب الأيمن',W/2-t,0,0,t,bodyH,D);
+  add('top','السقف',-W/2,bodyH-t,0,W,t,D);add('bottom','القاعدة',-W/2,0,0,W,t,D);
   if(u.back)add('back','الضهر',-W/2+t,0,D-kt,W-2*t,bodyH,kt);
-  const clearW=Math.max(0,W-2*t),clearH=Math.max(0,bodyH-2*t-dr*dh);
-  const cellW=(clearW-dv*t)/(dv+1);
-  for(let i=0;i<dv;i++)add('divider'+i,'فاصل رأسي '+(i+1),-W/2+t+(i+1)*cellW+i*t,t+dr*dh,0,t,clearH,D-kt);
-  for(let i=0;i<shelves;i++){
-   const y=t+dr*dh+(i+1)*(clearH/(shelves+1));
-   add('shelf'+i,'رف '+(i+1),-W/2+t,y-t/2,0,clearW,t,D-kt);
+  if(free){
+   free.pt.forEach((p,i)=>add('free-sep-'+i,p.d==='v'?'فاصل رأسي '+(i+1):'رف ثابت '+(i+1),p.x-W/2,p.y,0,p.d==='v'?t:p.len,p.d==='v'?p.len:t,D-kt,'separator'));
+   free.lv.forEach((l,i)=>{const c=l.n.c,n=Math.max(0,Math.round(+l.n.n||0)),d=frDD(l,t),base='free-'+String(i)+'-';
+    if(c==='open'&&n){const step=l.h/(n+1);for(let k=1;k<=n;k++)add(base+'shelf-'+k,'رف '+k,d.x-W/2,l.y+k*step-t/2,0,l.w,t,D-kt,'shelf')}
+    if(showDoors&&(c==='door'||c==='glass'))add(base+'door','ضلفة '+(i+1),d.x-W/2,d.y,-t*.55,d.w,d.h,t,c==='glass'?'glass':'door',l.n.handle||'normal');
+    else if(showDoors&&c==='door2'){const gap=Math.max(.8,Math.min(1.4,d.w*.01)),half=(d.w-gap)/2;add(base+'door-0','الضلفة الأولى '+(i+1),d.x-W/2,d.y,-t*.55,half,d.h,t,'door',l.n.handle||'normal');add(base+'door-1','الضلفة الثانية '+(i+1),d.x-W/2+half+gap,d.y,-t*.55,half,d.h,t,'door',l.n.handle||'normal')}
+    else if(c==='drawers'&&n){const heights=frPit(l,d,n);let yb=d.y+d.h;for(let k=n-1;k>=0;k--){const ph=heights[k],yy=yb-ph+.15;add(base+'drawer-'+k,'وش درج '+(k+1),d.x-W/2+.15,yy,-t*.6,d.w-.3,ph-.3,t,'drawer',l.n.handle||'normal');yb-=ph}}
+   });
+  }else{
+   const clearW=Math.max(0,W-2*t),clearH=Math.max(0,bodyH-2*t-dr*dh),cellW=(clearW-dv*t)/(dv+1);
+   for(let i=0;i<dv;i++)add('divider'+i,'فاصل رأسي '+(i+1),-W/2+t+(i+1)*cellW+i*t,t+dr*dh,0,t,clearH,D-kt,'separator');
+   for(let i=0;i<shelves;i++){const y=t+dr*dh+(i+1)*(clearH/(shelves+1));add('shelf'+i,'رف '+(i+1),-W/2+t,y-t/2,0,clearW,t,D-kt,'shelf')}
+   if(u.ty!=='door'&&showDoors){const n=Math.max(0,Math.round(+u.doors||0)),doorW=clearW/Math.max(n,1),gap=Math.max(.9,Math.min(1.6,W*.008));if(!+u.sd)for(let i=0;i<n;i++)add('door'+i,'ضلفة '+(i+1),-W/2+t+i*doorW+gap/2,t+dr*dh,-t*.55,doorW-gap,Math.max(doorH-gap,t),'door',u.handle||'normal');else if(n)add('sliding','ضلف سحاب',-W/2+t,t+dr*dh,-t*.55,clearW,Math.max(doorH-gap,t),t,'door',u.handle||'normal')}
+   for(let i=0;i<dr;i++)add('drawer'+i,'وش درج '+(i+1),-W/2+t,t+i*dh,-t*.6,clearW,dh-t*.5,t,'drawer',u.handle||'normal');
   }
-  if(u.ty!=='door'&&showDoors){
-   const n=Math.max(0,Math.round(+u.doors||0)),doorW=clearW/Math.max(n,1),gap=Math.max(.9,Math.min(1.6,W*.008));
-   if(!+u.sd)for(let i=0;i<n;i++)add('door'+i,'ضلفة '+(i+1),-W/2+t+i*doorW+gap/2,t+dr*dh,-t*.55,doorW-gap,Math.max(doorH-gap,t));
-   else if(n)add('sliding','ضلف سحاب',-W/2+t,t+dr*dh,-t*.55,clearW,Math.max(doorH-gap,t));
-  }
-  for(let i=0;i<dr;i++)add('drawer'+i,'وش درج '+(i+1),-W/2+t,t+i*dh,-t*.6,clearW,dh-t*.5,t);
-  return {W,H,D,t,kt,bodyH,doorH,boards,rm};
+  return {W,H,D,t,kt,bodyH,doorH,boards,rm,free};
  };
  const makeSvg=(u,angle,zoom,selected)=>{
   const g=geometry(u),{W,H,D,t,boards}=g,[base,shadow,light]=mat();
@@ -1224,38 +1211,26 @@ r();
   const all=faces.flatMap(f=>f.pts),minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x)),minY=Math.min(...all.map(p=>p.y)),maxY=Math.max(...all.map(p=>p.y));
   const pad=45,ww=Math.max(200,maxX-minX+pad*2),hh=Math.max(180,maxY-minY+pad*2),scale=Math.min(ww/(maxX-minX+pad*2),hh/(maxY-minY+pad*2));
   const sx=x=>(x-minX+pad)*scale,sy=y=>(y-minY+pad)*scale;
-  const photo=TEX[S.hwFinish||'5085'];const defs=photo?'<defs><pattern id="hwWoodGrain" patternUnits="userSpaceOnUse" width="90" height="180"><image href="data:image/jpeg;base64,'+photo+'" x="0" y="0" width="90" height="180" preserveAspectRatio="xMidYMid slice"/></pattern></defs>':'<defs><pattern id="hwWoodGrain" patternUnits="userSpaceOnUse" width="90" height="180"><rect width="90" height="180" fill="'+base+'"/><path d="M8 0 C18 35 2 70 13 110 S18 150 8 180 M31 0 C24 45 43 78 30 120 S40 160 29 180 M58 0 C68 32 49 67 62 100 S56 150 66 180 M78 0 C72 45 86 80 76 130 S82 160 79 180" fill="none" stroke="'+shadow+'" stroke-width="2" opacity=".27"/><path d="M20 0 C29 50 15 90 24 180 M49 0 C43 55 56 95 47 180 M70 0 C80 50 67 115 75 180" fill="none" stroke="'+light+'" stroke-width="1.6" opacity=".25"/></pattern></defs>';
+  const photo=TEX[S.hwFinish||'5085'],isSolid=String(S.hwFinish||'5085').startsWith('solid-');const defs=isSolid?'<defs><pattern id="hwWoodGrain" patternUnits="userSpaceOnUse" width="90" height="180"><rect width="90" height="180" fill="'+base+'"/></pattern></defs>':photo?'<defs><pattern id="hwWoodGrain" patternUnits="userSpaceOnUse" width="90" height="180"><image href="data:image/jpeg;base64,'+photo+'" x="0" y="0" width="90" height="180" preserveAspectRatio="xMidYMid slice"/></pattern></defs>':'<defs><pattern id="hwWoodGrain" patternUnits="userSpaceOnUse" width="90" height="180"><rect width="90" height="180" fill="'+base+'"/><path d="M8 0 C18 35 2 70 13 110 S18 150 8 180 M31 0 C24 45 43 78 30 120 S40 160 29 180 M58 0 C68 32 49 67 62 100 S56 150 66 180 M78 0 C72 45 86 80 76 130 S82 160 79 180" fill="none" stroke="'+shadow+'" stroke-width="2" opacity=".27"/><path d="M20 0 C29 50 15 90 24 180 M49 0 C43 55 56 95 47 180 M70 0 C80 50 67 115 75 180" fill="none" stroke="'+light+'" stroke-width="1.6" opacity=".25"/></pattern></defs>';
   const polygons=faces.map(f=>{
    const pts=f.pts.map(p=>sx(p.x)+','+sy(p.y)).join(' ');
    const front=f.front;
    return '<g data-hw-part="'+esc(f.id)+'" data-hw-label="'+esc(f.label)+'" class="hw-part '+(selected===f.id?'selected':'')+'" style="cursor:pointer"><polygon points="'+pts+'" fill="'+(front?'url(#hwWoodGrain)':f.color)+'" stroke="#59402d" stroke-width="1.1" stroke-linejoin="round"/>'+(front?'<polygon points="'+pts+'" fill="transparent" filter="url(#hwWoodNoise)"/>':'')+'</g>';
   }).join('');
   /* واجهة الضلف: فواصل واضحة، برواز خفيف ومقابض ظاهرة بدل اندماج الضلفة مع جسم الوحدة */
-  const doorBoards=boards.filter(b=>/^door\d+$/.test(b.id));
+  const doorBoards=boards.filter(b=>b.kind==='door'||b.kind==='glass'||/^door\\d+$/.test(b.id));
   const doorOverlay=doorBoards.map((b,i)=>{
-   const z=b.z, inset=Math.max(.7,Math.min(1.4,b.w*.012));
-   const corners=[
-    {x:b.x,y:b.y,z},{x:b.x+b.w,y:b.y,z},
-    {x:b.x+b.w,y:b.y+b.h,z},{x:b.x,y:b.y+b.h,z}
-   ].map(project);
-   const points=corners.map(p=>sx(p.x)+','+sy(p.y)).join(' ');
-   const inner=[
-    {x:b.x+inset,y:b.y+inset,z},{x:b.x+b.w-inset,y:b.y+inset,z},
-    {x:b.x+b.w-inset,y:b.y+b.h-inset,z},{x:b.x+inset,y:b.y+b.h-inset,z}
-   ].map(project);
-   const ip=inner.map(p=>sx(p.x)+','+sy(p.y)).join(' ');
-   const hx=b.x+(i===doorBoards.length-1?b.w*.13:b.w*.87),hy=b.y+b.h*.52;
-   const hp=project({x:hx,y:hy,z:z-.06});
-   const mode=u.handle||'normal';
-   const handle=mode==='none'?'':mode==='builtin'
-    ?'<path d="M'+sx(hp.x-2.4)+' '+sy(hp.y-4)+' Q'+sx(hp.x)+' '+sy(hp.y-4.7)+' '+sx(hp.x+2.4)+' '+sy(hp.y-4)+' L'+sx(hp.x+2.4)+' '+sy(hp.y+4)+'" fill="none" stroke="#59432b" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M'+sx(hp.x-1.1)+' '+sy(hp.y-3)+' L'+sx(hp.x-1.1)+' '+sy(hp.y+3)+'" stroke="#f0d7a5" stroke-width=".8" vector-effect="non-scaling-stroke"/>'
-    :'<line x1="'+sx(hp.x)+'" y1="'+sy(hp.y-3.4)+'" x2="'+sx(hp.x)+'" y2="'+sy(hp.y+3.4)+'" stroke="#493a2b" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+sx(hp.x)+'" cy="'+sy(hp.y-3.4)+'" r="1.3" fill="#c9a66d"/><circle cx="'+sx(hp.x)+'" cy="'+sy(hp.y+3.4)+'" r="1.3" fill="#c9a66d"/>';
-   return '<g class="hw-door-overlay" pointer-events="none"><polygon points="'+points+'" fill="url(#hwWoodGrain)" fill-opacity=".98" stroke="#3e2c20" stroke-width="2.1" vector-effect="non-scaling-stroke"/><polygon points="'+ip+'" fill="none" stroke="#e3c99d" stroke-opacity=".9" stroke-width="1.1" vector-effect="non-scaling-stroke"/>'+handle+'</g>';
+   const z=b.z,inset=Math.max(.7,Math.min(1.4,b.w*.012)),isGlass=b.kind==='glass';
+   const corners=[{x:b.x,y:b.y,z},{x:b.x+b.w,y:b.y,z},{x:b.x+b.w,y:b.y+b.h,z},{x:b.x,y:b.y+b.h,z}].map(project),points=corners.map(p=>sx(p.x)+','+sy(p.y)).join(' ');
+   const inner=[{x:b.x+inset,y:b.y+inset,z},{x:b.x+b.w-inset,y:b.y+inset,z},{x:b.x+b.w-inset,y:b.y+b.h-inset,z},{x:b.x+inset,y:b.y+b.h-inset,z}].map(project),ip=inner.map(p=>sx(p.x)+','+sy(p.y)).join(' ');
+   const hx=b.x+(i===doorBoards.length-1?b.w*.13:b.w*.87),hy=b.y+b.h*.52,hp=project({x:hx,y:hy,z:z-.06}),mode=b.handle||u.handle||'normal';
+   const handle=mode==='none'?'':mode==='builtin'?'<path d="M'+sx(hp.x-2.4)+' '+sy(hp.y-4)+' Q'+sx(hp.x)+' '+sy(hp.y-4.7)+' '+sx(hp.x+2.4)+' '+sy(hp.y-4)+' L'+sx(hp.x+2.4)+' '+sy(hp.y+4)+'" fill="none" stroke="#59432b" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>':'<line x1="'+sx(hp.x)+'" y1="'+sy(hp.y-3.4)+'" x2="'+sx(hp.x)+'" y2="'+sy(hp.y+3.4)+'" stroke="#493a2b" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+sx(hp.x)+'" cy="'+sy(hp.y-3.4)+'" r="1.3" fill="#c9a66d"/><circle cx="'+sx(hp.x)+'" cy="'+sy(hp.y+3.4)+'" r="1.3" fill="#c9a66d"/>';
+   return '<g class="hw-door-overlay" pointer-events="none"><polygon points="'+points+'" fill="'+(isGlass?'#d8eaf2':'url(#hwWoodGrain)')+'" fill-opacity="'+(isGlass?'.72':'.98')+'" stroke="'+(isGlass?'#647e8c':'#3e2c20')+'" stroke-width="2.1" vector-effect="non-scaling-stroke"/><polygon points="'+ip+'" fill="none" stroke="'+(isGlass?'#ffffff':'#e3c99d')+'" stroke-opacity=".9" stroke-width="1.1" vector-effect="non-scaling-stroke"/>'+handle+'</g>';
   }).join('');
-  const drawerOverlay=boards.filter(b=>/^drawer\d+$/.test(b.id)).map(b=>{
-   if((u.handle||'normal')==='none')return '';
+  const drawerOverlay=boards.filter(b=>b.kind==='drawer'||/^drawer\\d+$/.test(b.id)).map(b=>{
+   const mode=b.handle||u.handle||'normal';if(mode==='none')return '';
    const p1=project({x:b.x+b.w*.42,y:b.y+b.h*.5,z:b.z-.08}),p2=project({x:b.x+b.w*.58,y:b.y+b.h*.5,z:b.z-.08});
-   if(u.handle==='builtin'){const cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2;return '<path d="M'+sx(cx-3)+' '+sy(cy-1)+' Q'+sx(cx)+' '+sy(cy+1.8)+' '+sx(cx+3)+' '+sy(cy-1)+'" fill="none" stroke="#59432b" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'}
+   if(mode==='builtin'){const cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2;return '<path d="M'+sx(cx-3)+' '+sy(cy-1)+' Q'+sx(cx)+' '+sy(cy+1.8)+' '+sx(cx+3)+' '+sy(cy-1)+'" fill="none" stroke="#59432b" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'}
    return '<line x1="'+sx(p1.x)+'" y1="'+sy(p1.y)+'" x2="'+sx(p2.x)+'" y2="'+sy(p2.y)+'" stroke="#493a2b" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+sx(p1.x)+'" cy="'+sy(p1.y)+'" r="1.2" fill="#c9a66d"/><circle cx="'+sx(p2.x)+'" cy="'+sy(p2.y)+'" r="1.2" fill="#c9a66d"/>';
   }).join('');
   const sliding=boards.find(b=>b.id==='sliding');
