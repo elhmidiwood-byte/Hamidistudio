@@ -1041,8 +1041,7 @@ r();
  };
  const oldPrev=prev;
  prev=function(u){return paint(oldPrev(u))};
- const oldQ=qprev;
- qprev=function(u){return paint(oldQ(u))};
+ // qprev calls prev dynamically; the shared finish wrapper is applied there.
  const palette=()=>{
   const k=key();
   return '<section id="hw-global-finish"><div class="hw-f-title">تشطيب الوحدة — اختار اللون أو كود الخامة</div>'+
