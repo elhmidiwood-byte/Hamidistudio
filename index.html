@@ -1698,9 +1698,23 @@ r();
 'use strict';
 const fab=document.getElementById('shahin-preview-fab'),panel=document.getElementById('shahin-preview-panel'),messages=document.getElementById('shahin-preview-messages'),form=document.getElementById('shahin-preview-form'),input=document.getElementById('shahin-preview-input'),sendBtn=form?.querySelector('button');
 if(!fab||!panel||!messages||!form||!input)return;
+const syncPanelViewport=()=>{
+ if(!window.matchMedia||!window.matchMedia('(max-width:480px)').matches){
+  ['top','bottom','height','max-height'].forEach(k=>panel.style.removeProperty(k));
+  return;
+ }
+ const vv=window.visualViewport,vh=Math.max(320,Number(vv&&vv.height)||window.innerHeight||640),top=Math.max(0,Number(vv&&vv.offsetTop)||0);
+ panel.style.setProperty('top',(top+8)+'px','important');
+ panel.style.setProperty('bottom','auto','important');
+ panel.style.setProperty('height',Math.max(260,vh-84)+'px','important');
+ panel.style.setProperty('max-height','none','important');
+};
+syncPanelViewport();
+window.addEventListener('resize',syncPanelViewport,{passive:true});
+if(window.visualViewport){window.visualViewport.addEventListener('resize',syncPanelViewport,{passive:true});window.visualViewport.addEventListener('scroll',syncPanelViewport,{passive:true});}
 const API_URL=(typeof window.SHAHIN_API_URL==='string'&&window.SHAHIN_API_URL.trim())?window.SHAHIN_API_URL.trim():'https://hammidi-shahin.elhmidiwood.workers.dev/chat',chatHistory=[];window.SHAHIN_API_URL=API_URL;let pendingAction=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function toggle(force){const open=typeof force==='boolean'?force:!panel.classList.contains('open');panel.classList.toggle('open',open);panel.style.display=open?'flex':'none';fab.setAttribute('aria-expanded',String(open));if(open)setTimeout(()=>input.focus(),80)}
+function toggle(force){const open=typeof force==='boolean'?force:!panel.classList.contains('open');if(open)syncPanelViewport();panel.classList.toggle('open',open);panel.style.display=open?'flex':'none';fab.setAttribute('aria-expanded',String(open));if(open)setTimeout(()=>{syncPanelViewport();input.focus()},80)}
 window.__shahinToggle=toggle;
 fab.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggle(true)});
 panel.querySelector('.sh-close')?.addEventListener('click',e=>{e.preventDefault();toggle(false)});
