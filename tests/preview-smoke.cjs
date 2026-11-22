@@ -411,6 +411,11 @@ const { chromium } = require('playwright');
     if(await page.locator('.shg').count())throw new Error('Active catalog category did not collapse');
     await activeCategory.evaluate(el=>el.click());await page.waitForTimeout(80);
     if(!(await page.locator('.shg .shp').count()))throw new Error('Catalog category did not expand again');
+    // Selecting a 3D component must never leak its gold selection state into catalog thumbnails.
+    await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
+    await page.locator('[data-hw-pick="left"]').evaluate(el=>el.click());
+    const leakedSelection=await page.locator('.shp svg[data-hw-thumbnail]').evaluateAll(nodes=>nodes.filter(n=>n.querySelector('.hw-part.selected')).length);
+    if(leakedSelection)throw new Error('3D selected-part highlight leaked into '+leakedSelection+' library drawings');
     // A 50x50 nightstand must expose both sides, top, base, optional back and drawers, with no timber-rod extra.
     const nightstandAudit=await page.evaluate(()=>{
       applyTpl('كومودينو');const u=U();u.w=50;u.h=50;u.d=40;u.shelves=0;u.back=1;sv();r();
@@ -434,6 +439,15 @@ const { chromium } = require('playwright');
     const bedAudit=await page.evaluate(()=>{applyTpl('سرير مزدوج (راسية عالية)');return window.hwGetDesignModel(U()).parts.map(x=>x.id)});
     for(const id of ['bed-headboard','bed-side-left','bed-side-right','bed-footboard'])
       if(!bedAudit.includes(id))throw new Error('Bed geometry is missing '+id+': '+bedAudit.join(','));
+    // L-shaped kitchen corner must have a true two-arm footprint in the canonical 3D model.
+    const cornerAudit=await page.evaluate(()=>{
+      applyTpl('وحدة ركنية أرضية');const u=U();u.w=100;u.w2=120;u.d=58;u.h=82;u.pl=10;u.doors=2;u.shelves=1;sv();r();
+      const model=window.hwGetDesignModel(u);
+      return {type:u.ty,ids:model.parts.map(p=>p.id),bounds:model.geometry};
+    });
+    if(cornerAudit.type!=='corner'||!cornerAudit.ids.includes('corner-side-a')||!cornerAudit.ids.includes('corner-side-b')||!cornerAudit.ids.includes('corner-door-a')||!cornerAudit.ids.includes('corner-door-b'))
+      throw new Error('L-corner kitchen did not render both arms and both front panels: '+JSON.stringify({type:cornerAudit.type,ids:cornerAudit.ids}));
+    if(Number(cornerAudit.bounds.D)<=58)throw new Error('L-corner second arm length was not represented in the 3D footprint: '+JSON.stringify(cornerAudit.bounds));
 
     await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
     let removedParts=0;
