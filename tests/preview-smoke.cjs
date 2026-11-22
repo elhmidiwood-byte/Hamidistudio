@@ -460,6 +460,30 @@ const { chromium } = require('playwright');
     const bedAudit=await page.evaluate(()=>{applyTpl('سرير مزدوج (راسية عالية)');return window.hwGetDesignModel(U()).parts.map(x=>x.id)});
     for(const id of ['bed-headboard','bed-side-left','bed-side-right','bed-footboard'])
       if(!bedAudit.includes(id))throw new Error('Bed geometry is missing '+id+': '+bedAudit.join(','));
+    // Audit every office/library catalog entry: all must resolve to a real template,
+    // and desks/tables must use dedicated, furniture-appropriate geometry.
+    const officeAudit=await page.evaluate(()=>{
+      const office=CAT.find(c=>c[0]==='مكاتب')[1];
+      const missing=office.filter(n=>!Object.prototype.hasOwnProperty.call(TPL,n));
+      const desks=[];
+      for(const name of office){
+        if(!TPL[name])continue;
+        applyTpl(name);const u=U(),m=window.hwGetDesignModel(u);
+        desks.push({name,type:u.ty,ids:m.parts.map(p=>p.id)});
+      }
+      return {count:office.length,missing,desks};
+    });
+    if(officeAudit.missing.length)throw new Error('Office catalog entries without templates: '+officeAudit.missing.join(','));
+    for(const name of ['مكتب موظف','مكتب مدير','مكتب بدرجين','مكتب بدون أدراج','مكتب أطفال','تسريحة بدون مراية']){
+      const row=officeAudit.desks.find(x=>x.name===name);
+      if(!row||row.type!=='desk'||!row.ids.includes('desk-top')||!row.ids.includes('desk-side-left')||!row.ids.includes('desk-side-right'))
+        throw new Error('Desk template does not use correct desk construction: '+JSON.stringify(row));
+    }
+    for(const name of ['مكتب بأرجل','ترابيزة اجتماعات','ترابيزة كمبيوتر','كونسول مدخل']){
+      const row=officeAudit.desks.find(x=>x.name===name);
+      if(!row||row.type!=='table'||!row.ids.includes('table-top')||!row.ids.includes('table-leg-0')||!row.ids.includes('table-leg-3'))
+        throw new Error('Table template does not use four-leg table geometry: '+JSON.stringify(row));
+    }
     // L-shaped kitchen corner must have a true two-arm footprint in the canonical 3D model.
     const cornerAudit=await page.evaluate(()=>{
       applyTpl('وحدة ركنية أرضية');const u=U();u.w=100;u.w2=120;u.d=58;u.h=82;u.pl=10;u.doors=2;u.shelves=1;sv();r();

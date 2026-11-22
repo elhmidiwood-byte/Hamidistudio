@@ -1213,6 +1213,41 @@ r();
   const dr=Math.max(0,+u.drawers||0),dh=dr?Math.min(H*.3,+DH(u)||20):0,pl=Math.max(0,+u.pl||0),bodyH=Math.max(10,H-pl),doorH=Math.max(0,bodyH-dr*dh);
   const dv=Math.max(0,Math.round(+u.divs||0)),shelves=Math.max(0,Math.round(+u.shelves||0)),rm=removed(u),boards=[],free=u.ty==='free'?frLay(u):null,zones=[];if(!free){const zx=-W/2+t,zy=t+dr*dh,zw=Math.max(0,W-2*t),zh=Math.max(0,bodyH-2*t-dr*dh),cols=dv+1,cw=Math.max(0,(zw-dv*t)/cols),rows=shelves+1,rh=zh/rows;for(let c=0;c<cols;c++)for(let r=0;r<rows;r++)zones.push({id:'zone-'+c+'-'+r,x:zx+c*(cw+t),y:zy+r*rh,w:cw,h:rh,col:c,row:r})}
   const add=(id,label,x,y,z,w,h,d,kind,handle)=>{const edit=u.hw3dDims&&u.hw3dDims[id];if(edit){const nw=Number.isFinite(+edit.width)&&+edit.width>0?Math.min(W,+edit.width):w,nh=Number.isFinite(+edit.height)&&+edit.height>0?Math.min(H,+edit.height):h,nd=Number.isFinite(+edit.depth)&&+edit.depth>0?Math.min(D,+edit.depth):d;w=nw;h=nh;d=nd;x=Math.max(-W/2+t,Math.min(W/2-t-w,x));y=Math.max(0,Math.min(bodyH-h,y));z=Math.max(-t,Math.min(D-d,z))}if(w>0.1&&h>0.1&&d>0.1&&!rm[id])boards.push({id,label,x,y,z,w,h,d,kind,handle})};
+  if(u.ty==='desk'){
+   const topT=t,sideH=Math.max(10,H-topT),drawerN=Math.max(0,Math.round(+u.drawers||0)),drawerH=drawerN?Math.max(8,Math.min(22,+DH(u)||18)):0,pedW=drawerN?Math.max(30,Math.min(52,W*.38)):0,frontZ=-t*.62;
+   add('desk-top','سطح المكتب',-W/2, H-topT,0,W,topT,D,'panel');
+   add('desk-side-left','جنب المكتب الأيسر',-W/2,0,0,t,sideH,D,'panel');
+   add('desk-side-right','جنب المكتب الأيمن',W/2-t,0,0,t,sideH,D,'panel');
+   add('desk-back-apron','حزام خلفي للمكتب',-W/2+t,H-Math.max(10,Math.min(24,H*.28)),D-t,W-2*t,Math.max(10,Math.min(24,H*.28))-topT,t,'panel');
+   if(drawerN){
+    const px=W/2-t-pedW;
+    add('desk-pedestal-divider','جنب وحدة الأدراج',px,0,0,t,sideH,D-t,'panel');
+    add('desk-pedestal-bottom','قاعدة وحدة الأدراج',px,0,0,pedW,t,D-t,'panel');
+    add('desk-pedestal-side','جنب خارجي لوحدة الأدراج',W/2-t-pedW,0,0,t,sideH,D-t,'panel');
+    const clearH=Math.max(8,H-topT-t),each=clearH/drawerN;
+    for(let i=0;i<drawerN;i++){
+      const y=t+i*each,fh=Math.max(5,each-1);
+      add('desk-drawer-'+i,'وش درج المكتب '+(i+1),px+t,y,frontZ,pedW-t*2,fh,t,'drawer',u.handle||'normal');
+    }
+   }
+   return {W,H,D,t,kt,bodyH,doorH,boards,rm,free:null,zones};
+  }
+  if(u.ty==='table'){
+   const leg=Math.max(4,Math.min(9,+u.leg||6)),railH=Math.max(7,Math.min(14,H*.16)),topY=H-t;
+   add('table-top','سطح الترابيزة',-W/2,topY,0,W,t,D,'panel');
+   const inset=Math.max(1,Math.min(8,leg*.65));
+   for(let i=0;i<4;i++){
+    const x=i%2===0?-W/2+inset:W/2-inset-leg,z=i<2?inset:D-inset-leg;
+    add('table-leg-'+i,'رجل ترابيزة '+(i+1),x,0,z,leg,topY,leg,'leg');
+   }
+   add('table-rail-front','حزام أمامي',-W/2+inset,topY-railH,0,W-2*(inset+leg),railH,t,'panel');
+   add('table-rail-back','حزام خلفي',-W/2+inset,topY-railH,D-t,W-2*(inset+leg),railH,t,'panel');
+   add('table-rail-left','حزام جانبي أيسر',-W/2+inset,topY-railH,t,railH,railH,D-2*t,'panel');
+   add('table-rail-right','حزام جانبي أيمن',W/2-inset-leg,topY-railH,t,leg,railH,D-2*t,'panel');
+   if(+u.shelves>0)add('table-lower-shelf','رف سفلي',-W/2+inset+leg,Math.max(8,H*.28),inset+leg,W-2*(inset+leg),t,D-2*(inset+leg),'shelf');
+   if(+u.drawers>0){const n=Math.max(1,Math.round(+u.drawers)),dhh=Math.max(8,Math.min(18,+DH(u)||14)),dw=Math.min(48,W-2*(inset+leg));for(let i=0;i<n;i++)add('table-drawer-'+i,'وش درج ترابيزة '+(i+1),-dw/2,topY-railH-dhh,t*.2,dw,dhh,t,'drawer',u.handle||'normal')}
+   return {W,H,D,t,kt,bodyH,doorH,boards,rm,free:null,zones};
+  }
   if(u.ty==='corner'){
    const A=Math.max(30,+u.w||90),B=Math.max(30,+u.w2||A),dep=Math.max(20,Math.min(+u.d||58,A-2*t,B-2*t)),body=Math.max(10,bodyH),armA=Math.max(10,A-dep-t),armB=Math.max(10,B-dep-t),rmC=removed(u),cb=[];
    const ca=(id,label,x,y,z,w,h,d,kind='panel')=>{if(rmC[id]||w<=.1||h<=.1||d<=.1)return;const e=u.hw3dDims&&u.hw3dDims[id]||{},ww=Math.max(.1,Math.min(A,+e.width||w)),hh=Math.max(.1,Math.min(body,+e.height||h)),dd=Math.max(.1,Math.min(B,+e.depth||d));cb.push({id,label,x,y,z,w:ww,h:hh,d:dd,kind})};
