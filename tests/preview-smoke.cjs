@@ -313,6 +313,7 @@ const { chromium } = require('playwright');
     });
     if(addedGlassAudit.error||!addedGlassAudit.ok)throw new Error('Added glass panel must be costed as glass and aluminium, not as a wood door: '+JSON.stringify(addedGlassAudit));
 
+    await page.evaluate(()=>{const name='وحدة أرضية ضلفتين';S.u[S.sel]=nu(name,{...TPL[name]});S.cat=0;S.tab='u';sv();r()});
     const tabChecks=[['التقطيع','تقطيع'],['الغرفة','الغرفة'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الخامات والألواح'],['الوحدات','اختار شكل الوحدة']];
     for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='الوحدات'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='الوحدات'){if(!(await page.locator('#m .hw3d-real-stage svg').count()))throw new Error('3D preview missing from units')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing');el.click()});
