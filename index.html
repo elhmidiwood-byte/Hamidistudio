@@ -1760,8 +1760,15 @@ r();
   add('left','الجنب الأيسر',-W/2,0,0,t,bodyH,D);add('right','الجنب الأيمن',W/2-t,0,0,t,bodyH,D);
   add('top','السقف',-W/2+t,bodyH-t,0,W-2*t,t,D);add('bottom','القاعدة',-W/2+t,0,0,W-2*t,t,D);
   if(u.back)add('back','الضهر',-W/2+t,0,D-kt,W-2*t,bodyH,kt);
-  // Standalone door product (DRB) is itself a finished slab, not an empty frame.
-  if(u.ty==='door'&&showDoors)add('door0','وش الباب',-W/2,0,-t*.72,W,H,t,'door',u.handle||'normal');
+  // Unclad mouski doors are built from separate horizontal timber slats, not a solid slab.
+  if(u.ty==='door'&&showDoors){
+   const slatGap=.32,slatCount=Math.max(8,Math.min(30,Math.ceil(H/Math.max(6,+u.lm||10))));
+   const slatH=(H-slatGap*(slatCount-1))/slatCount;
+   for(let k=0;k<slatCount;k++){
+    const yy=k*(slatH+slatGap);
+    add('door-slat-'+k,'عود موسكي '+(k+1),-W/2,yy,-t*.72,W,slatH,t,'door-slat');
+   }
+  }
   if(free){
    free.pt.forEach((p,i)=>add('free-sep-'+i,p.d==='v'?'فاصل رأسي '+(i+1):'رف ثابت '+(i+1),p.x-W/2,p.y,0,p.d==='v'?t:p.len,p.d==='v'?p.len:t,D-1.5,'separator'));
    free.lv.forEach((l,i)=>{const c=l.n.c,n=Math.max(0,Math.round(+l.n.n||0)),d=frDD(l,t),base='free-'+String(i)+'-';
