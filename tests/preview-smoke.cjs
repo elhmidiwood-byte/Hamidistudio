@@ -422,14 +422,14 @@ const { chromium } = require('playwright');
     if(nightstandAudit.extras.some(x=>/عيدان|زان/.test(x)))throw new Error('Nightstand incorrectly generated a timber-rod special material: '+JSON.stringify(nightstandAudit.extras));
     // Built-in and standard handles must produce visibly different geometry.
     const handleAudit=await page.evaluate(()=>{
-      applyTpl('كومودينو ضلفة ودرج');const u=U();u.handle='builtin';sv();r();
-      const built=document.querySelector('#pv .hw-door-overlay')?.innerHTML||'',builtDrawer=document.querySelector('#pv .hw3d-real-stage svg')?.innerHTML||'';
+      applyTpl('كومودينو ضلفة ودرج');const u=U();showDoors=true;u.handle='builtin';sv();r();
+      const built=document.querySelector('#pv .hw-door-overlay')?.innerHTML||'',builtDrawer=document.querySelector('#pv .hw3d-real-stage svg')?.innerHTML||'',doorModes=window.hwGetDesignModel(u).parts.filter(p=>p.kind==='door').map(p=>p.handle);
       u.handle='normal';sv();r();
       const normal=document.querySelector('#pv .hw-door-overlay')?.innerHTML||'';
-      return {built,normal,builtDrawer};
+      return {built,normal,builtDrawer,doorModes};
     });
-    if(!handleAudit.built.includes('stroke-width="3.2"')||handleAudit.built===handleAudit.normal)throw new Error('Built-in door handle does not visibly differ from normal handle');
-    if(!handleAudit.builtDrawer.includes('stroke-width="3.4"'))throw new Error('Built-in drawer groove is missing');
+    if(!handleAudit.doorModes.length||handleAudit.doorModes.some(x=>x!=='builtin')||!handleAudit.built.includes(' Q')||!handleAudit.normal.includes('<line'))throw new Error('Built-in door handle does not visibly differ from normal handle: '+JSON.stringify({modes:handleAudit.doorModes,built:handleAudit.built.slice(-500),normal:handleAudit.normal.slice(-500)}));
+    if(!handleAudit.builtDrawer.includes('stroke-width="3.4"'))throw new Error('Built-in drawer groove is missing: '+handleAudit.builtDrawer.slice(-500));
     // Beds must be built from bed-specific parts rather than cabinet side panels.
     const bedAudit=await page.evaluate(()=>{applyTpl('سرير مزدوج (راسية عالية)');return window.hwGetDesignModel(U()).parts.map(x=>x.id)});
     for(const id of ['bed-headboard','bed-side-left','bed-side-right','bed-footboard'])
