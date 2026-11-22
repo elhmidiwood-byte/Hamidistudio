@@ -49,7 +49,7 @@ const { chromium } = require('playwright');
     if(overlaysBefore===0) throw new Error('3D door outlines and handles are missing');
     // Handle selection must preserve its string value, update the actual 3D model,
     // and charge the correct per-piece price for the selected type only.
-    const handlePriceAudit=await page.evaluate(()=>{
+    const handlePricingRegressionResult=await page.evaluate(()=>{
       applyTpl('وحدة أرضية ضلفتين');
       const u=U();u.doors=2;u.drawers=1;u.q=2;u.acc=0;u.handle='normal';u.ao={};
       const normal=S.acc.find(a=>a.rule==='g'),builtin=S.acc.find(a=>a.rule==='bi');
@@ -64,10 +64,10 @@ const { chromium } = require('playwright');
       const noneCost=calc().rows[S.sel].acc;
       return {selected:u.handle,normalCost,builtinCost,noneCost,normalModel,builtinModel,normalPrice:normal.price,builtinPrice:builtin.price};
     });
-    if(handlePriceAudit.normalCost!==72||handlePriceAudit.builtinCost!==210||handlePriceAudit.noneCost!==0)
-      throw new Error('Handle pricing does not follow selected type and quantity: '+JSON.stringify(handlePriceAudit));
-    if(!handlePriceAudit.normalModel.includes('normal')||!handlePriceAudit.builtinModel.includes('builtin')||handlePriceAudit.selected!=='none')
-      throw new Error('Handle selection did not propagate to 3D parts: '+JSON.stringify(handlePriceAudit));
+    if(handlePricingRegressionResult.normalCost!==72||handlePricingRegressionResult.builtinCost!==210||handlePricingRegressionResult.noneCost!==0)
+      throw new Error('Handle pricing does not follow selected type and quantity: '+JSON.stringify(handlePricingRegressionResult));
+    if(!handlePricingRegressionResult.normalModel.includes('normal')||!handlePricingRegressionResult.builtinModel.includes('builtin')||handlePricingRegressionResult.selected!=='none')
+      throw new Error('Handle selection did not propagate to 3D parts: '+JSON.stringify(handlePricingRegressionResult));
     const doorsBefore=await doorCount();
     await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
     const doorsHidden=await doorCount();
