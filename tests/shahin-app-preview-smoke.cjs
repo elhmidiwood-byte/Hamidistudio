@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
     await page.route('https://mock-shahin.test/chat', route => {
       const body = route.request().postDataJSON();
       const payload = body.message === 'CREATE_TEST_UNIT'
-        ? { reply: 'هضيف الوحدة المقترحة، راجع التفاصيل ووافق قبل التنفيذ.', action: { type: 'create_unit', template: 'وحدة أرضية ضلفتين', name: 'وحدة اختبار شاهين', width: 80, height: 72, depth: 58, doors: 2, shelves: 1, drawers: 0 } }
+        ? { reply: 'هضيف الوحدة المقترحة، راجع التفاصيل ووافق قبل التنفيذ.', action: { type: 'create_unit', template: 'وحدة أرضية ضلفتين', name: 'وحدة اختبار شاهين', width: 80, height: 72, depth: 58, doors: 2, shelves: 1, drawers: 0, body_material: 'كونتر ميلامين', door_material: 'نفس خامة الجسم', handle: 'normal', finish: 'W533', glass_doors: 1 } }
         : { reply: 'رد تجريبي من محرك شاهين الذكي' };
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(payload) });
     });
@@ -38,7 +38,7 @@ const { chromium } = require('playwright');
     await page.locator('.sh-action-card .sh-approve').click();
     await page.waitForFunction(n => window.__shahinGetAppContext().units.length === n + 1, beforeUnits);
     const created = await page.evaluate(() => window.__shahinGetAppContext().selectedUnit);
-    if (created?.name !== 'وحدة اختبار شاهين' || created?.width !== 80) throw new Error('Approved AI unit action did not update the live app model');
+    if (created?.name !== 'وحدة اختبار شاهين' || created?.width !== 80 || created?.bodyMaterial !== 'كونتر ميلامين' || created?.doorMaterial !== 'نفس خامة الجسم' || created?.finish !== 'W533' || created?.glassDoors !== 1) throw new Error('Approved AI unit action did not update the live app model, material, finish and glass');
     await page.locator('#shahin-preview-input').fill('UPDATE_TEST_UNIT');
     await page.locator('#shahin-preview-form button').click();
     await page.waitForFunction(() => document.querySelectorAll('.sh-action-card .sh-approve').length > 0, { timeout: 10000 });
