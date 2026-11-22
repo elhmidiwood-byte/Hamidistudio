@@ -1776,7 +1776,7 @@ function safeAction(action){
 function showAction(action,replyEl){
  const a=safeAction(action);if(!a)return;
  pendingAction=a;
- const targetUnit=a.type==='update_unit'?U():null,targetIndex=S.sel;
+ const targetUnit=['update_unit','add_part','update_part','remove_part'].includes(a.type)?U():null,targetIndex=S.sel;
  const labels={n:'الاسم',w:'العرض',h:'الارتفاع',d:'العمق',doors:'الضلف',shelves:'الأرفف',drawers:'الأدراج',body_material:'خامة الجسم',door_material:'خامة الضلف',handle:'المقابض',finish:'اللون/التشطيب',glass_doors:'الضلف الزجاج'};
  const desc=a.type==='create_unit'?('إضافة وحدة: '+a.name+' — '+a.width+'×'+a.height+'×'+a.depth+' سم، '+a.doors+' ضلفة، '+a.shelves+' رف، '+a.drawers+' درج'+(a.bodyMaterialId!=null?'، خامة الجسم: '+(S.mats.find(m=>m.id==a.bodyMaterialId)?.n||''):'')+(a.doorMaterialId!=null?'، خامة الضلف: '+(S.mats.find(m=>m.id==a.doorMaterialId)?.n||'نفس خامة الجسم'):'')+(a.handle?'، المقابض: '+a.handle:'')+(a.finish?'، التشطيب: '+a.finish:'')):a.type==='update_unit'?('تعديل الوحدة الحالية: '+Object.entries(a.changes).map(([k,v])=>labels[k]+': '+(k==='body_material'||k==='door_material'?(S.mats.find(m=>m.id==v)?.n||'نفس خامة الجسم'):v)).join('، ')):a.type==='add_part'?('إضافة '+({shelf:'رف',drawer:'درج',divider:'قائم / فاصل',door:'ضلفة',door2:'ضلفتين',glass:'ضلفة زجاج'}[a.partType]||'جزء')+' في '+a.zoneId):a.type==='update_part'?('تعديل مقاس الجزء '+a.partId+': '+Object.entries(a.dimensions).map(([k,v])=>({width:'العرض',height:'الارتفاع',depth:'العمق'}[k])+': '+v+' سم').join('، ')):('حذف الجزء '+a.partId);
  const box=document.createElement('div');box.className='sh-action-card';
