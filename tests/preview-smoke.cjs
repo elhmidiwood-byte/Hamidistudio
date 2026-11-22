@@ -49,7 +49,7 @@ const { chromium } = require('playwright');
     if(overlaysBefore===0) throw new Error('3D door outlines and handles are missing');
     // Handle selection must preserve its string value, update the actual 3D model,
     // and charge the correct per-piece price for the selected type only.
-    const handleAudit=await page.evaluate(()=>{
+    const handlePriceAudit=await page.evaluate(()=>{
       applyTpl('وحدة أرضية ضلفتين');
       const u=U();u.doors=2;u.drawers=1;u.q=2;u.acc=0;u.handle='normal';u.ao={};
       const normal=S.acc.find(a=>a.rule==='g'),builtin=S.acc.find(a=>a.rule==='bi');
@@ -64,10 +64,10 @@ const { chromium } = require('playwright');
       const noneCost=calc().rows[S.sel].acc;
       return {selected:u.handle,normalCost,builtinCost,noneCost,normalModel,builtinModel,normalPrice:normal.price,builtinPrice:builtin.price};
     });
-    if(handleAudit.normalCost!==72||handleAudit.builtinCost!==210||handleAudit.noneCost!==0)
-      throw new Error('Handle pricing does not follow selected type and quantity: '+JSON.stringify(handleAudit));
-    if(!handleAudit.normalModel.includes('normal')||!handleAudit.builtinModel.includes('builtin')||handleAudit.selected!=='none')
-      throw new Error('Handle selection did not propagate to 3D parts: '+JSON.stringify(handleAudit));
+    if(handlePriceAudit.normalCost!==72||handlePriceAudit.builtinCost!==210||handlePriceAudit.noneCost!==0)
+      throw new Error('Handle pricing does not follow selected type and quantity: '+JSON.stringify(handlePriceAudit));
+    if(!handlePriceAudit.normalModel.includes('normal')||!handlePriceAudit.builtinModel.includes('builtin')||handlePriceAudit.selected!=='none')
+      throw new Error('Handle selection did not propagate to 3D parts: '+JSON.stringify(handlePriceAudit));
     const doorsBefore=await doorCount();
     await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
     const doorsHidden=await doorCount();
@@ -447,15 +447,15 @@ const { chromium } = require('playwright');
       if(!nightstandAudit.rows.some(x=>x.n===n))throw new Error('Nightstand cut list is missing '+n+': '+JSON.stringify(nightstandAudit));
     if(nightstandAudit.extras.some(x=>/عيدان|زان/.test(x)))throw new Error('Nightstand incorrectly generated a timber-rod special material: '+JSON.stringify(nightstandAudit.extras));
     // Built-in and standard handles must produce visibly different geometry.
-    const handleAudit=await page.evaluate(()=>{
+    const handlePriceAudit=await page.evaluate(()=>{
       applyTpl('كومودينو ضلفة ودرج');const u=U();showDoors=true;u.handle='builtin';sv();r();
       const built=document.querySelector('#pv .hw-door-overlay')?.innerHTML||'',builtDrawer=document.querySelector('#pv .hw3d-real-stage svg')?.innerHTML||'',doorModes=window.hwGetDesignModel(u).parts.filter(p=>p.kind==='door').map(p=>p.handle);
       u.handle='normal';sv();r();
       const normal=document.querySelector('#pv .hw-door-overlay')?.innerHTML||'';
       return {built,normal,builtDrawer,doorModes};
     });
-    if(!handleAudit.doorModes.length||handleAudit.doorModes.some(x=>x!=='builtin')||!handleAudit.built.includes(' Q')||!handleAudit.normal.includes('<line'))throw new Error('Built-in door handle does not visibly differ from normal handle: '+JSON.stringify({modes:handleAudit.doorModes,built:handleAudit.built.slice(-500),normal:handleAudit.normal.slice(-500)}));
-    if(!handleAudit.builtDrawer.includes('stroke-width="3.4"'))throw new Error('Built-in drawer groove is missing: '+handleAudit.builtDrawer.slice(-500));
+    if(!handlePriceAudit.doorModes.length||handlePriceAudit.doorModes.some(x=>x!=='builtin')||!handlePriceAudit.built.includes(' Q')||!handlePriceAudit.normal.includes('<line'))throw new Error('Built-in door handle does not visibly differ from normal handle: '+JSON.stringify({modes:handlePriceAudit.doorModes,built:handlePriceAudit.built.slice(-500),normal:handlePriceAudit.normal.slice(-500)}));
+    if(!handlePriceAudit.builtDrawer.includes('stroke-width="3.4"'))throw new Error('Built-in drawer groove is missing: '+handlePriceAudit.builtDrawer.slice(-500));
     // Beds must be built from bed-specific parts rather than cabinet side panels.
     const bedAudit=await page.evaluate(()=>{applyTpl('سرير مزدوج (راسية عالية)');return window.hwGetDesignModel(U()).parts.map(x=>x.id)});
     for(const id of ['bed-headboard','bed-side-left','bed-side-right','bed-footboard'])
