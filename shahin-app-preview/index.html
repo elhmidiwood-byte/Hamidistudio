@@ -1699,9 +1699,18 @@ function showAction(action,replyEl){
  pendingAction=a;
  const targetUnit=a.type==='update_unit'?U():null,targetIndex=S.sel;
  const labels={n:'الاسم',w:'العرض',h:'الارتفاع',d:'العمق',doors:'الضلف',shelves:'الأرفف',drawers:'الأدراج',body_material:'خامة الجسم',door_material:'خامة الضلف',handle:'المقابض',finish:'اللون/التشطيب',glass_doors:'الضلف الزجاج'};
- const desc=a.type==='create_unit'?('إضافة وحدة: '+a.name+' — '+a.width+'×'+a.height+'×'+a.depth+' سم، '+a.doors+' ضلفة، '+a.shelves+' رف، '+a.drawers+' درج'+(a.bodyMaterialId!=null?'، خامة الجسم: '+(S.mats.find(m=>m.id==a.bodyMaterialId)?.n||''):'')+(a.doorMaterialId!=null?'، خامة الضلف: '+(S.mats.find(m=>m.id==a.doorMaterialId)?.n||'نفس خامة الجسم'):'')+(a.handle?'، المقابض: '+a.handle:'')+(a.finish?'، التشطيب: '+a.finish:'')):('تعديل الوحدة الحالية: '+Object.entries(a.changes).map(([k,v])=>labels[k]+': '+(k==='body_material'||k==='door_material'?(S.mats.find(m=>m.id==v)?.n||'نفس خامة الجسم'):v)).join('، '));
+ const desc=a.type==='create_unit'?('إضافة وحدة: '+a.name+' — '+a.width+'×'+a.height+'×'+a.depth+' سم، '+a.doors+' ضلفة، '+a.shelves+' رف، '+a.drawers+' درج'+(a.bodyMaterialId!=null?'، خامة الجسم: '+(S.mats.find(m=>m.id==a.bodyMaterialId)?.n||''):'')+(a.doorMaterialId!=null?'، خامة الضلف: '+(S.mats.find(m=>m.id==a.doorMaterialId)?.n||'نفس خامة الجسم'):'')+(a.glassDoors?'، ضلف زجاج: '+a.glassDoors:'')+(a.handle?'، المقابض: '+a.handle:'')+(a.finish?'، التشطيب: '+a.finish:'')):('تعديل الوحدة الحالية: '+Object.entries(a.changes).map(([k,v])=>labels[k]+': '+(k==='body_material'||k==='door_material'?(S.mats.find(m=>m.id==v)?.n||'نفس خامة الجسم'):v)).join('، '));
  let preview='';
- if(a.type==='update_unit'&&targetUnit){try{const draft=JSON.parse(JSON.stringify(targetUnit));applyUnitChanges(draft,a.changes);preview='<div class="sh-action-preview"><div class="sh-preview-caption">شكل الوحدة بعد التعديل المقترح</div>'+qprev(draft)+'</div>'}catch(e){console.warn('Shahin edit preview unavailable',e)}}
+ try{
+  let draft;
+  if(a.type==='create_unit'){
+   draft=nu(a.template,TPL[a.template]);draft.n=a.name;draft.w=a.width;draft.h=a.height;draft.d=a.depth;draft.doors=a.doors;draft.shelves=a.shelves;draft.drawers=a.drawers;
+   if(a.bodyMaterialId!=null)draft.bm=a.bodyMaterialId;if(a.doorMaterialId!=null)draft.fm=a.doorMaterialId;
+   if(a.handle)draft.handle=a.handle;if(a.finish)draft.hwFinish=a.finish;
+   if(a.glassDoors!=null)draft.dg=Array.from({length:draft.doors},(_,i)=>i<a.glassDoors?1:0);
+  }else if(targetUnit){draft=JSON.parse(JSON.stringify(targetUnit));applyUnitChanges(draft,a.changes)}
+  if(draft)preview='<div class="sh-action-preview"><div class="sh-preview-caption">معاينة شكل الوحدة المقترحة</div>'+qprev(draft)+'</div>';
+ }catch(e){console.warn('Shahin proposal preview unavailable',e)}
  const box=document.createElement('div');box.className='sh-action-card';
  box.innerHTML='<b>'+(a.type==='create_unit'?'مقترح وحدة جديدة':'مقترح تعديل الوحدة الحالية')+'</b><div class="sh-action-desc">'+esc(desc)+'</div>'+preview+'<div class="sh-action-buttons"><button type="button" class="sh-approve">'+(a.type==='create_unit'?'إضافة للتصميم':'موافق، طبّق التعديل')+'</button><button type="button" class="sh-reject">إلغاء</button></div><small>المعاينة لا تغيّر تصميمك الحالي. التعديل يُطبّق بعد موافقتك فقط.</small>';
  box.querySelector('.sh-approve').addEventListener('click',()=>{
