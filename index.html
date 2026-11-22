@@ -1209,6 +1209,18 @@ r();
   const dr=Math.max(0,+u.drawers||0),dh=dr?Math.min(H*.3,+DH(u)||20):0,pl=Math.max(0,+u.pl||0),bodyH=Math.max(10,H-pl),doorH=Math.max(0,bodyH-dr*dh);
   const dv=Math.max(0,Math.round(+u.divs||0)),shelves=Math.max(0,Math.round(+u.shelves||0)),rm=removed(u),boards=[],free=u.ty==='free'?frLay(u):null,zones=[];if(!free){const zx=-W/2+t,zy=t+dr*dh,zw=Math.max(0,W-2*t),zh=Math.max(0,bodyH-2*t-dr*dh),cols=dv+1,cw=Math.max(0,(zw-dv*t)/cols),rows=shelves+1,rh=zh/rows;for(let c=0;c<cols;c++)for(let r=0;r<rows;r++)zones.push({id:'zone-'+c+'-'+r,x:zx+c*(cw+t),y:zy+r*rh,w:cw,h:rh,col:c,row:r})}
   const add=(id,label,x,y,z,w,h,d,kind,handle)=>{const edit=u.hw3dDims&&u.hw3dDims[id];if(edit){const nw=Number.isFinite(+edit.width)&&+edit.width>0?Math.min(W,+edit.width):w,nh=Number.isFinite(+edit.height)&&+edit.height>0?Math.min(H,+edit.height):h,nd=Number.isFinite(+edit.depth)&&+edit.depth>0?Math.min(D,+edit.depth):d;w=nw;h=nh;d=nd;x=Math.max(-W/2+t,Math.min(W/2-t-w,x));y=Math.max(0,Math.min(bodyH-h,y));z=Math.max(-t,Math.min(D-d,z))}if(w>0.1&&h>0.1&&d>0.1&&!rm[id])boards.push({id,label,x,y,z,w,h,d,kind,handle})};
+  if(u.ty==='bed'){
+   const sh=Math.max(8,+u.sh||25),lg=Math.max(5,+u.lg||12),fh=Math.max(0,+u.fh==null?35:+u.fh),sl=Math.max(0,Math.round(+u.sl||12)),rail=Math.max(1.8,t),leg=Math.max(4,Math.min(8,+u.leg||6)),dr=Math.max(0,Math.round(+u.drawers||0));
+   add('bed-headboard','رأس السرير',-W/2-t,0,D-t,W+2*t,H,t,'bed-panel');
+   if(fh>0)add('bed-footboard','قاعدة القدم',-W/2-t,0,0,W+2*t,fh,t,'bed-panel');
+   add('bed-side-left','جنب السرير الأيسر',-W/2,0,0,rail,sh,D,'bed-rail');
+   add('bed-side-right','جنب السرير الأيمن',W/2-rail,0,0,rail,sh,D,'bed-rail');
+   for(let k=0;k<4;k++){const x=k%2===0?-W/2:-W/2+W-leg,z=k<2?0:D-rail;add('bed-leg-'+k,'رجل سرير '+(k+1),x,0,z,leg,lg,leg,'bed-leg')}
+   const slatDepth=Math.max(3,Math.min(8,D/Math.max(sl,1)*.58));
+   for(let k=0;k<sl;k++){const z=rail+(k+1)*(Math.max(1,D-2*rail)/(sl+1))-slatDepth/2;add('bed-slat-'+k,'عرق مرتبة '+(k+1),-W/2+rail,sh*.48,z,W-2*rail,Math.max(2,rail),slatDepth,'bed-slat')}
+   for(let k=0;k<dr;k++){const dhh=Math.max(8,Math.min(sh-2,(+u.dh||sh*.55))),slot=D/Math.max(dr,1),z=rail+k*slot+slot*.18;add('bed-drawer-'+k,'وش درج سرير '+(k+1),W/2-rail*.45,Math.max(1,(sh-dhh)/2),z,rail*.8,dhh,slot*.62,'drawer',u.handle||'normal')}
+   return {W,H,D,t,kt,bodyH,doorH,boards,rm,free,zones};
+  }
   add('left','الجنب الأيسر',-W/2,0,0,t,bodyH,D);add('right','الجنب الأيمن',W/2-t,0,0,t,bodyH,D);
   add('top','السقف',-W/2+t,bodyH-t,0,W-2*t,t,D);add('bottom','القاعدة',-W/2+t,0,0,W-2*t,t,D);
   if(u.back)add('back','الضهر',-W/2+t,0,D-kt,W-2*t,bodyH,kt);
