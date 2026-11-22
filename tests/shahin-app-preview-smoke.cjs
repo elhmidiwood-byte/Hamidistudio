@@ -63,7 +63,7 @@ const { chromium } = require('playwright');
     await page.locator('#fr-axis').selectOption('h');
     await page.locator('#fr-distance').fill('60');
     await page.locator('#frc button[onclick="frAddMeasured()"]').click();
-    const splitCheck = await page.evaluate(() => { const F=frLay(U());return F.pt.some(p=>p.d==='h' && Math.abs((U().h-2*F.t-p.y+F.t)-140)<2); });
+    const splitCheck = await page.evaluate(() => { const F=frLay(U());return F.pt.some(p=>p.d==='h' && Math.abs((U().h-1.5*F.t-p.y)-60)<0.6); });
     if (!splitCheck) throw new Error('Measured shelf from base was not placed at the requested height');
     await page.evaluate(() => { frSet('c','door'); });
     const editCheck = await page.evaluate(() => { const F=frLay(U());return F.lv.some(x=>x.n.c==='door') && F.pt.some(x=>x.d==='h'); });
