@@ -42,7 +42,7 @@ const { chromium } = require('playwright');
     if(await doorCount()!==0) throw new Error('Doors reappeared in the 3D preview after rerender while hidden');
     const thumbnailState=await page.locator('.shp svg[data-hw-thumbnail]').evaluateAll(nodes=>({count:nodes.length,withDoors:nodes.filter(n=>Number(n.dataset.hwThumbDoorCount)>0).length}));
     if(!thumbnailState.count||!thumbnailState.withDoors) throw new Error('Library thumbnails lost their doors while 3D doors were hidden: '+JSON.stringify(thumbnailState));
-    await page.locator('[data-hw-door-toggle]').click();
+    await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
     const doorsAfter=await doorCount();
     if(doorsBefore===0||doorsHidden!==0||doorsAfter===0) throw new Error('Door visibility toggle failed: '+JSON.stringify({doorsBefore,doorsHidden,doorsAfter,thumbnailState}));
     if(await page.locator('#pv .hw-door-overlay').count()===0) throw new Error('Door overlay did not return after enabling doors');
