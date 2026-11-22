@@ -1,0 +1,57 @@
+name: Preview browser smoke test
+on:
+  push:
+    branches:
+      - preview-wood-realism-v2
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: preview-wood-realism-v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm init -y
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Start local server
+        run: |
+          python3 -m http.server 4173 >/tmp/preview-server.log 2>&1 &
+          echo $! >/tmp/preview-server.pid
+      - name: Load app and capture runtime errors
+        run: |
+          cat > /tmp/smoke.cjs <<'EOF'
+          const { chromium } = require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+            const errors=[];
+            page.on('pageerror',e=>errors.push('PAGE: '+e.message));
+            page.on('console',m=>{if(m.type()==='error')errors.push('CONSOLE: '+m.text())});
+            await page.goto('http://127.0.0.1:4173/index.html',{waitUntil:'networkidle',timeout:60000});
+            await page.waitForTimeout(2500);
+            const result=await page.evaluate(()=>({
+              title:document.title,
+              bodyText:document.body.innerText.slice(0,3000),
+              preview:!!document.querySelector('.hw3d-real'),
+              svg:!!document.querySelector('.hw3d-real-stage svg'),
+              finish:!!document.querySelector('#hw-global-finish'),
+              tabs:[...document.querySelectorAll('[role=tab],button')].map(x=>x.innerText.trim()).filter(Boolean).slice(0,80)
+            }));
+            console.log(JSON.stringify({result,errors},null,2));
+            await page.screenshot({path:'/tmp/preview-smoke.png',fullPage:true});
+            await browser.close();
+            if(errors.length)process.exit(1);
+          })().catch(e=>{console.error(e);process.exit(2)});
+          EOF
+          node /tmp/smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preview-browser-screenshot
+          path: /tmp/preview-smoke.png
