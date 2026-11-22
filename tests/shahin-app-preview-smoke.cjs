@@ -79,7 +79,7 @@ const { chromium } = require('playwright');
     await page.evaluate(() => window.hwStudioDragBegin('v'));
     await page.evaluate(() => window.hwStudioDragSetPosition(35));
     const dragPreview = await page.evaluate(() => ({distance:frDragDistance(),expected:frLay(U()).lv.find(x=>x.p===frDrag.path).w-35-frLay(U()).t/2,path:frDrag.path,axis:frDrag.axis,overlay:!!document.getElementById('fr-drag-line')}));
-    if (Math.abs(dragPreview.distance-dragPreview.expected)>0.2 || dragPreview.path!=='' || dragPreview.axis!=='v' || !dragPreview.overlay) throw new Error('Draggable sawas preview did not show live distance from the right edge');
+    if (Math.abs(dragPreview.distance-dragPreview.expected)>0.2 || dragPreview.path!=='' || dragPreview.axis!=='v' || !dragPreview.overlay) throw new Error('Draggable sawas preview failed: '+JSON.stringify(dragPreview));
     await page.evaluate(() => window.hwStudioDragCommit());
     const draggedSplit = await page.evaluate(() => ({root:U().tree.k,axis:U().tree.d,offset:U().tree.a,leaves:frLay(U()).lv.length,drag:frDrag}));
     if (draggedSplit.root!=='s' || draggedSplit.axis!=='v' || Math.abs(draggedSplit.offset-35)>0.1 || draggedSplit.leaves!==2 || draggedSplit.drag!==null) throw new Error('Confirming the draggable sawas did not create the correctly positioned real partition');
