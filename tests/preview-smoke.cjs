@@ -157,7 +157,7 @@ const { chromium } = require('playwright');
         if(!expected[p.id])continue;
         const [rowName,aKey,bKey]=expected[p.id],dims={width:Math.max(1,p.width-1),height:Math.max(1,p.height-1),depth:Math.max(1,p.depth-1)};
         u.hw3dDims[p.id]=dims;sv();r();
-        const edited=window.hwGetDesignModel(U()).parts.find(x=>x.id===p.id),row=gen(U(),S.sel).find(x=>x.hwPartId===p.id),costRow=calc().parts.find(x=>x.hwPartId===p.id);
+        const edited=window.hwGetDesignModel(U()).parts.find(x=>x.id===p.id),row=gen(U(),S.sel).find(x=>x.hwPartId===p.id&&x.n===rowName),costRow=calc().parts.find(x=>x.hwPartId===p.id&&x.n===rowName);
         const a=edited[aKey],b=edited[bKey],wantL=Math.max(a,b),wantW=Math.min(a,b);
         results.push({id:p.id,rowName,row:row&&{l:row.l,w:row.w,q:row.q},costRow:costRow&&{l:costRow.l,w:costRow.w,q:costRow.q},wantL,wantW,ok:!!row&&!!costRow&&Math.abs(row.l-wantL)<.01&&Math.abs(row.w-wantW)<.01&&Math.abs(costRow.l-wantL)<.01&&Math.abs(costRow.w-wantW)<.01});
       }
