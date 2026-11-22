@@ -142,6 +142,28 @@ const { chromium } = require('playwright');
       return {edited,row,expectedL:Math.max(edited.width,edited.height),expectedW:Math.min(edited.width,edited.height)};
     });
     if(!backSync.skipped&&(!backSync.row||Math.abs(backSync.row.l-backSync.expectedL)>.01||Math.abs(backSync.row.w-backSync.expectedW)>.01))throw new Error('Edited back panel dimensions do not match cut list (back is width × height, not depth × height): '+JSON.stringify(backSync));
+    const allStandardPartsSync=await page.evaluate(()=>{
+      const u=U();u.hw3dDims={};u.ty='';u.divs=1;u.shelves=1;u.drawers=1;u.doors=2;u.sd=0;u.back=1;u.pl=0;
+      sv();r();
+      const expected={
+        left:['جنب','height','depth'],right:['جنب','height','depth'],
+        top:['سقف/قاعدة','width','depth'],bottom:['سقف/قاعدة','width','depth'],
+        back:['ظهر','height','width'],divider0:['قائم رأسي (فاصل)','height','depth'],
+        shelf0:['رف','width','depth'],door0:['ضلفة','height','width'],
+        door1:['ضلفة','height','width'],drawer0:['وش درج','width','height']
+      };
+      const results=[];
+      for(const p of window.hwGetDesignModel(u).parts){
+        if(!expected[p.id])continue;
+        const [rowName,aKey,bKey]=expected[p.id],dims={width:Math.max(1,p.width-1),height:Math.max(1,p.height-1),depth:Math.max(1,p.depth-1)};
+        u.hw3dDims[p.id]=dims;sv();r();
+        const edited=window.hwGetDesignModel(U()).parts.find(x=>x.id===p.id),row=gen(U(),S.sel).find(x=>x.hwPartId===p.id);
+        const a=edited[aKey],b=edited[bKey],wantL=Math.max(a,b),wantW=Math.min(a,b);
+        results.push({id:p.id,rowName,row:row&&{l:row.l,w:row.w,q:row.q},wantL,wantW,ok:!!row&&Math.abs(row.l-wantL)<.01&&Math.abs(row.w-wantW)<.01});
+      }
+      return results;
+    });
+    if(allStandardPartsSync.length<9||allStandardPartsSync.some(x=>!x.ok))throw new Error('One or more standard cabinet part edits failed to synchronize with cutting: '+JSON.stringify(allStandardPartsSync));
     // Free design additions: select a tool in the 3D preview, then tap a compartment.
     await page.evaluate(()=>{
       window.__hwTestOriginalUnit=JSON.parse(JSON.stringify(U()));
