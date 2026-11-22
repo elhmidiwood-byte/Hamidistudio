@@ -576,7 +576,7 @@ calc=function(){const c=calc0(),p=S.p,G={};
  Object.keys(c.A).forEach(id=>{const rr=c.A[id],nm=MT(id).n;if(rr.un.length)W.push('قطع أكبر من اللوح في «'+nm+'»: '+rr.un.map(x=>x.n+' '+f1(x.l)+'×'+f1(x.w)).join('، '));if(verify(rr))W.push('خطأ في توزيع قطع «'+nm+'» — غيّر الخطة من تبويب التقطيع')});
  S.u.forEach(u=>{if(u.ty!=='door')apChk(u).forEach(s=>W.push('«'+u.n+'»: '+s))});S.u.forEach(u=>{if(u.ty==='free')frWarn(u).forEach(s=>W.push('«'+u.n+'»: '+s))});c.warn=W;return c};
 const catalogPreview=prev;
-const qprev=input=>{const prior=showDoors;try{const u=typeof input==='string'?(TPL[input]?nu(input,TPL[input]):null):input;if(!u||typeof u!=='object')throw new Error('Invalid unit data for thumbnail');showDoors=true;FRQ=1;const renderer=window.hwUnifiedThumbnailRenderer||catalogPreview;const rendered=renderer(u);const m=rendered.match(/<svg[\s\S]*?<\/svg>/);if(!m)return'';return m[0].replace('<svg','<svg data-hw-thumbnail="true" data-hw-thumb-door-count="'+Math.max(0,Math.round(+u.doors||0))+'"').replace(/ onclick="togD\(\d+\)"/g,'').replace(/cursor:pointer/g,'')}catch(e){try{const currentRenderer=window.hwUnifiedThumbnailRenderer||catalogPreview;if(currentRenderer){const fallback=String(currentRenderer(u)||'');const a=fallback.indexOf('<svg'),b=fallback.indexOf('</svg>',a);if(a>=0&&b>a)return fallback.slice(a,b+6).replace('<svg','<svg data-hw-thumbnail="true"').replace(/class="hw-part selected"/g,'class="hw-part"');}}catch(fallbackError){console.error('Unit thumbnail render failed',e,fallbackError)}console.error('Unit thumbnail render failed',e);return '<svg data-hw-thumbnail="true" viewBox="0 0 160 110" role="img" aria-label="تعذر رسم المعاينة"><rect x="8" y="8" width="144" height="94" rx="5" fill="#eadfc9" stroke="#806747" stroke-width="3"/><path d="M20 25H140M20 55H140M20 85H140" stroke="#9b8060" stroke-width="2"/></svg>'}finally{FRQ=0;showDoors=prior}};
+const qprev=input=>{const prior=showDoors;try{const u=typeof input==='string'?(TPL[input]?nu(input,TPL[input]):null):input;if(!u||typeof u!=='object')throw new Error('Invalid unit data for thumbnail');showDoors=true;FRQ=1;const renderer=window.hwUnifiedThumbnailRenderer||catalogPreview;const rendered=renderer(u);const m=rendered.match(/<svg[\s\S]*?<\/svg>/);if(!m)return'';return m[0].replace('<svg','<svg data-hw-thumbnail="true" data-hw-thumb-door-count="'+Math.max(0,Math.round(+u.doors||0))+'" data-hw-thumb-glass-count="'+(Array.isArray(u.dg)?u.dg.filter(Boolean).length:0)+'" data-hw-thumb-drawer-count="'+Math.max(0,Math.round(+u.drawers||0))+'"').replace(/ onclick="togD\(\d+\)"/g,'').replace(/cursor:pointer/g,'')}catch(e){try{const currentRenderer=window.hwUnifiedThumbnailRenderer||catalogPreview;if(currentRenderer){const fallback=String(currentRenderer(u)||'');const a=fallback.indexOf('<svg'),b=fallback.indexOf('</svg>',a);if(a>=0&&b>a)return fallback.slice(a,b+6).replace('<svg','<svg data-hw-thumbnail="true"').replace(/class="hw-part selected"/g,'class="hw-part"');}}catch(fallbackError){console.error('Unit thumbnail render failed',e,fallbackError)}console.error('Unit thumbnail render failed',e);return '<svg data-hw-thumbnail="true" viewBox="0 0 160 110" role="img" aria-label="تعذر رسم المعاينة"><rect x="8" y="8" width="144" height="94" rx="5" fill="#eadfc9" stroke="#806747" stroke-width="3"/><path d="M20 25H140M20 55H140M20 85H140" stroke="#9b8060" stroke-width="2"/></svg>'}finally{FRQ=0;showDoors=prior}};
 
 /* خامات خاصة */
 const SPK={s:['عيدان خشب طبيعي (بالمتر الطولي) — للأسرّة والترابيزات والأجزاء الرفيعة',[['n','الاسم',130],['sw','عرض المقطع سم',70],['st','سمك المقطع سم',70],['price','سعر المتر الطولي ج',100]],{n:'عيدان جديدة',sw:4,st:4,price:0}],
@@ -1633,15 +1633,17 @@ function appContext(){
  try{
   if(typeof S==='undefined'||typeof U!=='function'||typeof calc!=='function')return {connected:false,note:'تعذر قراءة بيانات البرنامج'};
   const u=U(),c=calc();
-  return {connected:true,page:({u:'الوحدات والتصميم',c:'التقطيع',g:'الغرفة',t:'التكلفة وعرض السعر',o:'طلب الخامات',p:'الأسعار والخامات'})[S.tab]||S.tab,
+  return {connected:true,
+   templates:(typeof TPL!=='undefined'?Object.keys(TPL):[]),
    selectedUnit:u?{name:u.n,type:u.tp||u.ty||'وحدة',template:u.tp||u.ty||'وحدة',width:u.w,height:u.h,depth:u.d,doors:u.doors,shelves:u.shelves,drawers:u.drawers,quantity:u.q,bodyMaterial:(S.mats.find(m=>m.id==u.bm)||{}).n,bodyMaterialPrice:(S.mats.find(m=>m.id==u.bm)||{}).price,doorMaterial:(S.mats.find(m=>m.id==u.fm)||{}).n||'نفس خامة الجسم',handle:u.handle||'normal',glassDoors:(u.dg||[]).filter(Boolean).length,finish:S.hwFinish||'5085',unitKind:u.ty||'standard'}:null,
    pendingProposal:pendingAction?JSON.parse(JSON.stringify(pendingAction)):null,
-   units:(S.u||[]).map(x=>({name:x.n,width:x.w,height:x.h,depth:x.d,doors:x.doors,shelves:x.shelves,drawers:x.drawers,quantity:x.q})),
    materials:(S.mats||[]).map(x=>({id:x.id,name:x.n,kind:x.k,thickness:x.t,length:x.L,width:x.W,price:x.price})),
-   accessories:(S.acc||[]).map(x=>({name:x.n,price:x.price})),
+   page:({u:'الوحدات والتصميم',c:'التقطيع',g:'الغرفة',t:'التكلفة وعرض السعر',o:'طلب الخامات',p:'الأسعار والخامات'})[S.tab]||S.tab,
    settings:{cuttingPerBoard:S.p.cut,edgeBandPerMeter:S.p.edge,assemblyPerMeter:S.p.asm,drawerFactor:S.p.drw,profitMarginPercent:S.p.mg},
    estimate:{cost:c.cost,sellingPrice:c.sell,boardCount:c.nS,edgeBandMeters:c.em,warnings:c.warn||[],unitRows:(c.rows||[]).map(x=>({name:x.u.n,cost:x.cost,sellingPrice:x.sell}))},
-   templates:(typeof TPL!=='undefined'?Object.keys(TPL):[]).slice(0,100),availableFinishes:['solid-light','solid-dark','5085','W533','2710','2025','W477/1','W433']};
+   units:(S.u||[]).slice(0,20).map(x=>({name:x.n,width:x.w,height:x.h,depth:x.d,doors:x.doors,shelves:x.shelves,drawers:x.drawers,quantity:x.q})),
+   accessories:(S.acc||[]).slice(0,40).map(x=>({name:x.n,price:x.price})),
+   availableFinishes:['solid-light','solid-dark','5085','W533','2710','2025','W477/1','W433']};
  }catch(e){return {connected:false,error:String(e?.message||e)}}
 }
 function safeAction(action){

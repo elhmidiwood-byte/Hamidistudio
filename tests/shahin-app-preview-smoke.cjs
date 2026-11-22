@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
     await page.route('https://mock-shahin.test/chat', route => {
       const body = route.request().postDataJSON();
       const payload = body.message === 'CREATE_TEST_UNIT'
-        ? { reply: 'هضيف الوحدة المقترحة، راجع التفاصيل ووافق قبل التنفيذ.', action: { type: 'create_unit', template: 'وحدة أرضية ضلفتين', name: 'وحدة اختبار شاهين', width: 80, height: 72, depth: 58, doors: 2, shelves: 1, drawers: 0, body_material: 'كونتر ميلامين', door_material: 'نفس خامة الجسم', handle: 'normal', finish: 'W533', glass_doors: 1 } }
+        ? { reply: 'هضيف الوحدة المقترحة، راجع التفاصيل ووافق قبل التنفيذ.', action: { type: 'create_unit', template: 'دولاب ضلفتين', name: 'دولاب اختبار شاهين', width: 120, height: 244, depth: 60, doors: 2, shelves: 4, drawers: 2, body_material: 'كونتر ميلامين', door_material: 'نفس خامة الجسم', handle: 'normal', finish: 'W533', glass_doors: 2 } }
         : body.message === 'UPDATE_TEST_UNIT'
           ? { reply: 'هعدل الوحدة الحالية بعد موافقتك.', action: { type: 'update_unit', changes: { name: 'وحدة شاهين المعدلة', width: 90, handle: 'builtin', finish: 'W533', glass_doors: 1 } } }
           : { reply: 'رد تجريبي من محرك شاهين الذكي' };
@@ -42,11 +42,13 @@ const { chromium } = require('playwright');
     await page.locator('#shahin-preview-input').fill('CREATE_TEST_UNIT');
     await page.locator('#shahin-preview-form button').click();
     await page.waitForSelector('.sh-action-card .sh-approve', { timeout: 10000 });
-    if (!(await page.locator('.sh-action-preview svg[data-hw-thumbnail]').count())) throw new Error('Shahin create proposal did not render the unit drawing inside chat');
+    const createPreview = page.locator('.sh-action-preview svg[data-hw-thumbnail]');
+    if (!(await createPreview.count())) throw new Error('Shahin create proposal did not render the unit drawing inside chat');
+    if (await createPreview.getAttribute('data-hw-thumb-door-count') !== '2' || await createPreview.getAttribute('data-hw-thumb-glass-count') !== '2' || await createPreview.getAttribute('data-hw-thumb-drawer-count') !== '2') throw new Error('Shahin chat drawing does not reflect two glass doors and two lower drawers');
     await page.locator('.sh-action-card .sh-approve').click();
     await page.waitForFunction(n => window.__shahinGetAppContext().units.length === n + 1, beforeUnits);
     const created = await page.evaluate(() => window.__shahinGetAppContext().selectedUnit);
-    if (created?.name !== 'وحدة اختبار شاهين' || created?.width !== 80 || created?.bodyMaterial !== 'كونتر ميلامين' || created?.doorMaterial !== 'نفس خامة الجسم' || created?.finish !== 'W533' || created?.glassDoors !== 1) throw new Error('Approved AI unit action did not update the live app model, material, finish and glass');
+    if (created?.name !== 'دولاب اختبار شاهين' || created?.width !== 120 || created?.height !== 244 || created?.depth !== 60 || created?.doors !== 2 || created?.drawers !== 2 || created?.bodyMaterial !== 'كونتر ميلامين' || created?.doorMaterial !== 'نفس خامة الجسم' || created?.finish !== 'W533' || created?.glassDoors !== 2) throw new Error('Approved AI unit action did not preserve the exact requested dimensions, doors, glass and lower drawers');
     await page.locator('#shahin-preview-input').fill('UPDATE_TEST_UNIT');
     await page.locator('#shahin-preview-form button').click();
     await page.waitForFunction(() => document.querySelectorAll('.sh-action-card .sh-approve').length > 0, { timeout: 10000 });
