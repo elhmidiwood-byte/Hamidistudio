@@ -460,6 +460,21 @@ const { chromium } = require('playwright');
     const bedAudit=await page.evaluate(()=>{applyTpl('سرير مزدوج (راسية عالية)');return window.hwGetDesignModel(U()).parts.map(x=>x.id)});
     for(const id of ['bed-headboard','bed-side-left','bed-side-right','bed-footboard'])
       if(!bedAudit.includes(id))throw new Error('Bed geometry is missing '+id+': '+bedAudit.join(','));
+    // Sweep every visible library category and validate every template's canonical 3D parts.
+    const fullCatalogAudit=await page.evaluate(()=>{
+      const rows=[],missing=[];
+      for(const [category,names] of CAT){
+        for(const name of names){
+          if(!Object.prototype.hasOwnProperty.call(TPL,name)){missing.push(category+': '+name);continue}
+          applyTpl(name);const u=U(),m=window.hwGetDesignModel(u);
+          const invalid=m.parts.filter(p=>![p.x,p.y,p.z,p.width,p.height,p.depth].every(Number.isFinite)||p.width<=0||p.height<=0||p.depth<=0);
+          if(!m.parts.length||invalid.length)rows.push({category,name,type:u.ty,partCount:m.parts.length,invalid:invalid.map(p=>p.id)});
+        }
+      }
+      return {categories:CAT.length,templates:CAT.reduce((n,c)=>n+c[1].length,0),missing,invalid:rows};
+    });
+    if(fullCatalogAudit.missing.length||fullCatalogAudit.invalid.length)
+      throw new Error('Full catalog geometry audit failed: '+JSON.stringify(fullCatalogAudit));
     // Audit every office/library catalog entry: all must resolve to a real template,
     // and desks/tables must use dedicated, furniture-appropriate geometry.
     const officeAudit=await page.evaluate(()=>{
