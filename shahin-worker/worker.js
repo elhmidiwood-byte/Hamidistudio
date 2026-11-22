@@ -1,5 +1,5 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
-const BUILD = "shahin-dialogue-update-2026-11-22-r2";
+const BUILD = "shahin-general-design-reasoning-2026-11-22-r3";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
 function extractModelText(result){
@@ -30,44 +30,51 @@ function deterministicCreateFallback(message,history,app){
  const userText=all.filter(x=>x.role==="user").map(x=>String(x.content||"")).join(" ");
  const normalized=normalizeArabicDigits(userText).toLowerCase();
  const current=normalizeArabicDigits(message).toLowerCase();
- const explicitIntent=/(اعمل|اعملي|اعمللي|صمم|صمملي|نفذ|نفذلي|جهز|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم|ابدأ|يلا|ارسم|ارسملي)/.test(current);
+ const explicitIntent=/(اعمل|اعملي|اعمللي|اعملك|هعملك|هعمل|صمم|صمملي|نفذ|نفذلي|جهز|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم|ابدأ|يلا|ارسم|ارسملي)/.test(current);
  const latestAssistant=[...(Array.isArray(history)?history:[])].reverse().find(x=>x.role==="assistant")?.content||"";
  const clarification=/^(تمام|نفذ|نفذلي|ابدأ|يلا|موافق|موافقه|اه|ايوه|أيوه|منتصف|في المنتصف|تحت|فوق|يمين|شمال|يسار|مفرد|مزدوج|ثلاثه|ثلاث|درجتين|درجين|ثلاث ادراج|ضلفه|ضلفتين|ضلفه واحده|بدون ادراج|ميلامين|ملامين)$/i.test(current);
- const priorQuestion=/(\?|؟|تقصد|اختار|حدد|مكان الادراج|عدد الادراج|الخامة|نوع السرير)/i.test(latestAssistant);
- const hasPriorIntent=/(اعمل|اعملي|اعمللي|صمم|صمملي|نفذ|نفذلي|جهز|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم|ارسم)/.test(normalized);
+ const priorQuestion=/(\\?|؟|تقصد|اختار|حدد|مكان الادراج|عدد الادراج|الخامة|نوع السرير)/i.test(latestAssistant);
+ const hasPriorIntent=/(اعمل|اعملي|اعمللي|اعملك|هعملك|هعمل|صمم|صمملي|نفذ|نفذلي|جهز|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم|ارسم)/.test(normalized);
  if(!explicitIntent&&!(clarification&&priorQuestion&&hasPriorIntent))return null;
  const templates=Array.isArray(app?.templates)?app.templates.filter(x=>typeof x==="string"):[];
- const normalizedTemplates=templates.map(name=>({name,n:normalizeArabicDigits(name).toLowerCase()}));
  const choose=name=>templates.includes(name)?name:null;
- let templateMatch=normalizedTemplates.filter(x=>x.n&&normalizedizedIncludes(normalized,x.n)).sort((a,b)=>b.n.length-a.n.length)[0]||null;
- const hasDrawers=/(ادراج|درج|أدراج)/.test(normalized);
- const hasTwoDoors=/(ضلفتين|بابين|2\s*ضلف)/.test(normalized);
- const hasThreeDoors=/(ثلاث ضلف|3\s*ضلف)/.test(normalized);
- const hasOneDoor=/(ضلفه واحده|ضلفه|باب واحد)/.test(normalized);
+ let templateMatch=templates.map(name=>({name,n:normalizeArabicDigits(name).toLowerCase()})).filter(x=>x.n&&normalized.includes(x.n)).sort((a,b)=>b.n.length-a.n.length)[0]||null;
+ const hasDrawers=/(ادراج|درج)/.test(normalized);
+ const hasTwoDoors=/(ضلفتين|بابين|2\\s*ضلف|ضلفتان)/.test(normalized);
+ const hasThreeDoors=/(ثلاث ضلف|3\\s*ضلف|ثلاثه ابواب)/.test(normalized);
+ const hasOneDoor=/(ضلفه واحده|ضلفه|باب واحد|باب مفرد)/.test(normalized);
  if(/دولاب/.test(normalized)){
-  if(hasTwoDoors&&hasDrawers)templateMatch={name:choose("دولاب ضلفتين مع أدراج"),n:"دولاب ضلفتين مع ادراج"};
+  if(hasDrawers)templateMatch={name:choose("دولاب بأدراج سفلية"),n:"دولاب بادراج سفليه"};
   else if(hasTwoDoors)templateMatch={name:choose("دولاب ضلفتين"),n:"دولاب ضلفتين"};
   else if(hasThreeDoors)templateMatch={name:choose("دولاب 3 ضلف"),n:"دولاب 3 ضلف"};
-  else if(hasOneDoor)templateMatch={name:choose("دولاب ضلفة"),n:"دولاب ضلفه"};
-  else if(hasDrawers)templateMatch={name:choose("دولاب بأدراج سفلية"),n:"دولاب بادراج سفليه"};
+  else if(hasOneDoor)templateMatch={name:choose("دولاب ضلفتين"),n:"دولاب ضلفتين"};
  }
  if(!templateMatch&&/كومودينو/.test(normalized))templateMatch={name:choose(/(3|ثلاث)/.test(normalized)?"كومودينو 3 أدراج":"كومودينو"),n:"كومودينو"};
- if(!templateMatch&&/مكتب/.test(normalized))templateMatch={name:choose(/مدير/.test(normalized)?"مكتب مدير":/بدون ادراج/.test(normalized)?"مكتب بدون أدراج":hasDrawers?"مكتب بدرجين":"مكتب موظف"),n:"مكتب"};
+ if(!templateMatch&&/مكتب/.test(normalized))templateMatch={name:choose(/مدير/.test(normalized)?"مكتب مدير":/بدون ادراج/.test(normalized)?"مكتب بدون أدراج":"مكتب موظف"),n:"مكتب"};
  if(!templateMatch&&/سرير/.test(normalized)){
-  const bedName=/(120|مائه وعشرين)/.test(normalized)?"سرير 120":/(180|كينج)/.test(normalized)?"سرير 180 (كينج)":/(140)/.test(normalized)?"سرير 140 (راسية عالية)":/مفرد/.test(normalized)?"سرير مفرد":null;
+  const bedName=/مفرد/.test(normalized)?"سرير مفرد":/كينج|180/.test(normalized)?"سرير مزدوج (راسية عالية)":/140/.test(normalized)?"سرير مزدوج (راسية عالية)":null;
   if(bedName)templateMatch={name:choose(bedName),n:normalizeArabicDigits(bedName).toLowerCase()};
  }
  if(!templateMatch&&/شيفونيره/.test(normalized))templateMatch={name:choose("شيفونيرة"),n:"شيفونيره"};
- if(!templateMatch)return null;
- const defaults={"دولاب ضلفتين مع أدراج":{w:120,h:220,d:58,doors:2,shelves:3,drawers:3},"دولاب ضلفتين":{w:100,h:220,d:55,doors:2,shelves:4,drawers:0},"دولاب 3 ضلف":{w:150,h:220,d:60,doors:3,shelves:4,drawers:0},"دولاب ضلفة":{w:50,h:200,d:55,doors:1,shelves:4,drawers:0},"دولاب بأدراج سفلية":{w:150,h:220,d:60,doors:3,shelves:3,drawers:2},"سرير 120":{w:120,h:100,d:200,doors:0,shelves:0,drawers:0},"سرير مفرد":{w:90,h:100,d:200,doors:0,shelves:0,drawers:0}};
- const base=(app?.template_defaults&&app.template_defaults[templateMatch.name])||defaults[templateMatch.name]||{};
- const pair=normalized.match(/(\d+(?:\.\d+)?)\s*(?:سم)?\s*(?:×|x|\*)\s*(\d+(?:\.\d+)?)(?:\s*(?:×|x|\*)\s*(\d+(?:\.\d+)?))?/i);
+ if(!templateMatch?.name)return null;
+ const defaults={
+  "دولاب ضلفتين":{w:100,h:220,d:55,doors:2,shelves:4,drawers:0},
+  "دولاب 3 ضلف":{w:150,h:220,d:60,doors:3,shelves:4,drawers:0},
+  "دولاب بأدراج سفلية":{w:150,h:220,d:60,doors:3,shelves:3,drawers:2},
+  "كومودينو":{w:45,h:50,d:40,doors:0,shelves:0,drawers:2},
+  "مكتب موظف":{w:140,h:75,d:60,doors:0,shelves:0,drawers:3},
+  "مكتب مدير":{w:180,h:75,d:80,doors:0,shelves:0,drawers:3},
+  "سرير مفرد":{w:90,h:100,d:200,doors:0,shelves:0,drawers:0}
+ };
+ const base=(defaults[templateMatch.name]||{});
+ const pair=normalized.match(/(\\d+(?:\\.\\d+)?)\\s*(?:سم)?\\s*(?:×|x|\\*)\\s*(\\d+(?:\\.\\d+)?)(?:\\s*(?:×|x|\\*)\\s*(\\d+(?:\\.\\d+)?))?/i);
  const labelled=(patterns)=>{for(const re of patterns){const m=normalized.match(re);if(m)return Number(m[1])}return null};
- const widthLabel=labelled([/(?:العرض|عرض)\s*[:：]?\s*(\d+(?:\.\d+)?)/,/(\d+(?:\.\d+)?)\s*سم\s*عرض/]);
- const heightLabel=labelled([/(?:الارتفاع|ارتفاع)\s*[:：]?\s*(\d+(?:\.\d+)?)/,/(\d+(?:\.\d+)?)\s*سم\s*ارتفاع/]);
- const depthLabel=labelled([/(?:العمق|عمق)\s*[:：]?\s*(\d+(?:\.\d+)?)/]);
- const width=widthLabel??(pair?Number(pair[1]):null);
- const height=heightLabel??(pair?Number(pair[2]):null);
+ const widthLabel=labelled([/(?:العرض|عرض)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)/,/(\\d+(?:\\.\\d+)?)\\s*سم\\s*عرض/]);
+ const heightLabel=labelled([/(?:الارتفاع|ارتفاع)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)/,/(\\d+(?:\\.\\d+)?)\\s*سم\\s*ارتفاع/]);
+ const depthLabel=labelled([/(?:العمق|عمق)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)/]);
+ const loneWardrobeWidth=/دولاب/.test(normalized)?labelled([/دولاب[^0-9]{0,35}(\\d+(?:\\.\\d+)?)\\s*سم/]):null;
+ const width=widthLabel??(pair?Number(pair[1]):loneWardrobeWidth);
+ const height=heightLabel??(pair?Number(pair[2]):(Number(base.h)>0?Number(base.h):null));
  const depth=depthLabel??(pair?.[3]?Number(pair[3]):(Number(base.d)>0?Number(base.d):undefined));
  if(!(Number(width)>0&&Number(height)>0&&Number(width)<=1000&&Number(height)<=1000&&(depth===undefined||(depth>0&&depth<=1000))))return null;
  const isWardrobe=/دولاب/.test(templateMatch.name);
@@ -75,13 +82,13 @@ function deterministicCreateFallback(message,history,app){
  if(depth!==undefined)action.depth=Number(depth);
  if(isWardrobe){
   action.doors=hasTwoDoors?2:hasThreeDoors?3:hasOneDoor?1:Number(base.doors??0);
-  action.drawers=hasDrawers?Number(base.drawers??(normalized.match(/(\d+)\s*(?:ادراج|درج)/)?.[1]||2)):Number(base.drawers??0);
+  const drawerMatch=normalized.match(/(\\d+)\\s*(?:ادراج|درج)/);
+  const wordDrawerCount=/(درجين|درجتين|ادراجين|درجين تحت)/.test(normalized)?2:/(ثلاثه ادراج|ثلاث ادراج)/.test(normalized)?3:null;
+  action.drawers=hasDrawers?(drawerMatch?Number(drawerMatch[1]):(wordDrawerCount??Number(base.drawers??2))):Number(base.drawers??0);
   action.shelves=Number(base.shelves??0);
  }
- const drawerMatch=normalized.match(/(\d+)\s*(?:ادراج|درج)/);
- if(drawerMatch&&hasDrawers)action.drawers=Number(drawerMatch[1]);
  if(/ميلامين|ملامين/.test(normalized))action.body_material="ميلامين";
- return {reply:"جهزت معاينة "+templateMatch.name+" بمقاس "+width+" × "+height+" سم"+(isWardrobe&&hasDrawers?"، مع الأدراج":"")+". راجع الشكل والتقسيم قبل الإضافة.",action};
+ return {reply:"جهزت معاينة "+templateMatch.name+" بمقاس "+width+" × "+height+" سم"+(isWardrobe&&hasDrawers?"، مع "+action.drawers+" درج سفلي وضلف "+action.doors:"")+". راجع الشكل والتقسيم قبل الإضافة.",action};
 }
 function normalizedizedIncludes(text,needle){return text.includes(needle)}
 
