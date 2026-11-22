@@ -9,6 +9,17 @@ header img{height:46px;background:#fff;border-radius:8px;padding:3px}header b{co
 nav{display:flex;gap:6px;overflow-x:auto;background:var(--nv);padding:0 10px 8px;position:sticky;top:64px;z-index:4}
 nav button{flex:1;min-width:84px;background:#1b2a4a;color:#dfe5f2;border:0;border-radius:8px;padding:9px 6px;font:inherit;cursor:pointer}nav button.on{background:var(--gd);color:#111;font-weight:700}
 main{max-width:1100px;margin:auto;padding:12px}
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+header,nav{width:100%;max-width:100%;min-width:0;left:0;right:0}
+header{flex-wrap:nowrap}
+nav{box-sizing:border-box;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+# m{min-width:0}
+#m{width:100%;max-width:1100px;min-width:0;overflow-x:hidden}
+#m.hw-units-page{overflow:visible}
+#m.hw-units-page .hw-units-scroll{width:100%;max-width:100%;overflow-x:auto;overflow-y:visible;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+#m.hw-units-page .hw-units-canvas{min-width:760px}
+@media(min-width:800px){#m.hw-units-page .hw-units-canvas{min-width:0}}
 .cd{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
 h3{margin:0 0 8px;font-size:16px;color:var(--gd)}
 .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
@@ -775,7 +786,7 @@ function r(){
  const T=[['u','الوحدات'],['c','التقطيع'],['g','الغرفة'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار']];
  nv.innerHTML=T.map(t=>`<button type="button" class="${S.tab===t[0]?'on':''}" onclick="hwNavigateTab('${t[0]}')">${t[1]}</button>`).join('');
  const renderers={u:tUnits,c:tCut,g:tRoom,t:tCost,o:tOrder,p:tPrice};
- try{const renderer=renderers[S.tab];if(typeof renderer!=='function')throw new Error('Unknown page: '+S.tab);m.innerHTML=renderer();rp();if(S.tab==='g'){rmCtl();rmDraw();rmBind()}}
+ try{const renderer=renderers[S.tab];if(typeof renderer!=='function')throw new Error('Unknown page: '+S.tab);if(S.tab==='u'){m.classList.add('hw-units-page');m.innerHTML='<div class="hw-units-scroll"><div class="hw-units-canvas">'+renderer()+'</div></div>'}else{m.classList.remove('hw-units-page');m.innerHTML=renderer()}rp();if(S.tab==='g'){rmCtl();rmDraw();rmBind()}}
  catch(err){console.error('Hammidi Studio page render failed:',S.tab,err);m.innerHTML='<div class="cd" role="alert"><b>تعذر فتح الصفحة</b><p>حصل خطأ أثناء عرض المحتوى. جرّب الانتقال مرة أخرى.</p><small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small></div>'}
  if(typeof window.hwSyncFinishPalette==='function')window.hwSyncFinishPalette();
 }
