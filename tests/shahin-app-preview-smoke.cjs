@@ -19,6 +19,8 @@ const { chromium } = require('playwright');
     await page.goto('http://127.0.0.1:4173/shahin-app-preview/index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#shahin-preview-fab', { timeout: 15000 });
     await page.waitForFunction(() => window.__shahinWidgetReady === true, { timeout: 15000 });
+    const apiUrl = await page.evaluate(() => window.SHAHIN_API_URL);
+    if (apiUrl !== 'https://mock-shahin.test/chat') throw new Error('Shahin API URL override was not read by the widget');
     if (!(await page.title()).includes('برنامج التسعير الذكي')) throw new Error('Original Hammidi Studio title missing');
     if (!(await page.locator('header').count())) throw new Error('Original app header missing');
     if (!(await page.locator('#shahin-preview-fab').isVisible())) throw new Error('Floating Shahin button is not visible');
