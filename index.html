@@ -1081,7 +1081,18 @@ r();
   const trigger=ev.target.closest('.hw-f-trigger');
   if(trigger){const tray=trigger.parentElement.querySelector('.hw-f-tray'),open=tray.hidden;tray.hidden=!open;trigger.setAttribute('aria-expanded',String(open));trigger.querySelector('.hw-f-chevron').textContent=open?'⌃':'⌄';return;}
   const b=ev.target.closest('[data-hw-finish]');if(!b)return;
-  S.hwFinish=b.dataset.hwFinish;sv();r();
+  S.hwFinish=b.dataset.hwFinish;
+  const tray=b.closest('.hw-f-tray'),trigger=tray?.parentElement.querySelector('.hw-f-trigger');
+  if(tray)tray.hidden=true;
+  if(trigger){
+   trigger.setAttribute('aria-expanded','false');
+   const arrow=trigger.querySelector('.hw-f-chevron');if(arrow)arrow.textContent='⌄';
+   const classes={'solid-light':'solid1','solid-dark':'solid2','5085':'5085','W533':'w533','2710':'2710','2025':'2025','W477/1':'w477','W433':'w433'};
+   const chip=trigger.querySelector('.hw-f-chip');if(chip)chip.className='hw-f-chip hw-f-'+(classes[S.hwFinish]||'5085');
+   const label=trigger.querySelector('.hw-f-current span');if(label)label.textContent='تم اختيار '+(b.getAttribute('aria-label')||'لون');
+  }
+  tray?.querySelectorAll('[data-hw-finish]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  sv();r();
  });
  r();
  const finishHost=document.getElementById('m');
