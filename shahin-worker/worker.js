@@ -116,7 +116,8 @@ ${context}`;
    const result=await env.AI.run(MODEL,{messages:[{role:"system",content:system},...history,{role:"user",content:message}],max_tokens:1000,temperature:0.25,chat_template_kwargs:{enable_thinking:false}});
    const raw=extractModelText(result);
    const parsed=parseModelOutput(raw);
-   const reply=String(parsed.reply||"").trim();
+   let reply=String(parsed.reply||"").trim();
+   if(reply&&!/^يا صديقي[،,]/.test(reply))reply="يا صديقي، "+reply;
    if(!reply){console.error("Empty/invalid AI result",JSON.stringify(result).slice(0,1000));return Response.json({error:"شاهين لم يرجّع إجابة واضحة. جرّب صياغة السؤال تاني."},{status:502,headers})}
    const action=parsed.action&&typeof parsed.action==="object"?parsed.action:null;
    return Response.json({reply,action},{headers});
