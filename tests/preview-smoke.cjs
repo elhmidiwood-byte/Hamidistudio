@@ -406,8 +406,8 @@ const { chromium } = require('playwright');
     if(thumbnailDoors<4) throw new Error('Door details are missing from catalog thumbnails: '+thumbnailDoors);
     // Catalog category behaves as an accordion: clicking the active label hides its cards.
     const activeCategory=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip').first();
+    await activeCategory.evaluate(el=>el.click());await page.waitForTimeout(60);
     await activeCategory.evaluate(el=>el.click());await page.waitForTimeout(80);
-    if(!await activeCategory.evaluate(el=>el.classList.contains('on'))) {await activeCategory.evaluate(el=>el.click());await page.waitForTimeout(80)}
     if(await page.locator('.shg').count())throw new Error('Active catalog category did not collapse');
     await activeCategory.evaluate(el=>el.click());await page.waitForTimeout(80);
     if(!(await page.locator('.shg .shp').count()))throw new Error('Catalog category did not expand again');
