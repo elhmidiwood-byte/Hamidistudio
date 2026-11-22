@@ -1736,6 +1736,7 @@ fab.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggle(t
 panel.querySelector('.sh-close')?.addEventListener('click',e=>{e.preventDefault();toggle(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)});
 function add(text,kind){const el=document.createElement('div');el.className='sh-msg '+(kind==='user'?'sh-user':'sh-bot');el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;return el}
+function setShahinSleep(sleeping){fab.classList.toggle('sh-sleeping',!!sleeping);fab.setAttribute('aria-label',sleeping?'شاهين مش شغال دلوقتي — شاهين نائم':'افتح شاهين النجار الذكي');fab.title=sleeping?'شاهين مش شغال دلوقتي':'شاهين النجار الذكي';const small=fab.querySelector('.sh-fab-copy small');if(small)small.textContent=sleeping?'شاهين مش شغال دلوقتي':'اسأل عن أي حاجة';const note=panel.querySelector('.sh-sleep-note');if(sleeping&&!note){const el=document.createElement('div');el.className='sh-sleep-note';el.textContent='شاهين واخد غفوة دلوقتي 😴 جرّب تاني لما يصحى.';panel.querySelector('.sh-disclaimer')?.after(el)}else if(!sleeping)note?.remove();}
 chatHistory.forEach(item=>add(item.content,item.role==='user'?'user':'bot'));
 function appContext(){
  try{
@@ -1983,11 +1984,12 @@ async function send(q){
  sendBtn.disabled=true;sendBtn.textContent='...';const wait=add('شاهين بيفكر...','bot');wait.classList.add('sh-thinking');
  try{
   const controller=new AbortController();const timeoutId=setTimeout(()=>controller.abort(),60000);let res;try{res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history:chatHistory.slice(0,-1).slice(-20),context:appContext()}),signal:controller.signal})}finally{clearTimeout(timeoutId)}
-  const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||('خطأ في الاتصال ('+res.status+')'));
+  const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error([data.error,data.detail].filter(Boolean).join(' — ')||('خطأ في الاتصال ('+res.status+')'));
   const reply=String(data.reply||'').trim();if(!reply)throw new Error('المحرك لم يرجّع إجابة. جرّب مرة تانية.');
+  setShahinSleep(false);
   wait.classList.remove('sh-thinking');wait.textContent=reply;chatHistory.push({role:'assistant',content:reply});if(chatHistory.length>40)chatHistory.splice(0,chatHistory.length-40);saveShahinMemory();
   showAction(data.action,wait);
- }catch(err){wait.classList.remove('sh-thinking');wait.textContent=err?.name==='AbortError'?'شاهين ما قدرش يرجّع الرد خلال 60 ثانية. جرّب رسالة أقصر؛ ولو اتكرر، فالمحرك نفسه محتاج مراجعة.':(navigator.onLine===false||err?.name==='TypeError')?'البرنامج شغال وبياناتك محفوظة على الجهاز، لكن شاهين محتاج إنترنت عشان يرد. اتصل بالإنترنت وجرب تاني.':'مش قادر أوصل لإجابة دلوقتي: '+(err.message||'مشكلة اتصال')+' . جرّب تاني.'}
+ }catch(err){wait.classList.remove('sh-thinking');const quotaError=/4006|used up.{0,50}(daily|allocation)|daily free allocation|free allocation|neurons/i.test(String(err?.message||''));if(quotaError){setShahinSleep(true);wait.textContent='شاهين مش شغال دلوقتي 😴 خلصت حصة التشغيل المجانية لليوم، وهيصحى لما الحصة تتجدد.'}else{wait.textContent=err?.name==='AbortError'?'شاهين ما قدرش يرجّع الرد خلال 60 ثانية. جرّب رسالة أقصر؛ ولو اتكرر، فالمحرك نفسه محتاج مراجعة.':(navigator.onLine===false||err?.name==='TypeError')?'البرنامج شغال وبياناتك محفوظة على الجهاز، لكن شاهين محتاج إنترنت عشان يرد. اتصل بالإنترنت وجرب تاني.':'مش قادر أوصل لإجابة دلوقتي: '+(err.message||'مشكلة اتصال')+' . جرّب تاني.'}}
  finally{sendBtn.disabled=false;sendBtn.textContent='إرسال';messages.scrollTop=messages.scrollHeight}
 }
 form.addEventListener('submit',e=>{e.preventDefault();send(input.value)});
@@ -2066,6 +2068,15 @@ window.__shahinGetAppContext=appContext;window.__shahinWidgetReady=true;
 .sh-feedback button{border:1px solid #d9cbb6;border-radius:7px;background:#fff;padding:5px 10px;color:#59462f;font:inherit;cursor:pointer}
 .sh-feedback button:disabled{opacity:.55;cursor:wait}
 .sh-feedback small{flex-basis:100%;color:#887c6b;font-size:11px}
+</style>
+
+<style id="SHAHIN_SLEEP_STATE_V1">
+#shahin-preview-fab.sh-sleeping .sh-fab-avatar{position:relative;filter:saturate(.68);}
+#shahin-preview-fab.sh-sleeping .sh-fab-avatar::before{content:"⌣  ⌣";position:absolute;z-index:2;left:50%;top:46%;transform:translate(-50%,-50%);white-space:nowrap;font:900 17px/1 Tahoma,Arial,sans-serif;letter-spacing:1px;color:#241b13;text-shadow:0 1px 2px #fff,0 0 3px #fff;pointer-events:none}
+#shahin-preview-fab.sh-sleeping .sh-fab-avatar::after{content:"Zzz";position:absolute;z-index:3;right:-3px;top:-5px;padding:2px 5px;border-radius:9px;background:#fff8e7;color:#8b6b25;font:900 13px/1.2 Tahoma,Arial,sans-serif;box-shadow:0 1px 5px #0002;transform:rotate(9deg);pointer-events:none}
+#shahin-preview-fab.sh-sleeping .sh-online{display:none}
+#shahin-preview-fab.sh-sleeping .sh-fab-copy small{color:#8b6b25;font-weight:700}
+#shahin-preview-panel .sh-sleep-note{padding:6px 12px;background:#f5edda;color:#806329;border-bottom:1px solid #e6d7b7;font-size:11px;text-align:center}
 </style>
 </body>
 </html>
