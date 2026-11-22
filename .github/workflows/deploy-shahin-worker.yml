@@ -61,6 +61,17 @@ jobs:
             https://hammidi-shahin.elhmidiwood.workers.dev/chat)
           echo "$response" | jq .
           echo "$response" | jq -e '.action.type == "create_unit" and .action.template == "كومودينو" and .action.width == 50 and .action.height == 50'
+      - name: Verify wardrobe creation with two doors, drawers, and labeled dimensions
+        shell: bash
+        run: |
+          set -euo pipefail
+          response=$(curl --fail --silent --show-error --max-time 90 \
+            -H "Origin: https://elhmidiwood-byte.github.io" \
+            -H "Content-Type: application/json" \
+            -d '{"message":"عايز ترسملي دولاب ضلفتين فيه إدراج عرض 120 سم إرتفاع 240","history":[],"context":{"connected":true,"templates":["دولاب ضلفتين","دولاب ضلفتين مع أدراج","دولاب 3 ضلف","دولاب بأدراج سفلية"]}}' \
+            https://hammidi-shahin.elhmidiwood.workers.dev/chat)
+          echo "$response" | jq .
+          echo "$response" | jq -e '.action.type == "create_unit" and .action.template == "دولاب ضلفتين مع أدراج" and .action.width == 120 and .action.height == 240 and .action.depth == 58 and .action.doors == 2 and .action.drawers == 3'
       - name: Verify latest furniture corrections override stale drawer suggestions
         shell: bash
         run: |
