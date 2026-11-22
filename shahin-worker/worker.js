@@ -109,8 +109,8 @@ function applyLatestUserCorrections(action,history,context){
  if(!action||typeof action!=="object")return action;
  const userTurns=(Array.isArray(history)?history:[]).filter(x=>x?.role==="user").slice(-6);
  const recent=normalizeArabicDigits(userTurns.map(x=>x.content||"").join(" ")).toLowerCase();
- const explicitlyNoDrawers=/(?:مش\\s*عايز\\s*(?:اي\\s*)?(?:ادراج|درج)|ما\\s*عايزش\\s*(?:ادراج|درج)|بدون\\s*ادراج|من\\s*غير\\s*ادراج|مش\\s*عايز\\s*ادراج)/.test(recent);
- const explicitlySingleDoor=/(?:ضلفه\\s*(?:واحده)?|باب\\s*واحد)/.test(recent)&&!/(?:ضلفتين|بابين|ضلفتان)/.test(recent);
+ const explicitlyNoDrawers=/(?:مش\s*عايز\s*(?:اي\s*)?(?:ادراج|درج)|ما\s*عايزش\s*(?:ادراج|درج)|بدون\s*ادراج|من\s*غير\s*ادراج|مش\s*عايز\s*ادراج)/.test(recent);
+ const explicitlySingleDoor=/(?:ضلفه\s*(?:واحده)?|باب\s*واحد)/.test(recent)&&!/(?:ضلفتين|بابين|ضلفتان)/.test(recent);
  if(!explicitlyNoDrawers||!explicitlySingleDoor)return action;
  const templates=Array.isArray(context?.templates)?context.templates.filter(x=>typeof x==="string"):[];
  if(action.type==="create_unit"){
