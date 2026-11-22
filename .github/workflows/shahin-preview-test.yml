@@ -22,6 +22,8 @@ jobs:
           npm init -y
           npm install --no-save playwright
           npx playwright install --with-deps chromium
+      - name: Check Shahin Worker syntax
+        run: node --check shahin-worker/worker.js
       - name: Start local server
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/shahin-server.log 2>&1 &
