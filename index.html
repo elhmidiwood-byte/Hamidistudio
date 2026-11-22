@@ -2397,31 +2397,7 @@ window.__shahinGetAppContext=appContext;window.__shahinWidgetReady=true;
 })();
 </script>
 <script id="HW_UPDATE_ANNOUNCEMENT_V2">
-(()=>{
- const countKey='hw_update_notice_shahin_20261122_count';
- const sessionKey='hw_update_notice_shahin_20261122_session';
- try{
-  const count=Math.max(0,parseInt(localStorage.getItem(countKey)||'0',10)||0);
-  if(count>=3||sessionStorage.getItem(sessionKey)==='1')return;
-  localStorage.setItem(countKey,String(count+1));
-  sessionStorage.setItem(sessionKey,'1');
- }catch(e){if(window.__hwShahinNoticeShown)return;window.__hwShahinNoticeShown=true}
- const layer=document.createElement('div');
- layer.id='hw-update-announcement';
- layer.setAttribute('role','dialog');
- layer.setAttribute('aria-modal','true');
- layer.setAttribute('aria-labelledby','hw-update-title');
- layer.innerHTML='<div class="hw-update-card"><div class="hw-update-logo"><img alt="شعار الحميدي وود"></div><span class="hw-update-new">ميزة جديدة</span><h2 id="hw-update-title">شاهين النجار الذكي وصل!</h2><p class="hw-update-sub">مساعدك الجديد داخل الحميدي ستوديو — اسأله عن النجارة والخامات والتصميم، وخليه يساعدك تفهم التكلفة من بيانات البرنامج.</p><ul><li>اسأله عن الخامات والتصنيع وحلول النجارة.</li><li>اطلب منه اقتراح وحدة جديدة أو تعديل تصميمك.</li><li>راجع كل مقترح ووافق عليه قبل التنفيذ.</li></ul><p class="hw-update-sign">جرّب شاهين من الزر العائم أسفل الشاشة، أو ابدأ المحادثة الآن.</p><div class="hw-update-actions"><button type="button" class="hw-update-close">جرّب شاهين الآن</button><button type="button" class="hw-update-later">لاحقًا</button></div></div>';
- const source=document.querySelector('header img.logo');
- const img=layer.querySelector('img');
- if(source&&source.src)img.src=source.src;else img.remove();
- document.body.appendChild(layer);
- const dismiss=()=>layer.remove();
- layer.querySelector('.hw-update-close').addEventListener('click',()=>{dismiss();if(typeof window.__shahinToggle==='function')window.__shahinToggle(true)});
- layer.querySelector('.hw-update-later').addEventListener('click',dismiss);
- layer.addEventListener('click',e=>{if(e.target===layer)dismiss()});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.contains(layer))dismiss()},{once:true});
-})();
+/* Non-blocking update notice disabled to prevent startup overlay on mobile. */
 </script>
 <script id="HW_PWA_UPDATE_V9">
 (()=>{
