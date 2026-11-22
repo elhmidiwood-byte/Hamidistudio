@@ -157,13 +157,26 @@ const { chromium } = require('playwright');
         if(!expected[p.id])continue;
         const [rowName,aKey,bKey]=expected[p.id],dims={width:Math.max(1,p.width-1),height:Math.max(1,p.height-1),depth:Math.max(1,p.depth-1)};
         u.hw3dDims[p.id]=dims;sv();r();
-        const edited=window.hwGetDesignModel(U()).parts.find(x=>x.id===p.id),row=gen(U(),S.sel).find(x=>x.hwPartId===p.id);
+        const edited=window.hwGetDesignModel(U()).parts.find(x=>x.id===p.id),row=gen(U(),S.sel).find(x=>x.hwPartId===p.id),costRow=calc().parts.find(x=>x.hwPartId===p.id);
         const a=edited[aKey],b=edited[bKey],wantL=Math.max(a,b),wantW=Math.min(a,b);
-        results.push({id:p.id,rowName,row:row&&{l:row.l,w:row.w,q:row.q},wantL,wantW,ok:!!row&&Math.abs(row.l-wantL)<.01&&Math.abs(row.w-wantW)<.01});
+        results.push({id:p.id,rowName,row:row&&{l:row.l,w:row.w,q:row.q},costRow:costRow&&{l:costRow.l,w:costRow.w,q:costRow.q},wantL,wantW,ok:!!row&&!!costRow&&Math.abs(row.l-wantL)<.01&&Math.abs(row.w-wantW)<.01&&Math.abs(costRow.l-wantL)<.01&&Math.abs(costRow.w-wantW)<.01});
       }
       return results;
     });
-    if(allStandardPartsSync.length<10||allStandardPartsSync.some(x=>!x.ok))throw new Error('One or more standard cabinet part edits failed to synchronize with cutting: '+JSON.stringify(allStandardPartsSync));
+    if(allStandardPartsSync.length<10||allStandardPartsSync.some(x=>!x.ok))throw new Error('One or more standard cabinet part edits failed to synchronize with cutting/costing: '+JSON.stringify(allStandardPartsSync));
+    const orthographicDimensions=await page.evaluate(()=>{
+      const m=window.hwGetDesignModel(U()),p=m.parts.find(x=>x.id==='left'),views=[...document.querySelectorAll('#pv .hw3d-canonical-preview .hw3d-ortho-view svg')];
+      if(!p||views.length!==3)return {error:'missing part or orthographic views'};
+      const rects=views.map(v=>v.querySelector('[data-hw-model-part="left"]'));
+      return {front:rects[0]&&[+rects[0].getAttribute('width'),+rects[0].getAttribute('height')],side:rects[1]&&[+rects[1].getAttribute('width'),+rects[1].getAttribute('height')],top:rects[2]&&[+rects[2].getAttribute('width'),+rects[2].getAttribute('height')],expected:[[p.width,p.height],[p.depth,p.height],[p.width,p.depth]]};
+    });
+    if(orthographicDimensions.error||orthographicDimensions.expected.some((e,i)=>!orthographicDimensions[['front','side','top'][i]]||Math.abs(orthographicDimensions[['front','side','top'][i]][0]-e[0])>.01||Math.abs(orthographicDimensions[['front','side','top'][i]][1]-e[1])>.01))throw new Error('Lower front/side/top previews do not share the edited 3D part dimensions: '+JSON.stringify(orthographicDimensions));
+    const persistedBefore=await page.evaluate(()=>({dims:JSON.stringify(U().hw3dDims||{}),parts:gen(U(),S.sel).map(x=>({id:x.hwPartId||'',n:x.n,l:x.l,w:x.w,q:x.q}))}));
+    await page.reload({waitUntil:'networkidle'});
+    await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
+    const persistedAfter=await page.evaluate(()=>({dims:JSON.stringify(U().hw3dDims||{}),parts:gen(U(),S.sel).map(x=>({id:x.hwPartId||'',n:x.n,l:x.l,w:x.w,q:x.q}))}));
+    if(persistedBefore.dims!==persistedAfter.dims||JSON.stringify(persistedBefore.parts)!==JSON.stringify(persistedAfter.parts))throw new Error('3D edits were not preserved consistently after refresh: '+JSON.stringify({persistedBefore,persistedAfter}));
+
     // Free design additions: select a tool in the 3D preview, then tap a compartment.
     await page.evaluate(()=>{
       window.__hwTestOriginalUnit=JSON.parse(JSON.stringify(U()));
