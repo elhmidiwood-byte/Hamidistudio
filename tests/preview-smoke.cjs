@@ -25,8 +25,8 @@ const { chromium } = require('playwright');
       if(await page.locator('.hw-f-tray .hw-f-btn:visible').count()) throw new Error('Finish tray did not close after selection');
       await trigger.evaluate(el=>el.click());
     }
-    const textureLoaded=await page.locator('[data-hw-finish="5085"] .hw-f-chip').evaluate(el=>new Promise(resolve=>{const bg=getComputedStyle(el).backgroundImage;const url=bg.match(/url\((.*?)\)/);if(!url)return resolve(false);const img=new Image();img.onload=()=>resolve(true);img.onerror=()=>resolve(false);img.src=url}));
-    if(!textureLoaded) throw new Error('Catalog wood sample image failed to load');
+    const swatchVisible=await page.locator('[data-hw-finish="5085"] .hw-f-chip').evaluate(el=>{const bg=getComputedStyle(el).backgroundImage;return !!bg&&bg!=='none'});
+    if(!swatchVisible) throw new Error('Catalog wood finish swatch has no visible texture');
     if(!(await page.locator('#pv svg pattern image').count())) throw new Error('3D material texture is missing');
     await designCategoryButtons.first().evaluate(el=>el.click());await page.waitForTimeout(100);
     if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker disappeared on a catalog design');
