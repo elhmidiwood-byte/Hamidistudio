@@ -549,7 +549,7 @@ calc=function(){const c=calc0(),p=S.p,G={};
  ex.forEach(x=>{if(x.ord&&x.qty>0&&!(x.cost>0))W.push('سعر «'+x.key+'» غير مكتوب (تبويب الخامات)')});
  Object.keys(c.A).forEach(id=>{const rr=c.A[id],nm=MT(id).n;if(rr.un.length)W.push('قطع أكبر من اللوح في «'+nm+'»: '+rr.un.map(x=>x.n+' '+f1(x.l)+'×'+f1(x.w)).join('، '));if(verify(rr))W.push('خطأ في توزيع قطع «'+nm+'» — غيّر الخطة من تبويب التقطيع')});
  S.u.forEach(u=>{if(u.ty!=='door')apChk(u).forEach(s=>W.push('«'+u.n+'»: '+s))});S.u.forEach(u=>{if(u.ty==='free')frWarn(u).forEach(s=>W.push('«'+u.n+'»: '+s))});c.warn=W;return c};
-const qprev=u=>{try{const prior=showDoors;showDoors=true;FRQ=1;const rendered=(()=>{try{return prev(u)}finally{FRQ=0;showDoors=prior}})();const m=rendered.match(/<svg[\s\S]*?<\/svg>/);return m?m[0].replace(/ onclick="togD\(\d+\)"/g,'').replace(/cursor:pointer/g,''):''}catch(e){showDoors=true;return''}};
+const qprev=u=>{const prior=showDoors;try{showDoors=true;FRQ=1;const renderer=window.hwThumbnailRenderer||prev;const rendered=renderer(u);const m=rendered.match(/<svg[\s\S]*?<\/svg>/);if(!m)return'';return m[0].replace('<svg','<svg data-hw-thumbnail="true" data-hw-thumb-door-count="'+Math.max(0,Math.round(+u.doors||0))+'"').replace(/ onclick="togD\(\d+\)"/g,'').replace(/cursor:pointer/g,'')}catch(e){return''}finally{FRQ=0;showDoors=prior}};
 
 /* خامات خاصة */
 const SPK={s:['عيدان خشب طبيعي (بالمتر الطولي) — للأسرّة والترابيزات والأجزاء الرفيعة',[['n','الاسم',130],['sw','عرض المقطع سم',70],['st','سمك المقطع سم',70],['price','سعر المتر الطولي ج',100]],{n:'عيدان جديدة',sw:4,st:4,price:0}],
@@ -1203,6 +1203,7 @@ r();
   };
   boards.forEach(boxFaces);
   faces.sort((a,b)=>b.avg-a.avg);
+  if(!faces.length)return '<svg viewBox="0 0 320 180" role="img" aria-label="لا توجد أجزاء في الوحدة"><rect x="1" y="1" width="318" height="178" rx="12" fill="#f7f2e9" stroke="#cbb99b"/><text x="160" y="94" text-anchor="middle" font-size="14" fill="#6b5a43">لا توجد أجزاء — استخدم استعادة الأجزاء</text></svg>';
   const all=faces.flatMap(f=>f.pts),minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x)),minY=Math.min(...all.map(p=>p.y)),maxY=Math.max(...all.map(p=>p.y));
   const pad=45,ww=Math.max(200,maxX-minX+pad*2),hh=Math.max(180,maxY-minY+pad*2),scale=Math.min(ww/(maxX-minX+pad*2),hh/(maxY-minY+pad*2));
   const sx=x=>(x-minX+pad)*scale,sy=y=>(y-minY+pad)*scale;
@@ -1249,6 +1250,7 @@ r();
   const ground='<ellipse cx="'+ww/2+'" cy="'+(hh-18)+'" rx="'+Math.min(ww*.35,180)+'" ry="10" fill="#7e6c50" opacity=".12"/>';
   return '<svg viewBox="0 0 '+ww+' '+hh+'" role="img" aria-label="معاينة ثلاثية الأبعاد قابلة للدوران">'+defs+ground+polygons+doorOverlay+drawerOverlay+slidingOverlay+'</svg>';
  };
+ window.hwThumbnailRenderer=prev;
  const oldPrev=prev;
  let selected=null,angle=-28,zoom=1,showDoors=S.hwShowDoors!==false,partsOpen=false;
  prev=function(u){
@@ -1307,18 +1309,7 @@ r();
  });
  const stop=ev=>{pointers.delete(ev.pointerId);if(!pointers.size)drag=null};document.addEventListener('pointerup',stop);document.addEventListener('pointercancel',stop);
  document.addEventListener('wheel',ev=>{const stage=ev.target.closest('[data-hw-stage]');if(!stage)return;ev.preventDefault();zoom=Math.max(.55,Math.min(1.8,zoom+(ev.deltaY<0?.08:-.08)));stage.innerHTML=makeSvg(selectedUnit(),angle,zoom,selected)},{passive:false});
- const syncGlobalPreview=()=>{
-  const m=document.getElementById('m');if(!m)return;
-  const old=document.getElementById('hw-global-unit-preview');
-  if(S.tab==='u'){if(old)old.remove();return}
-  const u=U();if(!u)return;
-  const state=geometry(u),labels=state.boards.map(b=>'<button type="button" data-hw-pick="'+esc(b.id)+'" aria-pressed="'+(selected===b.id)+'">'+esc(b.label)+'</button>').join('');
-  const markup='<section class="hw3d-real" id="hw-global-unit-preview"><div class="hw3d-real-head"><span>معاينة الوحدة المحددة — متاحة من كل الصفحات</span><span class="hw3d-angle">زاوية '+Math.round((angle%360+360)%360)+'°</span></div><div class="hw3d-real-stage" data-hw-stage>'+makeSvg(u,angle,zoom,selected)+'</div><div class="hw3d-real-controls"><button type="button" data-hw-rotate="-15">↶ تدوير</button><button type="button" data-hw-rotate="15">تدوير ↷</button><button type="button" data-hw-zoom="-1">− تصغير</button><button type="button" data-hw-zoom="1">+ تكبير</button><button type="button" data-hw-home>زاوية البداية</button><button type="button" data-hw-door-toggle aria-pressed="'+showDoors+'">'+(showDoors?'إخفاء الضلف':'إظهار الضلف')+'</button></div><div class="hw3d-real-toolbar"><button type="button" data-hw-parts-toggle aria-expanded="'+partsOpen+'">الأجزاء والتعديل <span>'+(partsOpen?'⌃':'⌄')+'</span></button><div class="hw3d-real-parts-panel" '+(partsOpen?'':'hidden')+'><div class="hw3d-real-parts">'+labels+'</div><div class="hw3d-real-controls"><button type="button" class="danger" data-hw-delete>حذف الجزء المحدد</button><button type="button" data-hw-restore>استعادة الأجزاء</button></div></div></div><div class="hw3d-real-note" data-hw-note>المعاينة مرتبطة بالوحدة المختارة. اعرض الضلف أو التصميم الداخلي وحدد أي جزء لحذفه.</div></section>';
-  if(old)old.outerHTML=markup;else m.insertAdjacentHTML('beforebegin',markup);
- };
- const appMain=document.getElementById('m');
- if(appMain)new MutationObserver(syncGlobalPreview).observe(appMain,{childList:true});
- r();syncGlobalPreview();
+ r();
 })();
 </script>
 </body>

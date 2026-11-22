@@ -9,6 +9,7 @@ const { chromium } = require('playwright');
     await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
     await page.waitForSelector('#m', {timeout:15000});
     await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
+    if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
     if(!(await page.locator('#hw-global-finish').count())) { const diag=await page.evaluate(()=>({errors:window.__testErrors||[],hasM:!!document.getElementById('m'),mStart:document.getElementById('m')?.innerHTML.slice(0,700),scripts:[...document.scripts].map(x=>x.id)})); throw new Error('Global finish palette missing: '+JSON.stringify(diag)+' console='+errors.join(' | ')); }
     const trigger=page.locator('.hw-f-trigger');
     if(await page.locator('.hw-f-tray .hw-f-btn:visible').count()) throw new Error('Finish swatches should be hidden until opening picker');
@@ -30,15 +31,21 @@ const { chromium } = require('playwright');
     const doorsBefore=await doorCount();
     await page.locator('[data-hw-door-toggle]').click();
     const doorsHidden=await doorCount();
+    const firstCategory=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip').first();
+    await firstCategory.click();
+    await page.waitForTimeout(120);
+    if(await doorCount()!==0) throw new Error('Doors reappeared in the 3D preview after rerender while hidden');
+    const thumbnailState=await page.locator('.shp svg[data-hw-thumbnail]').evaluateAll(nodes=>({count:nodes.length,withDoors:nodes.filter(n=>Number(n.dataset.hwThumbDoorCount)>0).length}));
+    if(!thumbnailState.count||!thumbnailState.withDoors) throw new Error('Library thumbnails lost their doors while 3D doors were hidden: '+JSON.stringify(thumbnailState));
     await page.locator('[data-hw-door-toggle]').click();
     const doorsAfter=await doorCount();
-    if(doorsBefore===0||doorsHidden!==0||doorsAfter===0) throw new Error('Door visibility toggle failed: '+JSON.stringify({doorsBefore,doorsHidden,doorsAfter}));
+    if(doorsBefore===0||doorsHidden!==0||doorsAfter===0) throw new Error('Door visibility toggle failed: '+JSON.stringify({doorsBefore,doorsHidden,doorsAfter,thumbnailState}));
     if(await page.locator('#pv .hw-door-overlay').count()===0) throw new Error('Door overlay did not return after enabling doors');
     const partsToggle=page.locator('[data-hw-parts-toggle]');
     if(!(await partsToggle.count())) throw new Error('Parts toolbar is missing');
-    if(await page.locator('.hw3d-real-parts-panel button').count()) throw new Error('Parts toolbar should start collapsed');
+    if(await page.locator('.hw3d-real-parts-panel button:visible').count()) throw new Error('Parts toolbar should start collapsed');
     await partsToggle.click();
-    if(!(await page.locator('.hw3d-real-parts-panel button').count())) throw new Error('Parts toolbar did not expand');
+    if(!(await page.locator('.hw3d-real-parts-panel button:visible').count())) throw new Error('Parts toolbar did not expand');
     await partsToggle.click();
     if(await page.locator('.hw3d-real-parts-panel button:visible').count()) throw new Error('Parts toolbar did not collapse');
     const stage=page.locator('.hw3d-real-stage');
@@ -63,6 +70,11 @@ const { chromium } = require('playwright');
       await page.locator('#nv button').evaluateAll((els,label)=>{const el=els.find(x=>x.textContent.trim()===label);if(!el)throw new Error('Missing tab '+label);el.click()},tab);
       await page.waitForTimeout(100);
       if(!(await page.locator('#hw-global-finish').count())) throw new Error('Finish palette disappeared on tab '+tab);
+      if(tab==='الوحدات'){
+        if(!(await page.locator('#m .hw3d-real-stage svg').count())) throw new Error('3D preview is missing from the units page');
+      }else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count()){
+        throw new Error('3D preview leaked into non-units page '+tab);
+      }
     }
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing');el.click()});
     await page.waitForTimeout(250);
@@ -77,6 +89,9 @@ const { chromium } = require('playwright');
       if(!pricesText.includes(label)) throw new Error('Unified price page missing '+label);
     }
     if(await page.locator('#nv button').filter({hasText:'الخامات'}).count()) throw new Error('Legacy separate materials tab is still visible');
+    if(await page.locator('#m .hw3d-real-stage').count()) throw new Error('3D preview should be absent from the unified prices page');
+    await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing before catalog tests');el.click()});
+    await page.waitForTimeout(180);
 
     const categoryButtons=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip');
     const categoryCount=await categoryButtons.count();
@@ -89,13 +104,23 @@ const { chromium } = require('playwright');
       templateCards+=await cards.count();
       const names=await cards.locator('span').allTextContents();
       for(const name of names){if(seenNames.has(name))duplicateNames.push(name);seenNames.add(name)}
-      thumbnailDoors+=await cards.locator('svg .hw-door-overlay').count();
+      thumbnailDoors+=await cards.locator('svg[data-hw-thumbnail]').evaluateAll(nodes=>nodes.filter(n=>Number(n.dataset.hwThumbDoorCount)>0).length);
     }
     if(templateCards<45) throw new Error('Unit library unexpectedly small: '+templateCards);
     if(duplicateNames.length) throw new Error('Duplicate catalog entries remain: '+duplicateNames.join(','));
     if(thumbnailDoors<4) throw new Error('Door details are missing from catalog thumbnails: '+thumbnailDoors);
+    await page.locator('[data-hw-parts-toggle]').click();
+    let removedParts=0;
+    while(await page.locator('.hw3d-real-parts button[data-hw-pick]').count()){
+      if(++removedParts>40) throw new Error('Unexpectedly large parts list while testing empty-unit recovery');
+      await page.locator('.hw3d-real-parts button[data-hw-pick]').first().click();
+      await page.locator('[data-hw-delete]').click();
+    }
+    if(!(await page.locator('.hw3d-real-stage svg text').filter({hasText:'لا توجد أجزاء'}).count())) throw new Error('Empty-unit 3D fallback did not render after deleting all parts');
+    await page.locator('[data-hw-restore]').click();
+    if(!(await page.locator('#pv .hw3d-real-stage [data-hw-part]').count())) throw new Error('Restore parts did not recover the 3D model');
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,browserErrors:errors.length}));
+    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
   } finally {
     await browser.close();
   }
