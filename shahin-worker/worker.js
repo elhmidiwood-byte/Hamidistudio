@@ -1,5 +1,5 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
-const BUILD = "shahin-free-design-engine-2026-11-22-r6";
+const BUILD = "shahin-free-design-engine-2026-11-22-r7";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
 function extractModelText(result){
@@ -151,9 +151,6 @@ function parseModelOutput(raw){
     if(typeof parsed.reply==="string"){
       let reply=parsed.reply.trim();
       let action=parsed.action&&typeof parsed.action==="object"?parsed.action:null;
-   action=applyLatestUserCorrections(action,history,sourceContext);
-   action=applyLatestUserCorrections(action,history,sourceContext);
-   inferenceStage="validate_response";
       if(depth<3&&reply){
         const innerCandidates=[reply];
         const innerFenced=Array.from(reply.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi));
@@ -327,9 +324,12 @@ ${JSON.stringify(learningNotes)}
    const raw=extractModelText(result);
    const parsed=parseModelOutput(raw);
    inferenceStage="apply_conversation_corrections";
+   inferenceStage="apply_conversation_corrections";
    const reply=String(parsed.reply||"").trim();
    if(!reply){console.error("Empty/invalid AI result",JSON.stringify(result).slice(0,1000));return Response.json({error:"شاهين لم يرجّع إجابة واضحة. جرّب صياغة السؤال تاني."},{status:502,headers})}
    let action=parsed.action&&typeof parsed.action==="object"?parsed.action:null;
+   action=applyLatestUserCorrections(action,history,sourceContext);
+   inferenceStage="validate_response";
    let finalReply=reply;
    return Response.json({reply:finalReply,action},{headers});
   }catch(error){console.error("Shahin AI error:",JSON.stringify({stage:inferenceStage,error:error?.stack||String(error)}));return Response.json({error:"حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة.",stage:inferenceStage},{status:502,headers})}
