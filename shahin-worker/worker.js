@@ -30,11 +30,11 @@ export default {
 أخرج دائمًا JSON صالحًا فقط بالشكل:
 {"reply":"ردك للمستخدم","action":null}
 أو اقترح إجراءً واحدًا فقط:
-{"reply":"شرح موجز للتعديل المقترح","action":{"type":"create_unit","template":"اسم قالب مطابق حرفيًا لقائمة القوالب","name":"اسم الوحدة","width":80,"height":72,"depth":58,"doors":2,"shelves":1,"drawers":0}}
+{"reply":"شرح موجز للتعديل المقترح","action":{"type":"create_unit","template":"اسم قالب مطابق حرفيًا لقائمة القوالب","name":"اسم الوحدة","width":80,"height":72,"depth":58,"doors":2,"shelves":1,"drawers":0,"body_material":"اسم خامة الجسم الاختياري","door_material":"اسم خامة الضلف الاختياري","handle":"normal|builtin|none","finish":"5085","glass_doors":0}}
 أو:
 {"reply":"شرح التعديل المقترح","action":{"type":"update_unit","changes":{"width":90,"height":75,"depth":58,"doors":2,"shelves":2,"drawers":0,"name":"اسم جديد"}}}
 قواعد الإجراءات:
-- create_unit فقط عند طلب إنشاء وحدة جديدة. template يجب أن يطابق واحدًا من القوالب المتاحة في السياق حرفيًا.
+- create_unit فقط عند طلب إنشاء وحدة جديدة. template يجب أن يطابق واحدًا من القوالب المتاحة في السياق حرفيًا. يمكن تحديد body_material وdoor_material وhandle وfinish وglass_doors اختياريًا إذا ذكرها المستخدم وكانت موجودة في السياق.
 - update_unit فقط لتعديل الوحدة المحددة حاليًا. لا ترسل إلا المفاتيح التي طلب المستخدم تغييرها من: name,width,height,depth,doors,shelves,drawers,body_material,door_material,handle,finish,glass_doors. أسماء الخامات يجب أن تطابق قائمة الخامات في السياق. finish يجب أن يطابق كود تشطيب متاح. glass_doors عدد الضلف الزجاجية ولا يزيد عن doors.
 - الأبعاد بالسنتيمتر، والعدد أعداد صحيحة غير سالبة. لا تخترع أبعادًا ناقصة؛ اسأل المستخدم عنها بدل action.
 - لا تقترح إجراءً لتغيير أسعار خامات البرنامج أو قيم مالية. المستخدم يعدل الأسعار بنفسه في صفحة الأسعار والخامات.
