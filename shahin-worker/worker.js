@@ -141,54 +141,54 @@ function normalizeFreeFormAction(action){
  if(!action||action.type!=="create_free_unit"||!action.layout)return action;
  const width=Number(action.width),height=Number(action.height);
  if(!(width>0&&height>0))return action;
- const cleanLeaf=n=>{
+ const leaf=n=>{
   if(!n||typeof n!=="object")return {kind:"empty"};
   const k=String(n.kind||"").toLowerCase();
   if(["double_doors","single_door","empty"].includes(k))return {kind:k};
-  if(k==="drawers"||k==="open_shelves"){
-   const count=Math.max(1,Math.min(k==="drawers"?12:20,Math.round(Number(n.count)||1)));
-   return {kind:k,count};
-  }
+  if(k==="drawers"||k==="open_shelves")return {kind:k,count:Math.max(1,Math.min(k==="drawers"?12:20,Math.round(Number(n.count)||1)))};
   if(k==="glass_doors")return {kind:"double_doors"};
   return {kind:"empty"};
  };
- const sequence=(entries,axis,extent,depth)=>{
-  const list=entries.filter(x=>x&&x.node&&typeof x.node==="object").slice(0,6);
-  if(!list.length)return {kind:"empty"};
-  if(list.length===1)return build(list[0].node,depth+1,Math.max(5,extent));
-  const board=1.8,usable=Math.max(5*list.length,extent-board*(list.length-1));
-  let sizes=list.map(x=>Math.max(5,Number(x.size)||usable/list.length));
-  const sum=sizes.reduce((a,b)=>a+b,0);
-  if(sum>usable){const scale=usable/sum;sizes=sizes.map(x=>x*scale)}
-  else sizes[sizes.length-1]+=usable-sum;
-  const make=(index,remaining)=>{
-   if(index===list.length-1)return build(list[index].node,depth+1,Math.max(5,remaining));
-   const pos=Math.max(5,Math.min(sizes[index],remaining-5));
-   return {kind:axis,position:pos,top:build(list[index].node,depth+1,pos),bottom:make(index+1,Math.max(5,remaining-pos-board))};
-  };
-  return make(0,usable);
- };
- const build=(node,depth=0,extent=Math.max(width,height))=>{
+ const build=(node,depth=0,w=width,h=height)=>{
   if(!node||typeof node!=="object"||depth>5)return {kind:"empty"};
   const kind=String(node.kind||"").toLowerCase();
-  const verticalNames=["top","middle","bottom","bottom_drawers"];
-  const horizontalNames=["left","center","middle","right"];
-  const vEntries=verticalNames.filter(k=>node[k]&&typeof node[k]==="object").map(k=>({node:node[k],size:Number(node[k].height)||0}));
-  const hEntries=horizontalNames.filter(k=>node[k]&&typeof node[k]==="object").map(k=>({node:node[k],size:Number(node[k].width)||0}));
-  if(vEntries.length>2)return sequence(vEntries,"horizontal",height,depth);
-  if(hEntries.length>2)return sequence(hEntries,"vertical",width,depth);
-  if(["double_doors","single_door","drawers","open_shelves","empty","glass_doors"].includes(kind))return cleanLeaf(node);
+  const vNames=["top","middle","bottom","bottom_drawers"];
+  const hNames=["left","center","middle","right"];
+  const vEntries=vNames.filter(k=>node[k]&&typeof node[k]==="object").map(k=>({node:node[k],size:Number(node[k].height)||0}));
+  const hEntries=hNames.filter(k=>node[k]&&typeof node[k]==="object").map(k=>({node:node[k],size:Number(node[k].width)||0}));
+  const sequence=(entries,axis)=>{
+   const list=entries.filter(x=>x.node&&typeof x.node==="object").slice(0,6);
+   if(!list.length)return {kind:"empty"};
+   if(list.length===1)return build(list[0].node,depth+1,w,h);
+   const extent=axis==="horizontal"?h:w,board=1.8,usable=Math.max(5*list.length,extent-board*(list.length-1));
+   let sizes=list.map(x=>Math.max(5,x.size||usable/list.length));
+   const sum=sizes.reduce((a,b)=>a+b,0);
+   if(sum>usable){const scale=usable/sum;sizes=sizes.map(x=>x*scale)}else sizes[sizes.length-1]+=usable-sum;
+   const make=(index,remaining,cw,ch)=>{
+    if(index===list.length-1)return build(list[index].node,depth+1,cw,ch);
+    const pos=Math.max(5,Math.min(sizes[index],remaining-5));
+    const first=axis==="horizontal"?{w:cw,h:pos}:{w:pos,h:ch};
+    const rest=axis==="horizontal"?{w:cw,h:Math.max(5,ch-pos-board)}:{w:Math.max(5,cw-pos-board),h:ch};
+    return {kind:axis,position:pos,top:build(list[index].node,depth+1,first.w,first.h),bottom:make(index+1,Math.max(5,remaining-pos-board),rest.w,rest.h)};
+   };
+   return make(0,usable,w,h);
+  };
+  if(vEntries.length>2)return sequence(vEntries,"horizontal");
+  if(hEntries.length>2)return sequence(hEntries,"vertical");
+  if(["double_doors","single_door","drawers","open_shelves","empty","glass_doors"].includes(kind))return leaf(node);
   if(kind==="horizontal"||kind==="vertical"){
    const axis=kind,first=node.top??node.left,second=node.bottom??node.right;
-   if(!first||!second)return cleanLeaf(node);
-   const extentHere=axis==="horizontal"?height:width;
-   const proposed=Number(node.position)||Number(first.height)||Number(first.width)||extentHere/2;
-   const pos=Math.max(5,Math.min(proposed,extentHere-10));
-   return {kind:axis,position:pos,top:build(first,depth+1,pos),bottom:build(second,depth+1,extentHere-pos-1.8)};
+   if(!first||!second)return leaf(node);
+   const extent=axis==="horizontal"?h:w;
+   const proposed=Number(node.position)||Number(first.height)||Number(first.width)||extent/2;
+   const pos=Math.max(5,Math.min(proposed,extent-10));
+   const firstSize=axis==="horizontal"?{w,h:pos}:{w:pos,h};
+   const secondSize=axis==="horizontal"?{w,h:Math.max(5,h-pos-1.8)}:{w:Math.max(5,w-pos-1.8),h};
+   return {kind:axis,position:pos,top:build(first,depth+1,firstSize.w,firstSize.h),bottom:build(second,depth+1,secondSize.w,secondSize.h)};
   }
-  if(vEntries.length===2)return sequence(vEntries,"horizontal",height,depth);
-  if(hEntries.length===2)return sequence(hEntries,"vertical",width,depth);
-  return cleanLeaf(node);
+  if(vEntries.length===2)return sequence(vEntries,"horizontal");
+  if(hEntries.length===2)return sequence(hEntries,"vertical");
+  return leaf(node);
  };
  action.layout=build(action.layout);
  return action;
