@@ -1571,6 +1571,7 @@ r();
  const repaint=()=>{sv();r()};
  const selectedUnit=()=>U();
  window.hwSelectDesignPart=(u,id)=>{selected=id;selectedOwner=u;selectedZone=null;partsOpen=true;};
+ window.hwGetSelectedDesignZone=()=>selectedZone;
  window.hwClearDesignPart=()=>{selected=null;selectedOwner=null;selectedZone=null;};
  Object.entries(TEX).forEach(([code,data])=>{const chip=document.querySelector('[data-hw-finish="'+code+'"] .hw-f-chip');if(chip){chip.style.backgroundImage='url(data:image/jpeg;base64,'+data+')';chip.style.backgroundSize='cover';chip.style.backgroundPosition='center'}});
 
@@ -1698,7 +1699,7 @@ function appContext(){
   if(typeof S==='undefined'||typeof U!=='function'||typeof calc!=='function')return {connected:false,note:'تعذر قراءة بيانات البرنامج'};
   const u=U(),c=calc();
   return {connected:true,page:({u:'الوحدات والتصميم',c:'التقطيع',g:'الغرفة',t:'التكلفة وعرض السعر',o:'طلب الخامات',p:'الأسعار والخامات'})[S.tab]||S.tab,
-   selectedUnit:u?{name:u.n,type:u.tp||u.ty||'وحدة',width:u.w,height:u.h,depth:u.d,doors:u.doors,shelves:u.shelves,drawers:u.drawers,quantity:u.q,bodyMaterial:(S.mats.find(m=>m.id==u.bm)||{}).n,bodyMaterialPrice:(S.mats.find(m=>m.id==u.bm)||{}).price,doorMaterial:(S.mats.find(m=>m.id==u.fm)||{}).n||'نفس خامة الجسم',handle:u.handle||'normal',glassDoors:(u.dg||[]).filter(Boolean).length,finish:S.hwFinish||'5085',parts:window.hwGetDesignModel?window.hwGetDesignModel(u).parts.map(p=>({id:p.id,label:p.label,width:p.width,height:p.height,depth:p.depth,kind:p.kind})):[],zones:window.hwGetDesignModel?window.hwGetDesignModel(u).zones.map((z,i)=>({id:z.id,label:'المساحة '+(i+1),width:z.w,height:z.h})):[],selectedPart:(document.querySelector('#pv .hw3d-real-stage .hw-part.selected')?.getAttribute('data-hw-part')||null)}:null,
+   selectedUnit:u?{name:u.n,type:u.tp||u.ty||'وحدة',width:u.w,height:u.h,depth:u.d,doors:u.doors,shelves:u.shelves,drawers:u.drawers,quantity:u.q,bodyMaterial:(S.mats.find(m=>m.id==u.bm)||{}).n,bodyMaterialPrice:(S.mats.find(m=>m.id==u.bm)||{}).price,doorMaterial:(S.mats.find(m=>m.id==u.fm)||{}).n||'نفس خامة الجسم',handle:u.handle||'normal',glassDoors:(u.dg||[]).filter(Boolean).length,finish:S.hwFinish||'5085',parts:window.hwGetDesignModel?window.hwGetDesignModel(u).parts.map(p=>({id:p.id,label:p.label,width:p.width,height:p.height,depth:p.depth,kind:p.kind})):[],zones:window.hwGetDesignModel?window.hwGetDesignModel(u).zones.map((z,i)=>({id:z.id,label:'المساحة '+(i+1),width:z.w,height:z.h})):[],selectedPart:(document.querySelector('#pv .hw3d-real-stage .hw-part.selected')?.getAttribute('data-hw-part')||null),selectedZone:window.hwGetSelectedDesignZone?window.hwGetSelectedDesignZone():null}:null,
    units:(S.u||[]).map(x=>({name:x.n,width:x.w,height:x.h,depth:x.d,doors:x.doors,shelves:x.shelves,drawers:x.drawers,quantity:x.q})),
    materials:(S.mats||[]).map(x=>({id:x.id,name:x.n,kind:x.k,thickness:x.t,length:x.L,width:x.W,price:x.price})),
    accessories:(S.acc||[]).map(x=>({name:x.n,price:x.price})),
