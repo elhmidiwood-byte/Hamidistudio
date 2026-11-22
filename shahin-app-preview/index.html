@@ -1587,6 +1587,22 @@ r();
 #shahin-preview-panel .sh-form button:disabled{opacity:.55;cursor:wait}
 @media(max-width:480px){#shahin-preview-fab{right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));min-width:174px;height:70px;padding-inline:13px 6px}#shahin-preview-fab .sh-fab-avatar{width:56px;height:56px}#shahin-preview-fab .sh-fab-copy strong{font-size:13px}#shahin-preview-panel{right:9px;bottom:calc(96px + env(safe-area-inset-bottom,0px));width:calc(100vw - 18px);height:min(590px,calc(100dvh - 120px))}}
 @media print{#shahin-preview-fab,#shahin-preview-panel{display:none!important}}
+
+/* Compact, consistent Shahin identity on the launcher and chat header */
+#shahin-preview-fab{min-width:0!important;width:auto!important;height:58px!important;gap:8px!important;padding:5px 12px 5px 6px!important;border-radius:18px!important}
+#shahin-preview-fab .sh-fab-avatar{width:44px!important;height:44px!important;border-radius:13px!important}
+#shahin-preview-fab .sh-fab-copy{gap:2px!important}
+#shahin-preview-fab .sh-fab-copy strong{font-size:13px!important}
+#shahin-preview-fab .sh-fab-copy small{font-size:10px!important}
+#shahin-preview-panel .sh-avatar{width:44px!important;height:44px!important;border-radius:13px!important}
+#shahin-preview-panel .sh-head{gap:10px!important;padding:11px 13px!important}
+@media(max-width:480px){
+ #shahin-preview-fab{right:10px!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;height:54px!important;padding:4px 10px 4px 5px!important}
+ #shahin-preview-fab .sh-fab-avatar{width:40px!important;height:40px!important}
+ #shahin-preview-fab .sh-fab-copy strong{font-size:12px!important}
+ #shahin-preview-panel{bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
+ #shahin-preview-panel .sh-avatar{width:40px!important;height:40px!important}
+}
 </style>
 <button id="shahin-preview-fab" type="button" aria-label="افتح شاهين النجار الذكي" aria-expanded="false" title="شاهين النجار الذكي"><span class="sh-fab-avatar"><svg viewBox="0 0 96 96" role="img" aria-label="شاهين النجار" xmlns="http://www.w3.org/2000/svg">
 <defs><linearGradient id="shBg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8edda"/><stop offset="1" stop-color="#d9c39b"/></linearGradient><linearGradient id="shHat" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#52704e"/><stop offset="1" stop-color="#263f30"/></linearGradient></defs>
