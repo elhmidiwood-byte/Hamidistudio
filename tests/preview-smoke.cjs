@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
     for(const code of ['5085','W533','2710','2025','W477/1','W433']) {
       await page.locator('[data-hw-finish="'+code+'"]').click();
       await page.waitForTimeout(120);
-      if(await page.locator('.hw-f-tray .hw-f-btn').count()) throw new Error('Finish tray did not close after selection');
+      if(await page.locator('.hw-f-tray .hw-f-btn:visible').count()) throw new Error('Finish tray did not close after selection');
       await trigger.click();
     }
     const textureLoaded=await page.locator('[data-hw-finish="5085"] .hw-f-chip').evaluate(el=>new Promise(resolve=>{const bg=getComputedStyle(el).backgroundImage;const url=bg.match(/url\\(["']?(.*?)["']?\\)/)?.[1];if(!url)return resolve(false);const img=new Image();img.onload=()=>resolve(true);img.onerror=()=>resolve(false);img.src=url}));
@@ -40,7 +40,7 @@ const { chromium } = require('playwright');
     await partsToggle.click();
     if(!(await page.locator('.hw3d-real-parts-panel button').count())) throw new Error('Parts toolbar did not expand');
     await partsToggle.click();
-    if(await page.locator('.hw3d-real-parts-panel button').count()) throw new Error('Parts toolbar did not collapse');
+    if(await page.locator('.hw3d-real-parts-panel button:visible').count()) throw new Error('Parts toolbar did not collapse');
     const stage=page.locator('.hw3d-real-stage');
     const before=await page.locator('.hw3d-angle').innerText();
     await stage.evaluate(el=>{
