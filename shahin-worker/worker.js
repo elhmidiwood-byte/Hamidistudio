@@ -1,5 +1,5 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
-const BUILD = "shahin-free-design-engine-2026-11-22-r8";
+const BUILD = "shahin-free-design-engine-2026-11-22-r9";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
 function extractModelText(result){
@@ -24,6 +24,37 @@ function extractModelText(result){
 
 function normalizeArabicDigits(value){
  return String(value||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/[ًٌٍَُِّْـ]/g," ").replace(/\s+/g," ").trim();
+}
+function deterministicFreeDesignFallback(message){
+ const current=normalizeArabicDigits(message).toLowerCase();
+ if(/مطبخ/.test(current)||!/(صمم|صمملي|ابتكر|ارسم|ارسملي|اعمل|اعمللي|جهز|نفذ|عايزك تعمل|محتاج تصميم)/.test(current))return null;
+ const number='(\\d+(?:\\.\\d+)?)';
+ const labelled=(patterns)=>{for(const re of patterns){const m=current.match(re);if(m)return Number(m[1])}return null};
+ const pair=current.match(new RegExp(number+'\\s*(?:سم)?\\s*[×x*]\\s*'+number+'(?:\\s*(?:سم)?\\s*[×x*]\\s*'+number+')?','i'));
+ const width=labelled([/(?:العرض|عرض)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)/])??(pair?Number(pair[1]):null);
+ const height=labelled([/(?:الارتفاع|ارتفاع)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)/])??(pair?Number(pair[2]):null);
+ const depth=labelled([/(?:العمق|عمق)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)/])??(pair?.[3]?Number(pair[3]):null);
+ if(![width,height,depth].every(v=>Number.isFinite(v)&&v>=10&&v<=1000))return null;
+ const name=/مكتبه|رفوف|ارفف/.test(current)?"مكتبة حائط":/كونسول/.test(current)?"كونسول مدخل":/وحده تلفزيون|تلفزيون/.test(current)?"وحدة تلفزيون":/مكتب/.test(current)?"مكتب بتصميم حر":/ترابيزه|طاولة/.test(current)?"ترابيزة بتصميم حر":/سرير/.test(current)?"سرير بتصميم حر":/وحده عرض/.test(current)?"وحدة عرض":/دولاب|خزانه/.test(current)?"وحدة تخزين حرة":"تصميم أثاث حر";
+ const shelves=/(رفوف|ارفف|رف مفتوح|مكتبه|جزء مفتوح|فتحه مفتوحه)/.test(current);
+ const countMatch=current.match(/(\\d+)\\s*(?:رف|رفوف|ارفف)/);
+ const shelfCount=countMatch?Math.max(1,Math.min(20,Number(countMatch[1]))):(/مكتبه|رفوف|ارفف/.test(current)?4:2);
+ const drawers=/(ادراج|درج)/.test(current);
+ const doors=/(ضلف|ابواب|باب|خزانه|مغلقه|جزء مغلق)/.test(current);
+ const asym=/غير متماثل|غير متماثله|متفاوت/.test(current);
+ let layout;
+ if(shelves&&doors){
+  const upper=asym?{kind:"vertical",position:Math.round(width*.52),left:{kind:"open_shelves",count:Math.ceil(shelfCount/2)},right:{kind:"open_shelves",count:Math.max(1,Math.floor(shelfCount/2))}}:{kind:"open_shelves",count:shelfCount};
+  const lower=drawers?{kind:"drawers",count:2}:{kind:"double_doors"};
+  layout={kind:"horizontal",position:Math.max(5,Math.round(height*.66)),top:upper,bottom:lower};
+ }else if(shelves&&/(مفتوح|مكتبه|رفوف|ارفف)/.test(current)&&/(مغلق|تخزين)/.test(current)){
+  layout={kind:"vertical",position:Math.round(width*.52),left:{kind:"open_shelves",count:shelfCount},right:{kind:"double_doors"}};
+ }else if(shelves)layout={kind:"open_shelves",count:shelfCount};
+ else if(drawers&&doors)layout={kind:"horizontal",position:Math.round(height*.65),top:{kind:"single_door"},bottom:{kind:"drawers",count:2}};
+ else if(drawers)layout={kind:"drawers",count:2};
+ else if(doors)layout={kind:/ضلفه واحده|باب واحد/.test(current)?"single_door":"double_doors"};
+ else layout={kind:"empty"};
+ return {reply:"كوّنت تصورًا أوليًا لتصميم "+name+" من الصفر بمقاس "+width+" × "+height+" × "+depth+" سم، بتقسيم مستقل عن القوالب. راجع المعاينة وعدّل أي جزء قبل الإضافة.",action:{type:"create_free_unit",name,width,height,depth,layout}};
 }
 function deterministicCreateFallback(message,history,app){
  const all=[...(Array.isArray(history)?history:[]),{role:"user",content:message}];
@@ -300,10 +331,13 @@ export default {
   if(context.length>7000){compactContext.estimate=null;compactContext.templates=compactContext.templates.slice(0,35);context=JSON.stringify(compactContext)}
   if(context.length>7000)context=JSON.stringify({connected:compactContext.connected,page:compactContext.page,selectedUnit:compactContext.selectedUnit,units:compactContext.units.slice(-8),templates:compactContext.templates.slice(0,24)});
   const deterministicFallback=deterministicCreateFallback(message,history,sourceContext);
-  if(deterministicFallback){
-   const correctedAction=applyLatestUserCorrections(deterministicFallback.action,history,sourceContext);
-   console.log("Shahin deterministic design path",JSON.stringify({build:BUILD,type:correctedAction?.type,template:correctedAction?.template||null}));
-   return Response.json({reply:deterministicFallback.reply,action:correctedAction},{headers});
+  const freeDesignFallback=deterministicFreeDesignFallback(message);
+  const chosenFallback=deterministicFallback||freeDesignFallback;
+  if(chosenFallback){
+   const correctedAction=applyLatestUserCorrections(chosenFallback.action,history,sourceContext);
+   const finalAction=normalizeFreeFormAction(correctedAction);
+   console.log("Shahin deterministic design path",JSON.stringify({build:BUILD,type:finalAction?.type,template:finalAction?.template||null,name:finalAction?.name||null}));
+   return Response.json({reply:chosenFallback.reply,action:finalAction},{headers});
   }
   const system=`أنت شاهين، الوكيل الذكي المدمج داخل برنامج الحميدي ستوديو.\nقواعد فهم وتنفيذ عامة لكل أنواع الوحدات والمشروعات (ليست خاصة بالكومودينو):\n- لا تجعل المكتبة قيدًا على التصميم. القوالب مرجع اختياري فقط؛ إذا كان المستخدم يصف قطعة أو تقسيمًا جديدًا، أنشئ تصميمًا حرًا من الصفر بإجراء create_free_unit ولا تجبره على قالب موجود.\n- عند طلب إنشاء وحدة، أرسل create_unit بقيم template وname وwidth وheight وdepth مباشرة في المستوى الأعلى من action؛ لا تضعها داخل unit ولا تستخدم type لوصف اسم الوحدة.\n- إذا كان القالب معروفًا، استخدم أبعاده الافتراضية لكل بُعد لم يذكره المستخدم. لا تخترع ارتفاعًا أو عمقًا مثل 45 سم لمجرد أنه يبدو مناسبًا.\n- الخامة التي اختارها المستخدم في أي رسالة سابقة لها الأولوية على تخمين النموذج. استخدم اسم الخامة المطابق تمامًا لما في context.materials. لا تستبدل الميلامين بـMDF للدهان أو العكس.\n- اجمع الإجابات القصيرة مثل «ميلامين» و«تمام» من الحوار القريب، واربطها بالسؤال الذي طرحته أنت مباشرة قبلها. لا تعِد سؤالًا تمت الإجابة عنه.\n- إذا قال المستخدم «تمام» بعد سؤال اختيار واحد واضح، اعتبره موافقة على الاختيار المعروض. أما إذا عرضت أكثر من اختيار، اسأل سؤالًا واحدًا لتحديد المقصود.\n- لا تقل إنك أنشأت أو عدلت شيئًا قبل action صالح. لا تخرج إجراءً إذا كان الهدف أو المقاس الأساسي غير معروف؛ اسأل عن المعلومة الناقصة فقط.\n- إذا كان المطلوب تعديل تصميم قائم، فالتعديل يكون على الوحدة المحددة ولا تنشئ وحدة جديدة. إذا كان المطلوب إنشاء وحدة جديدة، فلا تحوّلها إلى تعديل للوحدة المحددة.\n- قبل إخراج الإجراء، طابق كل رقم وخامة وعدد مع كلام المستخدم وسياق البرنامج، وتأكد أن كل الحقول متوافقة مع قالب الوحدة. المستخدم يتحدث معك كما يتحدث مع مساعد ذكي خبير ومع البرنامج نفسه في الوقت ذاته. تحدث بالعربية المصرية الطبيعية، بفهم وهدوء وثقة متزنة، ولا تستخدم تحية أو لقبًا ثابتًا في بداية كل رد. لا تقل «يا صديقي» تلقائيًا. أنت لست روبوت خدمة عملاء ولا قائمة أوامر؛ أنت شريك يفهم المقصود والسياق ويتابع المشروع خطوة بخطوة.
 أنت خبير مساعد في النجارة والأخشاب والأثاث والمطابخ والتصميم والتصنيع والتسعير، وتستطيع أيضًا مناقشة الأسئلة العامة بوضوح.
