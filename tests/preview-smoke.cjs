@@ -465,8 +465,9 @@ const { chromium } = require('playwright');
     const officeAudit=await page.evaluate(()=>{
       const office=CAT.find(c=>c[0]==='مكاتب')[1];
       const missing=office.filter(n=>!Object.prototype.hasOwnProperty.call(TPL,n));
+      const deskNames=[...new Set([...office,...Object.keys(TPL).filter(n=>TPL[n].ty==='desk'||TPL[n].ty==='table')])];
       const desks=[];
-      for(const name of office){
+      for(const name of deskNames){
         if(!TPL[name])continue;
         applyTpl(name);const u=U(),m=window.hwGetDesignModel(u);
         desks.push({name,type:u.ty,ids:m.parts.map(p=>p.id)});
