@@ -270,6 +270,36 @@ const { chromium } = require('playwright');
     });
     if(drawerInternalsAudit.length!==4||drawerInternalsAudit.some(x=>!x.ok))throw new Error('Added drawer internal parts are not synchronized with the edited 3D drawer: '+JSON.stringify(drawerInternalsAudit));
 
+
+    // Glass dimensions edited in 3D must update glass area and aluminium edging.
+    const standardGlassAudit=await page.evaluate(()=>{
+      const u=U();u.ty='';u.sd=0;u.doors=2;u.drawers=0;u.dg=[1,0];u.hw3dAdds=[];u.hw3dDims={};sv();r();
+      const p=window.hwGetDesignModel(u).parts.find(x=>x.id==='door0');
+      if(!p)return {error:'standard glass leaf missing from design model'};
+      u.hw3dDims.door0={width:p.width-5,height:p.height-7};sv();r();
+      const edited=window.hwGetDesignModel(U()).parts.find(x=>x.id==='door0'),ex=extra(U(),S.sel).L;
+      const glass=ex.find(x=>x.unit==='م²'&&x.key.includes('زجاج')),al=ex.find(x=>x.unit==='متر'&&x.key.includes('قطاع'));
+      const fw=(SM(U().am)||firstK('a'))?.sw||3;
+      const wantArea=Math.max(edited.width-2*fw,0)*Math.max(edited.height-2*fw,0)/1e4*(+U().q||1);
+      const wantEdge=2*(edited.width+edited.height)/100*(+U().q||1);
+      return {kind:edited.kind,glass:glass?.qty,al:al?.qty,wantArea,wantEdge,ok:edited.kind==='glass'&&!!glass&&!!al&&Math.abs(glass.qty-wantArea)<.001&&Math.abs(al.qty-wantEdge)<.001};
+    });
+    if(standardGlassAudit.error||!standardGlassAudit.ok)throw new Error('Standard glass edit did not update glass area and aluminium edging: '+JSON.stringify(standardGlassAudit));
+
+    const freeGlassAudit=await page.evaluate(()=>{
+      const u=U();u.ty='free';u.w=100;u.h=200;u.d=50;u.back=1;u.tree={k:'c',c:'glass'};u.doors=0;u.drawers=0;u.hw3dDims={};sv();r();
+      const p=window.hwGetDesignModel(u).parts.find(x=>x.id==='free-0-door');
+      if(!p)return {error:'free glass leaf missing from design model'};
+      u.hw3dDims[p.id]={width:p.width-6,height:p.height-8};sv();r();
+      const edited=window.hwGetDesignModel(U()).parts.find(x=>x.id==='free-0-door'),ex=extra(U(),S.sel).L;
+      const glass=ex.find(x=>x.unit==='م²'&&x.key.includes('زجاج')),al=ex.find(x=>x.unit==='متر'&&x.key.includes('قطاع'));
+      const fw=(SM(U().am)||firstK('a'))?.sw||3;
+      const wantArea=Math.max(edited.width-2*fw,0)*Math.max(edited.height-2*fw,0)/1e4*(+U().q||1);
+      const wantEdge=2*(edited.width+edited.height)/100*(+U().q||1);
+      return {kind:edited.kind,glass:glass?.qty,al:al?.qty,wantArea,wantEdge,ok:edited.kind==='glass'&&!!glass&&!!al&&Math.abs(glass.qty-wantArea)<.001&&Math.abs(al.qty-wantEdge)<.001};
+    });
+    if(freeGlassAudit.error||!freeGlassAudit.ok)throw new Error('Free-design glass edit did not update glass area and aluminium edging: '+JSON.stringify(freeGlassAudit));
+
     const tabChecks=[['التقطيع','تقطيع'],['الغرفة','الغرفة'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الخامات والألواح'],['الوحدات','اختار شكل الوحدة']];
     for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='الوحدات'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='الوحدات'){if(!(await page.locator('#m .hw3d-real-stage svg').count()))throw new Error('3D preview missing from units')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing');el.click()});
