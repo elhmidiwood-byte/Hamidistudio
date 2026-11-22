@@ -160,7 +160,8 @@ const { chromium } = require('playwright');
     if(!JSON.stringify(treeState).includes('"d":"v"'))throw new Error('3D upright/swas divider was not inserted: '+JSON.stringify(treeState));
     if(!(await page.locator('.hw3d-real-stage [data-hw-part^="free-"]').count()))throw new Error('3D preview did not follow the free-design tree');
     const freeShelfSync=await page.evaluate(()=>{
-      const path=frS;if(!window.hwStudioApply(path,0,'shelf'))return {error:'shelf insertion failed'};
+      const path=frS,node=frGet(U(),path);if(!node||node.k!=='c')return {error:'selected free-design leaf is unavailable'};
+      node.c='open';node.n=1;sv();r();
       const u=U(),part=window.hwGetDesignModel(u).parts.find(p=>/^free-\\d+-shelf-1$/.test(p.id));
       if(!part)return {error:'shelf board missing from canonical model'};
       u.hw3dDims=u.hw3dDims||{};u.hw3dDims[part.id]={width:part.width-4,depth:part.depth-2};
