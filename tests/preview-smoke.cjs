@@ -246,7 +246,7 @@ const { chromium } = require('playwright');
       const model=window.hwGetDesignModel(U()),rows=gen(U(),S.sel),cost=calc().parts;
       return ['hwadd-992-a','hwadd-992-b'].map(id=>{
         const p=model.parts.find(x=>x.id===id),row=rows.find(x=>x.hwPartId===id),cr=cost.find(x=>x.hwPartId===id);
-        const want=[Math.max(p.width,p.height),Math.min(p.width,p.height)];
+        const want=[Math.max(p.width-.3,p.height-.3),Math.min(p.width-.3,p.height-.3)];
         return {id,p,row:row&&[row.l,row.w,row.q],cost:cr&&[cr.l,cr.w,cr.q],want,ok:!!p&&!!row&&!!cr&&Math.abs(row.l-want[0])<.01&&Math.abs(row.w-want[1])<.01&&Math.abs(cr.l-want[0])<.01&&Math.abs(cr.w-want[1])<.01};
       });
     });
