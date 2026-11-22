@@ -1987,7 +1987,11 @@ r();
  /* Select 3D faces during capture so the app's other delegated handlers cannot swallow the click. */
  document.addEventListener('click',ev=>{
   if(pendingAdd)return;
-  const face=ev.target.closest('.hw3d-real-stage .hw-part[data-hw-part]');
+  let face=ev.target.closest?.('.hw3d-real-stage .hw-part[data-hw-part]');
+  const stage=ev.target.closest?.('.hw3d-real-stage');
+  if(!face&&stage){
+   face=document.elementsFromPoint(ev.clientX,ev.clientY).map(el=>el.closest?.('.hw3d-real-stage .hw-part[data-hw-part]')).find(Boolean)||null;
+  }
   if(!face)return;
   ev.preventDefault();ev.stopImmediatePropagation();
   selected=face.dataset.hwPart;selectedOwner=selectedUnit();selectedZone=null;partsOpen=true;
