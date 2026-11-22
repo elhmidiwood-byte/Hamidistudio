@@ -159,6 +159,18 @@ const { chromium } = require('playwright');
     treeState=await page.evaluate(()=>U().tree);
     if(!JSON.stringify(treeState).includes('"d":"v"'))throw new Error('3D upright/swas divider was not inserted: '+JSON.stringify(treeState));
     if(!(await page.locator('.hw3d-real-stage [data-hw-part^="free-"]').count()))throw new Error('3D preview did not follow the free-design tree');
+    const freeShelfSync=await page.evaluate(()=>{
+      const path=frS;if(!window.hwStudioApply(path,0,'shelf'))return {error:'shelf insertion failed'};
+      const u=U(),part=window.hwGetDesignModel(u).parts.find(p=>/^free-\\d+-shelf-1$/.test(p.id));
+      if(!part)return {error:'shelf board missing from canonical model'};
+      u.hw3dDims=u.hw3dDims||{};u.hw3dDims[part.id]={width:part.width-4,depth:part.depth-2};
+      sv();r();
+      const edited=window.hwGetDesignModel(U()).parts.find(p=>p.id===part.id);
+      const row=gen(U(),S.sel).find(x=>x.hwPartId===part.id);
+      return {part:edited,row,expectedL:Math.max(edited.width-.2,edited.depth),expectedW:Math.min(edited.width-.2,edited.depth)};
+    });
+    if(freeShelfSync.error||!freeShelfSync.row||Math.abs(freeShelfSync.row.l-freeShelfSync.expectedL)>.01||Math.abs(freeShelfSync.row.w-freeShelfSync.expectedW)>.01)throw new Error('Free-design shelf edit did not synchronize with cutting dimensions: '+JSON.stringify(freeShelfSync));
+
     await page.evaluate(()=>{S.u[S.sel]=window.__hwTestOriginalUnit;delete window.__hwTestOriginalUnit;frS='';sv();r()});
     await page.evaluate(()=>{const name='وحدة أرضية ضلفتين';S.u[S.sel]=nu(name,{...TPL[name]});S.tab='u';sv();r()});
     if(!(await page.locator('[data-hw-add-toggle]').count())) throw new Error('3D additions toolbar missing on a standard catalog unit');
