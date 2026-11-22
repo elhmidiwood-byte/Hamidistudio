@@ -1646,7 +1646,7 @@ function appContext(){
    materials:(S.mats||[]).map(x=>({id:x.id,name:x.n,kind:x.k,thickness:x.t,length:x.L,width:x.W,price:x.price})),
    accessories:(S.acc||[]).map(x=>({name:x.n,price:x.price})),
    settings:{cuttingPerBoard:S.p.cut,edgeBandPerMeter:S.p.edge,assemblyPerMeter:S.p.asm,drawerFactor:S.p.drw,profitMarginPercent:S.p.mg},
-   estimate:{cost:c.cost,sellingPrice:c.sell,boardCount:c.nS,edgeBandMeters:c.em,missingPrices:c.W||[],unitRows:(c.rows||[]).map(x=>({name:x.u.n,cost:x.cost,sellingPrice:x.sell}))},
+   estimate:{cost:c.cost,sellingPrice:c.sell,boardCount:c.nS,edgeBandMeters:c.em,warnings:c.warn||[],unitRows:(c.rows||[]).map(x=>({name:x.u.n,cost:x.cost,sellingPrice:x.sell}))},
    templates:(typeof TPL!=='undefined'?Object.keys(TPL):[]).slice(0,100),availableFinishes:['solid-light','solid-dark','5085','W533','2710','2025','W477/1','W433']};
  }catch(e){return {connected:false,error:String(e?.message||e)}}
 }
@@ -1679,7 +1679,7 @@ function showAction(action,replyEl){
  box.querySelector('.sh-approve').addEventListener('click',()=>{
   if(pendingAction!==a)return;
   try{
-   if(a.type==='create_unit'){const u=nu(a.template,TPL[a.template]);u.n=a.name;u.w=a.width;u.h=a.height;u.d=a.depth;u.doors=a.doors;u.shelves=a.shelves;u.drawers=a.drawers;S.u.push(u);S.sel=S.u.length-1}
+   if(a.type==='create_unit'){const u=nu(a.template,TPL[a.template]);u.n=a.name;u.w=a.width;u.h=a.height;u.d=a.depth;u.doors=a.doors;u.shelves=a.shelves;u.drawers=a.drawers;if(a.bodyMaterialId!=null)u.bm=a.bodyMaterialId;if(a.doorMaterialId!=null)u.fm=a.doorMaterialId;if(a.handle)u.handle=a.handle;if(a.finish)S.hwFinish=a.finish;if(a.glassDoors!=null)u.dg=Array.from({length:u.doors},(_,i)=>i<a.glassDoors?1:0);S.u.push(u);S.sel=S.u.length-1}
    else Object.assign(U(),a.changes);
    sv();S.tab='u';r();pendingAction=null;box.remove();add('تم تطبيق التعديل على الوحدة داخل البرنامج، وتم تحديث الرسم والحسابات والمعاينة.','bot');
   }catch(e){add('لم أستطع تطبيق التعديل: '+String(e?.message||e),'bot')}
