@@ -34,7 +34,7 @@ function deterministicCreateFallback(message,history,app){
  const explicitIntent=/(اعمل|اعملي|اعمللي|صمم|صمملي|نفذ|نفذلي|جهز|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم|ابدأ|يلا)/.test(current);
  const latestAssistant=[...(Array.isArray(history)?history:[])].reverse().find(x=>x.role==="assistant")?.content||"";
  const clarification=/^(منتصف|في المنتصف|تحت|فوق|يمين|شمال|يسار|مفرد|مزدوج|ثلاثه|ثلاث|درجتين|درجين|ثلاث ادراج|ضلفه|ضلفه واحده|بدون ادراج)$/i.test(current);
- const priorQuestion=/(\\?|؟|تقصد|اختار|حدد|مكان الادراج|عدد الادراج)/i.test(latestAssistant);
+ const priorQuestion=/(\?|؟|تقصد|اختار|حدد|مكان الادراج|عدد الادراج)/i.test(latestAssistant);
  const hasPriorIntent=/(اعمل|اعملي|اعمللي|صمم|صمملي|نفذ|نفذلي|جهز|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم)/.test(normalized);
  if(!explicitIntent&&!(clarification&&priorQuestion&&hasPriorIntent))return null;
  const templates=Array.isArray(app?.templates)?app.templates.filter(x=>typeof x==="string"):[];
@@ -52,7 +52,7 @@ function deterministicCreateFallback(message,history,app){
   const doorTemplate=choose("كومودينو ضلفة");
   if(doorTemplate)templateMatch={name:doorTemplate,n:normalizeArabicDigits(doorTemplate).toLowerCase()};
  }
- const pair=normalized.match(/(\\d+(?:\\.\\d+)?)\\s*(?:سم)?\\s*(?:×|x|\\*|في)\\s*(\\d+(?:\\.\\d+)?)(?:\\s*(?:×|x|\\*)\\s*(\\d+(?:\\.\\d+)?))?/i);
+ const pair=normalized.match(/(\d+(?:\.\d+)?)\s*(?:سم)?\s*(?:×|x|\*|في)\s*(\d+(?:\.\d+)?)(?:\s*(?:×|x|\*)\s*(\d+(?:\.\d+)?))?/i);
  if(!pair)return null;
  const width=Number(pair[1]),height=Number(pair[2]),depth=pair[3]?Number(pair[3]):undefined;
  if(!(width>0&&height>0&&width<=1000&&height<=1000&&(depth===undefined||(depth>0&&depth<=1000))))return null;
@@ -60,7 +60,7 @@ function deterministicCreateFallback(message,history,app){
  if(depth!==undefined)action.depth=depth;
  if(asksDoor&&explicitlyNoDrawers){action.doors=1;action.shelves=1;action.drawers=0}
  else{
-  const drawerMatch=normalized.match(/(\\d+)\\s*(?:ادراج|درج)/);
+  const drawerMatch=normalized.match(/(\d+)\s*(?:ادراج|درج)/);
   if(drawerMatch)action.drawers=Number(drawerMatch[1]);
   if(asksDoor)action.doors=1;
   if(explicitlyNoDrawers)action.drawers=0;
