@@ -1713,13 +1713,13 @@ function showAction(action,replyEl){
     if(a.glassDoors!=null)u.dg=Array.from({length:u.doors},(_,i)=>i<a.glassDoors?1:0);
     S.u.push(u);S.sel=S.u.length-1;
    }else{
-    if(S.sel!==targetIndex||U()!==targetUnit)throw new Error('الوحدة المحددة اتغيرت بعد اقتراح التعديل. ابعت طلب التعديل مرة تانية.');
+    if(S.sel!==targetIndex||U()!==targetUnit)throw new Error('الوحدة اتغيرت أثناء تجهيز التعديل. ابعتلي طلبك تاني يا صديقي.');
     applyUnitChanges(targetUnit,a.changes);
     if(a.changes.handle!=null)S.acc.filter(x=>x.rule==='g'||x.rule==='bi').forEach(x=>{targetUnit.ao[x.id]=null});
     if(a.changes.finish!=null)S.hwFinish=a.changes.finish;
    }
    sv();S.tab='u';r();pendingAction=null;box.remove();add('تم تطبيق التعديل على نفس الوحدة، وتم تحديث الرسم والتقطيع والتكلفة والمعاينة.','bot');
-  }catch(e){add('لم أستطع تطبيق التعديل: '+String(e?.message||e),'bot')}
+  }catch(e){add('يا صديقي، حصلت مشكلة بسيطة وأنا بطبّق التعديل: '+String(e?.message||e),'bot')}
  });
  box.querySelector('.sh-reject').addEventListener('click',()=>{pendingAction=null;box.remove();add('تمام، لم أغيّر أي حاجة في التصميم.','bot')});
  replyEl.appendChild(box);messages.scrollTop=messages.scrollHeight;return true;
@@ -1727,8 +1727,8 @@ function showAction(action,replyEl){
 async function send(q){
  q=(q||'').trim();if(!q||sendBtn?.disabled)return;
  add(q,'user');input.value='';
- if(!API_URL){add('محرك شاهين غير مربوط حاليًا. راجع إعدادات النسخة التجريبية.','bot');return}
- sendBtn.disabled=true;sendBtn.textContent='...';const wait=add('شاهين بيفكر وبيبص على بيانات البرنامج...','bot');
+ if(!API_URL){add('يا صديقي، شاهين مش متاح دلوقتي. جرّب تاني بعد شوية.','bot');return}
+ sendBtn.disabled=true;sendBtn.textContent='...';const wait=add('يا صديقي، لحظة واحدة وبجهزلك الرد...','bot');
  try{
   const controller=new AbortController();const timeoutId=setTimeout(()=>controller.abort(),45000);
   let res;try{res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history:chatHistory.slice(-8),context:appContext()}),signal:controller.signal})}finally{clearTimeout(timeoutId)}
