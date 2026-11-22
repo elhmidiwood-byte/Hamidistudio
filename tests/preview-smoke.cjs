@@ -222,6 +222,18 @@ const { chromium } = require('playwright');
     if(!(await page.locator('#pv [data-hw-part="hwadd-1"].selected').count())) throw new Error('Added drawer selection highlight is missing');
     const standardCut=await page.locator('#pv table').innerText();
     if(!standardCut.includes('وش درج')) throw new Error('Added drawer parts were not included in the cut list');
+    const addedDrawerSync=await page.evaluate(()=>{
+      const u=U(),part=window.hwGetDesignModel(u).parts.find(p=>p.id==='hwadd-1');if(!part)return {error:'added drawer missing'};
+      u.hw3dDims=u.hw3dDims||{};u.hw3dDims['hwadd-1']={width:part.width-3,height:part.height-2,depth:part.depth-2};sv();r();
+      const edited=window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1'),rows=gen(U(),S.sel).filter(x=>x.hwPartId==='hwadd-1'),front=rows.find(x=>x.n==='وش درج'),cost=calc().parts.find(x=>x.hwPartId==='hwadd-1'&&x.n==='وش درج');
+      return {edited,front,cost,expectedL:Math.max(edited.width-.3,edited.height-.3),expectedW:Math.min(edited.width-.3,edited.height-.3)};
+    });
+    if(addedDrawerSync.error||!addedDrawerSync.front||!addedDrawerSync.cost||Math.abs(addedDrawerSync.front.l-addedDrawerSync.expectedL)>.01||Math.abs(addedDrawerSync.front.w-addedDrawerSync.expectedW)>.01||Math.abs(addedDrawerSync.cost.l-addedDrawerSync.expectedL)>.01)throw new Error('Added drawer dimension edit did not reach cutting and costing: '+JSON.stringify(addedDrawerSync));
+    await page.locator('#pv [data-hw-part="hwadd-1"]').first().evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+    await page.locator('[data-hw-delete]').evaluate(el=>el.click());
+    const deletedDrawerSync=await page.evaluate(()=>({model:window.hwGetDesignModel(U()).parts.some(p=>p.id==='hwadd-1'),cuts:gen(U(),S.sel).some(x=>x.hwPartId==='hwadd-1'),cost:calc().parts.some(x=>x.hwPartId==='hwadd-1')}));
+    if(deletedDrawerSync.model||deletedDrawerSync.cuts||deletedDrawerSync.cost)throw new Error('Deleting the added drawer did not remove it from all design/cutting/cost models: '+JSON.stringify(deletedDrawerSync));
+
 
     const tabChecks=[['التقطيع','تقطيع'],['الغرفة','الغرفة'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الخامات والألواح'],['الوحدات','اختار شكل الوحدة']];
     for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='الوحدات'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='الوحدات'){if(!(await page.locator('#m .hw3d-real-stage svg').count()))throw new Error('3D preview missing from units')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
