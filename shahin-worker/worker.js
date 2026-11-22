@@ -22,42 +22,45 @@ function extractModelText(result){
   return "";
 }
 function parseModelOutput(raw){
-  const text=String(raw||"").trim();
-  const fenced=Array.from(text.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi));
-  const candidates=[text];
+  const source=String(raw||"").trim();
+  const candidates=[source];
+  const fenced=Array.from(source.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi));
   for(const match of fenced)candidates.push(String(match[1]||"").trim());
-  for(const candidate of candidates){
-    try{
-      const parsed=JSON.parse(candidate);
-      if(parsed && typeof parsed==="object" && typeof parsed.reply==="string"){
-        let reply=parsed.reply.trim();
-        let action=parsed.action && typeof parsed.action==="object" ? parsed.action : null;
-        const nested=Array.from(reply.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi));
-        for(const match of nested){
-          try{
-            const inner=JSON.parse(String(match[1]||"").trim());
-            if(inner && typeof inner==="object" && typeof inner.reply==="string"){
-              reply=inner.reply.trim();
-              if(inner.action && typeof inner.action==="object")action=inner.action;
-              break;
-            }
-          }catch{}
+  const first=source.indexOf("{"),last=source.lastIndexOf("}");
+  if(first>=0&&last>first)candidates.push(source.slice(first,last+1));
+  function decode(candidate,depth=0){
+    let parsed;
+    try{parsed=JSON.parse(candidate)}catch{return null}
+    if(!parsed||typeof parsed!=="object")return null;
+    if(typeof parsed.reply==="string"){
+      let reply=parsed.reply.trim();
+      let action=parsed.action&&typeof parsed.action==="object"?parsed.action:null;
+      if(depth<3&&reply){
+        const innerCandidates=[reply];
+        const innerFenced=Array.from(reply.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi));
+        for(const match of innerFenced)innerCandidates.push(String(match[1]||"").trim());
+        const a=reply.indexOf("{"),b=reply.lastIndexOf("}");
+        if(a>=0&&b>a)innerCandidates.push(reply.slice(a,b+1));
+        for(const innerText of innerCandidates){
+          const inner=decode(innerText,depth+1);
+          if(inner){
+            if(inner.reply)reply=inner.reply;
+            if(inner.action)action=inner.action;
+            break;
+          }
         }
-        return {reply:reply,action:action};
       }
-    }catch{}
+      return {reply,action};
+    }
+    if(parsed.action&&typeof parsed.action==="object")return {reply:String(parsed.reply||"").trim(),action:parsed.action};
+    return null;
   }
-  for(const match of fenced){
-    try{
-      const parsed=JSON.parse(String(match[1]||"").trim());
-      if(parsed && typeof parsed==="object" && parsed.action && typeof parsed.action==="object"){
-        const prose=text.slice(0,match.index).trim();
-        return {reply:prose || String(parsed.reply||"").trim(),action:parsed.action};
-      }
-    }catch{}
+  for(const candidate of candidates){
+    const decoded=decode(candidate);
+    if(decoded&&decoded.reply)return decoded;
   }
-  const clean=text.replace(/```(?:json)?[\s\S]*?```/gi,"").trim();
-  return {reply:clean || text,action:null};
+  const clean=source.replace(/```(?:json)?[\s\S]*?```/gi,"").trim();
+  return {reply:clean||source,action:null};
 }
 export default {
  async fetch(request,env){
