@@ -16,11 +16,11 @@ const { chromium } = require('playwright');
     }
     const stage=page.locator('.hw3d-real-stage');
     const before=await page.locator('.hw3d-real-head').innerText();
-    const bb=await stage.boundingBox();
-    await page.mouse.move(bb.x+bb.width*.55,bb.y+bb.height*.5);
-    await page.mouse.down();
-    await page.mouse.move(bb.x+bb.width*.78,bb.y+bb.height*.55,{steps:8});
-    await page.mouse.up();
+    await stage.evaluate(el=>{
+      const r=el.getBoundingClientRect(),x=r.left+r.width*.45,y=r.top+r.height*.5;
+      const send=(type,clientX,clientY)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:7,pointerType:'touch',isPrimary:true,clientX,clientY}));
+      send('pointerdown',x,y);send('pointermove',x+95,y+12);send('pointerup',x+95,y+12);
+    });
     await page.waitForTimeout(250);
     const after=await page.locator('.hw3d-real-head').innerText();
     if(before===after) throw new Error('3D rotation did not update angle label');
