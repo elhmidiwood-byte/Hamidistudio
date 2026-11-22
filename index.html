@@ -838,7 +838,7 @@ r();
   right: 14px;
   max-width: 390px;
   margin: auto;
-  z-index: 999999;
+  z-index: 1000;
   display: none;
   direction: rtl;
   text-align: right;
@@ -958,7 +958,7 @@ r();
     installPrompt = event;
   });
 
-  banner.style.display = "block";
+  banner.style.display = "none";
 
   button.addEventListener("click", async () => {
     if (isInstalled()) {
@@ -988,7 +988,7 @@ r();
   });
 
   close.addEventListener("click", () => {
-    banner.remove();
+    banner.style.display = "none";
   });
 
   window.addEventListener("appinstalled", () => {
@@ -1099,6 +1099,7 @@ r();
  };
  const oldPrev=prev;
  prev=function(u){return paint(oldPrev(u))};
+ window.hwThumbnailRenderer=prev;
  // qprev calls prev dynamically; the shared finish wrapper is applied there.
  const palette=()=>{
   const k=key();
