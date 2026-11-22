@@ -590,8 +590,16 @@ const normalHandle=S.acc.find(a=>a.id===2);
 if(normalHandle&&normalHandle.n==='مقبض')normalHandle.n='مقبض عادي';
 const tPriceBase=tPrice;
 tPrice=()=>tMats()+tPriceBase();
-function r(){if(S.tab==='h')S.tab='u';if(S.tab==='x')S.tab='p';const T=[['u','الوحدات'],['c','التقطيع'],['g','الغرفة'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار']];nv.innerHTML=T.map(t=>`<button class="${S.tab===t[0]?'on':''}" onclick="S.tab='${t[0]}';sv();r()">${t[1]}</button>`).join('');
- m.innerHTML=({u:tUnits,x:tMats,c:tCut,g:tRoom,t:tCost,o:tOrder,p:tPrice})[S.tab]();rp();if(S.tab==='g'){rmCtl();rmDraw();rmBind()}}
+function r(){
+ if(S.tab==='h')S.tab='u';if(S.tab==='x')S.tab='p';
+ const T=[['u','الوحدات'],['c','التقطيع'],['g','الغرفة'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار']];
+ nv.innerHTML=T.map(t=>`<button type="button" class="${S.tab===t[0]?'on':''}" onclick="hwNavigateTab('${t[0]}')">${t[1]}</button>`).join('');
+ const renderers={u:tUnits,c:tCut,g:tRoom,t:tCost,o:tOrder,p:tPrice};
+ try{const renderer=renderers[S.tab];if(typeof renderer!=='function')throw new Error('Unknown page: '+S.tab);m.innerHTML=renderer();rp();if(S.tab==='g'){rmCtl();rmDraw();rmBind()}}
+ catch(err){console.error('Hammidi Studio page render failed:',S.tab,err);m.innerHTML='<div class="cd" role="alert"><b>تعذر فتح الصفحة</b><p>حصل خطأ أثناء عرض المحتوى. جرّب الانتقال مرة أخرى.</p><small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small></div>'}
+ if(typeof window.hwSyncFinishPalette==='function')window.hwSyncFinishPalette();
+}
+window.hwNavigateTab=function(tab){if(!['u','c','g','t','o','p'].includes(tab))return;S.tab=tab;sv();r()};
 S.u=S.u.filter(u=>u.ty!=='chair'&&u.ty!=='sofa');if(!S.u.length)S.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];if(!(S.sel<S.u.length))S.sel=0;
 if(!S.acc.some(a=>a.rule==='sl'))S.acc.push({id:9007,n:'طقم سحاب (مجرى + عجل) لكل ضلفة',price:0,rule:'sl'});
 S.mats=S.mats.filter(x=>x.k!='f');
@@ -1102,8 +1110,15 @@ r();
   sv();r();
  });
  r();
- const finishHost=document.getElementById('m');
- if(finishHost&&!document.getElementById('hw-global-finish'))finishHost.insertAdjacentHTML('beforebegin',palette())
+ window.hwSyncFinishPalette=()=>{
+  const current=U(),inDesignPage=S.tab==='u'&&(((CAT[S.cat]||[])[0]==='تصميم حر')||(current&&current.ty==='free'));
+  const existing=document.getElementById('hw-global-finish');
+  if(!inDesignPage){if(existing)existing.remove();return}
+  const host=document.getElementById('pv')||document.getElementById('m');if(!host)return;
+  if(existing&&existing.parentElement===host)return;
+  if(existing)existing.remove();host.insertAdjacentHTML('afterbegin',palette());
+ };
+ window.hwSyncFinishPalette();
 })();
 </script>
 

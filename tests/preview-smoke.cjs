@@ -10,7 +10,10 @@ const { chromium } = require('playwright');
     await page.waitForSelector('#m', {timeout:15000});
     await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
-    if(!(await page.locator('#hw-global-finish').count())) { const diag=await page.evaluate(()=>({errors:window.__testErrors||[],hasM:!!document.getElementById('m'),mStart:document.getElementById('m')?.innerHTML.slice(0,700),scripts:[...document.scripts].map(x=>x.id)})); throw new Error('Global finish palette missing: '+JSON.stringify(diag)+' console='+errors.join(' | ')); }
+    if(await page.locator('#hw-global-finish').count()) throw new Error('Finish picker must not appear on regular units page');
+    const designCategoryButtons=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip');
+    await designCategoryButtons.last().click();await page.waitForTimeout(100);
+    if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker missing from free-design page');
     const trigger=page.locator('.hw-f-trigger');
     if(await page.locator('.hw-f-tray .hw-f-btn:visible').count()) throw new Error('Finish swatches should be hidden until opening picker');
     await trigger.click();
@@ -25,6 +28,8 @@ const { chromium } = require('playwright');
     const textureLoaded=await page.locator('[data-hw-finish="5085"] .hw-f-chip').evaluate(el=>new Promise(resolve=>{const bg=getComputedStyle(el).backgroundImage;const url=bg.match(/url\\(["']?(.*?)["']?\\)/)?.[1];if(!url)return resolve(false);const img=new Image();img.onload=()=>resolve(true);img.onerror=()=>resolve(false);img.src=url}));
     if(!textureLoaded) throw new Error('Catalog wood sample image failed to load');
     if(!(await page.locator('#pv svg pattern image').count())) throw new Error('3D material texture is missing');
+    await designCategoryButtons.first().click();await page.waitForTimeout(100);
+    if(await page.locator('#hw-global-finish').count())throw new Error('Finish picker remained outside free design');
     const doorCount=()=>page.locator('#pv [data-hw-part^="door"]').count();
     const overlaysBefore=await page.locator('#pv .hw-door-overlay').count();
     if(overlaysBefore===0) throw new Error('3D door outlines and handles are missing');
@@ -66,16 +71,8 @@ const { chromium } = require('playwright');
     await page.waitForTimeout(200);
     const sideQty=await page.locator('#pv table tr').evaluateAll(rows=>{const row=rows.find(r=>r.children[0]?.textContent.trim()==='جنب');return row?.children[3]?.textContent.trim()||null});
     if(sideQty!=='1') throw new Error('Removing one side did not update the cut list quantity; got '+sideQty);
-    for(const tab of ['التقطيع','الغرفة','التكلفة','طلب خامات','الأسعار','الوحدات']){
-      await page.locator('#nv button').evaluateAll((els,label)=>{const el=els.find(x=>x.textContent.trim()===label);if(!el)throw new Error('Missing tab '+label);el.click()},tab);
-      await page.waitForTimeout(100);
-      if(!(await page.locator('#hw-global-finish').count())) throw new Error('Finish palette disappeared on tab '+tab);
-      if(tab==='الوحدات'){
-        if(!(await page.locator('#m .hw3d-real-stage svg').count())) throw new Error('3D preview is missing from the units page');
-      }else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count()){
-        throw new Error('3D preview leaked into non-units page '+tab);
-      }
-    }
+    const tabChecks=[['التقطيع','تقطيع'],['الغرفة','الغرفة'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الخامات والألواح'],['الوحدات','اختار شكل الوحدة']];
+    for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).click();await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='الوحدات'){if(!(await page.locator('#m .hw3d-real-stage svg').count()))throw new Error('3D preview missing from units')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing');el.click()});
     await page.waitForTimeout(250);
     const handleSelect=page.locator('#uf label').filter({hasText:'نوع المقابض'}).locator('select');
@@ -106,6 +103,7 @@ const { chromium } = require('playwright');
       for(const name of names){if(seenNames.has(name))duplicateNames.push(name);seenNames.add(name)}
       thumbnailDoors+=await cards.locator('svg[data-hw-thumbnail]').evaluateAll(nodes=>nodes.filter(n=>Number(n.dataset.hwThumbDoorCount)>0).length);
     }
+    if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker did not return on free-design category');
     if(templateCards<45) throw new Error('Unit library unexpectedly small: '+templateCards);
     if(duplicateNames.length) throw new Error('Duplicate catalog entries remain: '+duplicateNames.join(','));
     if(thumbnailDoors<4) throw new Error('Door details are missing from catalog thumbnails: '+thumbnailDoors);
