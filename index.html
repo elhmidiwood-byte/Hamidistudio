@@ -1341,7 +1341,7 @@ r();
     else if(/^free-\d+-drawer-\d+$/.test(part.id)){row='وش درج';freeInfo={axis:'width',second:'height'}}
    }
    if(!row&&/^divider\d+$/.test(part.id))row='قائم رأسي (فاصل)';
-   if(!row&&/^shelf\d+$/.test(part.id))row='رف';
+   if(!row&&/^shelf\d+(?:-\d+)?$/.test(part.id))row='رف';
    if(!row&&/^door\d+$/.test(part.id))row='ضلفة';
    if(!row&&/^drawer\d+$/.test(part.id))row='وش درج';
    if(!row)return;
