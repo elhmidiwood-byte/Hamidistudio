@@ -146,7 +146,7 @@ const { chromium } = require('playwright');
     if(await page.locator('.hw-room-svg').count()!==1) throw new Error('3D room view did not replace the preview stage');
     if(await page.locator('[data-rm-dim]').count()!==3) throw new Error('Room width, length and height controls are missing');
     await page.locator('[data-rm-dim="W"]').fill('420');
-    if(!(await page.locator('.hw-room-svg').innerText()).includes('420')) throw new Error('Room width did not update in the 3D scene');
+    if(!(await page.locator('.hw-room-svg').evaluate(el=>el.textContent)).includes('420')) throw new Error('Room width did not update in the 3D scene');
     if(!(await page.locator('[data-rm-select]').count())) throw new Error('Room unit selector is missing');
     await page.locator('[data-rm-select]').first().click();
     if(!(await page.locator('[data-rm-pos="wall"]').count())) throw new Error('Selected room unit has no wall placement controls');
