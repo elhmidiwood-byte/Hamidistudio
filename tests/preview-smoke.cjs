@@ -29,8 +29,15 @@ const { chromium } = require('playwright');
     await parts.first().evaluate(el=>el.click());
     await page.locator('[data-hw-delete]').evaluate(el=>el.click());
     await page.waitForTimeout(200);
+    const sideQty=await page.locator('#pv table tr').evaluateAll(rows=>{const row=rows.find(r=>r.children[0]?.textContent.trim()==='جنب');return row?.children[3]?.textContent.trim()||null});
+    if(sideQty!=='1') throw new Error('Removing one side did not update the cut list quantity; got '+sideQty);
+    for(const tab of ['الخامات','التقطيع','الغرفة','التكلفة','طلب خامات','الأسعار','الوحدات']){
+      await page.locator('#nv button').evaluateAll((els,label)=>{const el=els.find(x=>x.textContent.trim()===label);if(!el)throw new Error('Missing tab '+label);el.click()},tab);
+      await page.waitForTimeout(100);
+      if(!(await page.locator('#hw-global-finish').count())) throw new Error('Finish palette disappeared on tab '+tab);
+    }
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,partsBeforeDelete:await parts.count(),browserErrors:errors.length}));
+    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,browserErrors:errors.length}));
   } finally {
     await browser.close();
   }
