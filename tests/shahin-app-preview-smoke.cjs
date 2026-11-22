@@ -42,6 +42,7 @@ const { chromium } = require('playwright');
     await page.locator('#shahin-preview-input').fill('CREATE_TEST_UNIT');
     await page.locator('#shahin-preview-form button').click();
     await page.waitForSelector('.sh-action-card .sh-approve', { timeout: 10000 });
+    if (!(await page.locator('.sh-action-preview svg[data-hw-thumbnail]').count())) throw new Error('Shahin create proposal did not render the unit drawing inside chat');
     await page.locator('.sh-action-card .sh-approve').click();
     await page.waitForFunction(n => window.__shahinGetAppContext().units.length === n + 1, beforeUnits);
     const created = await page.evaluate(() => window.__shahinGetAppContext().selectedUnit);
