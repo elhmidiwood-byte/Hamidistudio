@@ -992,5 +992,73 @@ r();
 })();
 </script>
 
+
+<style id="HW_CATALOG_FINISH_SYSTEM_V1">
+#hw-global-finish{direction:rtl;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:0 0 12px;border:1px solid var(--bd,#d7c8aa);border-radius:12px;background:linear-gradient(135deg,#fffdf8,#eee5d6);box-shadow:0 3px 12px #0000000c}
+#hw-global-finish .hw-f-title{font-weight:800;font-size:13px;color:var(--tx,#30291f);width:100%}
+#hw-global-finish .hw-f-btn{display:flex;align-items:center;gap:6px;border:1px solid #b6a486;border-radius:9px;padding:6px 9px;background:#fffaf1;color:#33291d;font:600 12px inherit;cursor:pointer}
+#hw-global-finish .hw-f-btn[aria-pressed=true]{outline:2px solid #b38a42;background:#f3e4c4}
+#hw-global-finish .hw-f-chip{width:34px;height:28px;border-radius:6px;border:1px solid #85745d;display:inline-block}
+#hw-global-finish .hw-f-code{font-size:10px;color:#665944}
+#hw-global-finish .hw-f-solid1{background:#e9dfcd}.hw-f-solid2{background:#665044}
+#hw-global-finish .hw-f-5085{background:repeating-linear-gradient(88deg,#70472d 0 4px,#a8794d 5px 7px,#503321 8px 9px,#986a43 10px 14px)}
+#hw-global-finish .hw-f-w533{background:repeating-linear-gradient(88deg,#c6a77b 0 4px,#e0c59a 5px 8px,#94744e 9px 10px,#d3b58b 11px 16px)}
+#hw-global-finish .hw-f-2710{background:repeating-linear-gradient(88deg,#554b40 0 4px,#8a7b68 5px 8px,#3e3831 9px 10px,#9a8d7c 11px 15px)}
+#hw-global-finish .hw-f-2025{background:repeating-linear-gradient(88deg,#766d5f 0 4px,#a79b87 5px 8px,#514b43 9px 10px,#918674 11px 15px)}
+#hw-global-finish .hw-f-w477{background:repeating-linear-gradient(88deg,#8c8e8d 0 4px,#c3c5c3 5px 8px,#666a6b 9px 10px,#aeb1b0 11px 15px)}
+#hw-global-finish .hw-f-w433{background:repeating-linear-gradient(88deg,#c5b5ad 0 4px,#e5d8d1 5px 8px,#a18e86 9px 10px,#d8c9c1 11px 15px)}
+@media(max-width:480px){#hw-global-finish{gap:6px;padding:8px}#hw-global-finish .hw-f-btn{flex:1 1 30%;justify-content:center;padding:6px 4px;font-size:11px}}
+</style>
+<script id="HW_CATALOG_FINISH_SYSTEM_V1">
+(()=>{
+ 'use strict';
+ const samples={
+  'solid-light':{name:'سادة فاتح',base:'#e9dfcd',grain:[]},
+  'solid-dark':{name:'سادة غامق',base:'#665044',grain:[]},
+  '5085':{name:'5085 — بني خشابي',base:'#936744',lines:['#4c3020','#c79a68','#69432b','#d0a879']},
+  'W533':{name:'W533 — بلوط فاتح',base:'#c6a77b',lines:['#806342','#ead2aa','#a1845c','#f0dcb9']},
+  '2710':{name:'2710 — بني رمادي',base:'#766b5c',lines:['#3f3932','#b4a18a','#554a3e','#c4b39e']},
+  '2025':{name:'2025 — رمادي بني',base:'#8c806e',lines:['#4d463d','#b5a68e','#6b6255','#c8b99f']},
+  'W477/1':{name:'W477/1 — رمادي فاتح',base:'#a6a8a6',lines:['#65696a','#d6d8d6','#85898a','#e1e2df']},
+  'W433':{name:'W433 — بيج فاتح',base:'#d0c1b7',lines:['#9e8e84','#eee1d8','#b5a49a','#f5eae2']}
+ };
+ const key=()=>samples[S.hwFinish]?S.hwFinish:'5085';
+ const defs=()=>{
+  const k=key(),v=samples[k];
+  if(!v.lines)return '<pattern id="hwFinish" patternUnits="userSpaceOnUse" width="24" height="24"><rect width="24" height="24" fill="'+v.base+'"/></pattern>';
+  const paths=Array.from({length:20},(_,i)=>{
+   const x=(i*37)%180,offset=(i%4)*.9,opacity=[.22,.34,.16,.28][i%4],w=[.8,1.4,2.2,.6][i%4],c=v.lines[i%v.lines.length];
+   return '<path d="M '+x+' -12 C '+(x-8+offset)+' 28 '+(x+9)+' 55 '+(x-3)+' 92 S '+(x+8)+' 150 '+(x-5)+' 190" fill="none" stroke="'+c+'" stroke-width="'+w+'" opacity="'+opacity+'"/>';
+  }).join('');
+  return '<pattern id="hwFinish" patternUnits="userSpaceOnUse" width="180" height="180"><rect width="180" height="180" fill="'+v.base+'"/>'+paths+'<path d="M12 0 C18 42 5 90 16 180 M88 0 C78 55 99 120 86 180 M145 0 C155 55 136 125 149 180" fill="none" stroke="'+v.lines[0]+'" stroke-width="3" opacity=".12"/></pattern>';
+ };
+ const paint=markup=>{
+  const d=defs();
+  return markup.replace(/<svg\b([^>]*)>/gi,(m,a)=>'<svg'+a+'><defs>'+d+'</defs>')
+   .replace(/url\(#g[123]\)/g,'url(#hwFinish)')
+   .replace(/fill="#(?:d9b46a|b98c45|d9b46a|e3cd9c)"/gi,'fill="url(#hwFinish)"')
+   .replace(/fill='(?:#d9b46a|#b98c45|#e3cd9c)'/gi,"fill='url(#hwFinish)'");
+ };
+ const oldPrev=prev;
+ prev=function(u){return paint(oldPrev(u))};
+ const oldQ=qprev;
+ qprev=function(u){return paint(oldQ(u))};
+ const palette=()=>{
+  const k=key();
+  return '<section id="hw-global-finish"><div class="hw-f-title">تشطيب الوحدة — اختار اللون أو كود الخامة</div>'+
+   Object.entries(samples).map(([id,v])=>{
+    const cls=id==='solid-light'?'solid1':id==='solid-dark'?'solid2':id==='5085'?'5085':id==='W533'?'w533':id==='2710'?'2710':id==='2025'?'2025':id==='W477/1'?'w477':'w433';
+    return '<button type="button" class="hw-f-btn" data-hw-finish="'+id+'" aria-pressed="'+(k===id)+'"><span class="hw-f-chip hw-f-'+cls+'"></span><span>'+v.name+'</span></button>';
+   }).join('')+'</section>';
+ };
+ document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-hw-finish]');if(!b)return;
+  S.hwFinish=b.dataset.hwFinish;sv();r();
+ });
+ const oldR=r;
+ r=function(){oldR();const host=document.getElementById('m');if(host){const old=host.querySelector('#hw-global-finish');if(old)old.remove();host.insertAdjacentHTML('afterbegin',palette())}};
+ r();
+})();
+</script>
 </body>
 </html>
