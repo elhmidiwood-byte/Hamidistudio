@@ -24,6 +24,8 @@ const { chromium } = require('playwright');
     if (!(await page.title()).includes('برنامج التسعير الذكي')) throw new Error('Original Hammidi Studio title missing');
     if (!(await page.locator('header').count())) throw new Error('Original app header missing');
     if (!(await page.locator('#shahin-preview-fab').isVisible())) throw new Error('Floating Shahin button is not visible');
+    await page.waitForFunction(() => { const img=document.querySelector('#shahin-preview-fab img'); return !!img && img.complete && img.naturalWidth > 0; }, { timeout: 10000 });
+    if (!((await page.locator('#shahin-preview-fab img').getAttribute('src') || '').endsWith('shahin-avatar.svg'))) throw new Error('Shahin is not using the supplied SVG avatar asset');
     if (!(await page.locator('#shahin-preview-fab').innerText()).trim()) throw new Error('Carpenter button label is missing');
     const appContext = await page.evaluate(() => window.__shahinGetAppContext?.());
     if (!appContext?.connected || !Array.isArray(appContext.materials) || !appContext.estimate) throw new Error('Shahin cannot read live Hammidi Studio context');
