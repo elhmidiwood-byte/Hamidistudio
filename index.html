@@ -316,10 +316,10 @@ function verify(r){let e=0;const UL=r.UL,UW=r.UW;
  r.s.forEach(sh=>{const a=sh.pl;a.forEach((x,i)=>{if(x.x<-1e-6||x.y<-1e-6||x.x+x.w>UL+1e-6||x.y+x.h>UW+1e-6)e++;
   for(let j=i+1;j<a.length;j++){const y=a[j];if(x.x<y.x+y.w-1e-6&&y.x<x.x+x.w-1e-6&&x.y<y.y+y.h-1e-6&&y.y<x.y+x.h-1e-6)e++}})});return e}
 const MT=(id,k)=>S.mats.find(x=>x.id==id)||S.mats.find(x=>x.k==(k||'b'))||S.mats[0];
-const autoQ=(r,u)=>{if(u.ty==='free'){const s=frStat(u);return r==='h'?s.hinges:r==='g'?s.handles:r==='s'?s.drawers:r==='u'?1:0}if(u.ty==='door')return r==='h'?(u.h>220?4:3):r==='g'?1:r==='u'?1:0;
- const hh=u.h-(u.drawers||0)*DH(u),sl=!!(+u.sd)&&!u.ty;
- return r==='h'?(sl?0:u.doors*(hh<=100?2:hh<=180?3:4)):r==='g'?u.doors+u.drawers:r==='s'?u.drawers:r==='u'?1:r==='sl'?(sl?u.doors:0):0};
-const accL=u=>S.acc.map(a=>{const q=u.ao&&u.ao[a.id]!=null?u.ao[a.id]:autoQ(a.rule,u);return{a,q,t:q*a.price}});
+const autoQ=(r,u)=>{if(u.ty==='free'){const s=frStat(u);return r==='h'?s.hinges:r==='g'?(u.handle==='builtin'||u.handle==='none'?0:s.handles):r==='bi'?(u.handle==='builtin'?s.handles:0):r==='s'?s.drawers:r==='u'?1:0}if(u.ty==='door')return r==='h'?(u.h>220?4:3):r==='g'||r==='bi'?1:r==='u'?1:0;
+ const hh=u.h-(u.drawers||0)*DH(u),sl=!!(+u.sd)&&!u.ty,handles=(Math.max(0,+u.doors||0)+Math.max(0,+u.drawers||0));
+ return r==='h'?(sl?0:u.doors*(hh<=100?2:hh<=180?3:4)):r==='g'?((u.handle||'normal')==='normal'?handles:0):r==='bi'?(u.handle==='builtin'?handles:0):r==='s'?u.drawers:r==='u'?1:r==='sl'?(sl?u.doors:0):0};
+const accL=u=>S.acc.map(a=>{const q=u.ao&&u.ao[a.id]!=null?u.ao[a.id]:autoQ(a.rule,u);return{a,q,t:q*a.price}}).filter(x=>x.q>0||x.a.rule==='g'||x.a.rule==='bi');
 function calc(){const p=S.p,parts=S.u.flatMap((u,i)=>gen(u,i)),G={},A={},ids=[...new Set(parts.map(x=>x.mid))];
  ids.forEach(id=>{const it=[];parts.filter(x=>x.mid==id).forEach(x=>{for(let j=0;j<x.q;j++)it.push(x)});G[id]=opt(it,MT(id));A[id]=G[id][Math.min(S.plan,G[id].length-1)]});
  const ar=(i,id)=>parts.filter(x=>(i==null||x.u===i)&&(id==null||x.mid==id)).reduce((s,x)=>s+x.l*x.w*x.q,0),eM=i=>parts.filter(x=>i==null||x.u===i).reduce((s,x)=>s+x.E*x.q,0)/100;
@@ -375,7 +375,7 @@ const setM=(id,k,v)=>{const m=S.mats.find(x=>x.id==id);m[k]=(k=='n'||k=='k')?v:(
 const setA=(id,k,v)=>{const a=S.acc.find(x=>x.id==id);a[k]=(k=='n'||k=='rule')?v:(+v||0);sv();r()};
 const delM=id=>{const m=S.mats.find(x=>x.id==id);if(S.mats.filter(x=>x.k==m.k).length>1){S.mats=S.mats.filter(x=>x.id!=id);sv();r()}};
 const delA=id=>{S.acc=S.acc.filter(x=>x.id!=id);sv();r()};
-function tMats(){const ni=(id,k,v,w)=>`<input value="${v}" ${typeof v==='number'?'type="number" step="any"':''} onchange="setM(${id},'${k}',this.value)" style="min-width:${w||70}px">`,RL=[['h','تلقائي: لكل ضلفة (2-4 حسب الارتفاع)'],['g','تلقائي: لكل ضلفة ودرج'],['s','تلقائي: لكل درج'],['u','واحدة لكل وحدة'],['sl','تلقائي: لكل ضلفة سحاب'],['m','يدوي (أحدد الكمية بنفسي)']];
+function tMats(){const ni=(id,k,v,w)=>`<input value="${v}" ${typeof v==='number'?'type="number" step="any"':''} onchange="setM(${id},'${k}',this.value)" style="min-width:${w||70}px">`,RL=[['h','تلقائي: لكل ضلفة (2-4 حسب الارتفاع)'],['g','مقبض عادي حسب عدد الضلف والأدراج'],['bi','مقبض بلت إن حسب عدد الضلف والأدراج'],['s','تلقائي: لكل درج'],['u','واحدة لكل وحدة'],['sl','تلقائي: لكل ضلفة سحاب'],['m','يدوي (أحدد الكمية بنفسي)']];
  return `<div class="cd"><h3>الخامات والألواح</h3><div class="w"><table><tr><th>الخامة</th><th>النوع</th><th>سُمك مم</th><th>الطول سم</th><th>العرض سم</th><th>سعر اللوح ج</th><th>يتدهن؟</th><th></th></tr>${S.mats.filter(x=>'bkc'.includes(x.k)).map(x=>`<tr><td>${ni(x.id,'n',x.n,140)}</td><td><select onchange="setM(${x.id},'k',this.value)"><option value="b" ${x.k=='b'?'selected':''}>جسم/ضلف</option><option value="k" ${x.k=='k'?'selected':''}>ظهر/قاع</option><option value="c" ${x.k=='c'?'selected':''}>تجليد (HPL/MDF رفيع)</option></select></td><td>${ni(x.id,'t',x.t)}</td><td>${ni(x.id,'L',x.L)}</td><td>${ni(x.id,'W',x.W)}</td><td>${ni(x.id,'price',x.price,90)}</td><td><select onchange="setM(${x.id},'pt',this.value)"><option value="0" ${+x.pt?'':'selected'}>لا</option><option value="1" ${+x.pt?'selected':''}>نعم</option></select></td><td><button class="b r" onclick="delM(${x.id})">×</button></td></tr>`).join('')}</table></div><div class="row" style="margin-top:8px"><button class="b g2" onclick="S.mats.push({id:Date.now(),n:'خامة جديدة',t:18,L:244,W:122,price:0,k:'b'});sv();r()">+ إضافة خامة</button></div><p class="mu">اختار خامة كل وحدة من شاشة الوحدات. أسعار الخامات غير الكونتر حطيتها 1500 مؤقتاً، عدّلها. الألواح بتتحسب كاملة دايماً (لوح كامل حتى لو المستخدم أقل منه). الدهان بيتحسب بس على الخامات اللي قدامها «يتدهن: نعم» (كونتر سادة حور وفايبر سادة حور)، وباقي الخشب الصناعي من غير دهانات.</p></div>
  <div class="cd"><h3>الإكسسوارات (الفراشة والمقبض وغيره)</h3><div class="w"><table><tr><th>البند</th><th>السعر ج</th><th>طريقة حساب الكمية</th><th></th></tr>${S.acc.map(a=>`<tr><td><input value="${a.n}" onchange="setA(${a.id},'n',this.value)" style="min-width:140px"></td><td><input type="number" step="any" value="${a.price}" onchange="setA(${a.id},'price',this.value)" style="width:90px"></td><td><select onchange="setA(${a.id},'rule',this.value)">${RL.map(x=>`<option value="${x[0]}" ${a.rule==x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></td><td><button class="b r" onclick="delA(${a.id})">×</button></td></tr>`).join('')}</table></div><div class="row" style="margin-top:8px"><button class="b g2" onclick="S.acc.push({id:Date.now(),n:'إكسسوار جديد',price:0,rule:'m'});sv();r()">+ إضافة إكسسوار</button></div><p class="mu">أسعار الإكسسوارات حالياً صفر. اكتب أسعارك وهتتحسب تلقائياً لكل وحدة (ولو استخدمتها صفّر خانة «إكسسوارات أخرى» في الوحدة حتى لا تتكرر).</p></div>`}
 const matOpt=(k,cur,none)=>(none?`<option value="0" ${+cur?'':'selected'}>${none}</option>`:'')+S.mats.filter(x=>x.k==k).map(x=>`<option value="${x.id}" ${cur==x.id?'selected':''}>${x.n}${x.t&&k=='c'?'':''} — ${f(x.price)} ج</option>`).join('');
@@ -583,7 +583,13 @@ function rmShape(u,w,d,col,fs){
   for(let i=0;i<n;i++)o+=R(i*dw+.3,d-fd,dw-.6,fd,u.dg&&u.dg[i]?'#cfe8f1':'#f3e9cf')}
  return o}
 
-function r(){if(S.tab==='h')S.tab='u';const T=[['u','الوحدات'],['x','الخامات'],['c','التقطيع'],['g','الغرفة'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار']];nv.innerHTML=T.map(t=>`<button class="${S.tab===t[0]?'on':''}" onclick="S.tab='${t[0]}';sv();r()">${t[1]}</button>`).join('');
+/* صفحة أسعار موحدة: خامات الألواح والخشب والزجاج والإكسسوارات والمقابض ومصاريف التشغيل */
+if(!S.acc.some(a=>a.rule==='bi'))S.acc.push({id:9012,n:'مقبض بلت إن (للوحدة/الدرج)',price:0,rule:'bi'});
+const normalHandle=S.acc.find(a=>a.id===2);
+if(normalHandle&&normalHandle.n==='مقبض')normalHandle.n='مقبض عادي';
+const tPriceBase=tPrice;
+tPrice=()=>tMats()+tPriceBase();
+function r(){if(S.tab==='h')S.tab='u';if(S.tab==='x')S.tab='p';const T=[['u','الوحدات'],['c','التقطيع'],['g','الغرفة'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار']];nv.innerHTML=T.map(t=>`<button class="${S.tab===t[0]?'on':''}" onclick="S.tab='${t[0]}';sv();r()">${t[1]}</button>`).join('');
  m.innerHTML=({u:tUnits,x:tMats,c:tCut,g:tRoom,t:tCost,o:tOrder,p:tPrice})[S.tab]();rp();if(S.tab==='g'){rmCtl();rmDraw();rmBind()}}
 S.u=S.u.filter(u=>u.ty!=='chair'&&u.ty!=='sofa');if(!S.u.length)S.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];if(!(S.sel<S.u.length))S.sel=0;
 if(!S.acc.some(a=>a.rule==='sl'))S.acc.push({id:9007,n:'طقم سحاب (مجرى + عجل) لكل ضلفة',price:0,rule:'sl'});
@@ -1225,7 +1231,7 @@ r();
    const handle=mode==='none'?'':mode==='builtin'
     ?'<path d="M'+sx(hp.x-2.4)+' '+sy(hp.y-4)+' Q'+sx(hp.x)+' '+sy(hp.y-4.7)+' '+sx(hp.x+2.4)+' '+sy(hp.y-4)+' L'+sx(hp.x+2.4)+' '+sy(hp.y+4)+'" fill="none" stroke="#59432b" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M'+sx(hp.x-1.1)+' '+sy(hp.y-3)+' L'+sx(hp.x-1.1)+' '+sy(hp.y+3)+'" stroke="#f0d7a5" stroke-width=".8" vector-effect="non-scaling-stroke"/>'
     :'<line x1="'+sx(hp.x)+'" y1="'+sy(hp.y-3.4)+'" x2="'+sx(hp.x)+'" y2="'+sy(hp.y+3.4)+'" stroke="#493a2b" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+sx(hp.x)+'" cy="'+sy(hp.y-3.4)+'" r="1.3" fill="#c9a66d"/><circle cx="'+sx(hp.x)+'" cy="'+sy(hp.y+3.4)+'" r="1.3" fill="#c9a66d"/>';
-   return '<g class="hw-door-overlay" pointer-events="none"><polygon points="'+points+'" fill="none" stroke="#3e2c20" stroke-width="2.1" vector-effect="non-scaling-stroke"/><polygon points="'+ip+'" fill="none" stroke="#e3c99d" stroke-opacity=".68" stroke-width="1" vector-effect="non-scaling-stroke"/>'+handle+'</g>';
+   return '<g class="hw-door-overlay" pointer-events="none"><polygon points="'+points+'" fill="url(#hwWoodGrain)" fill-opacity=".98" stroke="#3e2c20" stroke-width="2.1" vector-effect="non-scaling-stroke"/><polygon points="'+ip+'" fill="none" stroke="#e3c99d" stroke-opacity=".9" stroke-width="1.1" vector-effect="non-scaling-stroke"/>'+handle+'</g>';
   }).join('');
   const drawerOverlay=boards.filter(b=>/^drawer\\d+$/.test(b.id)).map(b=>{
    if((u.handle||'normal')==='none')return '';
@@ -1243,7 +1249,7 @@ r();
   return '<svg viewBox="0 0 '+ww+' '+hh+'" role="img" aria-label="معاينة ثلاثية الأبعاد قابلة للدوران">'+defs+ground+polygons+doorOverlay+drawerOverlay+slidingOverlay+'</svg>';
  };
  const oldPrev=prev;
- let selected=null,angle=-28,zoom=1,showDoors=true,partsOpen=false;
+ let selected=null,angle=-28,zoom=1,showDoors=S.hwShowDoors!==false,partsOpen=false;
  prev=function(u){
   const original=oldPrev(u);
   const state=geometry(u);
@@ -1274,7 +1280,7 @@ r();
  document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-hw-door-toggle]');if(!b)return;
   ev.preventDefault();ev.stopImmediatePropagation();
-  showDoors=!showDoors;
+  showDoors=!showDoors;S.hwShowDoors=showDoors;sv();
   const card=b.closest('.hw3d-real'),stage=card&&card.querySelector('[data-hw-stage]');
   if(stage)stage.innerHTML=makeSvg(selectedUnit(),angle,zoom,selected);
   b.setAttribute('aria-pressed',String(showDoors));b.textContent=showDoors?'إخفاء الضلف':'إظهار الضلف';
