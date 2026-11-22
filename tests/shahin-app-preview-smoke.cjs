@@ -36,6 +36,7 @@ const { chromium } = require('playwright');
     await page.waitForFunction(() => document.querySelector('#shahin-preview-messages').innerText.includes('رد تجريبي من محرك شاهين'));
     await page.locator('#shahin-preview-input').fill('إزاي أحسب شريط الحواف؟');
     await page.locator('#shahin-preview-input').press('Enter');
+    await page.waitForFunction(() => !document.querySelector('#shahin-preview-form button').disabled);
     await page.waitForFunction(() => document.querySelectorAll('#shahin-preview-messages .sh-user').length >= 2);
     if (!(await page.locator('#shahin-preview-messages').innerText()).includes('رد تجريبي من محرك شاهين')) throw new Error('AI endpoint response missing');
     const beforeUnits = await page.evaluate(() => window.__shahinGetAppContext().units.length);
@@ -51,7 +52,7 @@ const { chromium } = require('playwright');
     if (created?.name !== 'دولاب اختبار شاهين' || created?.width !== 120 || created?.height !== 244 || created?.depth !== 60 || created?.doors !== 2 || created?.drawers !== 2 || created?.bodyMaterial !== 'كونتر ميلامين' || created?.doorMaterial !== 'نفس خامة الجسم' || created?.finish !== 'W533' || created?.glassDoors !== 2) throw new Error('Approved AI unit action did not preserve the exact requested dimensions, doors, glass and lower drawers');
     await page.locator('#shahin-preview-input').fill('UPDATE_TEST_UNIT');
     await page.locator('#shahin-preview-input').press('Enter');
-    await page.waitForFunction(() => document.querySelectorAll('.sh-action-card .sh-approve').length > 0, { timeout: 10000 });
+    await page.waitForSelector('.sh-action-card .sh-approve', { timeout: 10000 });
     if (!(await page.locator('.sh-action-preview svg[data-hw-thumbnail]').count())) throw new Error('Shahin edit proposal did not render the updated unit preview');
     const beforeApproval = await page.evaluate(() => window.__shahinGetAppContext().selectedUnit);
     if (beforeApproval?.name !== 'دولاب اختبار شاهين' || beforeApproval?.width !== 120) throw new Error('Edit proposal changed the live unit before approval');
@@ -72,6 +73,7 @@ const { chromium } = require('playwright');
     for (const message of ['عايز أعمل غرفة نوم', 'سرير ١٠٠ سم', 'مفرد']) {
       await page.locator('#shahin-preview-input').fill(message);
       await page.locator('#shahin-preview-input').press('Enter');
+      await page.waitForFunction(() => !document.querySelector('#shahin-preview-form button').disabled);
       await page.waitForFunction(last => document.querySelectorAll('#shahin-preview-messages .sh-user').length >= last, 4 + ['عايز أعمل غرفة نوم','سرير ١٠٠ سم','مفرد'].indexOf(message) + 1);
     }
     await page.locator('#shahin-preview-input').fill('صمم اه');
