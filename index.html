@@ -965,7 +965,7 @@ r();
     '<button class="split" data-do="split-v">↔ تقسيم رأسي</button>'+
     '<button class="split" data-do="split-h">↕ تقسيم أفقي</button>'+
     '<span class="hw-studio-spacer"></span><span class="hw-studio-status">حدد الخانة بالضغط عليها</span>';
-   root.insertBefore(bar,svg);
+   const anchor=root.querySelector('.hw3d-real')||svg;if(anchor.parentNode===root)root.insertBefore(bar,anchor);else if(svg.parentNode===root)root.insertBefore(bar,svg);
    bar.addEventListener('click',ev=>{
     const btn=ev.target.closest('button[data-do]');if(!btn)return;
     ev.preventDefault();ev.stopPropagation();
