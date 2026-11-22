@@ -324,7 +324,6 @@ ${JSON.stringify(learningNotes)}
    const raw=extractModelText(result);
    const parsed=parseModelOutput(raw);
    inferenceStage="apply_conversation_corrections";
-   inferenceStage="apply_conversation_corrections";
    const reply=String(parsed.reply||"").trim();
    if(!reply){console.error("Empty/invalid AI result",JSON.stringify(result).slice(0,1000));return Response.json({error:"شاهين لم يرجّع إجابة واضحة. جرّب صياغة السؤال تاني."},{status:502,headers})}
    let action=parsed.action&&typeof parsed.action==="object"?parsed.action:null;
