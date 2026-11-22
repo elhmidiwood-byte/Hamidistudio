@@ -222,6 +222,11 @@ const CAT=[
  ['معيشة وسفرة',['وحدة تلفزيون بأدراج','وحدة تلفزيون مفتوحة','يونيت تلفزيون كبير','بوفيه','بوفيه بأدراج','نيش ضلف زجاج','نيش بأدراج سفلية','مكتبة جدارية مفتوحة','مكتبة بضلف سفلية','وحدة تلفزيون معلقة','وحدة تلفزيون بأرفف جانبية','كونسول مدخل','ترابيزة سفرة 4 كراسي','ترابيزة سفرة 6 كراسي','ترابيزة سفرة 8 كراسي','ترابيزة قهوة','ترابيزة جانبية']],
  ['محلات وعرض',['وحدة عرض 7 أرفف','وحدة عرض 6 أرفف + درج سفلي','ستاند عرض مفتوح','وحدة عرض زجاج (فاترينة)','كاونتر كاشير','كاونتر استقبال','كاونتر عرض بأرفف','فاترينة عرض ببابين زجاج','وحدة تخزين بضلف','ترابيزة عرض']],
  ['أبواب',['باب موسكي (هيكل)','باب موسكي (مصمت)','باب مجلد HPL 8 مم','باب مجلد MDF 8 مم']]];
+/* تنظيف كتالوج المكتبة: إزالة الاسم المكرر والبطاقات التي لا تملك قالباً فعلياً */
+(()=>{
+ const seen=new Set();
+ CAT.forEach(group=>{group[1]=group[1].filter(name=>TPL[name]&&!seen.has(name)&&seen.add(name));});
+})();
 if(!S.u.length)S.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];
 const f=n=>Math.round(n).toLocaleString('en-US'),f1=n=>(Math.round(n*10)/10).toLocaleString('en-US');
 const DH=u=>+u.dh>0?+u.dh:S.p.dh;
@@ -1190,7 +1195,7 @@ r();
    return '<g data-hw-part="'+esc(f.id)+'" data-hw-label="'+esc(f.label)+'" class="hw-part '+(selected===f.id?'selected':'')+'" style="cursor:pointer"><polygon points="'+pts+'" fill="'+(front?'url(#hwWoodGrain)':f.color)+'" stroke="#59402d" stroke-width="1.1" stroke-linejoin="round"/>'+(front?'<polygon points="'+pts+'" fill="transparent" filter="url(#hwWoodNoise)"/>':'')+'</g>';
   }).join('');
   /* واجهة الضلف: فواصل واضحة، برواز خفيف ومقابض ظاهرة بدل اندماج الضلفة مع جسم الوحدة */
-  const doorBoards=boards.filter(b=>/^door\\d+$/.test(b.id));
+  const doorBoards=boards.filter(b=>/^door\d+$/.test(b.id));
   const doorOverlay=doorBoards.map((b,i)=>{
    const z=b.z, inset=Math.max(.7,Math.min(1.4,b.w*.012));
    const corners=[
