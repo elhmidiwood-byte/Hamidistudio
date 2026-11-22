@@ -1171,7 +1171,13 @@ function hwArchiveImportFile(input){
  const reader=new FileReader();reader.onload=async()=>{
   try{const data=JSON.parse(reader.result);if(data.format!=='HammidiStudioLocalBackup'||!Array.isArray(data.projects))throw new Error('ملف النسخة الاحتياطية غير صحيح');
    let count=0;for(const p of data.projects){if(p&&p.id&&p.state){await hwArchivePut(p);count++}}
-   alert('تم استيراد '+count+' مشروع. بياناتك الحالية والمشروعات الموجودة لم يتم حذفها.');input.value='';r();
+   let restored=false;
+   if(data.activeState&&typeof data.activeState==='object'&&confirm('تم استيراد المشروعات. هل تريد استعادة حالة البرنامج الحالية الموجودة في النسخة الاحتياطية أيضًا؟')) {
+    S=hwArchiveClone(data.activeState);S.p={...DEF,...(S.p||{})};
+    hwArchiveCurrentId=S._archiveId||'';if(hwArchiveCurrentId)localStorage.setItem('hw_archive_current_id',hwArchiveCurrentId);else localStorage.removeItem('hw_archive_current_id');
+    sv();restored=true;
+   }
+   alert('تم استيراد '+count+' مشروع.'+(restored?' وتمت استعادة حالة البرنامج من النسخة الاحتياطية.':' بياناتك الحالية لم يتم استبدالها.'));input.value='';r();
   }catch(e){alert('تعذر استيراد الملف: '+e.message);input.value=''}
  };reader.onerror=()=>alert('تعذر قراءة الملف');reader.readAsText(file);
 }
