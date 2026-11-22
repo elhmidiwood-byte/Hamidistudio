@@ -105,6 +105,36 @@ function deterministicCreateFallback(message,history,app){
  if(/ميلامين|ملامين/.test(normalized))action.body_material="ميلامين";
  return {reply:"جهزت معاينة "+templateMatch.name+" بمقاس "+width+" × "+height+" سم"+(isWardrobe&&hasDrawers?"، مع "+action.drawers+" درج سفلي وضلف "+action.doors:"")+". راجع الشكل والتقسيم قبل الإضافة.",action};
 }
+function applyLatestUserCorrections(action,history,context){
+ if(!action||typeof action!=="object")return action;
+ const userTurns=(Array.isArray(history)?history:[]).filter(x=>x?.role==="user").slice(-6);
+ const recent=normalizeArabicDigits(userTurns.map(x=>x.content||"").join(" ")).toLowerCase();
+ const explicitlyNoDrawers=/(?:مش\\s*عايز\\s*(?:اي\\s*)?(?:ادراج|درج)|ما\\s*عايزش\\s*(?:ادراج|درج)|بدون\\s*ادراج|من\\s*غير\\s*ادراج|مش\\s*عايز\\s*ادراج)/.test(recent);
+ const explicitlySingleDoor=/(?:ضلفه\\s*(?:واحده)?|باب\\s*واحد)/.test(recent)&&!/(?:ضلفتين|بابين|ضلفتان)/.test(recent);
+ if(!explicitlyNoDrawers||!explicitlySingleDoor)return action;
+ const templates=Array.isArray(context?.templates)?context.templates.filter(x=>typeof x==="string"):[];
+ if(action.type==="create_unit"){
+  const base=normalizeArabicDigits(action.template||action.name||"").toLowerCase();
+  const family=base.includes("كومودينو")?"كومودينو":base.includes("دولاب")?"دولاب":base.includes("مكتب")?"مكتب":null;
+  const doorTemplate=templates.find(t=>{const n=normalizeArabicDigits(t).toLowerCase();return (!family||n.includes(normalizeArabicDigits(family)))&&/(ضلفه|باب)/.test(n)&&!/(ادراج|درج)/.test(n)});
+  if(doorTemplate)action.template=doorTemplate;
+  action.doors=1;
+  action.drawers=0;
+  if(Number(action.width)>0&&Number(action.height)>0)action.name=(doorTemplate||action.template)+" "+action.width+"×"+action.height;
+  return action;
+ }
+ if(action.type==="create_free_unit"&&action.layout){
+  const layout=action.layout;
+  const replaceDrawers=node=>{
+   if(!node||typeof node!=="object")return node;
+   if(node.kind==="drawers")return {kind:"single_door"};
+   for(const key of ["top","bottom","left","right","a","b"])if(node[key]&&typeof node[key]==="object")node[key]=replaceDrawers(node[key]);
+   return node;
+  };
+  action.layout=replaceDrawers(layout);
+ }
+ return action;
+}
 function normalizedizedIncludes(text,needle){return text.includes(needle)}
 
 function parseModelOutput(raw){
@@ -121,6 +151,7 @@ function parseModelOutput(raw){
     if(typeof parsed.reply==="string"){
       let reply=parsed.reply.trim();
       let action=parsed.action&&typeof parsed.action==="object"?parsed.action:null;
+   action=applyLatestUserCorrections(action,history,sourceContext);
       if(depth<3&&reply){
         const innerCandidates=[reply];
         const innerFenced=Array.from(reply.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi));
