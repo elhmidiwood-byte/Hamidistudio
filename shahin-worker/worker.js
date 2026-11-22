@@ -27,33 +27,45 @@ function normalizeArabicDigits(value){
 }
 function deterministicCreateFallback(message,history,app){
  const all=[...(Array.isArray(history)?history:[]),{role:"user",content:message}];
- const userText=all.filter(x=>x.role==="user").map(x=>String(x.content||"")).join(" ");
+ const userMessages=all.filter(x=>x.role==="user").map(x=>String(x.content||""));
+ const userText=userMessages.join(" ");
  const normalized=normalizeArabicDigits(userText).toLowerCase();
  const current=normalizeArabicDigits(message).toLowerCase();
- const explicitIntent=/(اعمل|اعملي|اعمللي|صمم|صمملي|نفذ|نفذلي|جهز|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم)/.test(current);
+ const explicitIntent=/(اعمل|اعملي|اعمللي|صمم|صمملي|نفذ|نفذلي|جهز|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم|ابدأ|يلا)/.test(current);
  const latestAssistant=[...(Array.isArray(history)?history:[])].reverse().find(x=>x.role==="assistant")?.content||"";
- const clarification=/^(منتصف|في المنتصف|تحت|فوق|يمين|شمال|يسار|مفرد|مزدوج|ثلاثه|ثلاث|درجتين|درجين|ثلاث ادراج)$/i.test(current);
- const priorQuestion=/(\?|تقصد|اختار|حدد|مكان الادراج|عدد الادراج)/i.test(latestAssistant);
+ const clarification=/^(منتصف|في المنتصف|تحت|فوق|يمين|شمال|يسار|مفرد|مزدوج|ثلاثه|ثلاث|درجتين|درجين|ثلاث ادراج|ضلفه|ضلفه واحده|بدون ادراج)$/i.test(current);
+ const priorQuestion=/(\\?|؟|تقصد|اختار|حدد|مكان الادراج|عدد الادراج)/i.test(latestAssistant);
  const hasPriorIntent=/(اعمل|اعملي|اعمللي|صمم|صمملي|نفذ|نفذلي|جهز|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم)/.test(normalized);
  if(!explicitIntent&&!(clarification&&priorQuestion&&hasPriorIntent))return null;
  const templates=Array.isArray(app?.templates)?app.templates.filter(x=>typeof x==="string"):[];
  const normalizedTemplates=templates.map(name=>({name,n:normalizeArabicDigits(name).toLowerCase()}));
  let templateMatch=normalizedTemplates.filter(x=>x.n&&normalizedizedIncludes(normalized,x.n)).sort((a,b)=>b.n.length-a.n.length)[0];
  function choose(name){return templates.includes(name)?name:null}
- if(!templateMatch&&/(كومودينو)/.test(normalized))templateMatch={name:choose(/(3|ثلاث)/.test(normalized)?"كومودينو 3 أدراج":/(ضلفه ودرج|ضلفه ودرج)/.test(normalized)?"كومودينو ضلفة ودرج":"كومودينو"),n:"كومودينو"};
+ if(!templateMatch&&/(كومودينو)/.test(normalized))templateMatch={name:choose(/(3|ثلاث)/.test(normalized)?"كومودينو 3 أدراج":"كومودينو"),n:"كومودينو"};
  if(!templateMatch&&/(مكتب)/.test(normalized))templateMatch={name:choose(/مدير/.test(normalized)?"مكتب مدير":/بدون ادراج/.test(normalized)?"مكتب بدون أدراج":"مكتب موظف"),n:"مكتب"};
  if(!templateMatch&&/(شيفونيره)/.test(normalized))templateMatch={name:choose("شيفونيرة"),n:"شيفونيره"};
  if(!templateMatch)return null;
- const numbers=normalized.match(/\d+(?:\.\d+)?/g)||[];
- const pair=normalized.match(/(\d+(?:\.\d+)?)\s*(?:سم)?\s*(?:×|x|\*|في)\s*(\d+(?:\.\d+)?)(?:\s*(?:×|x|\*)\s*(\d+(?:\.\d+)?))?/i);
+ const isNightstand=/(كومودينو)/.test(normalized);
+ const asksDoor=isNightstand&&/(ضلفه|باب)/.test(normalized);
+ const explicitlyNoDrawers=isNightstand&&/(مش عايز(?:ه)? ادراج|مش عايز(?:ه)? درج|بدل الادراج|بدلا من الادراج|بدون ادراج|من غير ادراج|من غير درج|مش محتاج ادراج|مش عايز ادراج خالص)/.test(normalized);
+ if(asksDoor&&explicitlyNoDrawers){
+  const doorTemplate=choose("كومودينو ضلفة");
+  if(doorTemplate)templateMatch={name:doorTemplate,n:normalizeArabicDigits(doorTemplate).toLowerCase()};
+ }
+ const pair=normalized.match(/(\\d+(?:\\.\\d+)?)\\s*(?:سم)?\\s*(?:×|x|\\*|في)\\s*(\\d+(?:\\.\\d+)?)(?:\\s*(?:×|x|\\*)\\s*(\\d+(?:\\.\\d+)?))?/i);
  if(!pair)return null;
  const width=Number(pair[1]),height=Number(pair[2]),depth=pair[3]?Number(pair[3]):undefined;
  if(!(width>0&&height>0&&width<=1000&&height<=1000&&(depth===undefined||(depth>0&&depth<=1000))))return null;
  const action={type:"create_unit",template:templateMatch.name,name:templateMatch.name+" "+width+"×"+height,width,height};
  if(depth!==undefined)action.depth=depth;
- const drawerMatch=normalized.match(/(\d+)\s*(?:ادراج|درج)/);
- if(drawerMatch)action.drawers=Number(drawerMatch[1]);
- return {reply:"جهزت اقتراح "+templateMatch.name+" بمقاس "+width+" × "+height+" سم. راجع المعاينة واضغط إضافة للتصميم لو مناسب.",action};
+ if(asksDoor&&explicitlyNoDrawers){action.doors=1;action.shelves=1;action.drawers=0}
+ else{
+  const drawerMatch=normalized.match(/(\\d+)\\s*(?:ادراج|درج)/);
+  if(drawerMatch)action.drawers=Number(drawerMatch[1]);
+  if(asksDoor)action.doors=1;
+  if(explicitlyNoDrawers)action.drawers=0;
+ }
+ return {reply:"جهزت اقتراح "+templateMatch.name+" بمقاس "+width+" × "+height+" سم"+(asksDoor&&explicitlyNoDrawers+"، ضلفة واحدة وبدون أدراج")+". راجع المعاينة قبل الإضافة.",action};
 }
 function normalizedizedIncludes(text,needle){return text.includes(needle)}
 
@@ -224,7 +236,7 @@ ${JSON.stringify(learningNotes)}
    let action=parsed.action&&typeof parsed.action==="object"?parsed.action:null;
    let finalReply=reply;
    const fallback=deterministicCreateFallback(message,history,sourceContext);
-   if(fallback&&(!action||action.type!=="create_unit"||action.template!==fallback.action.template||Number(action.width)!==fallback.action.width||Number(action.height)!==fallback.action.height)){
+   if(fallback&&(!action||action.type!=="create_unit"||action.template!==fallback.action.template||Number(action.width)!==fallback.action.width||Number(action.height)!==fallback.action.height||Number(action.doors??0)!==Number(fallback.action.doors??0)||Number(action.shelves??0)!==Number(fallback.action.shelves??0)||Number(action.drawers??0)!==Number(fallback.action.drawers??0))){
     action=fallback.action;finalReply=fallback.reply;
     console.log("Shahin deterministic design fallback",JSON.stringify({build:BUILD,template:action.template,width:action.width,height:action.height}));
    }

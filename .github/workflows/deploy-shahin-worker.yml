@@ -61,3 +61,15 @@ jobs:
             https://hammidi-shahin.elhmidiwood.workers.dev/chat)
           echo "$response" | jq .
           echo "$response" | jq -e '.action.type == "create_unit" and .action.template == "كومودينو" and .action.width == 50 and .action.height == 50'
+      - name: Verify latest furniture corrections override stale drawer suggestions
+        shell: bash
+        run: |
+          set -euo pipefail
+          response=$(curl --fail --silent --show-error --max-time 90 \
+            -H "Origin: https://elhmidiwood-byte.github.io" \
+            -H "Content-Type: application/json" \
+            -d '{"message":"نفذ","history":[{"role":"user","content":"عايزك تعمل كومودينو 50*50"},{"role":"assistant","content":"هل تريد الأدراج في المنتصف؟"},{"role":"user","content":"منتصف"},{"role":"assistant","content":"هعمل 3 أدراج"},{"role":"user","content":"خليه ضلفة"},{"role":"user","content":"عايز ضلفة مش عايز إدراج"},{"role":"assistant","content":"هعمل كومودينو بضلفة و3 أدراج"}],"context":{"connected":true,"templates":["كومودينو","كومودينو ضلفة","كومودينو 3 أدراج"]}}' \
+            https://hammidi-shahin.elhmidiwood.workers.dev/chat)
+          echo "$response" | jq .
+          echo "$response" | jq -e '.action.type == "create_unit" and .action.template == "كومودينو ضلفة" and .action.width == 50 and .action.height == 50 and .action.doors == 1 and .action.drawers == 0'
+
