@@ -1760,13 +1760,25 @@ r();
   add('left','الجنب الأيسر',-W/2,0,0,t,bodyH,D);add('right','الجنب الأيمن',W/2-t,0,0,t,bodyH,D);
   add('top','السقف',-W/2+t,bodyH-t,0,W-2*t,t,D);add('bottom','القاعدة',-W/2+t,0,0,W-2*t,t,D);
   if(u.back)add('back','الضهر',-W/2+t,0,D-kt,W-2*t,bodyH,kt);
-  // Unclad mouski doors are built from separate horizontal timber slats, not a solid slab.
+  // Standalone doors: render their actual construction instead of making every type look alike.
   if(u.ty==='door'&&showDoors){
-   const slatGap=.32,slatCount=Math.max(8,Math.min(30,Math.ceil(H/Math.max(6,+u.lm||10))));
-   const slatH=(H-slatGap*(slatCount-1))/slatCount;
-   for(let k=0;k<slatCount;k++){
-    const yy=k*(slatH+slatGap);
-    add('door-slat-'+k,'عود موسكي '+(k+1),-W/2,yy,-t*.72,W,slatH,t,'door-slat');
+   const lm=Math.max(4,+u.lm||10),cl=Math.max(0,+u.cl||0),innerW=Math.max(1,W-2*cl),innerH=Math.max(1,H-2*cl),rail=Math.max(2,Math.min(lm,innerH/5));
+   if(+u.lk){
+    add('door-solid','ضلفة موسكي مصمتة',-W/2,0,-t*.72,W,H,t,'door');
+   }else{
+    add('door-stile-left','قائم موسكي أيسر',-W/2+cl,cl,-t*.72,lm,innerH,t,'door-frame');
+    add('door-stile-right','قائم موسكي أيمن',W/2-cl-lm,cl,-t*.72,lm,innerH,t,'door-frame');
+    add('door-rail-top','عارضة علوية',-W/2+cl+lm,H-cl-rail,-t*.72,Math.max(1,innerW-2*lm),rail,t,'door-frame');
+    add('door-rail-bottom','عارضة سفلية',-W/2+cl+lm,cl,-t*.72,Math.max(1,innerW-2*lm),rail,t,'door-frame');
+    const middle=Math.max(0,Math.round(+u.mr||0)),clearH=Math.max(1,innerH-2*rail),midH=Math.max(2,Math.min(lm,clearH/(middle+1)));
+    for(let k=0;k<middle;k++){
+     const yy=cl+rail+(k+1)*clearH/(middle+1)-midH/2;
+     add('door-rail-mid-'+k,'عارضة وسطى '+(k+1),-W/2+cl+lm,yy,-t*.72,Math.max(1,innerW-2*lm),midH,t,'door-frame');
+    }
+   }
+   if(u.cd){
+    const faceT=Math.max(.25,Math.min(1.2,(+MT(u.cd,'c').t||8)/10)),faces=Math.max(1,Math.min(2,Math.round(+u.cs||2)));
+    for(let k=0;k<faces;k++)add('door-clad-'+k,'تجليد ضلفة '+(k===0?'الأمامي':'الخلفي'),-W/2+cl,cl,k===0?-t*.72-faceT*.75:t*.25,W-2*cl,H-2*cl,faceT,'door-clad');
    }
   }
   if(free){
