@@ -14,6 +14,9 @@ const { chromium } = require('playwright');
       await page.locator('[data-hw-finish="'+code+'"]').click();
       await page.waitForTimeout(120);
     }
+    const textureLoaded=await page.locator('[data-hw-finish="5085"] .hw-f-chip').evaluate(el=>new Promise(resolve=>{const bg=getComputedStyle(el).backgroundImage;const url=bg.match(/url\(["']?(.*?)["']?\)/)?.[1];if(!url)return resolve(false);const img=new Image();img.onload=()=>resolve(true);img.onerror=()=>resolve(false);img.src=url}));
+    if(!textureLoaded) throw new Error('Catalog wood sample image failed to load');
+    if(!(await page.locator('#pv svg pattern image').count())) throw new Error('3D material texture is missing');
     const stage=page.locator('.hw3d-real-stage');
     const before=await page.locator('.hw3d-real-head').innerText();
     await stage.evaluate(el=>{
