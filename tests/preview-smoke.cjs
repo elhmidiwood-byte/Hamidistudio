@@ -428,9 +428,9 @@ const { chromium } = require('playwright');
     await page.locator('[data-hw-home]').evaluate(el=>el.click());
     const visibleFace=await page.locator('.hw3d-real-stage .hw-part[data-hw-part] polygon').evaluateAll(nodes=>{
       const w=window.innerWidth,h=window.innerHeight;
-      const visible=nodes.map(node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,node}}).filter(r=>r.width>8&&r.height>8&&r.x+r.width>0&&r.x<w&&r.y+r.height>0&&r.y<h).sort((a,b)=>b.width*b.height-a.width*a.height);
+      const visible=nodes.map(node=>{const r=node.getBoundingClientRect(),left=Math.max(0,r.left),right=Math.min(w,r.right),top=Math.max(0,r.top),bottom=Math.min(h,r.bottom);return {x:(left+right)/2,y:(top+bottom)/2,visibleWidth:right-left,visibleHeight:bottom-top,area:(right-left)*(bottom-top)}}).filter(r=>r.visibleWidth>8&&r.visibleHeight>8).sort((a,b)=>b.area-a.area);
       if(!visible.length)return null;
-      const r=visible[0];return {x:Math.max(1,Math.min(w-2,r.x+r.width/2)),y:Math.max(1,Math.min(h-2,r.y+r.height/2))};
+      return {x:visible[0].x,y:visible[0].y};
     });
     if(!visibleFace)throw new Error('No visible clickable 3D face is available inside the mobile viewport');
     await page.mouse.click(visibleFace.x,visibleFace.y);
