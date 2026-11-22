@@ -94,4 +94,27 @@ jobs:
             https://hammidi-shahin.elhmidiwood.workers.dev/chat)
           echo "$response" | jq .
           echo "$response" | jq -e '.action.type == "create_unit" and .action.template == "كومودينو ضلفة" and .action.width == 50 and .action.height == 50 and .action.doors == 1 and .action.drawers == 0'
+      - name: Verify original asymmetric wall bookshelf design without catalog templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          response=$(curl --fail --silent --show-error --max-time 90 \
+            -H "Origin: https://elhmidiwood-byte.github.io" \
+            -H "Content-Type: application/json" \
+            -d '{"message":"صمم مكتبة حائط عائمة غير متماثلة من الصفر، عرض 180 سم وارتفاع 210 سم وعمق 30 سم، فيها رفوف مفتوحة متفاوتة وخزانة سفلية بأبواب. ابتكر تقسيمًا عمليًا ومتوازنًا ولا تستخدم قالبًا جاهزًا.","history":[],"context":{"connected":true,"templates":[]}}' \
+            https://hammidi-shahin.elhmidiwood.workers.dev/chat)
+          echo "$response" | jq .
+          echo "$response" | jq -e '.action.type == "create_free_unit" and .action.width == 180 and .action.height == 210 and .action.depth == 30 and (.action.layout.kind == "horizontal" or .action.layout.kind == "vertical")'
+      - name: Verify a second non-catalog furniture concept is generated freely
+        shell: bash
+        run: |
+          set -euo pipefail
+          response=$(curl --fail --silent --show-error --max-time 90 \
+            -H "Origin: https://elhmidiwood-byte.github.io" \
+            -H "Content-Type: application/json" \
+            -d '{"message":"ابتكر وحدة كونسول مدخل منزل بعرض 140 سم وارتفاع 95 سم وعمق 35 سم، بتقسيم غير متماثل: جزء مفتوح للمفاتيح والديكور وجزء مغلق للتخزين. التصميم جديد وليس من المكتبة.","history":[],"context":{"connected":true,"templates":[]}}' \
+            https://hammidi-shahin.elhmidiwood.workers.dev/chat)
+          echo "$response" | jq .
+          echo "$response" | jq -e '.action.type == "create_free_unit" and .action.width == 140 and .action.height == 95 and .action.depth == 35 and (.action.layout.kind == "horizontal" or .action.layout.kind == "vertical")'
+
 
