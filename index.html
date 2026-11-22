@@ -1349,6 +1349,21 @@ r();
    if(!row&&/^shelf\d+(?:-\d+)?$/.test(part.id))row='رف';
    if(!row&&/^door\d+$/.test(part.id))row='ضلفة';
    if(!row&&/^drawer\d+$/.test(part.id))row='وش درج';
+   // A standard drawer is a complete assembly: keep its internal cut pieces
+   // tied to the same edited front dimensions instead of leaving stale rows.
+   if(u.ty!=='free'&&/^drawer\d+$/.test(part.id)){
+    const drawerHeight=part.height;
+    const splitDrawerRow=(name,a,b,count,edge)=>{
+     const ix=adjusted.findIndex(x=>x.n===name);if(ix<0)return;
+     const src=adjusted[ix],need=count*unitQty;if(src.q<need)return;
+     const left={...src,q:src.q-need};
+     if(left.q>0)adjusted[ix]=left;else adjusted.splice(ix,1);
+     adjusted.push({...src,l:Math.max(a,b),w:Math.min(a,b),q:need,E:edge,hwPartId:part.id});
+    };
+    splitDrawerRow('جنب درج',geom.D-5,drawerHeight-4,2,geom.D-5);
+    splitDrawerRow('وش/ظهر درج داخلي',part.width-5,drawerHeight-4,2,part.width-5);
+    splitDrawerRow('قاع درج',part.width-5,geom.D-6,1,0);
+   }
    if(!row)return;
    let ix=adjusted.findIndex(x=>x.n===row);
    if(ix<0&&part.id==='back')ix=adjusted.findIndex(x=>x.n==='ظهر (مقسوم لأجزاء)');
@@ -1461,5 +1476,19 @@ r();
  });
 })();
 </script>
+<style id="HW_CATALOG_DOOR_POLISH_V1">
+/* Cleaner, larger unit-library cards without changing the catalog data or behavior. */
+.shg{grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:11px}
+.shp{position:relative;min-width:0;min-height:150px;padding:9px 9px 10px;border:1px solid #e5dac7;border-radius:13px;background:linear-gradient(180deg,#fffefa 0%,#f8f3e9 100%);box-shadow:0 2px 8px rgba(66,48,25,.055);gap:8px;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.shp:hover{transform:translateY(-2px);border-color:#b99a65;box-shadow:0 7px 18px rgba(66,48,25,.11)}
+.shp:focus-visible{outline:2px solid #a98242;outline-offset:2px}
+.shp svg{height:104px!important;max-height:104px!important;width:100%;border-radius:8px;background:linear-gradient(145deg,#fbf8f1,#eee5d6);padding:3px;box-sizing:border-box}
+.shp span{font-size:12px;font-weight:700;color:#4b3a28;line-height:1.45;min-height:18px}
+@media(max-width:430px){.shg{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.shp{min-height:136px;padding:7px}.shp svg{height:92px!important;max-height:92px!important}}
+/* Refined slab-door finish: subtle bevel, inset frame and lighter hardware. */
+.hw-door-overlay{filter:drop-shadow(0 1px 1.2px rgba(28,19,10,.28))}
+.hw-door-overlay polygon:first-child{stroke-width:1.45}
+.hw-door-overlay polygon:nth-child(2){stroke-width:1.05;stroke-opacity:.72}
+</style>
 </body>
 </html>
