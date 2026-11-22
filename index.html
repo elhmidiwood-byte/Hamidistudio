@@ -266,6 +266,7 @@ main{padding-bottom:96px}
 const DEF={board:1500,back:500,cut:45,edge:17,asm:590,drw:1.5,mg:20,L:244,W:122,kerf:.3,trim:0,grain:0,first:'A',dh:18,fin:0,dl:0,wst:0,aw:5};
 let hwArchiveCurrentId=localStorage.getItem('hw_archive_current_id')||'';
 let hwArchiveDbPromise=null;
+let hwArchiveAutoSaveTimer=null;
 let showDoors=true;
 let S={mats:[{id:1,n:'كونتر ميلامين',t:18,L:244,W:122,price:1500,k:'b'},{id:2,n:'فايبر ميلامين',t:18,L:244,W:122,price:1500,k:'b'},{id:3,n:'فايبر PVC لامع',t:18,L:244,W:122,price:1500,k:'b'},{id:4,n:'HPL',t:18,L:244,W:122,price:1500,k:'b'},{id:5,n:'MDF',t:18,L:244,W:122,price:1500,k:'b'},{id:6,n:'خشب طبيعي',t:18,L:244,W:122,price:1500,k:'b'},{id:8,n:'خشب زان',t:18,L:244,W:122,price:1500,k:'b'},{id:9,n:'خشب موسكي',t:18,L:244,W:122,price:1500,k:'b'},{id:10,n:'MDF للدهان (دوكو)',t:18,L:244,W:122,price:1500,k:'b'},{id:11,n:'كونتر سادة حور',t:18,L:244,W:122,price:1500,k:'b',pt:1},{id:12,n:'فايبر سادة حور',t:18,L:244,W:122,price:1500,k:'b',pt:1},{id:7,n:'لوح ظهر',t:5,L:244,W:122,price:500,k:'k'}],acc:[{id:1,n:'مفصلة (فراشة)',price:0,rule:'h'},{id:2,n:'مقبض',price:0,rule:'g'},{id:3,n:'مجرى درج (زوج)',price:0,rule:'s'},{id:4,n:'رجل',price:0,rule:'m'},{id:6,n:'مرتبة (سرير)',price:0,rule:'m'},{id:5,n:'مسامير ووصلات',price:0,rule:'u'}],p:{...DEF},u:[],sel:0,tab:'u',plan:0,cust:0,cl:'',clPhone:'',qn:'1',vd:15};
 try{const s=JSON.parse(localStorage.getItem('hw5_preview')||'null');if(s)S={...S,...s,p:{...DEF,...s.p}}}catch(e){}
@@ -1111,22 +1112,22 @@ async function hwArchiveDelete(id){
 }
 function hwArchiveSummary(){const c=calc();return{cost:c.cost,sell:c.sell,profit:c.sell-c.cost,boards:c.nS,materials:c.mats.map(x=>({name:x.mt.n,description:x.mt.desc||'',boards:x.n,boardPrice:x.mt.price,total:x.cost})),savedAt:new Date().toISOString()}}
 
-let hwArchiveAutoSaveTimer=null;
+async function hwArchivePersistCurrent(){
+ const id=hwArchiveCurrentId;if(!id||!S||S._archiveId!==id)return false;
+ if(hwArchiveAutoSaveTimer){clearTimeout(hwArchiveAutoSaveTimer);hwArchiveAutoSaveTimer=null}
+ const all=await hwArchiveAll(),old=all.find(x=>x.id===id);
+ if(!old||hwArchiveCurrentId!==id||S._archiveId!==id)return false;
+ const state=hwArchiveClone(S),now=new Date().toISOString();
+ await hwArchivePut({...old,name:state.projectName||old.name,customer:state.cl||'',phone:state.clPhone||'',updatedAt:now,state,summary:hwArchiveSummary()});
+ return true;
+}
 function hwArchiveQueueSave(){
  if(!hwArchiveCurrentId||!S||S._archiveId!==hwArchiveCurrentId)return;
  if(hwArchiveAutoSaveTimer)clearTimeout(hwArchiveAutoSaveTimer);
- hwArchiveAutoSaveTimer=setTimeout(async()=>{
-  const id=hwArchiveCurrentId;
-  if(!id||!S||S._archiveId!==id)return;
-  try{
-   const all=await hwArchiveAll(),old=all.find(x=>x.id===id);
-   if(!old||hwArchiveCurrentId!==id||S._archiveId!==id)return;
-   const state=hwArchiveClone(S),now=new Date().toISOString();
-   await hwArchivePut({...old,name:state.projectName||old.name,customer:state.cl||'',phone:state.clPhone||'',updatedAt:now,state,summary:hwArchiveSummary()});
-  }catch(e){console.warn('تعذر الحفظ التلقائي للمشروع في الأرشيف',e)}
- },900);
+ hwArchiveAutoSaveTimer=setTimeout(()=>hwArchivePersistCurrent().catch(e=>console.warn('تعذر الحفظ التلقائي للمشروع في الأرشيف',e)),900);
 }
-function hwArchiveNewProject(){
+async function hwArchiveNewProject(){
+ await hwArchivePersistCurrent();
  if(!confirm('تبدأ مشروع جديد؟ المشروع المحفوظ الحالي هيفضل موجود في الأرشيف.'))return;
  const base=hwArchiveClone(S);
  base.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];
@@ -1147,17 +1148,20 @@ async function hwArchiveSave(asNew){
  if(S.tab==='a')r();
 }
 async function hwArchiveOpen(id){
+ await hwArchivePersistCurrent();
  const p=(await hwArchiveAll()).find(x=>x.id===id);if(!p)return alert('المشروع مش موجود في الأرشيف');
  S=hwArchiveClone(p.state);S.p={...DEF,...(S.p||{})};S.clPhone=S.clPhone||p.phone||'';S.projectName=p.name;S._archiveId=p.id;
  hwArchiveCurrentId=p.id;localStorage.setItem('hw_archive_current_id',p.id);sv();S.tab='u';r();window.scrollTo({top:0,behavior:'smooth'});
 }
 async function hwArchiveRemove(id){if(!confirm('متأكد إنك عايز تحذف المشروع ده من الأرشيف؟'))return;await hwArchiveDelete(id);r()}
 async function hwArchiveDuplicate(id){
+ await hwArchivePersistCurrent();
  const p=(await hwArchiveAll()).find(x=>x.id===id);if(!p)return;
  const cp=hwArchiveClone(p);cp.id='hw-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);cp.name=(p.name||'مشروع')+' - نسخة';cp.createdAt=new Date().toISOString();cp.updatedAt=cp.createdAt;cp.state.projectName=cp.name;cp.state._archiveId=cp.id;
  await hwArchivePut(cp);S=hwArchiveClone(cp.state);S.p={...DEF,...(S.p||{})};hwArchiveCurrentId=cp.id;localStorage.setItem('hw_archive_current_id',cp.id);sv();alert('اتعملت نسخة مستقلة، والأصل محفوظ زي ما هو.');r();
 }
 async function hwArchiveExport(){
+ await hwArchivePersistCurrent();
  const backup={format:'HammidiStudioLocalBackup',version:1,exportedAt:new Date().toISOString(),activeState:hwArchiveClone(S),projects:await hwArchiveAll()};
  const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='Hammidi-Studio-Backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
