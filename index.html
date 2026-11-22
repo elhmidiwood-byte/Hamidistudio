@@ -716,20 +716,21 @@ function frPrev(u){const W=+u.w||100,H=+u.h||200,F=frLay(u),t=F.t,fs=Math.max(W,
  const R=(x,y,w,h,fl,sw,st,ex)=>`<rect x="${x}" y="${y}" width="${Math.max(w,0)}" height="${Math.max(h,0)}" fill="${fl}" stroke="${st||'#5b3f17'}" stroke-width="${sw||1}" ${V} ${ex||''}/>`;
  const T=(x,y,s,sz,r)=>`<text ${r?`transform="translate(${x} ${y}) rotate(-90)"`:`x="${x}" y="${y}"`} font-size="${sz||fs}" text-anchor="middle" fill="#8a6d1f">${s}</text>`;
  const hdl=(x,y,v,typ)=>{if(typ==='none')return'';if(typ==='builtin')return v?R(x-.35,y-fs*.5,.7,fs,'#6b4c1e',.5,'#6b4c1e'):R(x-fs*.5,y-.35,fs,.7,'#6b4c1e',.5,'#6b4c1e');return v?R(x-.5,y-fs*.7,1,fs*1.4,'#3b2a0c',.8,'#3b2a0c'):R(x-fs*.7,y-.5,fs*1.4,1,'#3b2a0c',.8,'#3b2a0c')};
- let s=`<defs><linearGradient id="hwWoodBase" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4c88e"/><stop offset=".48" stop-color="#c99f5e"/><stop offset="1" stop-color="#e8d2a4"/></linearGradient><pattern id="hwWoodGrain" width="34" height="34" patternUnits="userSpaceOnUse"><rect width="34" height="34" fill="url(#hwWoodBase)"/><path d="M-4 7 C5 3 12 11 22 7 S36 5 40 8 M-5 20 C5 16 14 24 23 20 S35 18 40 21 M-5 30 C6 27 14 33 24 29 S35 28 40 30" fill="none" stroke="#8e6735" stroke-opacity=".22" stroke-width=".65"/></pattern></defs>`+R(0,0,W,H,'url(#hwWoodGrain)',1.4);
- F.lv.forEach(l=>{s+=R(l.x,l.y,l.w,l.h,l.n.c==='empty'?'#f3ece0':'#fbf4e2',.5,'#9c7a3c')});
+ const finishMap={'solid-light':['#e9dfcd','#d7cbb7','#f5eee3'],'solid-dark':['#665044','#4a382f','#96735b'],'5085':['#936744','#5c3926','#c09260'],'W533':['#c6a77b','#92734e','#e1c79b'],'2710':['#766b5c','#484138','#a99a85'],'2025':['#8c806e','#575047','#b7a88f'],'W477/1':['#a6a8a6','#676b6c','#d4d6d3'],'W433':['#d0c1b7','#9f8e85','#eee1d8']},finish=finishMap[S.hwFinish||'5085']||finishMap['5085'];
+ let s=`<defs><linearGradient id="hwWoodBase" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${finish[2]}"/><stop offset=".48" stop-color="${finish[0]}"/><stop offset="1" stop-color="${finish[2]}"/></linearGradient><pattern id="hwWoodGrain" width="34" height="34" patternUnits="userSpaceOnUse"><rect width="34" height="34" fill="url(#hwWoodBase)"/><path d="M-4 7 C5 3 12 11 22 7 S36 5 40 8 M-5 20 C5 16 14 24 23 20 S35 18 40 21 M-5 30 C6 27 14 33 24 29 S35 28 40 30" fill="none" stroke="${finish[1]}" stroke-opacity=".22" stroke-width=".65"/></pattern></defs>`+R(0,0,W,H,'url(#hwWoodGrain)',1.4);
+ F.lv.forEach(l=>{s+=R(l.x,l.y,l.w,l.h,l.n.c==='empty'?'#f3ece0':finish[0],.5,'#9c7a3c')});
  F.pt.forEach(p=>{s+=p.d==='v'?R(p.x,p.y,t,p.len,'url(#hwWoodGrain)',1):R(p.x,p.y,p.len,t,'url(#hwWoodGrain)',1)});
  F.lv.forEach((l,i)=>{const c=l.n.c,n=Math.max(0,Math.round(+l.n.n||0)),d=frDD(l,t),hr=(l.n.hd||'r')==='r';
-  if(c==='open'&&n){const g=l.h/(n+1);for(let k=1;k<=n;k++)s+=R(l.x,l.y+k*g-t/2,l.w,t,'#d9b46a',1)}
+  if(c==='open'&&n){const g=l.h/(n+1);for(let k=1;k<=n;k++)s+=R(l.x,l.y+k*g-t/2,l.w,t,finish[0],1)}
   else if(c==='door'||c==='glass'){const g=c==='glass',x=d.x+.15,y=d.y+.15,w=d.w-.3,h=d.h-.3,hx=hr?x+w:x,ox=hr?x:x+w;
-   s+=g?R(x,y,w,h,'#b9c3cc',1.2)+R(x+2,y+2,w-4,h-4,'#d6ecf7',.6,'#7a8a96'):R(x,y,w,h,'#e8c98a',1.2);
+   s+=g?R(x,y,w,h,'#b9c3cc',1.2)+R(x+2,y+2,w-4,h-4,'#d6ecf7',.6,'#7a8a96'):R(x,y,w,h,finish[0],1.2);
    s+=`<polyline points="${ox},${y+h/2} ${hx},${y} ${hx},${y+h} ${ox},${y+h/2}" fill="none" stroke="#8a6d1f" stroke-width=".7" stroke-dasharray="3 2" ${V}/>`;
    s+=hdl(hr?x+fs*.9:x+w-fs*.9,y+h/2,1,l.n.handle)}
   else if(c==='door2'){const x=d.x+.15,y=d.y+.15,w=d.w-.3,h=d.h-.3,hw=w/2;
-   s+=R(x,y,hw-.15,h,'#e8c98a',1.2)+R(x+hw+.15,y,hw-.15,h,'#e8c98a',1.2);
+   s+=R(x,y,hw-.15,h,finish[0],1.2)+R(x+hw+.15,y,hw-.15,h,finish[0],1.2);
    s+=hdl(x+hw-fs*.9,y+h/2,1,l.n.handle)+hdl(x+hw+fs*.9,y+h/2,1,l.n.handle)}
   else if(c==='drawers'&&n){const ps=frPit(l,d,n);let yb=d.y+d.h;
-   for(let k=n-1;k>=0;k--){const pc=ps[k],y=yb-pc+.15;s+=R(d.x+.15,y,d.w-.3,pc-.3,'#e8c98a',1.2)+hdl(d.x+d.w/2,y+(pc-.3)/2,0,l.n.handle);yb-=pc}}
+   for(let k=n-1;k>=0;k--){const pc=ps[k],y=yb-pc+.15;s+=R(d.x+.15,y,d.w-.3,pc-.3,finish[0],1.2)+hdl(d.x+d.w/2,y+(pc-.3)/2,0,l.n.handle);yb-=pc}}
   else if(c==='app'){const a=APD[l.n.ap];s+=R(l.x+1,l.y+1,l.w-2,l.h-2,'#cfd4da',1,'#6b7280')+T(l.x+l.w/2,l.y+l.h/2,a?a[0]:'جهاز',fs*.8)}});
  if(!FRQ){F.lv.forEach((l,i)=>{const lb=(FRC[l.n.c]||''),c=l.n.c;
   if(c==='empty')s+=T(l.x+l.w/2,l.y+l.h/2+fs*.3,lb,fs*.7);
