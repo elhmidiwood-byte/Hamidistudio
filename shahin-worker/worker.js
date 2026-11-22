@@ -59,7 +59,8 @@ function deterministicCreateFallback(message,history,app){
  }
  if(!templateMatch&&/شيفونيره/.test(normalized))templateMatch={name:choose("شيفونيرة"),n:"شيفونيره"};
  if(!templateMatch)return null;
- const defaults={"دولاب ضلفتين مع أدراج":{w:120,h:220,d:58,doors:2,shelves:3,drawers:3},"دولاب ضلفتين":{w:100,h:220,d:55,doors:2,shelves:4,drawers:0},"دولاب 3 ضلف":{w:150,h:220,d:60,doors:3,shelves:4,drawers:0},"دولاب ضلفة":{w:50,h:200,d:55,doors:1,shelves:4,drawers:0},"دولاب بأدراج سفلية":{w:150,h:220,d:60,doors:3,shelves:3,drawers:2},"سرير 120":{w:120,h:100,d:200,doors:0,shelves:0,drawers:0},"سرير مفرد":{w:90,h:100,d:200,doors:0,shelves:0,drawers:0}};\n const base=(app?.template_defaults&&app.template_defaults[templateMatch.name])||defaults[templateMatch.name]||{};
+ const defaults={"دولاب ضلفتين مع أدراج":{w:120,h:220,d:58,doors:2,shelves:3,drawers:3},"دولاب ضلفتين":{w:100,h:220,d:55,doors:2,shelves:4,drawers:0},"دولاب 3 ضلف":{w:150,h:220,d:60,doors:3,shelves:4,drawers:0},"دولاب ضلفة":{w:50,h:200,d:55,doors:1,shelves:4,drawers:0},"دولاب بأدراج سفلية":{w:150,h:220,d:60,doors:3,shelves:3,drawers:2},"سرير 120":{w:120,h:100,d:200,doors:0,shelves:0,drawers:0},"سرير مفرد":{w:90,h:100,d:200,doors:0,shelves:0,drawers:0}};
+ const base=(app?.template_defaults&&app.template_defaults[templateMatch.name])||defaults[templateMatch.name]||{};
  const pair=normalized.match(/(\\d+(?:\\.\\d+)?)\\s*(?:سم)?\\s*(?:×|x|\\*)\\s*(\\d+(?:\\.\\d+)?)(?:\\s*(?:×|x|\\*)\\s*(\\d+(?:\\.\\d+)?))?/i);
  const labelled=(patterns)=>{for(const re of patterns){const m=normalized.match(re);if(m)return Number(m[1])}return null};
  const widthLabel=labelled([/(?:العرض|عرض)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)/,/(\\d+(?:\\.\\d+)?)\\s*سم\\s*عرض/]);
