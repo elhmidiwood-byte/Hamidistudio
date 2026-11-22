@@ -235,6 +235,41 @@ const { chromium } = require('playwright');
     if(deletedDrawerSync.model||deletedDrawerSync.cuts||deletedDrawerSync.cost)throw new Error('Deleting the added drawer did not remove it from all design/cutting/cost models: '+JSON.stringify(deletedDrawerSync));
 
 
+
+    // Added double doors: each leaf must keep its own 3D dimensions in cutting and costing.
+    const doubleDoorAudit=await page.evaluate(()=>{
+      const u=U();u.hw3dAdds=[{id:992,type:'door2',zone:'zone-0-0'}];u.hw3dDims={};sv();r();
+      const before=window.hwGetDesignModel(u).parts.filter(p=>p.id==='hwadd-992-a'||p.id==='hwadd-992-b');
+      const edits={};
+      before.forEach((p,i)=>{u.hw3dDims[p.id]={width:p.width-3-i,height:p.height-4-i,depth:p.depth};edits[p.id]=true});
+      sv();r();
+      const model=window.hwGetDesignModel(U()),rows=gen(U(),S.sel),cost=calc().parts;
+      return ['hwadd-992-a','hwadd-992-b'].map(id=>{
+        const p=model.parts.find(x=>x.id===id),row=rows.find(x=>x.hwPartId===id),cr=cost.find(x=>x.hwPartId===id);
+        const want=[Math.max(p.width,p.height),Math.min(p.width,p.height)];
+        return {id,p,row:row&&[row.l,row.w,row.q],cost:cr&&[cr.l,cr.w,cr.q],want,ok:!!p&&!!row&&!!cr&&Math.abs(row.l-want[0])<.01&&Math.abs(row.w-want[1])<.01&&Math.abs(cr.l-want[0])<.01&&Math.abs(cr.w-want[1])<.01};
+      });
+    });
+    if(doubleDoorAudit.length!==2||doubleDoorAudit.some(x=>!x.ok))throw new Error('Added double-door leaves do not synchronize individually with cutting and costing: '+JSON.stringify(doubleDoorAudit));
+
+    // An edited added drawer must update the front, both side pairs, inner front/back pair and bottom.
+    const drawerInternalsAudit=await page.evaluate(()=>{
+      const u=U();u.hw3dAdds=[{id:993,type:'drawer',zone:'zone-0-0'}];u.hw3dDims={};sv();r();
+      const p=window.hwGetDesignModel(u).parts.find(x=>x.id==='hwadd-993');
+      u.hw3dDims['hwadd-993']={width:p.width-4,height:p.height-3,depth:p.depth-2};sv();r();
+      const edited=window.hwGetDesignModel(U()).parts.find(x=>x.id==='hwadd-993');
+      const rows=gen(U(),S.sel).filter(x=>x.hwPartId==='hwadd-993'),cost=calc().parts.filter(x=>x.hwPartId==='hwadd-993');
+      const find=n=>rows.find(x=>x.n===n),cf=n=>cost.find(x=>x.n===n);
+      const want={
+        'وش درج':[Math.max(edited.width-.3,edited.height-.3),Math.min(edited.width-.3,edited.height-.3),1],
+        'جنب درج':[Math.max(edited.depth-5,edited.height-4),Math.min(edited.depth-5,edited.height-4),2],
+        'وش/ظهر درج داخلي':[Math.max(edited.width-5,edited.height-4),Math.min(edited.width-5,edited.height-4),2],
+        'قاع درج':[Math.max(edited.width-5,edited.depth-6),Math.min(edited.width-5,edited.depth-6),1]
+      };
+      return Object.entries(want).map(([n,w])=>{const a=find(n),b=cf(n);return {n,w,row:a&&[a.l,a.w,a.q],cost:b&&[b.l,b.w,b.q],ok:!!a&&!!b&&Math.abs(a.l-w[0])<.01&&Math.abs(a.w-w[1])<.01&&a.q===w[2]&&Math.abs(b.l-w[0])<.01&&Math.abs(b.w-w[1])<.01&&b.q===w[2]}});
+    });
+    if(drawerInternalsAudit.length!==4||drawerInternalsAudit.some(x=>!x.ok))throw new Error('Added drawer internal parts are not synchronized with the edited 3D drawer: '+JSON.stringify(drawerInternalsAudit));
+
     const tabChecks=[['التقطيع','تقطيع'],['الغرفة','الغرفة'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الخامات والألواح'],['الوحدات','اختار شكل الوحدة']];
     for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='الوحدات'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='الوحدات'){if(!(await page.locator('#m .hw3d-real-stage svg').count()))throw new Error('3D preview missing from units')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing');el.click()});
