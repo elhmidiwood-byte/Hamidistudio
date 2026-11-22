@@ -1316,6 +1316,7 @@ r();
    if(!spec&&/^divider\d+$/.test(board.id))spec={name:'قائم رأسي (فاصل)',edge:[1,0],size:b=>[b.h,b.d]};
    if(!spec&&/^shelf\d+$/.test(board.id))spec={name:'رف',edge:[1,0],size:b=>[b.w,b.d]};
    if(!spec&&/^door\d+$/.test(board.id))spec={name:'ضلفة',edge:[2,2],size:b=>[b.h,b.w]};
+   if(!spec&&/^drawer\d+$/.test(board.id))spec={name:'وش درج',edge:[2,2],size:b=>[b.w,b.h]};
    if(!spec)return;
    const ix=adjusted.findIndex(x=>x.n===spec.name);
    if(ix<0)return;
