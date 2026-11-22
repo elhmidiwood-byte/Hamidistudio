@@ -1299,7 +1299,37 @@ r();
    const nd=Object.keys(rm).filter(k=>k.startsWith('drawer')&&rm[k]).length;if(z.n==='وش درج')z.q=Math.max(0,z.q-nd);if(z.n==='جنب درج'||z.n==='وش/ظهر درج داخلي')z.q=Math.max(0,z.q-2*nd);if(z.n==='قاع درج')z.q=Math.max(0,z.q-nd);
    return z;
   }).filter(x=>x.q>0);
-  const extra=[],geom=geometry(u);const adds=Array.isArray(u.hw3dAdds)?u.hw3dAdds:[],D=+u.d||0,mid=MT(u.bm,'b').id,km=MT(u.km,'k').id;const push=(id,n,a,b,q=1,m='b',ea=0,eb=0,material)=>{if(rm[id]||!(a>0&&b>0&&q>0))return;extra.push({u:i,n,l:Math.max(a,b),w:Math.min(a,b),q:q*u.q,m,mid:material||(m==='b'?mid:km),E:ea*a+eb*b})};adds.forEach(a=>{const z=geom.zones.find(v=>v.id===a.zone);if(!z)return;const board=geom.boards.find(v=>v.id==='hwadd-'+a.id),bw=board?.w||z.w,bh=board?.h||z.h,bd=board?.d||D-1.5;if(a.type==='shelf')push('hwadd-'+a.id,'رف',bw,bd,1,'b',1,0);else if(a.type==='divider')push('hwadd-'+a.id,'قائم رأسي (فاصل)',bh,bd,1,'b',1,0);else if(a.type==='drawer'){push('hwadd-'+a.id,'وش درج',bw-.3,bh-.3,1,'b',2,2);push('hwadd-'+a.id,'جنب درج',bd-5,bh-4,2,'b',1,0);push('hwadd-'+a.id,'وش/ظهر درج داخلي',bw-5,bh-4,2,'b',1,0);push('hwadd-'+a.id,'قاع درج',bw-5,bd-6,1,'k',0,0,km)}else if(a.type==='door'||a.type==='glass')push('hwadd-'+a.id,'ضلفة',bh-.3,bw-.3,1,'b',2,2);else if(a.type==='door2'){push('hwadd-'+a.id+'-a','ضلفة',z.h-.3,(z.w-1)/2-.3,1,'b',2,2);push('hwadd-'+a.id+'-b','ضلفة',z.h-.3,(z.w-1)/2-.3,1,'b',2,2)}});return adjusted.concat(extra);
+  const extra=[],geom=geometry(u);const adds=Array.isArray(u.hw3dAdds)?u.hw3dAdds:[],D=+u.d||0,mid=MT(u.bm,'b').id,km=MT(u.km,'k').id;const push=(id,n,a,b,q=1,m='b',ea=0,eb=0,material)=>{if(rm[id]||!(a>0&&b>0&&q>0))return;extra.push({u:i,n,l:Math.max(a,b),w:Math.min(a,b),q:q*u.q,m,mid:material||(m==='b'?mid:km),E:ea*a+eb*b})};adds.forEach(a=>{const z=geom.zones.find(v=>v.id===a.zone);if(!z)return;const board=geom.boards.find(v=>v.id==='hwadd-'+a.id),bw=board?.w||z.w,bh=board?.h||z.h,bd=board?.d||D-1.5;if(a.type==='shelf')push('hwadd-'+a.id,'رف',bw,bd,1,'b',1,0);else if(a.type==='divider')push('hwadd-'+a.id,'قائم رأسي (فاصل)',bh,bd,1,'b',1,0);else if(a.type==='drawer'){push('hwadd-'+a.id,'وش درج',bw-.3,bh-.3,1,'b',2,2);push('hwadd-'+a.id,'جنب درج',bd-5,bh-4,2,'b',1,0);push('hwadd-'+a.id,'وش/ظهر درج داخلي',bw-5,bh-4,2,'b',1,0);push('hwadd-'+a.id,'قاع درج',bw-5,bd-6,1,'k',0,0,km)}else if(a.type==='door'||a.type==='glass')push('hwadd-'+a.id,'ضلفة',bh-.3,bw-.3,1,'b',2,2);else if(a.type==='door2'){push('hwadd-'+a.id+'-a','ضلفة',z.h-.3,(z.w-1)/2-.3,1,'b',2,2);push('hwadd-'+a.id+'-b','ضلفة',z.h-.3,(z.w-1)/2-.3,1,'b',2,2)}});
+  // Keep 3D dimension edits in sync with the grouped parts used by cutting and costing.
+  // Split the edited physical part from its original grouped row; preserve all untouched parts.
+  const dimRows={
+   left:{name:'جنب',edge:[1,0],size:b=>[b.h,b.d]},
+   right:{name:'جنب',edge:[1,0],size:b=>[b.h,b.d]},
+   top:{name:'سقف/قاعدة',edge:[1,0],size:b=>[b.w,b.d]},
+   bottom:{name:'سقف/قاعدة',edge:[1,0],size:b=>[b.w,b.d]},
+   sliding:{name:'ضلفة سحاب',edge:[2,2],size:b=>[b.h,b.w]},
+   drawer0:{name:'وش درج',edge:[2,2],size:b=>[b.w,b.h]}
+  };
+  geom.boards.forEach(board=>{
+   if(!u.hw3dDims||!u.hw3dDims[board.id])return;
+   let spec=dimRows[board.id];
+   if(!spec&&/^divider\d+$/.test(board.id))spec={name:'قائم رأسي (فاصل)',edge:[1,0],size:b=>[b.h,b.d]};
+   if(!spec&&/^shelf\d+$/.test(board.id))spec={name:'رف',edge:[1,0],size:b=>[b.w,b.d]};
+   if(!spec&&/^door\d+$/.test(board.id))spec={name:'ضلفة',edge:[2,2],size:b=>[b.h,b.w]};
+   if(!spec)return;
+   const ix=adjusted.findIndex(x=>x.n===spec.name);
+   if(ix<0)return;
+   const src=adjusted[ix],unitQty=Math.max(1,+u.q||1);
+   if(src.q<unitQty)return;
+   const pair=spec.size(board),a=+pair[0],b=+pair[1];
+   if(!(Number.isFinite(a)&&Number.isFinite(b)&&a>0&&b>0))return;
+   const l=Math.max(a,b),w=Math.min(a,b);
+   if(Math.abs(src.l-l)<.001&&Math.abs(src.w-w)<.001)return;
+   const remaining={...src,q:src.q-unitQty};
+   if(remaining.q>0)adjusted[ix]=remaining;else adjusted.splice(ix,1);
+   adjusted.push({...src,l,w,q:unitQty,E:spec.edge[0]*a+spec.edge[1]*b,hwPartId:board.id});
+  });
+  return adjusted.concat(extra);
  };
  const repaint=()=>{sv();r()};
  const selectedUnit=()=>U();

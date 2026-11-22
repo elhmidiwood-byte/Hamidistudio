@@ -98,6 +98,23 @@ const { chromium } = require('playwright');
     await page.waitForTimeout(200);
     const sideQty=await page.locator('#pv table tr').evaluateAll(rows=>{const row=rows.find(r=>r.children[0]?.textContent.trim()==='جنب');return row?.children[3]?.textContent.trim()||null});
     if(sideQty!=='1') throw new Error('Removing one side did not update the cut list quantity; got '+sideQty);
+    // A standard-unit 3D dimension edit must split the corresponding cut-list row
+    // and feed the same edited dimensions into the calculation model.
+    await page.evaluate(()=>{const name='وحدة أرضية ضلفتين';S.u[S.sel]=nu(name,{...TPL[name]});S.tab='u';sv();r()});
+    await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
+    await page.locator('[data-hw-pick="left"]').evaluate(el=>el.click());
+    const originalSideHeight=await page.evaluate(()=>geometry(U()).boards.find(b=>b.id==='left').h);
+    const editedSideHeight=Math.max(20,originalSideHeight-7);
+    await page.locator('[data-hw-dim="height"]').fill(String(editedSideHeight));
+    await page.locator('[data-hw-apply-dims]').evaluate(el=>el.click());
+    const dimensionSync=await page.evaluate((target)=>{
+      const u=U(),rows=gen(u,S.sel).filter(x=>x.n==='جنب'),parts=calc().parts.filter(x=>x.u===S.sel&&x.n==='جنب');
+      return {rows:rows.map(x=>({l:x.l,w:x.w,q:x.q})),rowQty:rows.reduce((s,x)=>s+x.q,0),parts:parts.map(x=>({l:x.l,w:x.w,q:x.q})),target};
+    },editedSideHeight);
+    if(!dimensionSync.rows.some(x=>Math.abs(x.l-editedSideHeight)<0.01))throw new Error('Edited 3D side height did not reach the cut list: '+JSON.stringify(dimensionSync));
+    if(dimensionSync.rowQty!==2*Number(await page.evaluate(()=>U().q)))throw new Error('Edited side split changed the total side quantity: '+JSON.stringify(dimensionSync));
+    if(!dimensionSync.parts.some(x=>Math.abs(x.l-editedSideHeight)<0.01))throw new Error('Edited 3D side height did not reach project costing: '+JSON.stringify(dimensionSync));
+    if(!dimensionSync.rows.some(x=>Math.abs(x.l-originalSideHeight)<0.01))throw new Error('Untouched side lost its original dimensions: '+JSON.stringify(dimensionSync));
     // Free design additions: select a tool in the 3D preview, then tap a compartment.
     await page.evaluate(()=>{
       window.__hwTestOriginalUnit=JSON.parse(JSON.stringify(U()));
