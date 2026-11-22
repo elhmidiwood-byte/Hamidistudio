@@ -117,6 +117,17 @@ main{padding-bottom:96px}
 }
 
 .hw-archive-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--bd);flex-wrap:wrap}.hw-archive-info{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}.hw-archive-info span{font-size:12px;color:var(--mu);overflow-wrap:anywhere}.hw-archive-actions{flex-wrap:wrap}@media(max-width:600px){.hw-archive-item{align-items:stretch}.hw-archive-actions{width:100%}.hw-archive-actions .b{flex:1;min-width:90px}}
+
+/* Compact contextual help: keep explanatory copy out of the main form */
+.hw-help-tip{display:inline-flex;vertical-align:middle;margin-inline-start:6px;position:relative;font-size:12px;line-height:1}
+.hw-help-tip summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border:1px solid #a98b57;border-radius:50%;color:#8b6b35;background:#fff;font-weight:700;font-size:11px}
+.hw-help-tip summary::-webkit-details-marker{display:none}
+.hw-help-tip .hw-help-copy{position:absolute;z-index:30;top:22px;inset-inline-start:0;width:min(260px,75vw);padding:9px 11px;border:1px solid #ded5c5;border-radius:9px;background:#fffdf8;color:#514638;box-shadow:0 5px 18px #0002;font-size:12px;line-height:1.65;white-space:normal;font-weight:400}
+.hw-help-block{margin:8px 0!important}
+.hw-help-block>summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#80683f;font-size:12px;font-weight:600;list-style:none}
+.hw-help-block>summary::-webkit-details-marker{display:none}
+.hw-help-block>summary:before{content:'؟';display:inline-flex;width:17px;height:17px;align-items:center;justify-content:center;border:1px solid #a98b57;border-radius:50%;font-size:11px}
+.hw-help-block .hw-help-copy{padding:8px 10px;margin-top:6px;border-radius:8px;background:#faf7f0;color:#655b4b;font-size:12px;line-height:1.7}
 </style><style id="hw-update-announcement-style">
 #hw-update-announcement{position:fixed;inset:0;z-index:1000002;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(24,18,10,.72);backdrop-filter:blur(5px);direction:rtl;font-family:inherit}
 #hw-update-announcement .hw-update-card{width:min(440px,100%);padding:25px 22px 20px;border:1px solid #d7c08b;border-radius:20px;background:linear-gradient(155deg,#fffdf7,#f1e7d4);box-shadow:0 22px 70px #0005;text-align:center;color:#3d2d19}
@@ -902,12 +913,28 @@ const builtinHandle=S.acc.find(a=>a.rule==='bi');
 if(builtinHandle&&builtinHandle.n==='مقبض بلت إن (للوحدة/الدرج)')builtinHandle.n='مقبض بلت إن';
 const tPriceBase=tPrice;
 tPrice=()=>tMats()+tPriceBase();
+function hwCompactExplanations(root=document){
+ root.querySelectorAll('label > small.mu').forEach((el)=>{
+  if(el.dataset.hwHelpDone)return;el.dataset.hwHelpDone='1';
+  const tip=document.createElement('details');tip.className='hw-help-tip';
+  const summary=document.createElement('summary');summary.textContent='؟';summary.setAttribute('aria-label','شرح الخانة');
+  const copy=document.createElement('span');copy.className='hw-help-copy';copy.textContent=el.textContent.trim();
+  tip.append(summary,copy);el.replaceWith(tip);
+ });
+ root.querySelectorAll('#uf p.mu, .cd > p.mu').forEach((el)=>{
+  if(el.dataset.hwHelpDone||el.textContent.trim().length<95)return;
+  el.dataset.hwHelpDone='1';const details=document.createElement('details');details.className='hw-help-block';
+  const summary=document.createElement('summary');summary.textContent='شرح وتفاصيل إضافية';
+  const copy=document.createElement('div');copy.className='hw-help-copy';copy.textContent=el.textContent.trim();
+  details.append(summary,copy);el.replaceWith(details);
+ });
+}
 function r(){
  if(S.tab==='h'||S.tab==='a')S.tab='u';if(S.tab==='x')S.tab='p';
  const T=[['u','الوحدات'],['c','التقطيع'],['g','الغرفة'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار']];
  nv.innerHTML=T.map(t=>`<button type="button" class="${S.tab===t[0]?'on':''}" onclick="hwNavigateTab('${t[0]}')">${t[1]}</button>`).join('');
  const renderers={u:tUnits,c:tCut,g:tRoom,t:tCost,o:tOrder,p:tPrice};
- try{const renderer=renderers[S.tab];if(typeof renderer!=='function')throw new Error('Unknown page: '+S.tab);if(S.tab==='u'){m.classList.add('hw-units-page');m.innerHTML='<div class="hw-units-scroll"><div class="hw-units-canvas">'+renderer()+'</div></div>'}else{m.classList.remove('hw-units-page');m.innerHTML=renderer()}rp();if(S.tab==='g'){rmCtl();rmDraw();rmBind()}}
+ try{const renderer=renderers[S.tab];if(typeof renderer!=='function')throw new Error('Unknown page: '+S.tab);if(S.tab==='u'){m.classList.add('hw-units-page');m.innerHTML='<div class="hw-units-scroll"><div class="hw-units-canvas">'+renderer()+'</div></div>'}else{m.classList.remove('hw-units-page');m.innerHTML=renderer()}hwCompactExplanations(m);rp();if(S.tab==='g'){rmCtl();rmDraw();rmBind()}}
  catch(err){console.error('Hammidi Studio page render failed:',S.tab,err);m.innerHTML='<div class="cd" role="alert"><b>تعذر فتح الصفحة</b><p>حصل خطأ أثناء عرض المحتوى. جرّب الانتقال مرة أخرى.</p><small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small></div>'}
  if(typeof window.hwSyncFinishPalette==='function')window.hwSyncFinishPalette();
 }
