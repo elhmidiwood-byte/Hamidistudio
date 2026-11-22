@@ -603,7 +603,7 @@ function cutBuildResults(){
  }
  sourcePieces.forEach(part=>{const id=part.mid;if(!groups[id])groups[id]=[];groups[id].push(part)});
  const allowRotate=(S.cutStrategy||'waste')==='waste';
- return Object.keys(groups).map(id=>{const mt=MT(+id),result=opt(groups[id],mt,allowRotate);if(!result)return null;return{id:+id,mt,result}}).filter(Boolean);
+ return Object.keys(groups).map(id=>{const mt=MT(+id);if(!mt)return null;const choices=opt(groups[id],mt,allowRotate);const result=Array.isArray(choices)?choices[0]:choices;if(!result||!Array.isArray(result.s))return null;return{id:+id,mt,result}}).filter(Boolean);
 }
 function cutCalculate(){S.cutCalculated=true;S.cutOutput=cutBuildResults();r()}
 function tCut(){
