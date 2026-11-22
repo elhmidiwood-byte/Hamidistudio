@@ -1,0 +1,37 @@
+const { chromium } = require('playwright');
+(async () => {
+  const browser = await chromium.launch({headless:true});
+  const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  try {
+    await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
+    await page.waitForSelector('#m', {timeout:15000});
+    await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
+    if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish palette missing');
+    for(const code of ['5085','W533','2710','2025','W477/1','W433']) {
+      await page.locator('[data-hw-finish="'+code+'"]').click();
+      await page.waitForTimeout(120);
+    }
+    const stage=page.locator('.hw3d-real-stage');
+    const before=await page.locator('.hw3d-real-head').innerText();
+    const bb=await stage.boundingBox();
+    await page.mouse.move(bb.x+bb.width*.55,bb.y+bb.height*.5);
+    await page.mouse.down();
+    await page.mouse.move(bb.x+bb.width*.78,bb.y+bb.height*.55,{steps:8});
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+    const after=await page.locator('.hw3d-real-head').innerText();
+    if(before===after) throw new Error('3D rotation did not update angle label');
+    const parts=page.locator('.hw3d-real-parts button');
+    if(!(await parts.count())) throw new Error('No selectable parts');
+    await parts.first().click();
+    await page.locator('[data-hw-delete]').click();
+    await page.waitForTimeout(200);
+    if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
+    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,partsBeforeDelete:await parts.count(),browserErrors:errors.length}));
+  } finally {
+    await browser.close();
+  }
+})().catch(e=>{console.error(e);process.exit(1)});
