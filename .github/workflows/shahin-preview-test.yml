@@ -26,8 +26,10 @@ jobs:
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/shahin-server.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/shahin-preview/index.html >/dev/null && break || sleep 1; done
-      - name: Run interactive prototype checks
+      - name: Run standalone prototype checks
         run: node tests/shahin-preview-smoke.cjs
+      - name: Run full Hammidi app with Shahin checks
+        run: node tests/shahin-app-preview-smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
