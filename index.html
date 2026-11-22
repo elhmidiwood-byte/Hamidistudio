@@ -734,73 +734,50 @@ function tCost(){const c=calc(),p=S.p,today=new Date().toISOString().slice(0,10)
  <div class="cd"><h3>تكلفة كل وحدة</h3><div class="w"><table><tr><th>الوحدة</th><th>خامات</th><th>تقطيع</th><th>شريط</th><th>تصنيع</th><th>إكسسوار</th><th>عيدان/زجاج/خشب</th><th>التكلفة</th><th>البيع</th></tr>${c.rows.map(x=>`<tr><td>${x.u.n}</td><td>${f(x.mat)}</td><td>${f(x.cut)}</td><td>${f(x.eg)}</td><td>${f(x.asm)}</td><td>${f(x.acc)}</td><td>${f(x.ex?x.ex.t:0)}</td><td>${f(x.cost)}</td><td><b>${f(x.sell)}</b></td></tr>`).join('')}</table></div><p class="mu">الألواح بتتحسب كاملة في الإجمالي، وتكلفتها موزعة على الوحدات بنسبة مساحة قطعها (لا تُحسب مرتين). مساحة التصنيع = عرض × ارتفاع الوحدة، ومعامل الأدراج ${p.drw} عند وجود أدراج.</p></div>`;return h}
 function tPrice(){const p=S.p,F=[['cut','تقطيع اللوح'],['edge','متر شريط الحواف'],['asm','متر التجميع والتصنيع'],['drw','معامل الأدراج'],['mg','هامش الربح %'],['dh','ارتفاع الدرج سم'],['fin','دهان/ورنيش للمتر المربع (وجهين)']];
  return `<div class="cd"><h3>الأسعار والإعدادات</h3><div class="g">${F.map(a=>`<label>${a[1]}<input type="number" step="any" value="${p[a[0]]}" onchange="setP('${a[0]}',this.value)"></label>`).join('')}</div><p class="mu">الدهان/الورنيش بيتحسب بس على الخامات اللي مكتوب قدامها «يتدهن: نعم» في تبويب الخامات (كونتر سادة حور وفايبر سادة حور). باقي الخشب الصناعي من غير دهانات.</p><p class="mu">كل الأسعار قابلة للتعديل وتُحفظ على جهازك تلقائياً وتعمل بدون إنترنت.</p></div>`}
-/* ===== صفحة الغرفة: ترتيب الوحدات جنب بعض (منظر من فوق) ===== */
-let rmSel=null,rmDrag=null;
+/* ===== غرفة المطبخ ثلاثية الأبعاد داخل معاينة التصميم ===== */
+let rmSel=null,rmCamera=0;
 const RMC=['#d9b46a','#c9a227','#b98c45','#e0c27a','#a9824a','#8a6a16'];
-const rmI=()=>{const o=[];S.u.forEach((u,i)=>{if(u.ty==='door')return;const q=Math.max(1,Math.round(+u.q||1));for(let k=0;k<q;k++)o.push({key:i+':'+k,i,u,n:q>1?u.n+' '+(k+1):u.n})});return o};
-const rmF=(x,p)=>p.r?{w:FD(x.u),h:+x.u.w||10}:{w:+x.u.w||10,h:FD(x.u)};
-const rmHit=(a,b)=>a.x<b.x+b.w-.01&&b.x<a.x+a.w-.01&&a.y<b.y+b.h-.01&&b.y<a.y+a.h-.01;
-const rmRect=(x,p)=>{const f=rmF(x,p);return{x:p.x,y:p.y,w:f.w,h:f.h}};
-function rmSync(all){
- const R=S.room=S.room||{W:400,L:300,p:{}};R.p=R.p||{};
- const I=rmI(),ks={};I.forEach(x=>ks[x.key]=1);
- Object.keys(R.p).forEach(k=>{if(!ks[k])delete R.p[k]});
- if(all)Object.keys(R.p).forEach(k=>delete R.p[k]);
- I.filter(x=>!R.p[x.key]).sort((a,b)=>(+b.u.d||0)-(+a.u.d||0)).forEach(x=>{
-  const p={x:0,y:0,r:0},f=rmF(x,p),pl=I.filter(o=>R.p[o.key]).map(o=>rmRect(o,R.p[o.key]));let ok=false;
-  for(let y=0;y<=R.L-f.h&&!ok;y+=5)for(let xx=0;xx<=R.W-f.w&&!ok;xx+=5){
-   const c={x:xx,y,w:f.w,h:f.h};if(!pl.some(q=>rmHit(c,q))){p.x=xx;p.y=y;ok=true}}
-  R.p[x.key]=p});
- return I}
-function rmDraw(){
- const R=S.room,I=rmSync(),W=R.W,L=R.L,fs=Math.max(W,L)/50,pd=fs*3,svg=document.getElementById('rmv');if(!svg)return;
- const rc={},bad={};I.forEach(x=>rc[x.key]=rmRect(x,R.p[x.key]));
- I.forEach((a,i)=>{const A=rc[a.key];if(A.x<-.01||A.y<-.01||A.x+A.w>W+.01||A.y+A.h>L+.01)bad[a.key]=1;
-  for(let j=i+1;j<I.length;j++)if(rmHit(A,rc[I[j].key])){bad[a.key]=1;bad[I[j].key]=1}});
- svg.setAttribute('viewBox',`${-pd} ${-pd} ${W+2*pd} ${L+2*pd}`);
- let s=`<rect x="0" y="0" width="${W}" height="${L}" fill="#fffdf9" stroke="#111" stroke-width="${fs*.25}"/>`;
- for(let x=50;x<W;x+=50)s+=`<line x1="${x}" y1="0" x2="${x}" y2="${L}" stroke="#e0cfa6" stroke-width="${fs*.06}"/>`;
- for(let y=50;y<L;y+=50)s+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#e0cfa6" stroke-width="${fs*.06}"/>`;
- s+=`<text x="${W/2}" y="${-fs*.8}" font-size="${fs}" text-anchor="middle" fill="#6b5733">${W} سم</text><text transform="translate(${-fs*.8} ${L/2}) rotate(-90)" font-size="${fs}" text-anchor="middle" fill="#6b5733">${L} سم</text>`;
- I.forEach(x=>{const c=rc[x.key],p=R.p[x.key],b=bad[x.key],on=rmSel===x.key,col=RMC[x.i%RMC.length],fz=Math.max(fs*.45,Math.min(fs*1.1,c.w/(x.n.length*.55+1),c.h/2.6)),ld=FD(x.u),tf=p.r?`matrix(0,1,-1,0,${p.x+ld},${p.y})`:`translate(${p.x} ${p.y})`;
-  s+=`<g data-k="${x.key}" style="cursor:move"><g transform="${tf}">${rmShape(x.u,+x.u.w||10,ld,b?'#f4b4b4':col,fs)}</g><rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="none" stroke="${on?'#111':b?'#b91c1c':'none'}" stroke-width="${on?fs*.3:fs*.2}"/>
-  <text x="${c.x+c.w/2}" y="${c.y+c.h/2-fz*.1}" font-size="${fz}" text-anchor="middle" fill="#111" stroke="#fff" stroke-width="${fz*.15}" paint-order="stroke" pointer-events="none">${x.n}</text>
-  <text x="${c.x+c.w/2}" y="${c.y+c.h/2+fz*1.1}" font-size="${fz*.8}" text-anchor="middle" fill="#3a2f14" stroke="#fff" stroke-width="${fz*.12}" paint-order="stroke" pointer-events="none">${c.w}×${c.h}</text></g>`});
- svg.innerHTML=s;
- const fp=I.reduce((a,x)=>{const c=rc[x.key];return a+c.w*c.h},0)/1e4,ra=W*L/1e4,nb=Object.keys(bad).length;
- const K=(a,b,t)=>`<div class="k ${t||''}"><span>${a}</span><span>${b}</span></div>`;
- document.getElementById('rms').innerHTML=`<h3>ملخص الغرفة</h3>${K('مساحة الغرفة',ra.toFixed(2)+' م²')}${K('مساحة الوحدات على الأرض',fp.toFixed(2)+' م²')}${K('المساحة الفاضية',Math.max(0,ra-fp).toFixed(2)+' م²')}${K('نسبة الإشغال',ra?Math.round(fp/ra*100)+'%':'—','t')}
- ${nb?`<div class="er">⚠ ${nb} وحدة متداخلة أو خارج حدود الغرفة (باللون الأحمر)</div>`:'<div class="ok">✓ كل الوحدات جوه الغرفة ومفيش تداخل</div>'}
- <div class="w"><table><tr><th>الوحدة</th><th>العرض</th><th>العمق</th><th>الارتفاع</th><th>من الشمال</th><th>من فوق</th></tr>${I.map(x=>{const c=rc[x.key];return `<tr${bad[x.key]?' class="er"':''}><td>${x.n}</td><td>${c.w}</td><td>${c.h}</td><td>${x.u.h}</td><td>${c.x}</td><td>${c.y}</td></tr>`}).join('')}</table></div>`}
-function rmCtl(){
- const R=S.room,I=rmSync(),ch=document.getElementById('rmch'),c=document.getElementById('rmc');if(!ch)return;
- ch.innerHTML=I.map(x=>`<button class="chip ${x.key===rmSel?'on':''}" onclick="rmSel='${x.key}';rmCtl();rmDraw()">${x.n}</button>`).join('');
- const p=rmSel&&R.p[rmSel];
- c.innerHTML=p?`<div class="g np"><label>المسافة من الشمال سم<input id="rmx" type="number" value="${p.x}" oninput="rmSet('x',this.value)"></label><label>المسافة من فوق سم<input id="rmy" type="number" value="${p.y}" oninput="rmSet('y',this.value)"></label><label>&nbsp;<button class="b g2" onclick="rmRot()">تدوير 90°</button></label></div>`:'<div class="mu">اضغط على وحدة عشان تعدل مكانها بالأرقام أو تلفها.</div>'}
-function rmXY(){const p=S.room.p[rmSel],a=document.getElementById('rmx'),b=document.getElementById('rmy');if(p&&a&&b){a.value=p.x;b.value=p.y}}
-function rmSet(k,v){const p=S.room.p[rmSel];if(!p)return;p[k]=+v||0;sv();rmDraw()}
-function rmRot(){const p=S.room.p[rmSel];if(!p)return;p.r=p.r?0:1;const it=rmI().find(x=>x.key===rmSel),f=rmF(it,p);p.x=Math.max(0,Math.min(S.room.W-f.w,p.x));p.y=Math.max(0,Math.min(S.room.L-f.h,p.y));sv();rmCtl();rmDraw()}
-function rmSetRoom(k,v){S.room[k]=Math.max(50,+v||50);sv();rmDraw()}
-function rmAutoBtn(){rmSync(true);sv();rmCtl();rmDraw()}
-function rmBind(){
- const svg=document.getElementById('rmv');if(!svg)return;
- const pt=e=>{const q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;return q.matrixTransform(svg.getScreenCTM().inverse())};
- svg.onpointerdown=e=>{const g=e.target.closest('[data-k]');if(!g){rmSel=null;rmCtl();rmDraw();return}
-  const k=g.dataset.k,p=S.room.p[k],q=pt(e);rmSel=k;rmDrag={k,ox:q.x-p.x,oy:q.y-p.y};svg.setPointerCapture(e.pointerId);rmCtl();rmDraw()};
- svg.onpointermove=e=>{if(!rmDrag)return;const R=S.room,I=rmI(),it=I.find(x=>x.key===rmDrag.k),p=R.p[rmDrag.k],f=rmF(it,p),q=pt(e);
-  let nx=Math.round((q.x-rmDrag.ox)/5)*5,ny=Math.round((q.y-rmDrag.oy)/5)*5;
-  I.forEach(o=>{if(o.key===rmDrag.k)return;const c=rmRect(o,R.p[o.key]);
-   if(ny<c.y+c.h&&ny+f.h>c.y){if(Math.abs(nx-(c.x+c.w))<5)nx=c.x+c.w;if(Math.abs(nx+f.w-c.x)<5)nx=c.x-f.w}
-   if(nx<c.x+c.w&&nx+f.w>c.x){if(Math.abs(ny-(c.y+c.h))<5)ny=c.y+c.h;if(Math.abs(ny+f.h-c.y)<5)ny=c.y-f.h}});
-  p.x=Math.max(0,Math.min(R.W-f.w,nx));p.y=Math.max(0,Math.min(R.L-f.h,ny));rmDraw();rmXY()};
- svg.onpointerup=()=>{if(rmDrag){rmDrag=null;sv()}}}
-function tRoom(){const R=S.room=S.room||{W:400,L:300,p:{}};R.p=R.p||{};if(rmSel&&!R.p[rmSel])rmSel=null;
- return `<div class="cd"><h3>ترتيب الوحدات في الغرفة (منظر من فوق)</h3>
- <div class="g"><label>عرض الغرفة سم<input type="number" value="${R.W}" oninput="rmSetRoom('W',this.value)"></label><label>طول الغرفة سم<input type="number" value="${R.L}" oninput="rmSetRoom('L',this.value)"></label><label>&nbsp;<button class="b g2" onclick="rmAutoBtn()">ترتيب تلقائي</button></label></div>
- <div class="mu" style="margin:6px 0">اسحب أي وحدة لمكانها، وهتلزق في الحيطة وفي الوحدات اللي جنبها. لو عايز أكتر من وحدة من نفس النوع غيّر (عدد الوحدات) في تبويب الوحدات.</div>
- <div class="row np" id="rmch"></div><div id="rmc"></div>
- <svg id="rmv" style="width:100%;max-height:75vh;touch-action:none;background:#f6f0e1;border-radius:8px"></svg></div><div class="cd" id="rms"></div>`}
-
+const rmI=()=>{const out=[];S.u.forEach((u,i)=>{if(u.ty==='door')return;const q=Math.max(1,Math.min(30,Math.round(+u.q||1)));for(let k=0;k<q;k++)out.push({key:i+':'+k,i,u,n:q>1?u.n+' '+(k+1):u.n})});return out};
+function rmInit(){const R=S.room=S.room||{};R.W=Math.max(100,+R.W||400);R.L=Math.max(100,+R.L||300);R.H=Math.max(200,+R.H||270);R.p=R.p||{};const I=rmI(),keys=new Set(I.map(x=>x.key));Object.keys(R.p).forEach(k=>{if(!keys.has(k))delete R.p[k]});let bx=0,by=0;I.forEach(it=>{if(R.p[it.key])return;const p={wall:'back',x:bx,z:0},w=Math.max(10,+it.u.w||60);if(bx+w>R.W){p.wall='right';p.x=by;by+=w+2}else bx+=w+2;R.p[it.key]=p});return I}
+const rmDim=x=>({w:Math.max(1,+x.u.w||60),h:Math.max(1,+x.u.h||80),d:Math.max(1,+FD(x.u)||55)});
+const rmSafe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rm3dMarkup(){
+ const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),W=R.W,L=R.L,H=R.H,scale=Math.min(690/((W+L)*.72),390/(H*.86+(W+L)*.35)),angle=((rmCamera%4)+4)%4*Math.PI/2,cx=W/2,cy=L/2;
+ const project=(x,y,z=0)=>{const dx=x-cx,dy=y-cy,rx=dx*Math.cos(angle)-dy*Math.sin(angle),ry=dx*Math.sin(angle)+dy*Math.cos(angle);return[380+(rx-ry)*scale*.72,425+(rx+ry)*scale*.35-z*scale*.86]};
+ const pts=a=>a.map(v=>{const p=project(v[0],v[1],v[2]||0);return p.map(n=>n.toFixed(1)).join(',')}).join(' ');
+ const poly=(a,fill,stroke='#806d54',sw=1)=>'<polygon points="'+pts(a)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+ let out='<svg class="hw-room-svg" viewBox="0 0 760 500" role="img" aria-label="معاينة غرفة المطبخ ثلاثية الأبعاد">';
+ out+=poly([[0,0,0],[W,0,0],[W,L,0],[0,L,0]],'#cfc7ba','#a89b87',1.5);
+ out+=poly([[0,0,0],[W,0,0],[W,0,H],[0,0,H]],'#eee9df','#b9ad9c',1.5);
+ out+=poly([[W,0,0],[W,L,0],[W,L,H],[W,0,H]],'#e5dfd4','#b9ad9c',1.5);
+ out+=poly([[0,0,0],[W,0,0],[W,0,5],[0,0,5]],'#c5b9a7','none',0);
+ out+=poly([[W,0,0],[W,L,0],[W,L,5],[W,0,5]],'#b9ad9c','none',0);
+ I.forEach((it,i)=>{
+  const p=R.p[it.key]||{wall:'back',x:0,z:0},d=rmDim(it),w=d.w,h=d.h,dep=d.d,wall=['back','right','left','front'].includes(p.wall)?p.wall:'back',along=Math.max(0,+p.x||0),z=Math.max(0,+p.z||0);
+  let x=0,y=0,x2=0,y2=0;if(wall==='back'){x=along;y=0;x2=x+w;y2=dep}else if(wall==='front'){x=along;y=L-dep;x2=x+w;y2=L}else if(wall==='right'){x=W-dep;y=along;x2=W;y2=y+w}else{x=0;y=along;x2=dep;y2=y+w}
+  const valid=z+h<=H+.01&&(wall==='back'||wall==='front'?x2<=W+.01:y2<=L+.01),c=valid?RMC[it.i%RMC.length]:'#d68b86',topC=valid?'#ead8b5':'#efb4ae',sideC=valid?'#9a7544':'#b65a50';
+  const A=[x,y,z],B=[x2,y,z],C=[x2,y2,z],D=[x,y2,z],E=[x,y,z+h],F=[x2,y,z+h],G=[x2,y2,z+h],J=[x,y2,z+h];
+  out+=poly([A,B,F,E],sideC,'#614a2c',1)+poly([B,C,G,F],c,'#614a2c',1)+poly([E,F,G,J],topC,'#614a2c',1);
+  const face=wall==='back'?[D,C,G,J]:wall==='front'?[A,B,F,E]:wall==='right'?[A,D,J,E]:[B,C,G,F];
+  out+=poly(face,c,'#5c4529',1.5);
+  const count=Math.max(1,Math.min(6,Math.round(+it.u.doors||(+it.u.drawers?1:2))));
+  for(let n=1;n<count;n++){let line;if(wall==='back'||wall==='front'){const xx=x+w*n/count,yy=wall==='back'?dep:L-dep;line=[[xx,yy,z+2],[xx,yy,z+h-2]]}else{const yy=y+w*n/count,xx=wall==='right'?W-dep:dep;line=[[xx,yy,z+2],[xx,yy,z+h-2]]}out+='<polyline points="'+pts(line)+'" fill="none" stroke="#f5e7ce" stroke-width="2"/>'}
+  const center=wall==='back'?[x+w/2,dep,z+h/2]:wall==='front'?[x+w/2,L-dep,z+h/2]:wall==='right'?[W-dep,y+w/2,z+h/2]:[dep,y+w/2,z+h/2],cp=project(center[0],center[1],center[2]);
+  out+='<text x="'+cp[0]+'" y="'+cp[1]+'" text-anchor="middle" font-size="11" font-weight="700" fill="#2f261b" stroke="#fff8e9" stroke-width="3" paint-order="stroke">'+rmSafe(it.n)+'</text>';
+  if(rmSel===it.key)out+=poly(face,'none','#d29b28',3);
+  out+='<g data-rm-key="'+rmSafe(it.key)+'" style="cursor:pointer"><rect x="'+(cp[0]-30)+'" y="'+(cp[1]-18)+'" width="60" height="36" fill="transparent"/></g>';
+ });
+ const p1=project(W/2,0,H),p2=project(W,L/2,0);
+ out+='<text x="380" y="24" text-anchor="middle" fill="#594b39" font-size="13" font-weight="700">'+W+' × '+L+' × '+H+' سم</text><text x="'+p1[0]+'" y="'+(p1[1]-8)+'" text-anchor="middle" fill="#594b39" font-size="11">'+W+' سم</text><text x="'+(p2[0]+18)+'" y="'+p2[1]+'" fill="#594b39" font-size="11">'+L+' سم</text></svg>';
+ return out;
+}
+function rmPanelHTML(){const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),p=rmSel&&R.p[rmSel],it=I.find(x=>x.key===rmSel);
+ return '<div class="hw-room-panel"><div class="hw-room-dims"><label>عرض الغرفة (سم)<input type="number" min="100" value="'+R.W+'" data-rm-dim="W"></label><label>طول الغرفة (سم)<input type="number" min="100" value="'+R.L+'" data-rm-dim="L"></label><label>ارتفاع الغرفة (سم)<input type="number" min="200" value="'+R.H+'" data-rm-dim="H"></label><button type="button" data-rm-auto>ترتيب تلقائي</button></div><div class="hw-room-units">'+I.map(x=>'<button type="button" class="'+(x.key===rmSel?'on':'')+'" data-rm-select="'+rmSafe(x.key)+'">'+rmSafe(x.n)+'</button>').join('')+'</div>'+(p&&it?'<div class="hw-room-position"><b>مكان '+rmSafe(it.n)+'</b><label>الحائط<select data-rm-pos="wall"><option value="back" '+(p.wall==='back'?'selected':'')+'>الخلفي</option><option value="right" '+(p.wall==='right'?'selected':'')+'>الأيمن</option><option value="left" '+(p.wall==='left'?'selected':'')+'>الأيسر</option><option value="front" '+(p.wall==='front'?'selected':'')+'>الأمامي</option></select></label><label>المسافة على الحائط (سم)<input type="number" min="0" value="'+(+p.x||0)+'" data-rm-pos="x"></label><label>ارتفاع الوحدة من الأرض (سم)<input type="number" min="0" value="'+(+p.z||0)+'" data-rm-pos="z"></label><small>أبعاد الوحدة الفعلية: '+it.u.w+' عرض × '+it.u.h+' ارتفاع × '+FD(it.u)+' عمق سم</small></div>':'<div class="mu">اختار وحدة من القائمة أو اضغط عليها في المعاينة لتحديد مكانها.</div>')+'<div class="hw-room-actions"><button type="button" data-rm-turn="-1">لف الغرفة لليسار ↶</button><button type="button" data-rm-turn="1">لف الغرفة لليمين ↷</button></div></div>'}
+function rmRefresh(){const stage=document.querySelector('#pv [data-hw-stage]');if(stage&&S.room?.view)stage.innerHTML=rm3dMarkup();const panel=document.querySelector('#pv .hw-room-panel');if(panel)panel.outerHTML=rmPanelHTML()}
+function rmSetDim(k,v){S.room=S.room||{};S.room[k]=Math.max(k==='H'?200:100,+v||(k==='H'?270:400));sv();rmRefresh()}
+function rmSetPos(k,v){const p=S.room?.p?.[rmSel];if(!p)return;p[k]=k==='wall'?v:Math.max(0,+v||0);sv();rmRefresh()}
+function rmAutoBtn(){const R=S.room;R.p={};rmSel=null;rmInit();sv();rmRefresh()}
+function rmSelect(k){rmSel=k;rmRefresh()}
 /* ===== طلب خامات من الحميدي (واتساب) ===== */
 const WA_NO='201013495803';
 function ordAuto(){
@@ -931,15 +908,15 @@ function hwCompactExplanations(root=document){
 }
 function r(){
  const _hwKeepScroll={x:window.scrollX,y:window.scrollY,unitLeft:document.querySelector('#m .hw-units-scroll')?.scrollLeft||0,unitTop:document.querySelector('#m .hw-units-scroll')?.scrollTop||0};
- if(S.tab==='h'||S.tab==='a')S.tab='u';if(S.tab==='x')S.tab='p';
- const T=[['u','الوحدات'],['c','التقطيع'],['g','الغرفة'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار']];
+ if(S.tab==='h'||S.tab==='a'||S.tab==='g')S.tab='u';if(S.tab==='x')S.tab='p';
+ const T=[['u','الوحدات'],['c','التقطيع'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار']];
  nv.innerHTML=T.map(t=>`<button type="button" class="${S.tab===t[0]?'on':''}" onclick="hwNavigateTab('${t[0]}')">${t[1]}</button>`).join('');
- const renderers={u:tUnits,c:tCut,g:tRoom,t:tCost,o:tOrder,p:tPrice};
+ const renderers={u:tUnits,c:tCut,t:tCost,o:tOrder,p:tPrice};
  try{const renderer=renderers[S.tab];if(typeof renderer!=='function')throw new Error('Unknown page: '+S.tab);if(S.tab==='u'){m.classList.add('hw-units-page');m.innerHTML='<div class="hw-units-scroll"><div class="hw-units-canvas">'+renderer()+'</div></div>';const _hwScroller=m.querySelector('.hw-units-scroll');if(_hwScroller){_hwScroller.scrollLeft=_hwKeepScroll.unitLeft;_hwScroller.scrollTop=_hwKeepScroll.unitTop}}else{m.classList.remove('hw-units-page');m.innerHTML=renderer()}hwCompactExplanations(m);rp();if(S.tab==='g'){rmCtl();rmDraw();rmBind()}window.scrollTo(_hwKeepScroll.x,_hwKeepScroll.y)}
  catch(err){console.error('Hammidi Studio page render failed:',S.tab,err);m.innerHTML='<div class="cd" role="alert"><b>تعذر فتح الصفحة</b><p>حصل خطأ أثناء عرض المحتوى. جرّب الانتقال مرة أخرى.</p><small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small></div>'}
  if(typeof window.hwSyncFinishPalette==='function')window.hwSyncFinishPalette();
 }
-window.hwNavigateTab=function(tab){if(!['u','c','g','t','o','p'].includes(tab))return;S.tab=tab;sv();r()};
+window.hwNavigateTab=function(tab){if(!['u','c','t','o','p'].includes(tab))return;S.tab=tab;sv();r()};
 S.u=S.u.filter(u=>u.ty!=='chair'&&u.ty!=='sofa');if(!S.u.length)S.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];if(!(S.sel<S.u.length))S.sel=0;
 if(!S.acc.some(a=>a.rule==='sl'))S.acc.push({id:9007,n:'طقم سحاب (مجرى + عجل) لكل ضلفة',price:0,rule:'sl'});
 S.mats=S.mats.filter(x=>x.k!='f');
@@ -1905,7 +1882,7 @@ r();
   const model=designModel(u),state=model.geometry;
   const labels=model.parts.map(b=>'<button type="button" data-hw-pick="'+esc(b.id)+'" aria-pressed="'+(selectedOwner===u&&selected===b.id)+'">'+esc(b.label)+'</button>').join('');
   const addMenu='<div class="hw3d-additions"><button type="button" data-hw-add-toggle aria-expanded="'+additionsOpen+'">＋ إضافات</button><div class="hw3d-add-tray" '+(additionsOpen?'':'hidden')+'><button type="button" data-hw-add="drawer" aria-pressed="'+(pendingAdd==='drawer')+'"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M8 5h32v30H8z"/><path d="M8 15h32M8 25h32"/><path d="M20 10h8M20 20h8M20 30h8" stroke-width="2.4"/></svg><b>درج</b></button><button type="button" data-hw-add="shelf" aria-pressed="'+(pendingAdd==='shelf')+'"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M7 7h34v26H7z"/><path d="M9 19h30M9 21h30" stroke-width="2.4"/><path d="M12 9v8m24-8v8"/></svg><b>رف</b></button><button type="button" data-hw-add="divider" aria-pressed="'+(pendingAdd==='divider')+'"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M8 5h32v30H8z"/><path d="M22 6v28M26 6v28" stroke-width="2.2"/><path d="M18 12h12M18 28h12"/></svg><b>قائم / سواس</b></button><button type="button" data-hw-add="door" aria-pressed="'+(pendingAdd==='door')+'"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M13 4h22v32H13z"/><path d="M17 8h14v24H17z"/><path d="M29 19v3" stroke-width="2.6"/></svg><b>ضلفة</b></button><button type="button" data-hw-add="glass" aria-pressed="'+(pendingAdd==='glass')+'"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M13 4h22v32H13z"/><path d="M17 8h14v24H17z"/><path d="m18 29 12-18M29 19v3" stroke-width="1.8"/></svg><b>زجاج</b></button><button type="button" data-hw-add="door2" aria-pressed="'+(pendingAdd==='door2')+'"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M6 5h36v30H6z"/><path d="M24 6v28M10 9h11v22H10zM27 9h11v22H27z"/><path d="M20 19v3m8-3v3" stroke-width="2.4"/></svg><b>ضلفتين</b></button><button type="button" data-hw-add="braceTop" aria-pressed="'+(pendingAdd==='braceTop')+'"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M5 8h38v7H5zM5 25h38v7H5z"/><path d="M9 11h30M9 28h30" stroke-width="1.2"/></svg><b>شدادات سقف</b></button><button type="button" data-hw-add="braceSide" aria-pressed="'+(pendingAdd==='braceSide')+'"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M8 4h7v32H8zM33 4h7v32h-7z"/><path d="M10 8h3m22 0h3M10 32h3m22 0h3" stroke-width="1.2"/></svg><b>شدادات جنب</b></button><label style="display:flex;align-items:center;gap:4px;font-size:11px">العدد <input type="number" min="1" max="8" step="1" value="'+braceCount+'" data-hw-brace-count style="width:48px;padding:5px;border:1px solid #cbb994;border-radius:6px"></label></div><small data-hw-add-status>اختار الإضافة ثم اضغط على مكانها داخل الوحدة بعد إخفاء الضلف</small></div>';
-  const selectedBoard=selectedOwner===u?state.boards.find(b=>b.id===selected):null;const edit=selectedBoard?(u.hw3dDims&&u.hw3dDims[selectedBoard.id])||selectedBoard:null;const editPanel=selectedBoard?'<div class="hw3d-edit-panel"><b>الجزء المحدد: '+esc(selectedBoard.label)+' — تعديل المقاس</b><label>العرض (سم)<input type="number" step="0.1" min="1" data-hw-dim="width" value="'+(+edit.w||+edit.width)+'"></label><label>الارتفاع (سم)<input type="number" step="0.1" min="1" data-hw-dim="height" value="'+(+edit.h||+edit.height)+'"></label><label>العمق (سم)<input type="number" step="0.1" min="1" data-hw-dim="depth" value="'+(+edit.d||+edit.depth)+'"></label><button type="button" data-hw-apply-dims>تطبيق المقاسات</button></div>':'';const secondary=canonicalOrthographic(u);const scene='<section class="hw3d-real"><div class="hw3d-real-head"><span>معاينة الوحدة ثلاثية الأبعاد</span><span class="hw3d-angle">زاوية '+Math.round((angle%360+360)%360)+'°</span></div>'+addMenu+'<div class="hw3d-real-stage" data-hw-stage>'+stageHTML(u,angle,zoom,selectedFor(u))+'</div>'+editPanel+'<div class="hw3d-real-controls hw3d-view-tools"><button type="button" data-hw-rotate="-15" title="تدوير لليسار" aria-label="تدوير لليسار">↶</button><button type="button" data-hw-rotate="15" title="تدوير لليمين" aria-label="تدوير لليمين">↷</button><button type="button" data-hw-zoom="-1" title="تصغير" aria-label="تصغير">−</button><button type="button" data-hw-zoom="1" title="تكبير" aria-label="تكبير">＋</button><button type="button" data-hw-home title="الزاوية الأصلية" aria-label="الزاوية الأصلية">⌂</button><button type="button" class="hw3d-door-toggle" data-hw-door-toggle aria-pressed="'+showDoors+'">'+(showDoors?'إخفاء الضلف':'إظهار الضلف')+'</button></div><div class="hw3d-real-toolbar"><button type="button" data-hw-parts-toggle aria-expanded="'+partsOpen+'">الأجزاء والتعديل <span>'+(partsOpen?'⌃':'⌄')+'</span></button><div class="hw3d-real-parts-panel" '+(partsOpen?'':'hidden')+'><div class="hw3d-real-parts">'+labels+'</div><div class="hw3d-real-controls"><button type="button" data-hw-restore>استعادة الأجزاء المحذوفة</button></div></div></div><div class="hw3d-real-note" data-hw-note>اسحب بإصبعك للدوران. يمكنك عرض الوحدة بالضلف أو من الداخل، وتحديد أي لوح لحذفه.</div></section>'+secondary;
+  const selectedBoard=selectedOwner===u?state.boards.find(b=>b.id===selected):null;const edit=selectedBoard?(u.hw3dDims&&u.hw3dDims[selectedBoard.id])||selectedBoard:null;const editPanel=selectedBoard?'<div class="hw3d-edit-panel"><b>الجزء المحدد: '+esc(selectedBoard.label)+' — تعديل المقاس</b><label>العرض (سم)<input type="number" step="0.1" min="1" data-hw-dim="width" value="'+(+edit.w||+edit.width)+'"></label><label>الارتفاع (سم)<input type="number" step="0.1" min="1" data-hw-dim="height" value="'+(+edit.h||+edit.height)+'"></label><label>العمق (سم)<input type="number" step="0.1" min="1" data-hw-dim="depth" value="'+(+edit.d||+edit.depth)+'"></label><button type="button" data-hw-apply-dims>تطبيق المقاسات</button></div>':'';const secondary=canonicalOrthographic(u);const roomMode=!!(S.room&&S.room.view);const scene='<section class="hw3d-real"><div class="hw3d-real-head"><span>'+(roomMode?'معاينة غرفة المطبخ ثلاثية الأبعاد':'معاينة الوحدة ثلاثية الأبعاد')+'</span><button type="button" class="hw-room-toggle" data-hw-room-toggle>'+(roomMode?'العودة لمعاينة الوحدة':'عرض الغرفة بالكامل')+'</button></div>'+(roomMode?'':addMenu)+'<div class="hw3d-real-stage" data-hw-stage>'+stageHTML(u,angle,zoom,selectedFor(u))+'</div>'+(roomMode?rmPanelHTML():editPanel+'<div class="hw3d-real-controls hw3d-view-tools"><button type="button" data-hw-rotate="-15" title="تدوير لليسار" aria-label="تدوير لليسار">↶</button><button type="button" data-hw-rotate="15" title="تدوير لليمين" aria-label="تدوير لليمين">↷</button><button type="button" data-hw-zoom="-1" title="تصغير" aria-label="تصغير">−</button><button type="button" data-hw-zoom="1" title="تكبير" aria-label="تكبير">＋</button><button type="button" data-hw-home title="الزاوية الأصلية" aria-label="الزاوية الأصلية">⌂</button><button type="button" class="hw3d-door-toggle" data-hw-door-toggle aria-pressed="'+showDoors+'">'+(showDoors?'إخفاء الضلف':'إظهار الضلف')+'</button></div><div class="hw3d-real-toolbar"><button type="button" data-hw-parts-toggle aria-expanded="'+partsOpen+'">الأجزاء والتعديل <span>'+(partsOpen?'⌃':'⌄')+'</span></button><div class="hw3d-real-parts-panel" '+(partsOpen?'':'hidden')+'><div class="hw3d-real-parts">'+labels+'</div><div class="hw3d-real-controls"><button type="button" data-hw-restore>استعادة الأجزاء المحذوفة</button></div></div></div><div class="hw3d-real-note" data-hw-note>اسحب بإصبعك للدوران. يمكنك عرض الوحدة بالضلف أو من الداخل، وتحديد أي لوح لحذفه.</div>')+'</section>'+secondary;
   return scene;
  };
  window.hwThumbnailRenderer=prev;
@@ -1981,12 +1958,24 @@ r();
  };
  const repaint=()=>{sv();r()};
  const selectedUnit=()=>U();
- const stageHTML=(u,a,z,part)=>'<button type="button" class="hw3d-stage-delete" data-hw-delete '+(part?'':'hidden')+'><span aria-hidden="true">🗑</span> حذف الجزء المحدد</button>'+makeSvg(u,a,z,part);
+ const stageHTML=(u,a,z,part)=>S.room&&S.room.view?rm3dMarkup():'<button type="button" class="hw3d-stage-delete" data-hw-delete '+(part?'':'hidden')+'><span aria-hidden="true">🗑</span> حذف الجزء المحدد</button>'+makeSvg(u,a,z,part);
  window.hwSelectDesignPart=(u,id)=>{selected=id;selectedOwner=u;selectedZone=null;partsOpen=true;};
  window.hwGetSelectedDesignZone=()=>selectedZone;
  window.hwClearDesignPart=()=>{selected=null;selectedOwner=null;selectedZone=null;};
  Object.entries(TEX).forEach(([code,data])=>{const chip=document.querySelector('[data-hw-finish="'+code+'"] .hw-f-chip');if(chip){chip.style.backgroundImage='url(data:image/jpeg;base64,'+data+')';chip.style.backgroundSize='cover';chip.style.backgroundPosition='center'}});
 
+ /* Room mode inside the existing preview; keep the original unit editor available. */
+ document.addEventListener('click',ev=>{
+  const toggle=ev.target.closest('[data-hw-room-toggle]');if(toggle){ev.preventDefault();ev.stopImmediatePropagation();S.room=S.room||{};S.room.view=!S.room.view;sv();r();return}
+  const sel=ev.target.closest('[data-rm-select]');if(sel){ev.preventDefault();ev.stopImmediatePropagation();rmSelect(sel.dataset.rmSelect);return}
+  const face=ev.target.closest('[data-rm-key]');if(face){ev.preventDefault();ev.stopImmediatePropagation();rmSelect(face.dataset.rmKey);return}
+  const turn=ev.target.closest('[data-rm-turn]');if(turn){ev.preventDefault();ev.stopImmediatePropagation();rmCamera=(rmCamera+(+turn.dataset.rmTurn||0)+4)%4;rmRefresh();return}
+  const auto=ev.target.closest('[data-rm-auto]');if(auto){ev.preventDefault();ev.stopImmediatePropagation();rmAutoBtn();return}
+ },true);
+ document.addEventListener('change',ev=>{
+  const dim=ev.target.closest('[data-rm-dim]');if(dim){rmSetDim(dim.dataset.rmDim,dim.value);return}
+  const pos=ev.target.closest('[data-rm-pos]');if(pos)rmSetPos(pos.dataset.rmPos,pos.value);
+ });
  /* Select 3D faces during capture so the app's other delegated handlers cannot swallow the click. */
  document.addEventListener('click',ev=>{
   if(pendingAdd)return;
@@ -2509,6 +2498,23 @@ window.__shahinGetAppContext=appContext;window.__shahinWidgetReady=true;
 .cut-board-svg{width:100%;height:auto;max-height:none!important;display:block}
 @media(max-width:420px){.cut-view-tools{gap:5px;padding:6px}.cut-tool-zoom{gap:4px}.cut-tool-zoom b{font-size:10px}}
 @media print{.cut-view-tools{display:none!important}}
+</style><style id="HW_ROOM_IN_3D_PREVIEW">
+.hw-room-toggle{border:1px solid #b58b4a;border-radius:8px;background:#76542e;color:#fff;padding:7px 10px;font:700 11px inherit;white-space:nowrap}
+.hw-room-svg{width:100%;height:100%;display:block;background:#f7f4ee;border-radius:10px}
+.hw-room-panel{direction:rtl;margin-top:9px;padding:9px;border:1px solid #d4c5aa;border-radius:11px;background:#fbf8f1}
+.hw-room-dims,.hw-room-position{display:flex;flex-wrap:wrap;gap:7px;align-items:end}
+.hw-room-dims label,.hw-room-position label{display:flex;flex-direction:column;gap:3px;min-width:85px;flex:1;font-size:11px}
+.hw-room-dims input,.hw-room-position input,.hw-room-position select{width:100%;min-width:0;padding:7px;border:1px solid #cbb994;border-radius:7px;background:#fff}
+.hw-room-dims button,.hw-room-actions button{padding:8px 10px;border:1px solid #b7a27f;border-radius:8px;background:#76542e;color:#fff;font:700 11px inherit}
+.hw-room-units{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
+.hw-room-units button{border:1px solid #cbb994;border-radius:20px;background:#fffaf1;color:#493a25;padding:6px 9px;font:600 11px inherit}
+.hw-room-units button.on{background:#d8bd89;border-color:#8e6a2f}
+.hw-room-position{padding:8px;background:#f2eadb;border-radius:8px}
+.hw-room-position b,.hw-room-position small{width:100%;font-size:11px}
+.hw-room-position small{color:#76664f}
+.hw-room-actions{display:flex;gap:7px;margin-top:8px}
+.hw3d-real:has(.hw-room-panel) .hw3d-real-stage{background:#f7f4ee}
+@media(max-width:480px){.hw-room-dims label{min-width:28%}.hw-room-svg{min-height:260px}}
 </style></body>
 </html>
 
