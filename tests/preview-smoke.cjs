@@ -103,7 +103,7 @@ const { chromium } = require('playwright');
     await page.evaluate(()=>{const name='وحدة أرضية ضلفتين';S.u[S.sel]=nu(name,{...TPL[name]});S.tab='u';sv();r()});
     await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
     await page.locator('[data-hw-pick="left"]').evaluate(el=>el.click());
-    const originalSideHeight=await page.evaluate(()=>geometry(U()).boards.find(b=>b.id==='left').h);
+    const originalSideHeight=Number(await page.locator('[data-hw-dim="height"]').inputValue());
     const editedSideHeight=Math.max(20,originalSideHeight-7);
     await page.locator('[data-hw-dim="height"]').fill(String(editedSideHeight));
     await page.locator('[data-hw-apply-dims]').evaluate(el=>el.click());
