@@ -142,8 +142,8 @@ const TPL={
 'دولاب بأدراج سفلية':{w:150,h:220,d:60,doors:3,divs:1,shelves:3,drawers:2,dh:22,acc:500},
 'دولاب مفتوح (بدون ضلف)':{w:100,h:200,d:40,doors:0,shelves:5,acc:100},
 'شيفونيرة':{w:80,h:120,d:45,doors:0,shelves:0,drawers:5,dh:22,acc:200},
-'كومودينو':{w:45,h:50,d:40,doors:0,shelves:0,drawers:2,dh:15,acc:100},
-'كومودينو ضلفة ودرج':{w:45,h:50,d:40,doors:1,shelves:1,drawers:1,dh:15,acc:100},
+'كومودينو':{ty:'nightstand',w:45,h:50,d:40,doors:0,shelves:0,drawers:2,dh:15,acc:100},
+'كومودينو ضلفة ودرج':{ty:'nightstand',w:45,h:50,d:40,doors:1,shelves:1,drawers:1,dh:15,acc:100},
 'تسريحة بمراية':{ty:'desk',w:100,h:75,d:45,drawers:3,mir:90,doors:0,shelves:0,acc:200},
 'وحدة تلفزيون':{w:180,h:50,d:40,doors:2,shelves:1,acc:200},
 'جزامة (أحذية)':{w:80,h:110,d:30,doors:2,shelves:3,acc:200},
@@ -182,7 +182,7 @@ Object.assign(TPL,{
  'دولاب أطفال':{w:100,h:180,d:50,doors:2,shelves:3,acc:200},
  'تسريحة بدون مراية':{ty:'desk',w:100,h:75,d:45,drawers:3,doors:0,shelves:0,acc:150},
  'تسريحة بمراية طويلة':{ty:'desk',w:100,h:75,d:45,drawers:3,mir:110,doors:0,shelves:0,acc:250},
- 'كومودينو 3 أدراج':{w:50,h:55,d:40,doors:0,shelves:0,drawers:3,dh:15,acc:120},
+ 'كومودينو 3 أدراج':{ty:'nightstand',w:50,h:55,d:40,doors:0,shelves:0,drawers:3,dh:15,acc:120},
  /* معيشة وسفرة */
  'وحدة تلفزيون بأدراج':{w:200,h:50,d:40,doors:0,shelves:0,drawers:2,dh:22,acc:200},
  'وحدة تلفزيون مفتوحة':{w:180,h:45,d:40,doors:0,divs:1,shelves:1,acc:100},
@@ -254,6 +254,15 @@ table:(u,P,t)=>{const w=u.w,d=u.d,h=u.h,dr=u.drawers,dw=Math.min(45,w-14);
 desk:(u,P,t)=>{const w=u.w,d=u.d,h=u.h,dr=u.drawers||0,dh=DH(u),pw=dr?Math.min(45,Math.max((w-2*t)*.45,20)):0,ph=Math.min(dr*dh+2,h-t);
  P('سطح المكتب',w,d,1,'b',2,2);P('جنب',h-t,d,2,'b',1,0);P('ظهر ستر',w-2*t,Math.min(30,h*.4),1,'b',1,0);
  if(dr){P('قائم فاصل (جنب الأدراج)',ph,d-2,1,'b',1,0);P('قاع الأدراج',pw,d-2,1,'b',1,0);P('وش درج',pw-.3,dh-.3,dr,'b',2,2,fmid(u));P('جنب درج',d-8,dh-4,dr*2,'b',1,0);P('وش/ظهر درج داخلي',pw-2*t-4,dh-4,dr*2,'b',1,0);P('قاع درج',pw-2*t-4,d-10,dr,'k',0,0)}
+ return P.o},
+nightstand:(u,P,t)=>{const w=Math.max(15,+u.w||45),h=Math.max(15,+u.h||50),d=Math.max(10,+u.d||40),dr=Math.max(0,+u.drawers||0),dh=Math.min(h*.32,+DH(u)||15),bodyH=h-dr*dh,iw=w-2*t,dep=d-1.5;
+ P('جنب كومودينو',h,d,2,'b',1,0);
+ P('سقف كومودينو',iw,d,1,'b',1,0);
+ P('قاعدة كومودينو',iw,d,1,'b',1,0);
+ if(u.back)P('ظهر كومودينو',bodyH,iw,1,'k',0,0);
+ if(+u.shelves>0)P('رف كومودينو',iw,dep,+u.shelves,'b',1,0);
+ if(+u.doors>0)P('ضلفة',bodyH-dr*dh-.3,iw-.3,+u.doors,'b',2,2,fmid(u));
+ if(dr){P('وش درج',w-.3,dh-.3,dr,'b',2,2,fmid(u));P('جنب درج',d-5,dh-4,dr*2,'b',1,0);P('وش/ظهر درج داخلي',w-2*t-5,dh-4,dr*2,'b',1,0);P('قاع درج',w-2*t-5,d-6,dr,'k',0,0)}
  return P.o},
 door:(u,P,t)=>{const W=+u.w||90,H=+u.h||210,fw=+u.d||10,ft=(+u.ft||1.5)*2.54,lt=(+u.lt||1.25)*2.54,lm=+u.lm||10,mr=Math.max(0,Math.round(+u.mr||0)),cl=+u.cl||0,lw=W-2*cl,lh=H-2*cl,
   wm=SM(u.wm)||firstK('w'),wid=wm?wm.id:0,cf=SM(u.cf),cd=SM(u.cd),fc=fw+2*ft;
@@ -406,7 +415,7 @@ function rp(){const el=document.getElementById('pv');if(!el)return;const u=U(),D
  +(E.L.length?`<div class="w"><table><tr><th>خامة خاصة</th><th>الكمية</th><th>التكلفة</th></tr>${E.L.map(x=>`<tr><td>${x.key}</td><td>${fq(x.qty,x.unit)} ${x.unit}</td><td>${f(x.cost)}</td></tr>`).join('')}</table></div>`:'')}
 function tUnits(){const u=U(),D=u.ty==='door',ci=S.cat||0;
  const grp=CAT.map(c=>`<optgroup label="${c[0]}">${c[1].map(n=>`<option ${u.tp===n?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('');
- return `<div class="cd"><h3>اختار شكل الوحدة</h3><div class="row">${CAT.map((c,i)=>`<button class="chip ${i==ci?'on':''}" onclick="S.cat=${i};sv();r()">${c[0]}</button>`).join('')}</div><div class="shg">${CAT[ci][1].map(n=>`<button class="shp" data-n="${n}" onclick="addT(this.dataset.n)">${qprev(nu(n,TPL[n]))}<span>${n}</span></button>`).join('')}</div><div class="mu" style="margin-top:6px">١) اضغط على الشكل يتضاف كوحدة جديدة ← ٢) اكتب مقاساتك وعدد الأرفف والقوائم والأدراج ← ٣) شوف الرسم والتقطيع والتكلفة.</div></div>
+ return `<div class="cd"><h3>اختار شكل الوحدة</h3><div class="row">${CAT.map((c,i)=>`<button class="chip ${i==ci?'on':''}" aria-expanded="${i==ci&&S.catOpen!==false}" onclick="if(S.cat===${i})S.catOpen=S.catOpen===false;else{S.cat=${i};S.catOpen=true}sv();r()">${c[0]}</button>`).join('')}</div>${S.catOpen===false?'':`<div class="shg">${CAT[ci][1].map(n=>`<button class="shp" data-n="${n}" onclick="addT(this.dataset.n)">${qprev(nu(n,TPL[n]))}<span>${n}</span></button>`).join('')}</div>`}<div class="mu" style="margin-top:6px">١) اضغط على الشكل يتضاف كوحدة جديدة ← ٢) اكتب مقاساتك وعدد الأرفف والقوائم والأدراج ← ٣) شوف الرسم والتقطيع والتكلفة.</div></div>
  <div class="cd"><div class="row">${S.u.map((x,i)=>`<button class="chip ${i==S.sel?'on':''}" onclick="S.sel=${i};r()">${x.n}</button>`).join('')}</div>
  <div class="row"><label style="flex-direction:row;align-items:center;gap:6px">الشكل<select style="width:auto" onchange="applyTpl(this.value)">${grp}</select></label><button class="b" onclick="S.u.push({...U(),dg:(U().dg||[]).slice(),ao:{...(U().ao||{})},hwRemoved:{...(U().hwRemoved||{})},...(U().tree?{tree:JSON.parse(JSON.stringify(U().tree))}:{})});S.sel=S.u.length-1;sv();r()">نسخ</button><button class="b r" onclick="if(S.u.length>1){S.u.splice(S.sel,1);S.sel=0;sv();r()}">حذف</button></div></div>
  <div class="two"><div class="cd" id="uf"><h3>مقاسات الوحدة</h3><div class="g">${D?DRF(u):`<label>الاسم<input value="${u.n}" oninput="upd('n',this.value)"></label>${DF(u)}<label>خامة الجسم<select onchange="upd('bm',this.value)">${S.mats.filter(x=>x.k=='b').map(x=>`<option value="${x.id}" ${MT(u.bm,'b').id==x.id?'selected':''}>${x.n} — ${f(x.price)} ج</option>`).join('')}</select></label><label>خامة الضلف ووش الأدراج<select onchange="upd('fm',this.value);r()"><option value="0" ${+u.fm?'':'selected'}>نفس خامة الجسم</option>${S.mats.filter(x=>x.k=='b').map(x=>`<option value="${x.id}" ${+u.fm==x.id?'selected':''}>${x.n} — ${f(x.price)} ج</option>`).join('')}</select></label>${(+u.doors>0||+u.drawers>0)?`<label>نوع المقابض<select onchange="upd('handle',this.value);r()"><option value="normal" ${(u.handle||'normal')==='normal'?'selected':''}>مقابض عادية — بارزة</option><option value="builtin" ${u.handle==='builtin'?'selected':''}>بلت إن — مجرى مدمج</option><option value="none" ${u.handle==='none'?'selected':''}>بدون مقابض</option></select></label>`:''}<label>خامة الظهر والقاع<select onchange="upd('km',this.value)">${S.mats.filter(x=>x.k=='k').map(x=>`<option value="${x.id}" ${MT(u.km,'k').id==x.id?'selected':''}>${x.n} — ${f(x.price)} ج</option>`).join('')}</select></label>${CF(u)}${fl('q','عدد الوحدات')}${fl('acc','إكسسوارات أخرى (إجمالي ج)')}${u.ty?'':`<label>لوح ظهر<select onchange="upd('back',this.value)"><option value="1" ${u.back?'selected':''}>لوح ظهر منفصل</option><option value="0" ${u.back?'':'selected'}>بدون ظهر</option></select></label>`}`}</div><p class="mu">${D?'الباب = حلق + ضلفة. الخشب بيتحسب بالمتر المكعب من القطع (الطول × العرض × السمك)، والتجليد ألواح HPL/MDF 8 مم بتتحسب ألواح كاملة (من غير تقسيم) وبتتوزع بأقل هالك في التقطيع. أسعار الخشب والتجليد من تبويب الخامات.':'كل تعديل ينعكس فوراً على الرسم والقطع والتقطيع والتكلفة. ارتفاع الدرج الواحد '+DH(u)+' سم.'}</p></div>
@@ -527,7 +536,7 @@ const SM=id=>S.mats.find(x=>x.id==id)||null,firstK=k=>S.mats.find(x=>x.k==k)||nu
 const pre=(k,n)=>String(n).startsWith(k)?n:k+' '+n;
 const fq=(q,u)=>u==='م³'?(Math.round(q*1000)/1000):f1(q);
 function gcnt(u){let c=0;for(let i=0;i<(u.doors||0);i++)if(u.dg&&u.dg[i])c++;return c}
-const isStk=(u,x)=>!!(u.ty&&u.ty!=='door'&&u.ty!=='corner'&&u.ty!=='free'&&x.w<=S.p.stk&&firstK('s'));
+const isStk=(u,x)=>!!(['bed','table','desk'].includes(u.ty)&&x.w<=S.p.stk&&firstK('s'));
 const gen0=gen;gen=function(u,i){return gen0(u,i).filter(x=>x.m!=='w'&&!isStk(u,x))};
 function togD(i){const u=U();u.dg=u.dg||[];u.dg[i]=u.dg[i]?0:1;sv();r()}
 function extra(u,i){
@@ -1268,13 +1277,13 @@ r();
    const corners=[{x:b.x,y:b.y,z},{x:b.x+b.w,y:b.y,z},{x:b.x+b.w,y:b.y+b.h,z},{x:b.x,y:b.y+b.h,z}].map(project),points=corners.map(p=>sx(p.x)+','+sy(p.y)).join(' ');
    const inner=[{x:b.x+inset,y:b.y+inset,z},{x:b.x+b.w-inset,y:b.y+inset,z},{x:b.x+b.w-inset,y:b.y+b.h-inset,z},{x:b.x+inset,y:b.y+b.h-inset,z}].map(project),ip=inner.map(p=>sx(p.x)+','+sy(p.y)).join(' ');
    const hx=b.x+(i===doorBoards.length-1?b.w*.13:b.w*.87),hy=b.y+b.h*.52,hp=project({x:hx,y:hy,z:z-.06}),mode=b.handle||u.handle||'normal';
-   const handle=mode==='none'?'':mode==='builtin'?'<path d="M'+sx(hp.x-2.4)+' '+sy(hp.y-4)+' Q'+sx(hp.x)+' '+sy(hp.y-4.7)+' '+sx(hp.x+2.4)+' '+sy(hp.y-4)+' L'+sx(hp.x+2.4)+' '+sy(hp.y+4)+'" fill="none" stroke="#59432b" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>':'<line x1="'+sx(hp.x)+'" y1="'+sy(hp.y-3.4)+'" x2="'+sx(hp.x)+'" y2="'+sy(hp.y+3.4)+'" stroke="#493a2b" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+sx(hp.x)+'" cy="'+sy(hp.y-3.4)+'" r="1.3" fill="#c9a66d"/><circle cx="'+sx(hp.x)+'" cy="'+sy(hp.y+3.4)+'" r="1.3" fill="#c9a66d"/>';
+   const handle=mode==='none'?'':mode==='builtin'?'<path d="M'+sx(hp.x-3.8)+' '+sy(hp.y-5.5)+' Q'+sx(hp.x-2.6)+' '+sy(hp.y-6.5)+' '+sx(hp.x)+' '+sy(hp.y-5.5)+' L'+sx(hp.x)+' '+sy(hp.y+5.5)+' Q'+sx(hp.x+2.6)+' '+sy(hp.y+6.5)+' '+sx(hp.x+3.8)+' '+sy(hp.y+5.5)+'" fill="none" stroke="#3b2b20" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M'+sx(hp.x-2.2)+' '+sy(hp.y-4.2)+' L'+sx(hp.x-2.2)+' '+sy(hp.y+4.2)+'" stroke="#e7d4b3" stroke-width="1.1" vector-effect="non-scaling-stroke"/>':'<line x1="'+sx(hp.x)+'" y1="'+sy(hp.y-4.2)+'" x2="'+sx(hp.x)+'" y2="'+sy(hp.y+4.2)+'" stroke="#493a2b" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+sx(hp.x)+'" cy="'+sy(hp.y-4.2)+'" r="1.5" fill="#c9a66d"/><circle cx="'+sx(hp.x)+'" cy="'+sy(hp.y+4.2)+'" r="1.5" fill="#c9a66d"/>';
    return '<g class="hw-door-overlay" pointer-events="none"><polygon points="'+points+'" fill="'+(isGlass?'#d8eaf2':'url(#hwWoodGrain)')+'" fill-opacity="'+(isGlass?'.72':'.98')+'" stroke="'+(isGlass?'#647e8c':'#3e2c20')+'" stroke-width="2.1" vector-effect="non-scaling-stroke"/><polygon points="'+ip+'" fill="none" stroke="'+(isGlass?'#ffffff':'#e3c99d')+'" stroke-opacity=".9" stroke-width="1.1" vector-effect="non-scaling-stroke"/>'+handle+'</g>';
   }).join(''):'');
   const drawerOverlay=(Math.cos(rad)>.015?boards.filter(b=>b.kind==='drawer'||/^drawer\\d+$/.test(b.id)).map(b=>{
    const mode=b.handle||u.handle||'normal';if(mode==='none')return '';
    const p1=project({x:b.x+b.w*.42,y:b.y+b.h*.5,z:b.z-.08}),p2=project({x:b.x+b.w*.58,y:b.y+b.h*.5,z:b.z-.08});
-   if(mode==='builtin'){const cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2;return '<path d="M'+sx(cx-3)+' '+sy(cy-1)+' Q'+sx(cx)+' '+sy(cy+1.8)+' '+sx(cx+3)+' '+sy(cy-1)+'" fill="none" stroke="#59432b" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'}
+   if(mode==='builtin'){const cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2;return '<path d="M'+sx(cx-5)+' '+sy(cy-2)+' Q'+sx(cx)+' '+sy(cy+2)+' '+sx(cx+5)+' '+sy(cy-2)+'" fill="none" stroke="#3b2b20" stroke-width="3.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M'+sx(cx-3.8)+' '+sy(cy-2)+' Q'+sx(cx)+' '+sy(cy+.3)+' '+sx(cx+3.8)+' '+sy(cy-2)+'" fill="none" stroke="#e7d4b3" stroke-width="1.1" vector-effect="non-scaling-stroke"/>'}
    return '<line x1="'+sx(p1.x)+'" y1="'+sy(p1.y)+'" x2="'+sx(p2.x)+'" y2="'+sy(p2.y)+'" stroke="#493a2b" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+sx(p1.x)+'" cy="'+sy(p1.y)+'" r="1.2" fill="#c9a66d"/><circle cx="'+sx(p2.x)+'" cy="'+sy(p2.y)+'" r="1.2" fill="#c9a66d"/>';
   }).join(''):'');
   const sliding=boards.find(b=>b.id==='sliding');
@@ -1490,5 +1499,9 @@ r();
 .hw-door-overlay polygon:first-child{stroke-width:1.45}
 .hw-door-overlay polygon:nth-child(2){stroke-width:1.05;stroke-opacity:.72}
 </style>
-</body>
+<style id="HW_NIGHTSTAND_LIBRARY_HANDLE_V2">
+.shg{overflow:hidden;transition:max-height .2s ease,opacity .2s ease}
+.shp{min-height:148px}
+.hw-door-overlay{shape-rendering:geometricPrecision}
+</style></body>
 </html>
