@@ -252,7 +252,7 @@ const { chromium } = require('playwright');
 
     const orthographicDimensions=await page.evaluate(()=>{
       const m=window.hwGetDesignModel(U()),p=m.parts.find(x=>x.id==='left'),views=[...document.querySelectorAll('#pv .hw3d-canonical-preview .hw3d-ortho-view svg')];
-      if(!p||views.length!==2)return {error:'expected exactly two orthographic views'};
+      if(!p||views.length!==3)return {error:'expected exactly three orthographic views'};
       const rects=views.map(v=>v.querySelector('[data-hw-model-part="left"]'));
       return {front:rects[0]&&[+rects[0].getAttribute('width'),+rects[0].getAttribute('height')],side:rects[1]&&[+rects[1].getAttribute('width'),+rects[1].getAttribute('height')],expected:[[p.width,p.height],[p.depth,p.height]]};
     });
