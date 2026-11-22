@@ -1,5 +1,5 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
-const BUILD = "shahin-action-parser-fix-2026-11-22";
+const BUILD = "shahin-live-part-actions-2026-11-22";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
 function extractModelText(result){
@@ -87,9 +87,19 @@ export default {
 {"reply":"شرح موجز للتعديل المقترح","action":{"type":"create_unit","template":"اسم قالب مطابق حرفيًا لقائمة القوالب","name":"اسم الوحدة","width":80,"height":72,"depth":58,"doors":2,"shelves":1,"drawers":0,"body_material":"اسم خامة الجسم الاختياري","door_material":"اسم خامة الضلف الاختياري","handle":"normal|builtin|none","finish":"5085","glass_doors":0}}
 أو:
 {"reply":"شرح التعديل المقترح","action":{"type":"update_unit","changes":{"width":90,"height":75,"depth":58,"doors":2,"shelves":2,"drawers":0,"name":"اسم جديد"}}}
+أو لإضافة جزء داخل الوحدة الحالية:
+{"reply":"اقتراح إضافة رف في المساحة المحددة","action":{"type":"add_part","part_type":"shelf","zone_id":"zone-0-0"}}
+الأنواع المسموحة في add_part: shelf,drawer,divider,door,door2,glass. ويمكن إرسال width,height,depth اختيارية للدرج فقط عند الحاجة.
+أو لتعديل مقاس جزء موجود:
+{"reply":"اقتراح تعديل مقاس الجزء","action":{"type":"update_part","part_id":"left","width":55,"height":180,"depth":55}}
+أو لحذف جزء:
+{"reply":"اقتراح حذف الجزء","action":{"type":"remove_part","part_id":"left"}}
 قواعد الإجراءات:
 - create_unit فقط عند طلب إنشاء وحدة جديدة. template يجب أن يطابق واحدًا من القوالب المتاحة في السياق حرفيًا. يمكن تحديد body_material وdoor_material وhandle وfinish وglass_doors اختياريًا إذا ذكرها المستخدم وكانت موجودة في السياق.
-- update_unit فقط لتعديل الوحدة المحددة حاليًا. لا ترسل إلا المفاتيح التي طلب المستخدم تغييرها من: name,width,height,depth,doors,shelves,drawers,body_material,door_material,handle,finish,glass_doors. أسماء الخامات يجب أن تطابق قائمة الخامات في السياق. finish يجب أن يطابق كود تشطيب متاح. glass_doors عدد الضلف الزجاجية ولا يزيد عن doors.
+- update_unit فقط لتعديل خصائص الوحدة الحالية: name,width,height,depth,doors,shelves,drawers,body_material,door_material,handle,finish,glass_doors. لا ترسل إلا القيم التي طلب المستخدم تغييرها. أسماء الخامات يجب أن تطابق قائمة الخامات في السياق. finish يجب أن يطابق كود تشطيب متاح. glass_doors عدد الضلف الزجاجية ولا يزيد عن doors.
+- add_part لإضافة جزء فعلي داخل الوحدة الحالية. zone_id يجب أن يكون مطابقًا حرفيًا لأحد selectedUnit.zones[].id. استخدم selectedPart فقط إذا كانت الإضافة مرتبطة بالجزء المحدد. إذا توجد أكثر من مساحة ولم يحدد المستخدم مكان الإضافة، اسأله عن المكان ولا تخترع zone_id. لا تستخدمه للوحدات الحرة أو الأنواع التي لا تحتوي على مساحات.
+- update_part لتعديل مقاس جزء موجود. part_id يجب أن يطابق selectedUnit.parts[].id. إذا قال المستخدم "الجزء المحدد" استخدم selectedUnit.selectedPart إن كان موجودًا، وإلا اسأله أي جزء يقصد. أرسل فقط الأبعاد التي طلب تغييرها.
+- remove_part لحذف جزء موجود. part_id يجب أن يطابق selectedUnit.parts[].id. لا تحذف جزءًا من تلقاء نفسك.
 - الأبعاد بالسنتيمتر، والعدد أعداد صحيحة غير سالبة. لا تخترع أبعادًا ناقصة؛ اسأل المستخدم عنها بدل action.
 - لا تقترح إجراءً لتغيير أسعار خامات البرنامج أو قيم مالية. المستخدم يعدل الأسعار بنفسه في صفحة الأسعار والخامات.
 - لا تقترح إجراءً إذا كان الطلب مجرد سؤال أو حساب أو استشارة.
