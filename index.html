@@ -1757,7 +1757,9 @@ function safeAction(action){
   if(!['shelf','drawer','divider','door','door2','glass'].includes(type))return null;
   const zoneId=String(action.zone_id||'');
   const zone=(window.hwGetDesignModel?window.hwGetDesignModel(u).zones:[]).find(z=>z.id===zoneId);
-  if(!zone||zone.w<8||zone.h<8)return null;
+  if(!zone||zone.w<1||zone.h<1)return null;
+  if(type==='drawer'&&(zone.w<8||zone.h<8))return null;
+  if(['door','door2','glass'].includes(type)&&(zone.w<15||zone.h<15))return null;
   const dims={};
   for(const k of ['width','height','depth'])if(action[k]!=null){
    const v=Number(action[k]);if(!Number.isFinite(v)||v<=0||v>1000)return null;dims[k]=v;
