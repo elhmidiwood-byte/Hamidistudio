@@ -1,5 +1,5 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
-const BUILD = "shahin-free-design-engine-2026-11-22-r7";
+const BUILD = "shahin-free-design-engine-2026-11-22-r8";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
 function extractModelText(result){
@@ -137,6 +137,62 @@ function applyLatestUserCorrections(action,history,context){
 }
 function normalizedizedIncludes(text,needle){return text.includes(needle)}
 
+function normalizeFreeFormAction(action){
+ if(!action||action.type!=="create_free_unit"||!action.layout)return action;
+ const width=Number(action.width),height=Number(action.height);
+ if(!(width>0&&height>0))return action;
+ const cleanLeaf=n=>{
+  if(!n||typeof n!=="object")return {kind:"empty"};
+  const k=String(n.kind||"").toLowerCase();
+  if(["double_doors","single_door","empty"].includes(k))return {kind:k};
+  if(k==="drawers"||k==="open_shelves"){
+   const count=Math.max(1,Math.min(k==="drawers"?12:20,Math.round(Number(n.count)||1)));
+   return {kind:k,count};
+  }
+  if(k==="glass_doors")return {kind:"double_doors"};
+  return {kind:"empty"};
+ };
+ const sequence=(entries,axis,extent,depth)=>{
+  const list=entries.filter(x=>x&&x.node&&typeof x.node==="object").slice(0,6);
+  if(!list.length)return {kind:"empty"};
+  if(list.length===1)return build(list[0].node,depth+1,Math.max(5,extent));
+  const board=1.8,usable=Math.max(5*list.length,extent-board*(list.length-1));
+  let sizes=list.map(x=>Math.max(5,Number(x.size)||usable/list.length));
+  const sum=sizes.reduce((a,b)=>a+b,0);
+  if(sum>usable){const scale=usable/sum;sizes=sizes.map(x=>x*scale)}
+  else sizes[sizes.length-1]+=usable-sum;
+  const make=(index,remaining)=>{
+   if(index===list.length-1)return build(list[index].node,depth+1,Math.max(5,remaining));
+   const pos=Math.max(5,Math.min(sizes[index],remaining-5));
+   return {kind:axis,position:pos,top:build(list[index].node,depth+1,pos),bottom:make(index+1,Math.max(5,remaining-pos-board))};
+  };
+  return make(0,usable);
+ };
+ const build=(node,depth=0,extent=Math.max(width,height))=>{
+  if(!node||typeof node!=="object"||depth>5)return {kind:"empty"};
+  const kind=String(node.kind||"").toLowerCase();
+  const verticalNames=["top","middle","bottom","bottom_drawers"];
+  const horizontalNames=["left","center","middle","right"];
+  const vEntries=verticalNames.filter(k=>node[k]&&typeof node[k]==="object").map(k=>({node:node[k],size:Number(node[k].height)||0}));
+  const hEntries=horizontalNames.filter(k=>node[k]&&typeof node[k]==="object").map(k=>({node:node[k],size:Number(node[k].width)||0}));
+  if(vEntries.length>2)return sequence(vEntries,"horizontal",height,depth);
+  if(hEntries.length>2)return sequence(hEntries,"vertical",width,depth);
+  if(["double_doors","single_door","drawers","open_shelves","empty","glass_doors"].includes(kind))return cleanLeaf(node);
+  if(kind==="horizontal"||kind==="vertical"){
+   const axis=kind,first=node.top??node.left,second=node.bottom??node.right;
+   if(!first||!second)return cleanLeaf(node);
+   const extentHere=axis==="horizontal"?height:width;
+   const proposed=Number(node.position)||Number(first.height)||Number(first.width)||extentHere/2;
+   const pos=Math.max(5,Math.min(proposed,extentHere-10));
+   return {kind:axis,position:pos,top:build(first,depth+1,pos),bottom:build(second,depth+1,extentHere-pos-1.8)};
+  }
+  if(vEntries.length===2)return sequence(vEntries,"horizontal",height,depth);
+  if(hEntries.length===2)return sequence(hEntries,"vertical",width,depth);
+  return cleanLeaf(node);
+ };
+ action.layout=build(action.layout);
+ return action;
+}
 function parseModelOutput(raw){
   const source=String(raw||"").trim();
   const candidates=[source];
@@ -322,12 +378,17 @@ ${JSON.stringify(learningNotes)}
    console.log("Shahin inference completed",JSON.stringify({build:BUILD,elapsed_ms:Date.now()-startedAt,input_history:history.length,context_chars:context.length}));
    inferenceStage="parse_model_output";
    const raw=extractModelText(result);
-   const parsed=parseModelOutput(raw);
+   let parsed=parseModelOutput(raw);
+   if(!parsed.action&&parsed.reply&&parsed.reply.includes("{")){
+    const embedded=parseModelOutput(parsed.reply);
+    if(embedded.action)parsed=embedded;
+   }
    inferenceStage="apply_conversation_corrections";
    const reply=String(parsed.reply||"").trim();
    if(!reply){console.error("Empty/invalid AI result",JSON.stringify(result).slice(0,1000));return Response.json({error:"شاهين لم يرجّع إجابة واضحة. جرّب صياغة السؤال تاني."},{status:502,headers})}
    let action=parsed.action&&typeof parsed.action==="object"?parsed.action:null;
    action=applyLatestUserCorrections(action,history,sourceContext);
+   action=normalizeFreeFormAction(action);
    inferenceStage="validate_response";
    let finalReply=reply;
    return Response.json({reply:finalReply,action},{headers});
