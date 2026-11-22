@@ -104,7 +104,7 @@ jobs:
             -d '{"message":"صمم مكتبة حائط عائمة غير متماثلة من الصفر، عرض 180 سم وارتفاع 210 سم وعمق 30 سم، فيها رفوف مفتوحة متفاوتة وخزانة سفلية بأبواب. ابتكر تقسيمًا عمليًا ومتوازنًا ولا تستخدم قالبًا جاهزًا.","history":[],"context":{"connected":true,"templates":[]}}' \
             https://hammidi-shahin.elhmidiwood.workers.dev/chat)
           echo "$response" | jq .
-          echo "$response" | jq -e '.action.type == "create_free_unit" and .action.width == 180 and .action.height == 210 and .action.depth == 30 and (.action.layout.kind == "horizontal" or .action.layout.kind == "vertical")'
+          echo "$response" | jq -e '.action.type == "create_free_unit" and .action.width == 180 and .action.height == 210 and .action.depth == 30 and (.action.layout.kind == "horizontal" or .action.layout.kind == "vertical") and ([.action.layout | .. | objects | select(.kind == "open_shelves")] | length) > 0 and ([.action.layout | .. | objects | select(.kind == "double_doors" or .kind == "single_door")] | length) > 0'
       - name: Verify a second non-catalog furniture concept is generated freely
         shell: bash
         run: |
@@ -115,6 +115,6 @@ jobs:
             -d '{"message":"ابتكر وحدة كونسول مدخل منزل بعرض 140 سم وارتفاع 95 سم وعمق 35 سم، بتقسيم غير متماثل: جزء مفتوح للمفاتيح والديكور وجزء مغلق للتخزين. التصميم جديد وليس من المكتبة.","history":[],"context":{"connected":true,"templates":[]}}' \
             https://hammidi-shahin.elhmidiwood.workers.dev/chat)
           echo "$response" | jq .
-          echo "$response" | jq -e '.action.type == "create_free_unit" and .action.width == 140 and .action.height == 95 and .action.depth == 35 and (.action.layout.kind == "horizontal" or .action.layout.kind == "vertical")'
+          echo "$response" | jq -e '.action.type == "create_free_unit" and .action.width == 140 and .action.height == 95 and .action.depth == 35 and (.action.layout.kind == "horizontal" or .action.layout.kind == "vertical") and ([.action.layout | .. | objects | select(.kind == "open_shelves")] | length) > 0 and ([.action.layout | .. | objects | select(.kind == "double_doors" or .kind == "single_door")] | length) > 0'
 
 
