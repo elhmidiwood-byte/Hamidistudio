@@ -1762,7 +1762,8 @@ function safeAction(action){
   if(action.wall_limits&&typeof action.wall_limits==='object'){for(const [key,total] of Object.entries(wallLimits)){const limit=Number(action.wall_limits[key]);if(!Number.isFinite(limit)||limit<=0||total>limit+0.5)return null}}
   return {type:'create_batch',units,wallLimits,projectName:String(action.project_name||'مشروع مطبخ').slice(0,80)};
  }
- if(action.type==='create_unit'&&action.unit&&typeof action.unit==='object'){const nested=action.unit;action={...nested,...action,template:action.template||nested.template||nested.type,name:action.name||nested.name,width:action.width??nested.width,height:action.height??nested.height,depth:action.depth??nested.depth,doors:action.doors??nested.doors,shelves:action.shelves??nested.shelves,drawers:action.drawers??nested.drawers,body_material:action.body_material||nested.body_material,door_material:action.door_material||nested.door_material};delete action.unit;}\n if(action.type==='create_unit'){
+ if(action.type==='create_unit'&&action.unit&&typeof action.unit==='object'){const nested=action.unit;action={...nested,...action,template:action.template||nested.template||nested.type,name:action.name||nested.name,width:action.width??nested.width,height:action.height??nested.height,depth:action.depth??nested.depth,doors:action.doors??nested.doors,shelves:action.shelves??nested.shelves,drawers:action.drawers??nested.drawers,body_material:action.body_material||nested.body_material,door_material:action.door_material||nested.door_material};delete action.unit;}
+ if(action.type==='create_unit'){
   let template=String(action.template||'').trim();
   if(typeof TPL==='undefined')return null;
   if(!Object.prototype.hasOwnProperty.call(TPL,template)){
