@@ -1984,6 +1984,17 @@ r();
  Object.entries(TEX).forEach(([code,data])=>{const chip=document.querySelector('[data-hw-finish="'+code+'"] .hw-f-chip');if(chip){chip.style.backgroundImage='url(data:image/jpeg;base64,'+data+')';chip.style.backgroundSize='cover';chip.style.backgroundPosition='center'}});
 
  document.addEventListener('change',ev=>{const box=ev.target.closest('[data-hw-no-top]');if(!box)return;const u=selectedUnit();if(!u)return;u.hwNoTop=!!box.checked;sv();r()},true);
+ /* Select 3D faces during capture so the app's other delegated handlers cannot swallow the click. */
+ document.addEventListener('click',ev=>{
+  if(pendingAdd)return;
+  const face=ev.target.closest('.hw3d-real-stage .hw-part[data-hw-part]');
+  if(!face)return;
+  ev.preventDefault();ev.stopImmediatePropagation();
+  selected=face.dataset.hwPart;selectedOwner=selectedUnit();selectedZone=null;partsOpen=true;
+  const note=face.closest('.hw3d-real')?.querySelector('[data-hw-note]');
+  if(note)note.textContent='تم تحديد '+(face.dataset.hwLabel||selected)+' — يمكنك تعديل المقاس أو حذف الجزء';
+  r();
+ },true);
  /* التقاط زر الضلف في مرحلة capture حتى لا تمنع مستمعات الواجهة الأصلية النقر */
  document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-hw-door-toggle]');if(!b)return;
