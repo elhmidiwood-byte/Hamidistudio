@@ -180,7 +180,7 @@ const { chromium } = require('playwright');
     // Free design additions: select a tool in the 3D preview, then tap a compartment.
     await page.evaluate(()=>{
       window.__hwTestOriginalUnit=JSON.parse(JSON.stringify(U()));
-      const u=U();u.ty='free';u.w=100;u.h=200;u.d=50;u.back=1;u.tree={k:'c',c:'open',n:2};u.doors=0;u.drawers=0;
+      const u=U();showDoors=true;u.ty='free';u.w=100;u.h=200;u.d=50;u.back=1;u.tree={k:'c',c:'open',n:2};u.doors=0;u.drawers=0;
       S.cat=CAT.findIndex(c=>c[0]==='تصميم حر');S.tab='u';frS='';sv();r();
     });
     await page.locator('[data-hw-add-toggle]').evaluate(el=>el.click());
@@ -273,7 +273,7 @@ const { chromium } = require('playwright');
 
     // Glass dimensions edited in 3D must update glass area and aluminium edging.
     const standardGlassAudit=await page.evaluate(()=>{
-      const u=U();u.ty='';u.sd=0;u.doors=2;u.drawers=0;u.dg=[1,0];u.hw3dAdds=[];u.hw3dDims={};sv();r();
+      const u=U();showDoors=true;u.ty='';u.sd=0;u.doors=2;u.drawers=0;u.dg=[1,0];u.hw3dAdds=[];u.hw3dDims={};sv();r();
       const p=window.hwGetDesignModel(u).parts.find(x=>x.id==='door0');
       if(!p)return {error:'standard glass leaf missing from design model'};
       u.hw3dDims.door0={width:p.width-5,height:p.height-7};sv();r();
