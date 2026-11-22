@@ -33,7 +33,7 @@ function deterministicCreateFallback(message,history,app){
  const explicitIntent=/(اعمل|اعملي|اعمللي|صمم|صمملي|نفذ|نفذلي|جهز|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم|ابدأ|يلا|ارسم|ارسملي)/.test(current);
  const latestAssistant=[...(Array.isArray(history)?history:[])].reverse().find(x=>x.role==="assistant")?.content||"";
  const clarification=/^(تمام|نفذ|نفذلي|ابدأ|يلا|موافق|موافقه|اه|ايوه|أيوه|منتصف|في المنتصف|تحت|فوق|يمين|شمال|يسار|مفرد|مزدوج|ثلاثه|ثلاث|درجتين|درجين|ثلاث ادراج|ضلفه|ضلفتين|ضلفه واحده|بدون ادراج|ميلامين|ملامين)$/i.test(current);
- const priorQuestion=/(\\?|؟|تقصد|اختار|حدد|مكان الادراج|عدد الادراج|الخامة|نوع السرير)/i.test(latestAssistant);
+ const priorQuestion=/(\?|؟|تقصد|اختار|حدد|مكان الادراج|عدد الادراج|الخامة|نوع السرير)/i.test(latestAssistant);
  const hasPriorIntent=/(اعمل|اعملي|اعمللي|صمم|صمملي|نفذ|نفذلي|جهز|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم|ارسم)/.test(normalized);
  if(!explicitIntent&&!(clarification&&priorQuestion&&hasPriorIntent))return null;
  const templates=Array.isArray(app?.templates)?app.templates.filter(x=>typeof x==="string"):[];
@@ -41,8 +41,8 @@ function deterministicCreateFallback(message,history,app){
  const choose=name=>templates.includes(name)?name:null;
  let templateMatch=normalizedTemplates.filter(x=>x.n&&normalizedizedIncludes(normalized,x.n)).sort((a,b)=>b.n.length-a.n.length)[0]||null;
  const hasDrawers=/(ادراج|درج|أدراج)/.test(normalized);
- const hasTwoDoors=/(ضلفتين|بابين|2\\s*ضلف)/.test(normalized);
- const hasThreeDoors=/(ثلاث ضلف|3\\s*ضلف)/.test(normalized);
+ const hasTwoDoors=/(ضلفتين|بابين|2\s*ضلف)/.test(normalized);
+ const hasThreeDoors=/(ثلاث ضلف|3\s*ضلف)/.test(normalized);
  const hasOneDoor=/(ضلفه واحده|ضلفه|باب واحد)/.test(normalized);
  if(/دولاب/.test(normalized)){
   if(hasTwoDoors&&hasDrawers)templateMatch={name:choose("دولاب ضلفتين مع أدراج"),n:"دولاب ضلفتين مع ادراج"};
@@ -61,11 +61,11 @@ function deterministicCreateFallback(message,history,app){
  if(!templateMatch)return null;
  const defaults={"دولاب ضلفتين مع أدراج":{w:120,h:220,d:58,doors:2,shelves:3,drawers:3},"دولاب ضلفتين":{w:100,h:220,d:55,doors:2,shelves:4,drawers:0},"دولاب 3 ضلف":{w:150,h:220,d:60,doors:3,shelves:4,drawers:0},"دولاب ضلفة":{w:50,h:200,d:55,doors:1,shelves:4,drawers:0},"دولاب بأدراج سفلية":{w:150,h:220,d:60,doors:3,shelves:3,drawers:2},"سرير 120":{w:120,h:100,d:200,doors:0,shelves:0,drawers:0},"سرير مفرد":{w:90,h:100,d:200,doors:0,shelves:0,drawers:0}};
  const base=(app?.template_defaults&&app.template_defaults[templateMatch.name])||defaults[templateMatch.name]||{};
- const pair=normalized.match(/(\\d+(?:\\.\\d+)?)\\s*(?:سم)?\\s*(?:×|x|\\*)\\s*(\\d+(?:\\.\\d+)?)(?:\\s*(?:×|x|\\*)\\s*(\\d+(?:\\.\\d+)?))?/i);
+ const pair=normalized.match(/(\d+(?:\.\d+)?)\s*(?:سم)?\s*(?:×|x|\*)\s*(\d+(?:\.\d+)?)(?:\s*(?:×|x|\*)\s*(\d+(?:\.\d+)?))?/i);
  const labelled=(patterns)=>{for(const re of patterns){const m=normalized.match(re);if(m)return Number(m[1])}return null};
- const widthLabel=labelled([/(?:العرض|عرض)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)/,/(\\d+(?:\\.\\d+)?)\\s*سم\\s*عرض/]);
- const heightLabel=labelled([/(?:الارتفاع|ارتفاع)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)/,/(\\d+(?:\\.\\d+)?)\\s*سم\\s*ارتفاع/]);
- const depthLabel=labelled([/(?:العمق|عمق)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)/]);
+ const widthLabel=labelled([/(?:العرض|عرض)\s*[:：]?\s*(\d+(?:\.\d+)?)/,/(\d+(?:\.\d+)?)\s*سم\s*عرض/]);
+ const heightLabel=labelled([/(?:الارتفاع|ارتفاع)\s*[:：]?\s*(\d+(?:\.\d+)?)/,/(\d+(?:\.\d+)?)\s*سم\s*ارتفاع/]);
+ const depthLabel=labelled([/(?:العمق|عمق)\s*[:：]?\s*(\d+(?:\.\d+)?)/]);
  const width=widthLabel??(pair?Number(pair[1]):null);
  const height=heightLabel??(pair?Number(pair[2]):null);
  const depth=depthLabel??(pair?.[3]?Number(pair[3]):(Number(base.d)>0?Number(base.d):undefined));
@@ -75,10 +75,10 @@ function deterministicCreateFallback(message,history,app){
  if(depth!==undefined)action.depth=Number(depth);
  if(isWardrobe){
   action.doors=hasTwoDoors?2:hasThreeDoors?3:hasOneDoor?1:Number(base.doors??0);
-  action.drawers=hasDrawers?Number(base.drawers??(normalized.match(/(\\d+)\\s*(?:ادراج|درج)/)?.[1]||2)):Number(base.drawers??0);
+  action.drawers=hasDrawers?Number(base.drawers??(normalized.match(/(\d+)\s*(?:ادراج|درج)/)?.[1]||2)):Number(base.drawers??0);
   action.shelves=Number(base.shelves??0);
  }
- const drawerMatch=normalized.match(/(\\d+)\\s*(?:ادراج|درج)/);
+ const drawerMatch=normalized.match(/(\d+)\s*(?:ادراج|درج)/);
  if(drawerMatch&&hasDrawers)action.drawers=Number(drawerMatch[1]);
  if(/ميلامين|ملامين/.test(normalized))action.body_material="ميلامين";
  return {reply:"جهزت معاينة "+templateMatch.name+" بمقاس "+width+" × "+height+" سم"+(isWardrobe&&hasDrawers?"، مع الأدراج":"")+". راجع الشكل والتقسيم قبل الإضافة.",action};
