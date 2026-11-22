@@ -109,6 +109,7 @@ main{padding-bottom:96px}
 </style>
 <style id="shahin-app-bridge-style">
 .sh-action-card{margin-top:10px;padding:12px;border:1px solid #c9a45b;border-radius:12px;background:linear-gradient(145deg,#fffaf0,#f4ead7);color:#302719}
+.sh-batch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:10px}.sh-batch-unit{min-width:0;padding:8px;border:1px solid #e4d7bf;border-radius:10px;background:#fff}.sh-batch-unit>b{display:block;font-size:12px;margin-bottom:6px}.sh-batch-unit svg{width:100%;height:auto;max-height:150px}.sh-batch-unit small{display:block;color:#766b5b;margin-top:5px}
 .sh-action-card>b{display:block;color:#75531c;margin-bottom:6px}.sh-action-desc{font-size:13px;line-height:1.7}
 .sh-action-buttons{display:flex;gap:8px;margin:10px 0 6px}.sh-action-buttons button{border:0;border-radius:8px;padding:9px 12px;font:inherit;font-weight:700;cursor:pointer}
 .sh-approve{background:#315b3e;color:white}.sh-reject{background:#e8e3d9;color:#40382d}.sh-action-card small{color:#766b5b}
@@ -1756,7 +1757,11 @@ const syncPanelViewport=()=>{
 syncPanelViewport();
 window.addEventListener('resize',syncPanelViewport,{passive:true});
 if(window.visualViewport){window.visualViewport.addEventListener('resize',syncPanelViewport,{passive:true});window.visualViewport.addEventListener('scroll',syncPanelViewport,{passive:true});}
-const API_URL=(typeof window.SHAHIN_API_URL==='string'&&window.SHAHIN_API_URL.trim())?window.SHAHIN_API_URL.trim():'https://hammidi-shahin.elhmidiwood.workers.dev/chat',chatHistory=[];window.SHAHIN_API_URL=API_URL;let pendingAction=null;
+const API_URL=(typeof window.SHAHIN_API_URL==='string'&&window.SHAHIN_API_URL.trim())?window.SHAHIN_API_URL.trim():'https://hammidi-shahin.elhmidiwood.workers.dev/chat';
+const SHAHIN_MEMORY_KEY='hammidi_shahin_conversation_v2';
+const chatHistory=(()=>{try{const saved=JSON.parse(localStorage.getItem(SHAHIN_MEMORY_KEY)||'[]');return Array.isArray(saved)?saved.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.content==='string').slice(-40):[]}catch{return[]}})();
+function saveShahinMemory(){try{localStorage.setItem(SHAHIN_MEMORY_KEY,JSON.stringify(chatHistory.slice(-40)))}catch(e){console.warn('Shahin conversation memory unavailable',e)}}
+window.SHAHIN_API_URL=API_URL;let pendingAction=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toggle(force){const open=typeof force==='boolean'?force:!panel.classList.contains('open');if(open)syncPanelViewport();panel.classList.toggle('open',open);panel.style.display=open?'flex':'none';fab.setAttribute('aria-expanded',String(open));if(open)setTimeout(()=>{syncPanelViewport();input.focus()},80)}
 window.__shahinToggle=toggle;
@@ -1764,6 +1769,7 @@ fab.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggle(t
 panel.querySelector('.sh-close')?.addEventListener('click',e=>{e.preventDefault();toggle(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)});
 function add(text,kind){const el=document.createElement('div');el.className='sh-msg '+(kind==='user'?'sh-user':'sh-bot');el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;return el}
+chatHistory.forEach(item=>add(item.content,item.role==='user'?'user':'bot'));
 function appContext(){
  try{
   if(typeof S==='undefined'||typeof U!=='function'||typeof calc!=='function')return {connected:false,note:'تعذر قراءة بيانات البرنامج'};
@@ -1781,6 +1787,14 @@ function appContext(){
 }
 function safeAction(action){
  if(!action||typeof action!=='object')return null;
+ if(action.type==='create_batch'){
+  if(!Array.isArray(action.units)||action.units.length<2||action.units.length>24)return null;
+  const units=action.units.map(item=>safeAction({...item,type:'create_unit'}));
+  if(units.some(item=>!item))return null;
+  const total=units.reduce((n,u)=>n+u.width,0);
+  if(action.total_width!=null&&(!Number.isFinite(Number(action.total_width))||total>Number(action.total_width)+0.5))return null;
+  return {type:'create_batch',units,totalWidth:action.total_width==null?null:Number(action.total_width),projectName:String(action.project_name||'مشروع مطبخ').slice(0,80)};
+ }
  if(action.type==='create_unit'){
   const template=String(action.template||'');
   if(typeof TPL==='undefined'||!Object.prototype.hasOwnProperty.call(TPL,template))return null;
@@ -1888,15 +1902,17 @@ function showAction(action,replyEl){
  pendingAction=a;
  const targetUnit=['update_unit','add_part','update_part','remove_part'].includes(a.type)?U():null,targetIndex=S.sel;
  const labels={n:'الاسم',w:'العرض',h:'الارتفاع',d:'العمق',doors:'الضلف',shelves:'الأرفف',drawers:'الأدراج',body_material:'خامة الجسم',door_material:'خامة الضلف',handle:'المقابض',finish:'اللون/التشطيب',glass_doors:'الضلف الزجاج'};
- const desc=a.type==='create_unit'?('إضافة وحدة: '+a.name+' — '+a.width+'×'+a.height+'×'+a.depth+' سم، '+a.doors+' ضلفة، '+a.shelves+' رف، '+a.drawers+' درج'+(a.bodyMaterialId!=null?'، خامة الجسم: '+(S.mats.find(m=>m.id==a.bodyMaterialId)?.n||''):'')+(a.doorMaterialId!=null?'، خامة الضلف: '+(S.mats.find(m=>m.id==a.doorMaterialId)?.n||'نفس خامة الجسم'):'')+(a.handle?'، المقابض: '+a.handle:'')+(a.finish?'، التشطيب: '+a.finish:'')):a.type==='update_unit'?('تعديل الوحدة الحالية: '+Object.entries(a.changes).map(([k,v])=>labels[k]+': '+(k==='body_material'||k==='door_material'?(S.mats.find(m=>m.id==v)?.n||'نفس خامة الجسم'):v)).join('، ')):a.type==='add_part'?('إضافة '+({shelf:'رف',drawer:'درج',divider:'قائم / فاصل',door:'ضلفة',door2:'ضلفتين',glass:'ضلفة زجاج'}[a.partType]||'جزء')+' في '+a.zoneId):a.type==='update_part'?('تعديل مقاس الجزء '+a.partId+': '+Object.entries(a.dimensions).map(([k,v])=>({width:'العرض',height:'الارتفاع',depth:'العمق'}[k])+': '+v+' سم').join('، ')):('حذف الجزء '+a.partId);
+ const desc=a.type==='create_batch'?('مشروع '+a.projectName+' — '+a.units.length+' وحدات: '+a.units.map(u=>u.name+' '+u.width+'×'+u.height+'×'+u.depth).join(' | ')):a.type==='create_unit'?('إضافة وحدة: '+a.name+' — '+a.width+'×'+a.height+'×'+a.depth+' سم، '+a.doors+' ضلفة، '+a.shelves+' رف، '+a.drawers+' درج'+(a.bodyMaterialId!=null?'، خامة الجسم: '+(S.mats.find(m=>m.id==a.bodyMaterialId)?.n||''):'')+(a.doorMaterialId!=null?'، خامة الضلف: '+(S.mats.find(m=>m.id==a.doorMaterialId)?.n||'نفس خامة الجسم'):'')+(a.handle?'، المقابض: '+a.handle:'')+(a.finish?'، التشطيب: '+a.finish:'')):a.type==='update_unit'?('تعديل الوحدة الحالية: '+Object.entries(a.changes).map(([k,v])=>labels[k]+': '+(k==='body_material'||k==='door_material'?(S.mats.find(m=>m.id==v)?.n||'نفس خامة الجسم'):v)).join('، ')):a.type==='add_part'?('إضافة '+({shelf:'رف',drawer:'درج',divider:'قائم / فاصل',door:'ضلفة',door2:'ضلفتين',glass:'ضلفة زجاج'}[a.partType]||'جزء')+' في '+a.zoneId):a.type==='update_part'?('تعديل مقاس الجزء '+a.partId+': '+Object.entries(a.dimensions).map(([k,v])=>({width:'العرض',height:'الارتفاع',depth:'العمق'}[k])+': '+v+' سم').join('، ')):('حذف الجزء '+a.partId);
  const box=document.createElement('div');box.className='sh-action-card';
- const drawing=shahinProposalPreview(a);const proposedDims=a.type==='create_unit'?{w:a.width,h:a.height,d:a.depth,doors:a.doors,shelves:a.shelves,drawers:a.drawers}:a.type==='update_unit'?{w:a.changes.w??U().w,h:a.changes.h??U().h,d:a.changes.d??U().d,doors:a.changes.doors??U().doors,shelves:a.changes.shelves??U().shelves,drawers:a.changes.drawers??U().drawers}:null;const meta=proposedDims?['العرض '+proposedDims.w+' سم','الارتفاع '+proposedDims.h+' سم','العمق '+proposedDims.d+' سم',proposedDims.doors+' ضلفة',proposedDims.shelves+' رف',proposedDims.drawers+' درج']:[];
- box.innerHTML='<b>معاينة رسم شاهين قبل الإضافة</b><div class="sh-action-desc">'+esc(desc)+'</div>'+(drawing?'<div class="sh-action-preview"><div class="sh-action-preview-head"><span>شكل مبدئي ثلاثي الأبعاد</span><span>قابل للتعديل بعد الإضافة</span></div>'+drawing+(meta.length?'<div class="sh-action-preview-meta">'+meta.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+'</div>':'<div class="sh-action-preview">تعذر إنشاء المعاينة لهذه الرسالة؛ لم يتم تغيير التصميم.</div>')+'<div class="sh-action-buttons"><button type="button" class="sh-approve">إضافة للتصميم</button><button type="button" class="sh-reject">إلغاء المقترح</button></div><small>لو عايز تغيّر الرسمة، اكتب التعديل في المحادثة قبل الإضافة. المعاينة لا تغيّر التصميم إلا بعد موافقتك.</small>';
+ const drawing=a.type==='create_batch'?'<div class="sh-batch-grid">'+a.units.map(u=>'<div class="sh-batch-unit"><b>'+esc(u.name)+'</b>'+shahinProposalPreview(u)+'<small>'+u.width+' × '+u.height+' × '+u.depth+' سم</small></div>').join('')+'</div>':shahinProposalPreview(a);const proposedDims=a.type==='create_unit'?{w:a.width,h:a.height,d:a.depth,doors:a.doors,shelves:a.shelves,drawers:a.drawers}:a.type==='update_unit'?{w:a.changes.w??U().w,h:a.changes.h??U().h,d:a.changes.d??U().d,doors:a.changes.doors??U().doors,shelves:a.changes.shelves??U().shelves,drawers:a.changes.drawers??U().drawers}:null;const meta=proposedDims?['العرض '+proposedDims.w+' سم','الارتفاع '+proposedDims.h+' سم','العمق '+proposedDims.d+' سم',proposedDims.doors+' ضلفة',proposedDims.shelves+' رف',proposedDims.drawers+' درج']:[];
+ box.innerHTML='<b>'+(a.type==='create_batch'?'معاينة المطبخ كاملًا قبل الاعتماد':'معاينة رسم شاهين قبل الإضافة')+'</b><div class="sh-action-desc">'+esc(desc)+'</div>'+(drawing?'<div class="sh-action-preview"><div class="sh-action-preview-head"><span>شكل مبدئي ثلاثي الأبعاد</span><span>قابل للتعديل بعد الإضافة</span></div>'+drawing+(meta.length?'<div class="sh-action-preview-meta">'+meta.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+'</div>':'<div class="sh-action-preview">تعذر إنشاء المعاينة لهذه الرسالة؛ لم يتم تغيير التصميم.</div>')+'<div class="sh-action-buttons"><button type="button" class="sh-approve">'+(a.type==='create_batch'?'اعتماد وإضافة كل الوحدات':'إضافة للتصميم')+'</button><button type="button" class="sh-reject">إلغاء المقترح</button></div><small>لو عايز تغيّر الرسمة، اكتب التعديل في المحادثة قبل الإضافة. المعاينة لا تغيّر التصميم إلا بعد موافقتك.</small>';
  if(!drawing)box.querySelector('.sh-approve').disabled=true;
  box.querySelector('.sh-approve').addEventListener('click',()=>{
   if(pendingAction!==a)return;
   try{
-   if(a.type==='create_unit'){
+   if(a.type==='create_batch'){
+    a.units.forEach(item=>{const u=nu(item.template,TPL[item.template]);u.n=item.name;u.w=item.width;u.h=item.height;u.d=item.depth;u.doors=item.doors;u.shelves=item.shelves;u.drawers=item.drawers;if(item.bodyMaterialId!=null)u.bm=item.bodyMaterialId;if(item.doorMaterialId!=null)u.fm=item.doorMaterialId;if(item.handle)u.handle=item.handle;if(item.finish)u.finish=item.finish;if(item.glassDoors!=null)u.dg=Array.from({length:u.doors},(_,i)=>i<item.glassDoors?1:0);S.u.push(u)});S.sel=S.u.length-1;
+   }else if(a.type==='create_unit'){
     const u=nu(a.template,TPL[a.template]);u.n=a.name;u.w=a.width;u.h=a.height;u.d=a.depth;u.doors=a.doors;u.shelves=a.shelves;u.drawers=a.drawers;
     if(a.bodyMaterialId!=null)u.bm=a.bodyMaterialId;if(a.doorMaterialId!=null)u.fm=a.doorMaterialId;if(a.handle)u.handle=a.handle;if(a.finish)S.hwFinish=a.finish;
     if(a.glassDoors!=null)u.dg=Array.from({length:u.doors},(_,i)=>i<a.glassDoors?1:0);
@@ -1923,7 +1939,7 @@ function showAction(action,replyEl){
     if(S.sel!==targetIndex||U()!==targetUnit)throw new Error('الوحدة المحددة اتغيرت بعد اقتراح حذف الجزء. ابعت الطلب مرة تانية.');
     targetUnit.hwRemoved=targetUnit.hwRemoved||{};targetUnit.hwRemoved[a.partId]=1;if(typeof window.hwClearDesignPart==='function')window.hwClearDesignPart();
    }
-   sv();S.tab='u';r();pendingAction=null;box.remove();add('تم تطبيق التعديل على الوحدة داخل البرنامج، وتم تحديث الرسم والحسابات والمعاينة.','bot');
+   sv();S.tab='u';r();pendingAction=null;box.remove();add(a.type==='create_batch'?'تم اعتماد وإضافة كل وحدات المطبخ للبرنامج. الرسم والتقطيع والحسابات اتحدثت.':'تم تطبيق التعديل على الوحدة داخل البرنامج، وتم تحديث الرسم والحسابات والمعاينة.','bot');
   }catch(e){add('لم أستطع تطبيق التعديل: '+String(e?.message||e),'bot')}
  });
  box.querySelector('.sh-reject').addEventListener('click',()=>{pendingAction=null;box.remove();add('تمام، لم أغيّر أي حاجة في التصميم.','bot')});
@@ -1935,10 +1951,10 @@ async function send(q){
  if(!API_URL){add('محرك شاهين غير مربوط حاليًا. راجع إعدادات النسخة التجريبية.','bot');return}
  sendBtn.disabled=true;sendBtn.textContent='...';const wait=add('شاهين بيفكر وبيبص على بيانات البرنامج...','bot');
  try{
-  const controller=new AbortController();const timeoutId=setTimeout(()=>controller.abort(),45000);let res;try{res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history:chatHistory.slice(-8),context:appContext()}),signal:controller.signal})}finally{clearTimeout(timeoutId)}
+  const controller=new AbortController();const timeoutId=setTimeout(()=>controller.abort(),45000);let res;try{res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history:chatHistory.slice(-20),context:appContext()}),signal:controller.signal})}finally{clearTimeout(timeoutId)}
   const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||('خطأ في الاتصال ('+res.status+')'));
   const reply=String(data.reply||'').trim();if(!reply)throw new Error('المحرك لم يرجّع إجابة. جرّب مرة تانية.');
-  wait.textContent=reply;chatHistory.push({role:'user',content:q},{role:'assistant',content:reply});if(chatHistory.length>12)chatHistory.splice(0,chatHistory.length-12);
+  wait.textContent=reply;chatHistory.push({role:'user',content:q},{role:'assistant',content:reply});if(chatHistory.length>40)chatHistory.splice(0,chatHistory.length-40);saveShahinMemory();
   showAction(data.action,wait);
  }catch(err){wait.textContent=err?.name==='AbortError'?'شاهين اتأخر في الرد أكتر من 45 ثانية. الطلب اتوقف بدل ما يفضل معلّق؛ جرّب تبعت الطلب مرة تانية بصياغة أقصر.':'مش قادر أوصل لإجابة دلوقتي: '+(err.message||'مشكلة اتصال')+' . جرّب تاني.'}
  finally{sendBtn.disabled=false;sendBtn.textContent='إرسال';messages.scrollTop=messages.scrollHeight}
