@@ -99,6 +99,14 @@ main{padding-bottom:96px}
 </style>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#E8DDC9">
+<style id="shahin-chat-drawing-style">
+.sh-action-preview{margin:10px 0 8px;padding:10px;border:1px solid #d8c7a5;border-radius:12px;background:linear-gradient(155deg,#fffdf8,#f3ecdf)}
+.sh-action-preview-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px;color:#59452c;font-size:12px;font-weight:800}
+.sh-action-preview svg{display:block;width:100%;height:auto;max-height:300px;min-height:150px;object-fit:contain;background:#fbf8f1;border-radius:9px}
+.sh-action-preview-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.sh-action-preview-meta span{padding:4px 8px;border-radius:20px;background:#e9dfce;color:#59452c;font-size:11px}
+.sh-action-buttons .sh-approve{background:#315b3e;color:#fff}
+</style>
 <style id="shahin-app-bridge-style">
 .sh-action-card{margin-top:10px;padding:12px;border:1px solid #c9a45b;border-radius:12px;background:linear-gradient(145deg,#fffaf0,#f4ead7);color:#302719}
 .sh-action-card>b{display:block;color:#75531c;margin-bottom:6px}.sh-action-desc{font-size:13px;line-height:1.7}
@@ -1730,6 +1738,7 @@ function appContext(){
    materials:(S.mats||[]).map(x=>({id:x.id,name:x.n,kind:x.k,thickness:x.t,length:x.L,width:x.W,price:x.price})),
    accessories:(S.acc||[]).map(x=>({name:x.n,price:x.price})),
    settings:{cuttingPerBoard:S.p.cut,edgeBandPerMeter:S.p.edge,assemblyPerMeter:S.p.asm,drawerFactor:S.p.drw,profitMarginPercent:S.p.mg},
+   pendingProposal:pendingAction||null,
    estimate:{cost:c.cost,sellingPrice:c.sell,boardCount:c.nS,edgeBandMeters:c.em,warnings:c.warn||[],unitRows:(c.rows||[]).map(x=>({name:x.u.n,cost:x.cost,sellingPrice:x.sell}))},
    templates:(typeof TPL!=='undefined'?Object.keys(TPL):[]).slice(0,100),availableFinishes:['solid-light','solid-dark','5085','W533','2710','2025','W477/1','W433']};
  }catch(e){return {connected:false,error:String(e?.message||e)}}
@@ -1804,6 +1813,39 @@ function safeAction(action){
  }
  return null;
 }
+function shahinProposalPreview(a){
+ try{
+  let u=null;
+  if(a.type==='create_unit'){
+   u=nu(a.template,TPL[a.template]);u.n=a.name;u.w=a.width;u.h=a.height;u.d=a.depth;u.doors=a.doors;u.shelves=a.shelves;u.drawers=a.drawers;
+   if(a.bodyMaterialId!=null)u.bm=a.bodyMaterialId;if(a.doorMaterialId!=null)u.fm=a.doorMaterialId;if(a.handle)u.handle=a.handle;
+   if(a.glassDoors!=null)u.dg=Array.from({length:u.doors},(_,i)=>i<a.glassDoors?1:0);
+  }else{
+   const current=U();if(!current)return '';
+   u=JSON.parse(JSON.stringify(current));
+   if(a.type==='update_unit'){
+    const ch={...a.changes};
+    if(ch.body_material!=null){u.bm=ch.body_material;delete ch.body_material}
+    if(ch.door_material!=null){u.fm=ch.door_material;delete ch.door_material}
+    if(ch.finish!=null)delete ch.finish;
+    if(ch.glass_doors!=null){u.dg=Array.from({length:Math.max(0,+u.doors||0)},(_,i)=>i<ch.glass_doors?1:0);delete ch.glass_doors}
+    Object.assign(u,ch);
+   }else if(a.type==='add_part'){
+    u.hw3dAdds=Array.isArray(u.hw3dAdds)?u.hw3dAdds.slice():[];
+    const id=String(u.hw3dAdds.reduce((m,x)=>Math.max(m,Number(x.id)||0),0)+1);
+    u.hw3dAdds.push({id,zone:a.zoneId,type:a.partType,width:a.width,height:a.height,depth:a.depth});
+   }else if(a.type==='update_part'){
+    u.hw3dDims=u.hw3dDims||{};u.hw3dDims[a.partId]={...(u.hw3dDims[a.partId]||{}),...a.dimensions};
+   }else if(a.type==='remove_part'){
+    u.hwRemoved=u.hwRemoved||{};u.hwRemoved[a.partId]=1;
+   }
+  }
+  if(!u)return '';
+  const prior=S.hwFinish;
+  try{if(a.finish)S.hwFinish=a.finish;return typeof qprev==='function'?qprev(u):''}
+  finally{S.hwFinish=prior}
+ }catch(e){console.warn('Shahin proposal drawing failed',e);return ''}
+}
 function showAction(action,replyEl){
  const a=safeAction(action);if(!a){if(action&&typeof action==='object')add('اقتراح شاهين غير قابل للتنفيذ أو بياناته ناقصة؛ لم يتم تغيير أي شيء في التصميم. حدّد الوحدة أو الجزء المطلوب واطلب اقتراحًا جديدًا.','bot');return;}
  pendingAction=a;
@@ -1811,7 +1853,8 @@ function showAction(action,replyEl){
  const labels={n:'الاسم',w:'العرض',h:'الارتفاع',d:'العمق',doors:'الضلف',shelves:'الأرفف',drawers:'الأدراج',body_material:'خامة الجسم',door_material:'خامة الضلف',handle:'المقابض',finish:'اللون/التشطيب',glass_doors:'الضلف الزجاج'};
  const desc=a.type==='create_unit'?('إضافة وحدة: '+a.name+' — '+a.width+'×'+a.height+'×'+a.depth+' سم، '+a.doors+' ضلفة، '+a.shelves+' رف، '+a.drawers+' درج'+(a.bodyMaterialId!=null?'، خامة الجسم: '+(S.mats.find(m=>m.id==a.bodyMaterialId)?.n||''):'')+(a.doorMaterialId!=null?'، خامة الضلف: '+(S.mats.find(m=>m.id==a.doorMaterialId)?.n||'نفس خامة الجسم'):'')+(a.handle?'، المقابض: '+a.handle:'')+(a.finish?'، التشطيب: '+a.finish:'')):a.type==='update_unit'?('تعديل الوحدة الحالية: '+Object.entries(a.changes).map(([k,v])=>labels[k]+': '+(k==='body_material'||k==='door_material'?(S.mats.find(m=>m.id==v)?.n||'نفس خامة الجسم'):v)).join('، ')):a.type==='add_part'?('إضافة '+({shelf:'رف',drawer:'درج',divider:'قائم / فاصل',door:'ضلفة',door2:'ضلفتين',glass:'ضلفة زجاج'}[a.partType]||'جزء')+' في '+a.zoneId):a.type==='update_part'?('تعديل مقاس الجزء '+a.partId+': '+Object.entries(a.dimensions).map(([k,v])=>({width:'العرض',height:'الارتفاع',depth:'العمق'}[k])+': '+v+' سم').join('، ')):('حذف الجزء '+a.partId);
  const box=document.createElement('div');box.className='sh-action-card';
- box.innerHTML='<b>مقترح تعديل داخل البرنامج</b><div class="sh-action-desc">'+esc(desc)+'</div><div class="sh-action-buttons"><button type="button" class="sh-approve">موافق، نفّذ التعديل</button><button type="button" class="sh-reject">إلغاء</button></div><small>لن يتغير التصميم إلا بعد موافقتك.</small>';
+ const drawing=shahinProposalPreview(a);const meta=a.type==='create_unit'?['العرض '+a.width+' سم','الارتفاع '+a.height+' سم','العمق '+a.depth+' سم',a.doors+' ضلفة',a.shelves+' رف',a.drawers+' درج']:[];
+ box.innerHTML='<b>معاينة رسم شاهين قبل الإضافة</b><div class="sh-action-desc">'+esc(desc)+'</div>'+(drawing?'<div class="sh-action-preview"><div class="sh-action-preview-head"><span>شكل مبدئي ثلاثي الأبعاد</span><span>قابل للتعديل بعد الإضافة</span></div>'+drawing+(meta.length?'<div class="sh-action-preview-meta">'+meta.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+'</div>':'<div class="sh-action-preview">تعذر إنشاء المعاينة لهذه الرسالة؛ لم يتم تغيير التصميم.</div>')+'<div class="sh-action-buttons"><button type="button" class="sh-approve">إضافة للتصميم</button><button type="button" class="sh-reject">تعديل / إلغاء</button></div><small>المعاينة لا تغيّر التصميم. اضغط «إضافة للتصميم» لتفتحها داخل المحرر.</small>';
  box.querySelector('.sh-approve').addEventListener('click',()=>{
   if(pendingAction!==a)return;
   try{
