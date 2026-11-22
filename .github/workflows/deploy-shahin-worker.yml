@@ -65,10 +65,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          response=$(curl --fail --silent --show-error --max-time 90 \\
-            -H "Origin: https://elhmidiwood-byte.github.io" \\
-            -H "Content-Type: application/json" \\
-            -d '{"message":"عايز ترسملي دولاب ضلفتين فيه إدراج عرض 120 سم إرتفاع 240","history":[],"context":{"connected":true,"templates":["دولاب ضلفتين","دولاب بأدراج سفلية","دولاب 3 ضلف","دولاب 4 ضلف"]}}' \\
+          response=$(curl --fail --silent --show-error --max-time 90 \
+            -H "Origin: https://elhmidiwood-byte.github.io" \
+            -H "Content-Type: application/json" \
+            -d '{"message":"عايز ترسملي دولاب ضلفتين فيه إدراج عرض 120 سم إرتفاع 240","history":[],"context":{"connected":true,"templates":["دولاب ضلفتين","دولاب بأدراج سفلية","دولاب 3 ضلف","دولاب 4 ضلف"]}}' \
             https://hammidi-shahin.elhmidiwood.workers.dev/chat)
           echo "$response" | jq .
           echo "$response" | jq -e '.action.type == "create_unit" and .action.template == "دولاب بأدراج سفلية" and .action.width == 120 and .action.height == 240 and .action.depth == 60 and .action.doors == 2 and .action.drawers == 2'
@@ -76,10 +76,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          response=$(curl --fail --silent --show-error --max-time 90 \\
-            -H "Origin: https://elhmidiwood-byte.github.io" \\
-            -H "Content-Type: application/json" \\
-            -d '{"message":"فهمت، هعملك دولاب 120 سم فيه درجين تحت وضلفة فوق","history":[],"context":{"connected":true,"templates":["دولاب ضلفتين","دولاب بأدراج سفلية","دولاب 3 ضلف","دولاب 4 ضلف"]}}' \\
+          response=$(curl --fail --silent --show-error --max-time 90 \
+            -H "Origin: https://elhmidiwood-byte.github.io" \
+            -H "Content-Type: application/json" \
+            -d '{"message":"فهمت، هعملك دولاب 120 سم فيه درجين تحت وضلفة فوق","history":[],"context":{"connected":true,"templates":["دولاب ضلفتين","دولاب بأدراج سفلية","دولاب 3 ضلف","دولاب 4 ضلف"]}}' \
             https://hammidi-shahin.elhmidiwood.workers.dev/chat)
           echo "$response" | jq .
           echo "$response" | jq -e '.action.type == "create_unit" and .action.template == "دولاب بأدراج سفلية" and .action.width == 120 and .action.height == 220 and .action.depth == 60 and .action.doors == 1 and .action.drawers == 2'
