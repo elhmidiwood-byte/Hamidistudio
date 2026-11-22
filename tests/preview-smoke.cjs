@@ -485,7 +485,9 @@ const { chromium } = require('playwright');
       for(const name of deskNames){
         if(!TPL[name])continue;
         applyTpl(name);const u=U(),m=window.hwGetDesignModel(u);
-        desks.push({name,type:u.ty,ids:m.parts.map(p=>p.id)});
+        const ids=m.parts.map(p=>p.id);
+        if(u.ty==='desk'&&u.drawers>0&&ids.includes('desk-pedestal-side'))throw new Error('Desk drawer pedestal contains a duplicate outer side panel: '+name);
+        desks.push({name,type:u.ty,ids});
       }
       return {count:office.length,missing,desks};
     });
