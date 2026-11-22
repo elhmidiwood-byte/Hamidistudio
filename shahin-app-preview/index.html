@@ -1554,40 +1554,43 @@ r();
 .shp{min-height:148px}
 .hw-door-overlay{shape-rendering:geometricPrecision}
 </style><style id="shahin-preview-widget-style">
-#shahin-preview-fab{position:fixed;right:16px;bottom:calc(17px + env(safe-area-inset-bottom,0px));z-index:99990;width:64px;height:64px;border:3px solid #fff;border-radius:50%;background:linear-gradient(145deg,#f2d27d,#bd8a32);box-shadow:0 7px 24px #0004;display:grid;place-items:center;cursor:pointer;padding:0;transition:transform .18s}
-#shahin-preview-fab:hover{transform:translateY(-3px) scale(1.04)}
-#shahin-preview-fab svg{width:54px;height:54px}
-#shahin-preview-fab:after{content:"اسأل شاهين";position:absolute;right:72px;white-space:nowrap;background:#203b2b;color:#fff;border-radius:20px;padding:8px 12px;font:700 12px Tahoma,Arial;box-shadow:0 4px 14px #0002}
-#shahin-preview-panel{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:99991;width:min(390px,calc(100vw - 28px));height:min(530px,calc(100dvh - 125px));background:#fffdf8;border:1px solid #d9c9a7;border-radius:19px;box-shadow:0 18px 60px #0004;display:none;flex-direction:column;overflow:hidden;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#26352a}
+#shahin-preview-fab{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:flex;align-items:center;gap:9px;min-width:158px;height:62px;padding:5px 15px 5px 7px;border:1px solid #d8c59d;border-radius:18px;background:linear-gradient(135deg,#fffdf7,#f1e8d6);box-shadow:0 8px 26px #18271d38;color:#203b2b;cursor:pointer;direction:rtl;font-family:Tahoma,Arial,sans-serif;transition:transform .18s,box-shadow .18s}
+#shahin-preview-fab:hover{transform:translateY(-2px);box-shadow:0 12px 30px #18271d45}
+#shahin-preview-fab:active{transform:scale(.97)}
+#shahin-preview-fab .sh-fab-avatar{width:50px;height:50px;display:grid;place-items:center;flex:none;border-radius:14px;background:linear-gradient(145deg,#e8d5ad,#d2b783);overflow:hidden}
+#shahin-preview-fab .sh-fab-avatar svg{width:49px;height:49px;display:block}
+#shahin-preview-fab .sh-fab-copy{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+#shahin-preview-fab .sh-fab-copy strong{font-size:13px;font-weight:800;white-space:nowrap}
+#shahin-preview-fab .sh-fab-copy small{font-size:10px;color:#71806c;white-space:nowrap}
+#shahin-preview-fab .sh-online{width:7px;height:7px;border-radius:50%;background:#4d9a57;display:inline-block;margin-left:4px;box-shadow:0 0 0 2px #e3f0df}
+#shahin-preview-panel{position:fixed;right:18px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:2147483001;width:min(400px,calc(100vw - 28px));height:min(570px,calc(100dvh - 125px));background:#fffdf8;border:1px solid #d9c9a7;border-radius:20px;box-shadow:0 18px 60px #0005;display:none;flex-direction:column;overflow:hidden;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#26352a}
 #shahin-preview-panel.open{display:flex}
 #shahin-preview-panel *{box-sizing:border-box}
-#shahin-preview-panel .sh-head{background:linear-gradient(125deg,#17271d,#34543b);color:#fff;padding:13px 15px;display:flex;align-items:center;gap:10px}
-#shahin-preview-panel .sh-avatar{width:43px;height:43px;border-radius:50%;background:#f2dfb3;display:grid;place-items:center;flex:none}
-#shahin-preview-panel .sh-avatar svg{width:40px;height:40px}
+#shahin-preview-panel .sh-head{background:linear-gradient(125deg,#18291e,#34543b);color:#fff;padding:13px 15px;display:flex;align-items:center;gap:11px}
+#shahin-preview-panel .sh-avatar{width:49px;height:49px;border-radius:15px;background:linear-gradient(145deg,#ead9b8,#d3b984);display:grid;place-items:center;flex:none;overflow:hidden}
+#shahin-preview-panel .sh-avatar svg{width:49px;height:49px}
 #shahin-preview-panel .sh-head strong{font-size:15px;display:block}
-#shahin-preview-panel .sh-head small{font-size:11px;color:#e4d3a8;display:block;margin-top:4px}
-#shahin-preview-panel .sh-close{margin-inline-start:auto;background:#ffffff20;color:white;border:1px solid #ffffff40;border-radius:50%;width:31px;height:31px;font-size:19px;cursor:pointer}
-#shahin-preview-panel .sh-disclaimer{padding:8px 12px;background:#f6f0e2;border-bottom:1px solid #e9dfca;font-size:10px;line-height:1.7;color:#78643d}
-#shahin-preview-panel .sh-messages{padding:13px;display:flex;flex-direction:column;gap:9px;overflow:auto;flex:1;background:linear-gradient(#fffdf8,#faf8f2)}
-#shahin-preview-panel .sh-msg{max-width:91%;padding:10px 12px;border-radius:13px;font-size:12px;line-height:1.85;white-space:pre-wrap}
+#shahin-preview-panel .sh-head small{font-size:11px;color:#e4d3a8;display:block;margin-top:5px}
+#shahin-preview-panel .sh-close{margin-inline-start:auto;background:#ffffff20;color:white;border:1px solid #ffffff40;border-radius:11px;width:34px;height:34px;font-size:21px;cursor:pointer}
+#shahin-preview-panel .sh-disclaimer{padding:9px 13px;background:#f6f0e2;border-bottom:1px solid #e9dfca;font-size:10px;line-height:1.75;color:#78643d}
+#shahin-preview-panel .sh-messages{padding:14px;display:flex;flex-direction:column;gap:10px;overflow:auto;flex:1;background:linear-gradient(#fffdf8,#faf8f2)}
+#shahin-preview-panel .sh-msg{max-width:92%;padding:11px 13px;border-radius:14px;font-size:12px;line-height:1.9;white-space:pre-wrap}
 #shahin-preview-panel .sh-bot{align-self:flex-start;background:#f0f2eb;border:1px solid #e0e5d9;border-top-right-radius:4px}
 #shahin-preview-panel .sh-user{align-self:flex-end;background:#e6efdf;border:1px solid #d6e4d0;border-top-left-radius:4px}
 #shahin-preview-panel .sh-quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px;background:#faf8f2}
-#shahin-preview-panel .sh-quick button{border:1px solid #d9dfd2;background:#fff;border-radius:20px;padding:7px 9px;color:#35513a;font-size:10px;cursor:pointer}
-#shahin-preview-panel .sh-form{display:flex;gap:7px;padding:10px;border-top:1px solid #e8e2d5;background:#fff}
-#shahin-preview-panel .sh-form input{min-width:0;flex:1;border:1px solid #ded8ca;border-radius:10px;padding:11px;font:12px Tahoma,Arial;outline:none}
+#shahin-preview-panel .sh-quick button{border:1px solid #d9dfd2;background:#fff;border-radius:20px;padding:7px 10px;color:#35513a;font-size:10px;cursor:pointer}
+#shahin-preview-panel .sh-form{display:flex;gap:7px;padding:11px;border-top:1px solid #e8e2d5;background:#fff}
+#shahin-preview-panel .sh-form input{min-width:0;flex:1;border:1px solid #ded8ca;border-radius:12px;padding:12px;font:12px Tahoma,Arial;outline:none}
 #shahin-preview-panel .sh-form input:focus{border-color:#9b7a42}
-#shahin-preview-panel .sh-form button{border:0;border-radius:10px;background:#294632;color:white;padding:0 15px;font:700 12px Tahoma,Arial;cursor:pointer}
-@media(max-width:480px){#shahin-preview-fab{width:59px;height:59px;right:12px;bottom:calc(13px + env(safe-area-inset-bottom,0px))}#shahin-preview-fab:after{right:66px}#shahin-preview-panel{right:9px;bottom:calc(82px + env(safe-area-inset-bottom,0px));width:calc(100vw - 18px);height:min(510px,calc(100dvh - 110px))}}
+#shahin-preview-panel .sh-form button{border:0;border-radius:12px;background:#294632;color:white;padding:0 16px;font:700 12px Tahoma,Arial;cursor:pointer}
+@media(max-width:480px){#shahin-preview-fab{right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));min-width:150px;height:58px;padding-inline:12px 6px}#shahin-preview-fab .sh-fab-avatar{width:46px;height:46px}#shahin-preview-fab .sh-fab-avatar svg{width:46px;height:46px}#shahin-preview-fab .sh-fab-copy strong{font-size:12px}#shahin-preview-panel{right:9px;bottom:calc(86px + env(safe-area-inset-bottom,0px));width:calc(100vw - 18px);height:min(540px,calc(100dvh - 110px))}}
 @media print{#shahin-preview-fab,#shahin-preview-panel{display:none!important}}
 </style>
-<button id="shahin-preview-fab" type="button" aria-label="افتح شاهين النجار الذكي" aria-expanded="false" title="شاهين النجار الذكي">
-<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M11 28c0-15 9-23 21-23s21 8 21 23v5H11z" fill="#344735"/><path d="M7 25Q32 10 57 25l-3 8Q32 23 10 33z" fill="#e8b94d" stroke="#a97828" stroke-width="1.5"/><path d="M15 33c0-13 7-20 17-20s17 7 17 20v9c0 11-8 18-17 18S15 53 15 42z" fill="#d99b73"/><path d="M21 40h5m12 0h5" stroke="#28352b" stroke-width="3.2" stroke-linecap="round"/><path d="M26 50q6 5 12 0" fill="none" stroke="#874c3e" stroke-width="2.4" stroke-linecap="round"/><path d="M48 17l8-10" stroke="#d7a33e" stroke-width="4" stroke-linecap="round"/><path d="M55 8l4-5" stroke="#31543a" stroke-width="3" stroke-linecap="round"/></svg>
-</button>
+<button id="shahin-preview-fab" type="button" aria-label="افتح شاهين النجار الذكي" aria-expanded="false" title="شاهين النجار الذكي"><span class="sh-fab-avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M11 25Q13 8 32 8q18 0 21 17l-5 7H16z" fill="#314b37"/><path d="M7 25Q31 13 57 25l-3 7Q32 24 10 33z" fill="#d7ad55" stroke="#a77a32" stroke-width="1.5"/><path d="M17 31q1-15 15-15t15 15v11q0 14-15 16Q17 54 17 42z" fill="#c98f6b"/><path d="M20 36q5-4 10 0m5 0q5-4 9 0" fill="none" stroke="#473329" stroke-width="2.4" stroke-linecap="round"/><path d="M25 41q2-2 4 0m7 0q2-2 4 0" stroke="#282b25" stroke-width="2.1" stroke-linecap="round"/><path d="M31 42l-2 5 4 1" fill="none" stroke="#a96f52" stroke-width="1.7" stroke-linecap="round"/><path d="M25 52q7 5 14-1" fill="none" stroke="#704438" stroke-width="2.8" stroke-linecap="round"/><path d="M46 18l8-11 3 2-7 12" fill="#d9a13e" stroke="#8c642a" stroke-width="1.2"/><path d="M47 18l4 2" stroke="#31543a" stroke-width="2"/></svg></span><span class="sh-fab-copy"><strong>شاهين النجار الذكي</strong><small><i class="sh-online"></i> اسأل عن أي حاجة</small></span></button>
 <section id="shahin-preview-panel" role="dialog" aria-label="شاهين النجار الذكي" aria-modal="false">
-<div class="sh-head"><div class="sh-avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 27Q32 8 55 27l-3 7Q32 25 12 34z" fill="#e8b94f"/><path d="M14 35c0-14 7-22 18-22s18 8 18 22v8c0 11-8 17-18 17S14 54 14 43z" fill="#d99b73"/><path d="M23 41h4m10 0h4" stroke="#28352b" stroke-width="3" stroke-linecap="round"/><path d="M26 51q6 5 12 0" fill="none" stroke="#874c3e" stroke-width="2.4"/><path d="M49 16l8-11" stroke="#d7a33e" stroke-width="4" stroke-linecap="round"/></svg></div><div><strong>شاهين النجار الذكي</strong><small>مساعدك في شغل الأخشاب</small></div><button class="sh-close" type="button" aria-label="إغلاق">×</button></div>
-<div class="sh-disclaimer">نسخة معاينة: الردود الحالية تجريبية، ولم يتم توصيل الذكاء الاصطناعي أو الأسعار المباشرة بعد.</div>
-<div class="sh-messages" id="shahin-preview-messages" aria-live="polite"><div class="sh-msg sh-bot">أهلاً بيك! أنا شاهين 👋<br>اسألني عن الخامات أو التصنيع أو حسابات مشروعك، وخلينا نجرب طريقة الاستخدام.</div></div>
+<div class="sh-head"><div class="sh-avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M11 25Q13 8 32 8q18 0 21 17l-5 7H16z" fill="#314b37"/><path d="M7 25Q31 13 57 25l-3 7Q32 24 10 33z" fill="#d7ad55" stroke="#a77a32" stroke-width="1.5"/><path d="M17 31q1-15 15-15t15 15v11q0 14-15 16Q17 54 17 42z" fill="#c98f6b"/><path d="M20 36q5-4 10 0m5 0q5-4 9 0" fill="none" stroke="#473329" stroke-width="2.4" stroke-linecap="round"/><path d="M25 41q2-2 4 0m7 0q2-2 4 0" stroke="#282b25" stroke-width="2.1" stroke-linecap="round"/><path d="M31 42l-2 5 4 1" fill="none" stroke="#a96f52" stroke-width="1.7" stroke-linecap="round"/><path d="M25 52q7 5 14-1" fill="none" stroke="#704438" stroke-width="2.8" stroke-linecap="round"/><path d="M46 18l8-11 3 2-7 12" fill="#d9a13e" stroke="#8c642a" stroke-width="1.2"/><path d="M47 18l4 2" stroke="#31543a" stroke-width="2"/></svg></div><div><strong>شاهين النجار الذكي</strong><small>مساعدك في كل أسئلة النجارة والأخشاب</small></div><button class="sh-close" type="button" aria-label="إغلاق">×</button></div>
+<div class="sh-disclaimer">معاينة التصميم: تقدر تكتب أي سؤال. الرد الذكي الشامل يحتاج توصيل خدمة الذكاء الاصطناعي قبل الاستخدام الفعلي.</div>
+<div class="sh-messages" id="shahin-preview-messages" aria-live="polite"><div class="sh-msg sh-bot">أهلاً بيك! أنا شاهين 👋<br>اكتب سؤالك بطريقتك، سواء عن الخامات أو التصميم أو التصنيع أو التسعير أو أي موضوع تاني.</div></div>
 <div class="sh-quick"><button type="button" data-shahin-q="إيه الفرق بين MDF والكونتر؟">MDF ولا كونتر؟</button><button type="button" data-shahin-q="إزاي أحسب شريط الحواف؟">حساب شريط الحواف</button><button type="button" data-shahin-q="إيه أهم حاجة في مفصلات المطبخ؟">مفصلات المطبخ</button></div>
 <form class="sh-form" id="shahin-preview-form"><input id="shahin-preview-input" type="text" placeholder="اكتب سؤالك لشاهين..." autocomplete="off"><button type="submit">إرسال</button></form>
 </section>
