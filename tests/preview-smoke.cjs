@@ -426,14 +426,16 @@ const { chromium } = require('playwright');
     await page.evaluate(()=>{const name='وحدة أرضية ضلفتين';S.u[S.sel]=nu(name,{...TPL[name]});S.cat=0;S.tab='u';sv();r()});
 
     await page.locator('[data-hw-home]').evaluate(el=>el.click());
-    const mouseTarget=page.locator('.hw3d-real-stage .hw-part[data-hw-part] polygon').first();
-    const mouseBox=await mouseTarget.boundingBox();if(!mouseBox)throw new Error('No clickable 3D face is available');
-    const clickPoint={x:mouseBox.x+mouseBox.width/2,y:mouseBox.y+mouseBox.height/2};
-    await page.evaluate(()=>{window.__hwClickDebug=null;document.addEventListener('click',ev=>{if(ev.target.closest?.('.hw3d-real-stage'))window.__hwClickDebug={target:ev.target.outerHTML?.slice(0,240),closest:!!ev.target.closest?.('.hw3d-real-stage .hw-part[data-hw-part]'),stack:document.elementsFromPoint(ev.clientX,ev.clientY).slice(0,5).map(x=>({tag:x.tagName,cls:x.getAttribute?.('class'),part:x.getAttribute?.('data-hw-part')}))}},true)});
-    await page.mouse.click(clickPoint.x,clickPoint.y);
+    const visibleFace=await page.locator('.hw3d-real-stage .hw-part[data-hw-part] polygon').evaluateAll(nodes=>{
+      const w=window.innerWidth,h=window.innerHeight;
+      const visible=nodes.map(node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,node}}).filter(r=>r.width>8&&r.height>8&&r.x+r.width>0&&r.x<w&&r.y+r.height>0&&r.y<h).sort((a,b)=>b.width*b.height-a.width*a.height);
+      if(!visible.length)return null;
+      const r=visible[0];return {x:Math.max(1,Math.min(w-2,r.x+r.width/2)),y:Math.max(1,Math.min(h-2,r.y+r.height/2))};
+    });
+    if(!visibleFace)throw new Error('No visible clickable 3D face is available inside the mobile viewport');
+    await page.mouse.click(visibleFace.x,visibleFace.y);
     await page.waitForTimeout(100);
-    const clickDebug=await page.evaluate(()=>window.__hwClickDebug);
-    if(!(await page.locator('.hw3d-real-stage .hw-part.selected').count())||!(await page.locator('.hw3d-edit-panel').count()))throw new Error('Mouse click did not select a 3D part and open its dimension editor: '+JSON.stringify({clickPoint,clickDebug,selected:await page.locator('.hw3d-real-stage .hw-part.selected').count()}));
+    if(!(await page.locator('.hw3d-real-stage .hw-part.selected').count())||!(await page.locator('.hw3d-edit-panel').count()))throw new Error('Mouse click did not select a visible 3D part and open its dimension editor: '+JSON.stringify({visibleFace,selected:await page.locator('.hw3d-real-stage .hw-part.selected').count()}));
 
     await page.locator('[data-hw-add="glass"]').evaluate(el=>el.click());
     const doorFace=page.locator('.hw3d-real-stage .hw-part[data-hw-part="door0"] polygon').first();
