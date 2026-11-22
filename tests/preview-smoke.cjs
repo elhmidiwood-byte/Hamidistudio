@@ -477,10 +477,10 @@ const { chromium } = require('playwright');
     for(const label of ['الخامات والألواح','الإكسسوارات','مقبض عادي','مقبض بلت إن','الأسعار والإعدادات','تقطيع اللوح']) {
       if(!pricesText.includes(label)) throw new Error('Unified price page missing '+label);
     }
-    if(pricesText.includes('إعدادات التقطيع')) throw new Error('Cutting controls leaked into the unified price page');
+    if(pricesText.includes('إعداد التقطيع')) throw new Error('Cutting controls leaked into the unified price page');
     await page.locator('#nv button').filter({hasText:'التقطيع'}).evaluate(el=>el.click());
     await page.waitForTimeout(120);
-    if(!(await page.locator('#m').innerText()).includes('إعدادات التقطيع')) throw new Error('Cutting settings are missing from the cutting page');
+    if(!(await page.locator('#m').innerText()).includes('إعداد التقطيع')) throw new Error('Cutting settings are missing from the cutting page');
     await page.locator('#nv button').filter({hasText:'الأسعار'}).evaluate(el=>el.click());
     await page.waitForTimeout(120);
     if(await page.locator('#nv button').filter({hasText:'الخامات'}).count()) throw new Error('Legacy separate materials tab is still visible');
