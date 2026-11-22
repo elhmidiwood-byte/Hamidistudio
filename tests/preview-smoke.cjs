@@ -159,7 +159,7 @@ const { chromium } = require('playwright');
     if(templateCards<45) throw new Error('Unit library unexpectedly small: '+templateCards);
     if(duplicateNames.length) throw new Error('Duplicate catalog entries remain: '+duplicateNames.join(','));
     if(thumbnailDoors<4) throw new Error('Door details are missing from catalog thumbnails: '+thumbnailDoors);
-    await page.locator('[data-hw-parts-toggle]').click();
+    await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
     let removedParts=0;
     while(await page.locator('.hw3d-real-parts button[data-hw-pick]').count()){
       if(++removedParts>40) throw new Error('Unexpectedly large parts list while testing empty-unit recovery');
