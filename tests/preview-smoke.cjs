@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
     await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
     await page.waitForSelector('#m', {timeout:15000});
     await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
-    if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish palette missing');
+    if(!(await page.locator('#hw-global-finish').count())) { const diag=await page.evaluate(()=>({errors:window.__testErrors||[],hasM:!!document.getElementById('m'),mStart:document.getElementById('m')?.innerHTML.slice(0,700),scripts:[...document.scripts].map(x=>x.id)})); throw new Error('Global finish palette missing: '+JSON.stringify(diag)+' console='+errors.join(' | ')); }
     for(const code of ['5085','W533','2710','2025','W477/1','W433']) {
       await page.locator('[data-hw-finish="'+code+'"]').click();
       await page.waitForTimeout(120);
