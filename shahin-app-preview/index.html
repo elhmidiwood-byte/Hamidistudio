@@ -795,7 +795,7 @@ let frDrag=null;
 function frDragBegin(axis='v'){
  const u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p===frS);
  if(!u||!l||!frGet(u,frS)||frGet(u,frS).k!=='c'){alert('اختار باكية مفتوحة الأول');return}
- frWizard=null;frDrag={path:frS,axis:axis==='h'?'h':'v',pos:(axis==='h'?l.h:l.w)/2,active:false};frRef();
+ frWizard=null;frDrag={path:frS,axis:axis==='h'?'h':'v',pos:(axis==='h'?l.h:l.w)/2,active:false};r();
 }
 function frDragDistance(){const u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p===frDrag?.path);if(!l)return 0;return Math.max(0,(frDrag.axis==='v'?l.w-frDrag.pos-F.t/2:l.h-frDrag.pos-F.t/2))}
 function frDragSetPosition(pos){
@@ -812,7 +812,7 @@ function frDragPointerDown(ev){if(!frDrag||!ev.target.closest('[data-fr-drag-hit
 function frDragPointerMove(ev){if(!frDrag?.active||frDrag.pointerId!==ev.pointerId)return;ev.preventDefault();const p=frDragPoint(ev),u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p===frDrag.path);if(!p||!l)return;frDragSetPosition(frDrag.axis==='v'?p.x-l.x:p.y-l.y)}
 function frDragPointerUp(ev){if(!frDrag?.active)return;frDrag.active=false;frDrag.pointerId=null}
 function frDragCommit(){if(!frDrag)return;const u=frUnit(),path=frDrag.path,axis=frDrag.axis,pos=frDrag.pos;frDrag=null;if(!frSplitNode(u,path,axis,pos)){alert('المكان قريب من الحافة أو لا يسمح بالتقسيم');frRef()}}
-function frDragCancel(){frDrag=null;frRef()}
+function frDragCancel(){frDrag=null;r()}
 window.hwStudioDragBegin=frDragBegin;window.hwStudioDragSetPosition=frDragSetPosition;window.hwStudioDragCommit=frDragCommit;
 let frWizard=null;
 function frStartWizard(){const u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p===frS);if(!u||!l)return;frWizard={path:frS,step:1,right:null};frRef()}
