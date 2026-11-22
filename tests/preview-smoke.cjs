@@ -132,8 +132,8 @@ const { chromium } = require('playwright');
     if(!(await page.locator('[data-rm-select]').count())) throw new Error('Room unit selector is missing');
     await page.locator('[data-rm-select]').first().click();
     if(!(await page.locator('[data-rm-pos="wall"]').count())) throw new Error('Selected room unit has no wall placement controls');
-    await page.locator('[data-rm-turn="1"]').click();
-    if(await page.locator('.hw-room-svg').count()!==1) throw new Error('Room camera rotation removed the 3D scene');
+    if(await page.locator('[data-rm-turn]').count()) throw new Error('Obsolete room rotation buttons should be replaced by direct gestures');
+    if(await page.locator('.hw-room-svg').count()!==1) throw new Error('Room scene is missing after selecting a unit');
     await page.locator('[data-hw-room-toggle]').click();
     if(!(await page.locator('.hw3d-real-stage svg').count())) throw new Error('Returning from room mode did not restore the original unit preview');
     await stage.evaluate(el=>{
