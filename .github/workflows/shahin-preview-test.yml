@@ -1,0 +1,35 @@
+name: Shahin preview browser tests
+on:
+  push:
+    branches:
+      - shahin-smart-carpenter-preview
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shahin-smart-carpenter-preview
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start local server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/shahin-server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/shahin-preview/index.html >/dev/null && break || sleep 1; done
+      - name: Run interactive prototype checks
+        run: node tests/shahin-preview-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shahin-preview-screenshots
+          path: /tmp/shahin-preview-*.png
