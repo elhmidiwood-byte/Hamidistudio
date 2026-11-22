@@ -1663,7 +1663,7 @@ function safeAction(action){
  if(action.type==='update_unit'){
   if(typeof U!=='function'||!U())return null;
   const src=action.changes||{},changes={};
-  const map={name:'name',width:'w',height:'h',depth:'d',doors:'doors',shelves:'shelves',drawers:'drawers'};
+  const map={name:'n',width:'w',height:'h',depth:'d',doors:'doors',shelves:'shelves',drawers:'drawers'};
   for(const [key,val] of Object.entries(src)){if(!Object.prototype.hasOwnProperty.call(map,key))continue;if(key==='name'){if(typeof val==='string'&&val.trim())changes[map[key]]=val.trim().slice(0,80)}else if(Number.isFinite(Number(val))&&Number(val)>=0&&Number(val)<=1000)changes[map[key]]=Number(val)}
   return Object.keys(changes).length?{type:'update_unit',changes}:null;
  }
