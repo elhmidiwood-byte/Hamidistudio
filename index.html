@@ -1805,9 +1805,18 @@ function safeAction(action){
   return {type:'create_batch',units,wallLimits,projectName:String(action.project_name||'مشروع مطبخ').slice(0,80)};
  }
  if(action.type==='create_unit'){
-  const template=String(action.template||'');
-  if(typeof TPL==='undefined'||!Object.prototype.hasOwnProperty.call(TPL,template))return null;
-  const fields={name:action.name,width:action.width,height:action.height,depth:action.depth,doors:action.doors,shelves:action.shelves,drawers:action.drawers};
+  let template=String(action.template||'').trim();
+  if(typeof TPL==='undefined')return null;
+  if(!Object.prototype.hasOwnProperty.call(TPL,template)){
+   const hint=(template+' '+String(action.name||'')).replace(/[أإآ]/g,'ا').replace(/\\s+/g,' ').trim();
+   if(/كومودينو/.test(hint))template=/3|ثلاث/.test(hint)?'كومودينو 3 أدراج':'كومودينو';
+   else if(/مكتب/.test(hint))template=Object.keys(TPL).find(k=>k===hint)||'مكتب موظف';
+   else if(/شيفونيرة/.test(hint))template='شيفونيرة';
+  }
+  if(!Object.prototype.hasOwnProperty.call(TPL,template))return null;
+  const base=TPL[template]||{};
+  const pick=(key,fallback)=>action[key]!==undefined&&action[key]!==null&&action[key]!==''?action[key]:fallback;
+  const fields={name:action.name,width:pick('width',base.w),height:pick('height',base.h),depth:pick('depth',base.d),doors:pick('doors',base.doors??0),shelves:pick('shelves',base.shelves??0),drawers:pick('drawers',base.drawers??0)};
   for(const k of ['width','height','depth'])if(!Number.isFinite(Number(fields[k]))||Number(fields[k])<=0||Number(fields[k])>1000)return null;
   for(const k of ['doors','shelves','drawers'])if(!Number.isFinite(Number(fields[k]))||Number(fields[k])<0||Number(fields[k])>100)return null;
   const bodyMat=action.body_material?(S.mats||[]).find(m=>m.k==='b'&&m.n===String(action.body_material)):null;
