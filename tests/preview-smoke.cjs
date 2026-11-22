@@ -116,6 +116,14 @@ const { chromium } = require('playwright');
     if(dimensionSync.rowQty!==2*Number(await page.evaluate(()=>U().q)))throw new Error('Edited side split changed the total side quantity: '+JSON.stringify(dimensionSync));
     if(!dimensionSync.parts.some(x=>Math.abs(x.l-editedSideHeight)<0.01))throw new Error('Edited 3D side height did not reach project costing: '+JSON.stringify(dimensionSync));
     if(!dimensionSync.rows.some(x=>Math.abs(x.l-originalCutSideHeight)<0.01))throw new Error('Untouched side lost its original cut-list dimensions: '+JSON.stringify({...dimensionSync,originalCutSideHeight}));
+    const canonicalModel=await page.evaluate(()=>{
+      const model=window.hwGetDesignModel(U());
+      const left=model.parts.find(p=>p.id==='left');
+      const cut=gen(U(),S.sel).find(x=>x.hwPartId==='left');
+      return {version:model.version,dimensions:model.dimensions,left,cut,rendered:!!document.querySelector('#pv [data-hw-part="left"]'),editor:!!document.querySelector('[data-hw-pick="left"]')};
+    });
+    if(canonicalModel.version!==1||!canonicalModel.left||!canonicalModel.cut||!canonicalModel.rendered||!canonicalModel.editor)throw new Error('Canonical design model is not shared by 3D, editor and cutting: '+JSON.stringify(canonicalModel));
+    if(Math.abs(canonicalModel.left.height-editedSideHeight)>0.01||Math.abs(canonicalModel.cut.l-editedSideHeight)>0.01)throw new Error('Canonical part dimensions diverged between 3D model and cut row: '+JSON.stringify(canonicalModel));
     // Free design additions: select a tool in the 3D preview, then tap a compartment.
     await page.evaluate(()=>{
       window.__hwTestOriginalUnit=JSON.parse(JSON.stringify(U()));
