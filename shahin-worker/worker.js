@@ -16,12 +16,15 @@ export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
     const headers = cors(origin);
+    if (!ALLOWED_ORIGINS.has(origin)) return Response.json({ error: "Origin not allowed" }, { status: 403, headers });
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     const url = new URL(request.url);
     if (url.pathname !== "/chat" || request.method !== "POST")
       return Response.json({ error: "Not found" }, { status: 404, headers });
     if (!env.OPENAI_API_KEY)
       return Response.json({ error: "OPENAI_API_KEY secret is not configured" }, { status: 503, headers });
+    const length = Number(request.headers.get("Content-Length") || 0);
+    if (length > 10000) return Response.json({ error: "Request too large" }, { status: 413, headers });
     let body;
     try { body = await request.json(); } catch {
       return Response.json({ error: "Invalid JSON" }, { status: 400, headers });
