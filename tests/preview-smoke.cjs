@@ -608,7 +608,8 @@ const { chromium } = require('playwright');
     const sendShahin=async message=>{
       await page.locator('#shahin-preview-input').fill(message);
       await page.locator('#shahin-preview-form button').click();
-      await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000});
+      try{await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000})}
+      catch(e){const debug=await page.evaluate(()=>({messages:document.querySelector('#shahin-preview-messages')?.innerText,context:window.__shahinGetAppContext?.(),zones:window.hwGetDesignModel?.(U())?.zones}));console.log('SHAHIN_ACTION_DEBUG '+JSON.stringify(debug));throw e}
       await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
     };
     await sendShahin('اختبار إضافة رف');
