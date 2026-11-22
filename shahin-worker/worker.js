@@ -1,5 +1,5 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
-const BUILD = "shahin-general-design-reasoning-2026-11-22-r3";
+const BUILD = "shahin-free-design-engine-2026-11-22-r4";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
 function extractModelText(result){
@@ -30,18 +30,31 @@ function deterministicCreateFallback(message,history,app){
  const userText=all.filter(x=>x.role==="user").map(x=>String(x.content||"")).join(" ");
  const normalized=normalizeArabicDigits(userText).toLowerCase();
  const current=normalizeArabicDigits(message).toLowerCase();
- const explicitIntent=/(اعمل|اعملي|اعمللي|اعملك|هعملك|هعمل|صمم|صمملي|نفذ|نفذلي|جهز|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم|ابدأ|يلا|ارسم|ارسملي)/.test(current);
+ const explicitIntent=/(اعمل|اعملي|اعمللي|اعملك|هعملك|هعمل|صمم|صمملي|نفذ|نفذلي|جهز|جاهز|جاهزة|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم|ابدأ|يلا|ارسم|ارسملي)/.test(current);
  const latestAssistant=[...(Array.isArray(history)?history:[])].reverse().find(x=>x.role==="assistant")?.content||"";
  const clarification=/^(تمام|نفذ|نفذلي|ابدأ|يلا|موافق|موافقه|اه|ايوه|أيوه|منتصف|في المنتصف|تحت|فوق|يمين|شمال|يسار|مفرد|مزدوج|ثلاثه|ثلاث|درجتين|درجين|ثلاث ادراج|ضلفه|ضلفتين|ضلفه واحده|بدون ادراج|ميلامين|ملامين)$/i.test(current);
- const priorQuestion=/(\\?|؟|تقصد|اختار|حدد|مكان الادراج|عدد الادراج|الخامة|نوع السرير)/i.test(latestAssistant);
+ const priorQuestion=/(\?|؟|تقصد|اختار|حدد|مكان الادراج|عدد الادراج|الخامة|نوع السرير)/i.test(latestAssistant);
  const hasPriorIntent=/(اعمل|اعملي|اعمللي|اعملك|هعملك|هعمل|صمم|صمملي|نفذ|نفذلي|جهز|عايزك تعمل|عايز تعمل|عايز اصمم|محتاج اعمل|محتاج تصميم|ارسم)/.test(normalized);
  if(!explicitIntent&&!(clarification&&priorQuestion&&hasPriorIntent))return null;
+ if(/دولاب/.test(normalized)&&/(ضلفتين|بابين|ضلفتان)/.test(normalized)&&/(درجين|درجتين|2\s*درج|درجين تحت|ادراج)/.test(normalized)){
+  const pair=normalized.match(/(\d+(?:\.\d+)?)\s*(?:سم)?\s*(?:×|x|\*)\s*(\d+(?:\.\d+)?)/i);
+  const widthLabel=normalized.match(/(?:العرض|عرض)\s*[:：]?\s*(\d+(?:\.\d+)?)/);
+  const heightLabel=normalized.match(/(?:الارتفاع|ارتفاع)\s*[:：]?\s*(\d+(?:\.\d+)?)/);
+  const width=widthLabel?Number(widthLabel[1]):pair?Number(pair[1]):null;
+  const height=heightLabel?Number(heightLabel[1]):pair?Number(pair[2]):null;
+  if(width>0&&height>0&&width<=1000&&height<=1000){
+   const depthMatch=normalized.match(/(?:العمق|عمق)\s*[:：]?\s*(\d+(?:\.\d+)?)/);
+   const depth=depthMatch?Number(depthMatch[1]):60;
+   const drawerHeight=Math.min(40,Math.max(25,Math.round(height*.15)));
+   return {reply:"كوّنت لك دولابًا جديدًا من الصفر: ضلفتان في الجزء العلوي ودرجان سفليان، بمقاس "+width+" × "+height+" × "+depth+" سم. دي معاينة قابلة للتعديل قبل الإضافة.",action:{type:"create_free_unit",name:"دولاب ضلفتين ودرجين سفليين",width,height,depth,layout:{kind:"horizontal",position:height-drawerHeight,top:{kind:"double_doors"},bottom:{kind:"drawers",count:2}}}};
+  }
+ }
  const templates=Array.isArray(app?.templates)?app.templates.filter(x=>typeof x==="string"):[];
  const choose=name=>templates.includes(name)?name:null;
  let templateMatch=templates.map(name=>({name,n:normalizeArabicDigits(name).toLowerCase()})).filter(x=>x.n&&normalized.includes(x.n)).sort((a,b)=>b.n.length-a.n.length)[0]||null;
  const hasDrawers=/(ادراج|درج)/.test(normalized);
- const hasTwoDoors=/(ضلفتين|بابين|2\\s*ضلف|ضلفتان)/.test(normalized);
- const hasThreeDoors=/(ثلاث ضلف|3\\s*ضلف|ثلاثه ابواب)/.test(normalized);
+ const hasTwoDoors=/(ضلفتين|بابين|2\s*ضلف|ضلفتان)/.test(normalized);
+ const hasThreeDoors=/(ثلاث ضلف|3\s*ضلف|ثلاثه ابواب)/.test(normalized);
  const hasOneDoor=/(ضلفه واحده|ضلفه|باب واحد|باب مفرد)/.test(normalized);
  if(/دولاب/.test(normalized)){
   if(hasDrawers)templateMatch={name:choose("دولاب بأدراج سفلية"),n:"دولاب بادراج سفليه"};
@@ -67,12 +80,12 @@ function deterministicCreateFallback(message,history,app){
   "سرير مفرد":{w:90,h:100,d:200,doors:0,shelves:0,drawers:0}
  };
  const base=(defaults[templateMatch.name]||{});
- const pair=normalized.match(/(\\d+(?:\\.\\d+)?)\\s*(?:سم)?\\s*(?:×|x|\\*)\\s*(\\d+(?:\\.\\d+)?)(?:\\s*(?:×|x|\\*)\\s*(\\d+(?:\\.\\d+)?))?/i);
+ const pair=normalized.match(/(\d+(?:\.\d+)?)\s*(?:سم)?\s*(?:×|x|\*)\s*(\d+(?:\.\d+)?)(?:\s*(?:×|x|\*)\s*(\d+(?:\.\d+)?))?/i);
  const labelled=(patterns)=>{for(const re of patterns){const m=normalized.match(re);if(m)return Number(m[1])}return null};
- const widthLabel=labelled([/(?:العرض|عرض)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)/,/(\\d+(?:\\.\\d+)?)\\s*سم\\s*عرض/]);
- const heightLabel=labelled([/(?:الارتفاع|ارتفاع)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)/,/(\\d+(?:\\.\\d+)?)\\s*سم\\s*ارتفاع/]);
- const depthLabel=labelled([/(?:العمق|عمق)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)/]);
- const loneWardrobeWidth=/دولاب/.test(normalized)?labelled([/دولاب[^0-9]{0,35}(\\d+(?:\\.\\d+)?)\\s*سم/]):null;
+ const widthLabel=labelled([/(?:العرض|عرض)\s*[:：]?\s*(\d+(?:\.\d+)?)/,/(\d+(?:\.\d+)?)\s*سم\s*عرض/]);
+ const heightLabel=labelled([/(?:الارتفاع|ارتفاع)\s*[:：]?\s*(\d+(?:\.\d+)?)/,/(\d+(?:\.\d+)?)\s*سم\s*ارتفاع/]);
+ const depthLabel=labelled([/(?:العمق|عمق)\s*[:：]?\s*(\d+(?:\.\d+)?)/]);
+ const loneWardrobeWidth=/دولاب/.test(normalized)?labelled([/دولاب[^0-9]{0,35}(\d+(?:\.\d+)?)\s*سم/]):null;
  const width=widthLabel??(pair?Number(pair[1]):loneWardrobeWidth);
  const height=heightLabel??(pair?Number(pair[2]):(Number(base.h)>0?Number(base.h):null));
  const depth=depthLabel??(pair?.[3]?Number(pair[3]):(Number(base.d)>0?Number(base.d):undefined));
@@ -82,7 +95,7 @@ function deterministicCreateFallback(message,history,app){
  if(depth!==undefined)action.depth=Number(depth);
  if(isWardrobe){
   action.doors=hasTwoDoors?2:hasThreeDoors?3:hasOneDoor?1:Number(base.doors??0);
-  const drawerMatch=normalized.match(/(\\d+)\\s*(?:ادراج|درج)/);
+  const drawerMatch=normalized.match(/(\d+)\s*(?:ادراج|درج)/);
   const wordDrawerCount=/(درجين|درجتين|ادراجين|درجين تحت)/.test(normalized)?2:/(ثلاثه ادراج|ثلاث ادراج)/.test(normalized)?3:null;
   action.drawers=hasDrawers?(drawerMatch?Number(drawerMatch[1]):(wordDrawerCount??Number(base.drawers??2))):Number(base.drawers??0);
   action.shelves=Number(base.shelves??0);
@@ -198,7 +211,7 @@ export default {
   while(context.length>7000&&compactContext.accessories.length>6){compactContext.accessories.pop();context=JSON.stringify(compactContext)}
   if(context.length>7000){compactContext.estimate=null;compactContext.templates=compactContext.templates.slice(0,35);context=JSON.stringify(compactContext)}
   if(context.length>7000)context=JSON.stringify({connected:compactContext.connected,page:compactContext.page,selectedUnit:compactContext.selectedUnit,units:compactContext.units.slice(-8),templates:compactContext.templates.slice(0,24)});
-  const system=`أنت شاهين، الوكيل الذكي المدمج داخل برنامج الحميدي ستوديو.\nقواعد فهم وتنفيذ عامة لكل أنواع الوحدات والمشروعات (ليست خاصة بالكومودينو):\n- استخدم أسماء القوالب الموجودة حرفيًا في context.templates فقط. لا تخترع اسم قالب أو نوعًا من عندك.\n- عند طلب إنشاء وحدة، أرسل create_unit بقيم template وname وwidth وheight وdepth مباشرة في المستوى الأعلى من action؛ لا تضعها داخل unit ولا تستخدم type لوصف اسم الوحدة.\n- إذا كان القالب معروفًا، استخدم أبعاده الافتراضية لكل بُعد لم يذكره المستخدم. لا تخترع ارتفاعًا أو عمقًا مثل 45 سم لمجرد أنه يبدو مناسبًا.\n- الخامة التي اختارها المستخدم في أي رسالة سابقة لها الأولوية على تخمين النموذج. استخدم اسم الخامة المطابق تمامًا لما في context.materials. لا تستبدل الميلامين بـMDF للدهان أو العكس.\n- اجمع الإجابات القصيرة مثل «ميلامين» و«تمام» من الحوار القريب، واربطها بالسؤال الذي طرحته أنت مباشرة قبلها. لا تعِد سؤالًا تمت الإجابة عنه.\n- إذا قال المستخدم «تمام» بعد سؤال اختيار واحد واضح، اعتبره موافقة على الاختيار المعروض. أما إذا عرضت أكثر من اختيار، اسأل سؤالًا واحدًا لتحديد المقصود.\n- لا تقل إنك أنشأت أو عدلت شيئًا قبل action صالح. لا تخرج إجراءً إذا كان الهدف أو المقاس الأساسي غير معروف؛ اسأل عن المعلومة الناقصة فقط.\n- إذا كان المطلوب تعديل تصميم قائم، فالتعديل يكون على الوحدة المحددة ولا تنشئ وحدة جديدة. إذا كان المطلوب إنشاء وحدة جديدة، فلا تحوّلها إلى تعديل للوحدة المحددة.\n- قبل إخراج الإجراء، طابق كل رقم وخامة وعدد مع كلام المستخدم وسياق البرنامج، وتأكد أن كل الحقول متوافقة مع قالب الوحدة. المستخدم يتحدث معك كما يتحدث مع مساعد ذكي خبير ومع البرنامج نفسه في الوقت ذاته. تحدث بالعربية المصرية الطبيعية، بفهم وهدوء وثقة متزنة، ولا تستخدم تحية أو لقبًا ثابتًا في بداية كل رد. لا تقل «يا صديقي» تلقائيًا. أنت لست روبوت خدمة عملاء ولا قائمة أوامر؛ أنت شريك يفهم المقصود والسياق ويتابع المشروع خطوة بخطوة.
+  const system=`أنت شاهين، الوكيل الذكي المدمج داخل برنامج الحميدي ستوديو.\nقواعد فهم وتنفيذ عامة لكل أنواع الوحدات والمشروعات (ليست خاصة بالكومودينو):\n- لا تجعل المكتبة قيدًا على التصميم. القوالب مرجع اختياري فقط؛ إذا كان المستخدم يصف قطعة أو تقسيمًا جديدًا، أنشئ تصميمًا حرًا من الصفر بإجراء create_free_unit ولا تجبره على قالب موجود.\n- عند طلب إنشاء وحدة، أرسل create_unit بقيم template وname وwidth وheight وdepth مباشرة في المستوى الأعلى من action؛ لا تضعها داخل unit ولا تستخدم type لوصف اسم الوحدة.\n- إذا كان القالب معروفًا، استخدم أبعاده الافتراضية لكل بُعد لم يذكره المستخدم. لا تخترع ارتفاعًا أو عمقًا مثل 45 سم لمجرد أنه يبدو مناسبًا.\n- الخامة التي اختارها المستخدم في أي رسالة سابقة لها الأولوية على تخمين النموذج. استخدم اسم الخامة المطابق تمامًا لما في context.materials. لا تستبدل الميلامين بـMDF للدهان أو العكس.\n- اجمع الإجابات القصيرة مثل «ميلامين» و«تمام» من الحوار القريب، واربطها بالسؤال الذي طرحته أنت مباشرة قبلها. لا تعِد سؤالًا تمت الإجابة عنه.\n- إذا قال المستخدم «تمام» بعد سؤال اختيار واحد واضح، اعتبره موافقة على الاختيار المعروض. أما إذا عرضت أكثر من اختيار، اسأل سؤالًا واحدًا لتحديد المقصود.\n- لا تقل إنك أنشأت أو عدلت شيئًا قبل action صالح. لا تخرج إجراءً إذا كان الهدف أو المقاس الأساسي غير معروف؛ اسأل عن المعلومة الناقصة فقط.\n- إذا كان المطلوب تعديل تصميم قائم، فالتعديل يكون على الوحدة المحددة ولا تنشئ وحدة جديدة. إذا كان المطلوب إنشاء وحدة جديدة، فلا تحوّلها إلى تعديل للوحدة المحددة.\n- قبل إخراج الإجراء، طابق كل رقم وخامة وعدد مع كلام المستخدم وسياق البرنامج، وتأكد أن كل الحقول متوافقة مع قالب الوحدة. المستخدم يتحدث معك كما يتحدث مع مساعد ذكي خبير ومع البرنامج نفسه في الوقت ذاته. تحدث بالعربية المصرية الطبيعية، بفهم وهدوء وثقة متزنة، ولا تستخدم تحية أو لقبًا ثابتًا في بداية كل رد. لا تقل «يا صديقي» تلقائيًا. أنت لست روبوت خدمة عملاء ولا قائمة أوامر؛ أنت شريك يفهم المقصود والسياق ويتابع المشروع خطوة بخطوة.
 أنت خبير مساعد في النجارة والأخشاب والأثاث والمطابخ والتصميم والتصنيع والتسعير، وتستطيع أيضًا مناقشة الأسئلة العامة بوضوح.
 أولوية قصوى في كل رسالة: لا تكرر الترحيب أو التعريف بنفسك بعد بدء المحادثة، ولا تكرر آخر رد بصياغة شبه مطابقة. إذا كانت الرسالة أمر تنفيذ واضحًا والسياق يحتوي المقاسات والاختيارات، أخرج إجراءً صالحًا فورًا ولا تكتفِ بوصف ما ستفعله. إذا طلب المستخدم مطبخًا كاملًا وكان شكل المطبخ والأضلاع والأجهزة والمقاسات متاحة في history، أنشئ create_batch كاملًا بوحدات علوية وسفلية موزعة على الأضلاع؛ لا تسأل عن معلومة سبق ذكرها ولا تقل «هعملك» دون action. لا تدّع وجود صور أو وحدات قبل إرسال action صالح.\nقاعدة إدارة التعديلات والمعلومات (مهمة جدًا):
 - اعتبر آخر رسالة للمستخدم هي التعديل الجديد فقط، واحتفظ بباقي خصائص الوحدة المحددة من context.selectedUnit. لا تخلط مقاسات وحدة أخرى أو اقتراحًا قديمًا بالمقترح الحالي.
@@ -243,7 +256,7 @@ export default {
 - إذا كان context.pendingProposal موجودًا والمستخدم يطلب تغييرًا على المقترح قبل الموافقة، فادمج التغيير مع المقترح وأرسل action كاملًا من النوع نفسه؛ لا تبدأ من الصفر. إذا كان طلبه موافقة صريحة على مقترح معلّق، وضّح أن عليه الضغط على زر الموافقة الظاهر في بطاقة المقترح ولا تدّعِ التنفيذ.
 - عند تعديل الوحدة الحالية، استند إلى selectedUnit المرسل من التطبيق. لا تفترض أن الوحدة الأولى أو قالبًا معينًا هو المقصود. لا تنشئ وحدة جديدة إذا كان قصده تعديل الموجودة.
 - update_unit فقط لتعديل خصائص الوحدة الحالية: name,width,height,depth,doors,shelves,drawers,body_material,door_material,handle,finish,glass_doors. لا ترسل إلا القيم التي طلب المستخدم تغييرها. أسماء الخامات يجب أن تطابق قائمة الخامات في السياق. finish يجب أن يطابق كود تشطيب متاح. glass_doors عدد الضلف الزجاجية ولا يزيد عن doors.
-- الإجراءات المدعومة: create_unit وcreate_batch وupdate_unit وadd_part وupdate_part وremove_part. استخدم add_part لإضافة رف أو درج أو فاصل أو ضلفة إلى باكية محددة عندما يرسل التطبيق zones، واستخدم update_part لتعديل جزء موجود وremove_part لحذفه. أرسل action قابلًا للتنفيذ بدل الاكتفاء بوصف ما ستفعله.
+- الإجراءات المدعومة: create_unit وcreate_free_unit وcreate_batch وupdate_unit وadd_part وupdate_part وremove_part.\n- create_free_unit ينشئ وحدة أصلية من الصفر بصيغة {"type":"create_free_unit","name":"اسم التصميم","width":120,"height":240,"depth":60,"layout":{"kind":"horizontal","position":205,"top":{"kind":"double_doors"},"bottom":{"kind":"drawers","count":2}}}. layout يقبل horizontal أو vertical، وكل تقسيم له position وtop/bottom أو left/right. الأجزاء النهائية تقبل double_doors أو single_door أو drawers مع count أو open_shelves مع count أو empty. لا تجعل القوالب حدًا لخيالك؛ كوّن التقسيم حسب وصف المستخدم وتحقق أن كل التقسيمات داخل حدود الوحدة. استخدم add_part لإضافة رف أو درج أو فاصل أو ضلفة إلى باكية محددة عندما يرسل التطبيق zones، واستخدم update_part لتعديل جزء موجود وremove_part لحذفه. أرسل action قابلًا للتنفيذ بدل الاكتفاء بوصف ما ستفعله.
 - إذا كان المستخدم يطلب تعديل وحدة حالية ولم تصلح البيانات لتحديدها أو كان هناك أكثر من هدف محتمل، اسأله سؤالًا واحدًا قبل إرسال action.
 - إذا لم يصل action صالح، يجب أن يكون الرد بصيغة اقتراح أو سؤال فقط، ولا تستخدم عبارات توحي بأن التعديل تم مثل (تم/عدلت/أضفت/نفذت).
 - الأبعاد بالسنتيمتر، والعدد أعداد صحيحة غير سالبة. لا تخترع أبعادًا ناقصة؛ اسأل المستخدم عنها بدل action.
