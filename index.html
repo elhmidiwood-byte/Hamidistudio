@@ -1762,6 +1762,21 @@ function safeAction(action){
   if(action.wall_limits&&typeof action.wall_limits==='object'){for(const [key,total] of Object.entries(wallLimits)){const limit=Number(action.wall_limits[key]);if(!Number.isFinite(limit)||limit<=0||total>limit+0.5)return null}}
   return {type:'create_batch',units,wallLimits,projectName:String(action.project_name||'مشروع مطبخ').slice(0,80)};
  }
+ if(action.type==='create_free_unit'){
+  const width=Number(action.width),height=Number(action.height),depth=Number(action.depth);
+  if(![width,height,depth].every(v=>Number.isFinite(v)&&v>=10&&v<=1000))return null;
+  const node=(n,level=0)=>{if(!n||typeof n!=='object'||level>5)return null;
+   if(n.kind==='horizontal'||n.kind==='vertical'){const position=Number(n.position);if(!Number.isFinite(position)||position<5||position>1000)return null;const A=node(n.top??n.left,level+1),B=node(n.bottom??n.right,level+1);return A&&B?{k:'s',d:n.kind==='vertical'?'v':'h',a:position,A,B}:null}
+   if(n.kind==='double_doors')return{k:'c',c:'door2'};
+   if(n.kind==='single_door')return{k:'c',c:'door'};
+   if(n.kind==='drawers'){const count=Number(n.count);return Number.isInteger(count)&&count>=1&&count<=12?{k:'c',c:'drawers',n:count}:null}
+   if(n.kind==='open_shelves'){const count=Number(n.count);return Number.isInteger(count)&&count>=1&&count<=20?{k:'c',c:'open',n:count}:null}
+   if(n.kind==='empty')return{k:'c',c:'empty'};
+   return null;
+  };
+  const tree=node(action.layout);if(!tree)return null;
+  return {type:'create_free_unit',name:String(action.name||'تصميم حر').slice(0,80),width,height,depth,tree};
+ }
  if(action.type==='create_unit'&&action.unit&&typeof action.unit==='object'){const nested=action.unit;action={...nested,...action,template:action.template||nested.template||nested.type,name:action.name||nested.name,width:action.width??nested.width,height:action.height??nested.height,depth:action.depth??nested.depth,doors:action.doors??nested.doors,shelves:action.shelves??nested.shelves,drawers:action.drawers??nested.drawers,body_material:action.body_material||nested.body_material,door_material:action.door_material||nested.door_material};delete action.unit;}
  if(action.type==='create_unit'){
   let template=String(action.template||'').trim();
@@ -1853,7 +1868,9 @@ function safeAction(action){
 function shahinProposalPreview(a){
  try{
   let u=null;
-  if(a.type==='create_unit'){
+  if(a.type==='create_free_unit'){
+   u=FRT0(a.width,a.height,a.depth,300);u.n=a.name;u.tree=a.tree;const body=(S.mats||[]).find(m=>m.k==='b');if(body)u.bm=body.id;
+  }else if(a.type==='create_unit'){
    u=nu(a.template,TPL[a.template]);u.n=a.name;u.w=a.width;u.h=a.height;u.d=a.depth;u.doors=a.doors;u.shelves=a.shelves;u.drawers=a.drawers;
    if(a.bodyMaterialId!=null)u.bm=a.bodyMaterialId;if(a.doorMaterialId!=null)u.fm=a.doorMaterialId;if(a.handle)u.handle=a.handle;
    if(a.glassDoors!=null)u.dg=Array.from({length:u.doors},(_,i)=>i<a.glassDoors?1:0);
@@ -1889,9 +1906,9 @@ function showAction(action,replyEl){
  pendingAction=a;
  const targetUnit=['update_unit','add_part','update_part','remove_part'].includes(a.type)?U():null,targetIndex=S.sel;
  const labels={n:'الاسم',w:'العرض',h:'الارتفاع',d:'العمق',doors:'الضلف',shelves:'الأرفف',drawers:'الأدراج',body_material:'خامة الجسم',door_material:'خامة الضلف',handle:'المقابض',finish:'اللون/التشطيب',glass_doors:'الضلف الزجاج'};
- const desc=a.type==='create_batch'?('مشروع '+a.projectName+' — '+a.units.length+' وحدات: '+a.units.map(u=>u.name+' '+u.width+'×'+u.height+'×'+u.depth).join(' | ')):a.type==='create_unit'?('إضافة وحدة: '+a.name+' — '+a.width+'×'+a.height+'×'+a.depth+' سم، '+a.doors+' ضلفة، '+a.shelves+' رف، '+a.drawers+' درج'+(a.bodyMaterialId!=null?'، خامة الجسم: '+(S.mats.find(m=>m.id==a.bodyMaterialId)?.n||''):'')+(a.doorMaterialId!=null?'، خامة الضلف: '+(S.mats.find(m=>m.id==a.doorMaterialId)?.n||'نفس خامة الجسم'):'')+(a.handle?'، المقابض: '+a.handle:'')+(a.finish?'، التشطيب: '+a.finish:'')):a.type==='update_unit'?('تعديل الوحدة الحالية: '+Object.entries(a.changes).map(([k,v])=>labels[k]+': '+(k==='body_material'||k==='door_material'?(S.mats.find(m=>m.id==v)?.n||'نفس خامة الجسم'):v)).join('، ')):a.type==='add_part'?('إضافة '+({shelf:'رف',drawer:'درج',divider:'قائم / فاصل',door:'ضلفة',door2:'ضلفتين',glass:'ضلفة زجاج'}[a.partType]||'جزء')+' في '+a.zoneId):a.type==='update_part'?('تعديل مقاس الجزء '+a.partId+': '+Object.entries(a.dimensions).map(([k,v])=>({width:'العرض',height:'الارتفاع',depth:'العمق'}[k])+': '+v+' سم').join('، ')):('حذف الجزء '+a.partId);
+ const desc=a.type==='create_free_unit'?('تصميم حر جديد: '+a.name+' — '+a.width+'×'+a.height+'×'+a.depth+' سم'):a.type==='create_batch'?('مشروع '+a.projectName+' — '+a.units.length+' وحدات: '+a.units.map(u=>u.name+' '+u.width+'×'+u.height+'×'+u.depth).join(' | ')):a.type==='create_unit'?('إضافة وحدة: '+a.name+' — '+a.width+'×'+a.height+'×'+a.depth+' سم، '+a.doors+' ضلفة، '+a.shelves+' رف، '+a.drawers+' درج'+(a.bodyMaterialId!=null?'، خامة الجسم: '+(S.mats.find(m=>m.id==a.bodyMaterialId)?.n||''):'')+(a.doorMaterialId!=null?'، خامة الضلف: '+(S.mats.find(m=>m.id==a.doorMaterialId)?.n||'نفس خامة الجسم'):'')+(a.handle?'، المقابض: '+a.handle:'')+(a.finish?'، التشطيب: '+a.finish:'')):a.type==='update_unit'?('تعديل الوحدة الحالية: '+Object.entries(a.changes).map(([k,v])=>labels[k]+': '+(k==='body_material'||k==='door_material'?(S.mats.find(m=>m.id==v)?.n||'نفس خامة الجسم'):v)).join('، ')):a.type==='add_part'?('إضافة '+({shelf:'رف',drawer:'درج',divider:'قائم / فاصل',door:'ضلفة',door2:'ضلفتين',glass:'ضلفة زجاج'}[a.partType]||'جزء')+' في '+a.zoneId):a.type==='update_part'?('تعديل مقاس الجزء '+a.partId+': '+Object.entries(a.dimensions).map(([k,v])=>({width:'العرض',height:'الارتفاع',depth:'العمق'}[k])+': '+v+' سم').join('، ')):('حذف الجزء '+a.partId);
  const box=document.createElement('div');box.className='sh-action-card';
- const drawing=a.type==='create_batch'?'<div class="sh-batch-grid">'+a.units.map(u=>'<div class="sh-batch-unit"><b>'+esc(u.name)+'</b>'+shahinProposalPreview(u)+'<small>'+u.width+' × '+u.height+' × '+u.depth+' سم</small></div>').join('')+'</div>':shahinProposalPreview(a);const proposedDims=a.type==='create_unit'?{w:a.width,h:a.height,d:a.depth,doors:a.doors,shelves:a.shelves,drawers:a.drawers}:a.type==='update_unit'?{w:a.changes.w??U().w,h:a.changes.h??U().h,d:a.changes.d??U().d,doors:a.changes.doors??U().doors,shelves:a.changes.shelves??U().shelves,drawers:a.changes.drawers??U().drawers}:null;const meta=proposedDims?['العرض '+proposedDims.w+' سم','الارتفاع '+proposedDims.h+' سم','العمق '+proposedDims.d+' سم',proposedDims.doors+' ضلفة',proposedDims.shelves+' رف',proposedDims.drawers+' درج']:[];
+ const drawing=a.type==='create_free_unit'?shahinProposalPreview(a):a.type==='create_batch'?'<div class="sh-batch-grid">'+a.units.map(u=>'<div class="sh-batch-unit"><b>'+esc(u.name)+'</b>'+shahinProposalPreview(u)+'<small>'+u.width+' × '+u.height+' × '+u.depth+' سم</small></div>').join('')+'</div>':shahinProposalPreview(a);const proposedDims=a.type==='create_unit'?{w:a.width,h:a.height,d:a.depth,doors:a.doors,shelves:a.shelves,drawers:a.drawers}:a.type==='update_unit'?{w:a.changes.w??U().w,h:a.changes.h??U().h,d:a.changes.d??U().d,doors:a.changes.doors??U().doors,shelves:a.changes.shelves??U().shelves,drawers:a.changes.drawers??U().drawers}:null;const meta=proposedDims?['العرض '+proposedDims.w+' سم','الارتفاع '+proposedDims.h+' سم','العمق '+proposedDims.d+' سم',proposedDims.doors+' ضلفة',proposedDims.shelves+' رف',proposedDims.drawers+' درج']:[];
  box.innerHTML='<b>'+(a.type==='create_batch'?'معاينة المطبخ كاملًا قبل الاعتماد':'معاينة رسم شاهين قبل الإضافة')+'</b><div class="sh-action-desc">'+esc(desc)+'</div>'+(drawing?'<div class="sh-action-preview"><div class="sh-action-preview-head"><span>شكل مبدئي ثلاثي الأبعاد</span><span>قابل للتعديل بعد الإضافة</span></div>'+drawing+(meta.length?'<div class="sh-action-preview-meta">'+meta.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+'</div>':'<div class="sh-action-preview">تعذر إنشاء المعاينة لهذه الرسالة؛ لم يتم تغيير التصميم.</div>')+'<div class="sh-action-buttons"><button type="button" class="sh-approve">'+(a.type==='create_batch'?'اعتماد وإضافة كل الوحدات':'إضافة للتصميم')+'</button><button type="button" class="sh-reject">إلغاء المقترح</button></div><small>لو عايز تغيّر الرسمة، اكتب التعديل في المحادثة قبل الإضافة. المعاينة لا تغيّر التصميم إلا بعد موافقتك.</small>';
  if(!drawing)box.querySelector('.sh-approve').disabled=true;
  box.querySelector('.sh-approve').addEventListener('click',()=>{
@@ -1899,6 +1916,8 @@ function showAction(action,replyEl){
   try{
    if(a.type==='create_batch'){
     a.units.forEach(item=>{const u=nu(item.template,TPL[item.template]);u.n=item.name;u.w=item.width;u.h=item.height;u.d=item.depth;u.doors=item.doors;u.shelves=item.shelves;u.drawers=item.drawers;if(item.bodyMaterialId!=null)u.bm=item.bodyMaterialId;if(item.doorMaterialId!=null)u.fm=item.doorMaterialId;if(item.handle)u.handle=item.handle;if(item.finish)u.finish=item.finish;if(item.glassDoors!=null)u.dg=Array.from({length:u.doors},(_,i)=>i<item.glassDoors?1:0);S.u.push(u)});S.sel=S.u.length-1;
+   }else if(a.type==='create_free_unit'){
+    const u=FRT0(a.width,a.height,a.depth,300);u.n=a.name;u.tree=a.tree;const body=(S.mats||[]).find(m=>m.k==='b');if(body)u.bm=body.id;S.u.push(u);S.sel=S.u.length-1;
    }else if(a.type==='create_unit'){
     const u=nu(a.template,TPL[a.template]);u.n=a.name;u.w=a.width;u.h=a.height;u.d=a.depth;u.doors=a.doors;u.shelves=a.shelves;u.drawers=a.drawers;
     if(a.bodyMaterialId!=null)u.bm=a.bodyMaterialId;if(a.doorMaterialId!=null)u.fm=a.doorMaterialId;if(a.handle)u.handle=a.handle;if(a.finish)S.hwFinish=a.finish;
