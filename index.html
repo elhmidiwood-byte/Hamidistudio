@@ -577,7 +577,7 @@ function prev(u){if(u.ty==='door')return pvDoor(u);if(u.ty==='corner')return pvC
  for(let i=0;i<u.drawers;i++)c+=R(0,top+i*dh+1,D-5,dh-2,'#efe3c4',.8,'#9c7a3c');
  if(u.back)c+=R(D-kt,0,kt,H,'#7a5c12',1);
  return `${!sl&&n>0?'<div class="mu np">اضغط على أي ضلفة في الرسم لتغييرها من خشب لزجاج (بإطار ألومنيوم) والعكس</div>':''}<div class="drw"><div><b>الواجهة</b>${SV(W,1,a)}</div><div><b>القطاع الداخلي</b>${SV(W,2,b)}</div><div><b>جانبي (قطاع)</b>${SV(D,3,c)}<span>العمق ${f1(D)} سم</span></div></div>`}
-function pvDoor(u){const W=+u.w||90,H=+u.h||210,fw=+u.d||10,ft=(+u.ft||1.5)*2.54,lt=(+u.lt||1.25)*2.54,lm=+u.lm||10,mr=Math.max(0,Math.round(+u.mr||0)),cl=+u.cl||0,lw=W-2*cl,lh=H-2*cl,cf=SM(u.cf),cd=SM(u.cd),OW=W+2*ft,OH=H+ft,fs=Math.max(OW,OH)/26,m=fs*3.6,V='vector-effect="non-scaling-stroke"';
+function pvDoor(u){const W=+u.w||90,H=+u.h||210,fw=+u.d||10,ft=(+u.ft||1.5)*2.54,lt=(+u.lt||1.25)*2.54,lm=Math.max(4,+u.lm||10),mr=Math.max(0,Math.round(+u.mr||0)),cl=+u.cl||0,lw=W-2*cl,lh=H-2*cl,rail=Math.max(2,Math.min(lm,lh/5)),middleH=Math.max(2,Math.min(lm,Math.max(1,lh-2*rail)/(mr+1))),clearH=Math.max(1,lh-2*rail),cf=SM(u.cf),cd=SM(u.cd),OW=W+2*ft,OH=H+ft,fs=Math.max(OW,OH)/26,m=fs*3.6,V='vector-effect="non-scaling-stroke"';
  const R=(x,y,w,h,fl,sw,st)=>`<rect x="${x}" y="${y}" width="${Math.max(w,0)}" height="${Math.max(h,0)}" fill="${fl}" stroke="${st||'#5b3f17'}" stroke-width="${sw||1.2}" ${V}/>`;
  const dim=(x1,y1,x2,y2,tx,v)=>`<g stroke="#8a6d1f" stroke-width="1" ${V}><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><text ${v?`transform="translate(${x1-fs*.5} ${(y1+y2)/2}) rotate(-90)"`:`x="${(x1+x2)/2}" y="${y1+fs*1.3}"`} font-size="${fs}" text-anchor="middle" fill="#8a6d1f" stroke="none">${tx}</text></g>`;
  const SVG=b=>`<svg viewBox="${-m} ${-fs} ${OW+2*m} ${OH+fs*4.6}" style="width:100%;max-height:340px">${b}${dim(0,OH+fs*1.2,OW,OH+fs*1.2,'فتحة '+f1(W)+' سم')}${dim(OW+fs*1.8,0,OW+fs*1.8,OH,'فتحة '+f1(H)+' سم',1)}</svg>`;
@@ -586,8 +586,8 @@ function pvDoor(u){const W=+u.w||90,H=+u.h||210,fw=+u.d||10,ft=(+u.ft||1.5)*2.54
  if(cd)a+=`<text x="${x0+lw/2}" y="${y0+lh/2}" font-size="${fs*1.1}" text-anchor="middle" fill="#6b5733">${cd.n}</text>`;
  let b=R(0,0,OW,OH,'#b98c45')+R(ft,ft,W,H,'#f6f1e4',1);
  if(+u.lk){const n=Math.max(1,Math.ceil(lw/lm)),sw=lw/n;for(let i=0;i<n;i++)b+=R(x0+i*sw,y0,sw,lh,'#d9b46a',1)}
- else{b+=R(x0,y0,lm,lh,'#d9b46a')+R(x0+lw-lm,y0,lm,lh,'#d9b46a')+R(x0+lm,y0,lw-2*lm,lm,'#e8cf98')+R(x0+lm,y0+lh-lm,lw-2*lm,lm,'#e8cf98');
-  const gap=(lh-2*lm-mr*lm)/(mr+1);for(let k=1;k<=mr;k++)b+=R(x0+lm,y0+lm+k*gap+(k-1)*lm,lw-2*lm,lm,'#e8cf98')}
+ else{b+=R(x0,y0,lm,lh,'#d9b46a')+R(x0+lw-lm,y0,lm,lh,'#d9b46a')+R(x0+lm,y0,lw-2*lm,rail,'#e8cf98')+R(x0+lm,y0+lh-rail,lw-2*lm,rail,'#e8cf98');
+  for(let k=0;k<mr;k++){const yy=y0+rail+(k+1)*clearH/(mr+1)-middleH/2;b+=R(x0+lm,yy,lw-2*lm,middleH,'#e8cf98')}}
  return `<div class="drw"><div><b>الواجهة ${cd?'(بعد التجليد)':''}</b>${SVG(a)}</div><div><b>هيكل الخشب</b>${SVG(b)}</div></div><div class="mu">مقاس الضلفة ${f1(lw)}×${f1(lh)} سم — خارج الحلق ${f1(OW)}×${f1(OH)} سم</div>`}
 function doorSum(u,pa){const K=(a,b,t)=>`<div class="k ${t||''}"><span>${a}</span><span>${b}</span></div>`;
   const w=pa.filter(x=>x.m==='w'),wm=SM(u.wm)||firstK('w'),pr=wm?+wm.price||0:0,wk=1+(+S.p.wst||0)/100,cd=SM(u.cd),cf=SM(u.cf),
