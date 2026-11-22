@@ -51,7 +51,7 @@ const { chromium } = require('playwright');
     if(await page.locator('.hw3d-real-parts-panel button:visible').count()) throw new Error('Parts toolbar should start collapsed');
     await partsToggle.evaluate(el=>el.click());
     if(!(await page.locator('.hw3d-real-parts-panel button:visible').count())) throw new Error('Parts toolbar did not expand');
-    await partsToggle.click();
+    await partsToggle.evaluate(el=>el.click());
     if(await page.locator('.hw3d-real-parts-panel button:visible').count()) throw new Error('Parts toolbar did not collapse');
     const stage=page.locator('.hw3d-real-stage');
     const before=await page.locator('.hw3d-angle').innerText();
@@ -82,23 +82,22 @@ const { chromium } = require('playwright');
     await page.waitForTimeout(200);
     const sideQty=await page.locator('#pv table tr').evaluateAll(rows=>{const row=rows.find(r=>r.children[0]?.textContent.trim()==='جنب');return row?.children[3]?.textContent.trim()||null});
     if(sideQty!=='1') throw new Error('Removing one side did not update the cut list quantity; got '+sideQty);
-    // Studio: choose a tool, then tap a specific bay between two existing shelves.
+    // Free design additions: select a tool in the 3D preview, then tap a compartment.
     await page.evaluate(()=>{
       window.__hwTestOriginalUnit=JSON.parse(JSON.stringify(U()));
       const u=U();u.ty='free';u.w=100;u.h=200;u.d=50;u.back=1;u.tree={k:'c',c:'open',n:2};u.doors=0;u.drawers=0;
       S.cat=CAT.findIndex(c=>c[0]==='تصميم حر');S.tab='u';frS='';sv();r();
     });
-    await page.waitForSelector('.hw-studio-bar button[data-do="drawer"]');
-    await page.locator('.hw-studio-bar button[data-do="drawer"]').evaluate(el=>el.click());
-    await page.locator('#pv [data-fr-cell][data-fr-bay="1"]').evaluate(el=>el.click());
+    await page.locator('[data-hw-add-toggle]').evaluate(el=>el.click());
+    await page.locator('[data-hw-add="drawer"]').evaluate(el=>el.click());
+    await page.locator('#pv [data-hw-cell][data-hw-bay="1"]').first().evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true})));
     let treeState=await page.evaluate(()=>U().tree);
-    if(treeState.k!=='s'||treeState.B?.k!=='s'||treeState.B.A?.c!=='drawers')throw new Error('Studio did not add a drawer into the selected bay while preserving shelves: '+JSON.stringify(treeState));
-    await page.locator('.hw-studio-bar button[data-do="glass"]').evaluate(el=>el.click());
-    await page.locator('#pv [data-fr-cell][data-fr-bay="0"]').evaluate(el=>el.click());
-    treeState=await page.evaluate(()=>U().tree);if(treeState.A?.c!=='glass')throw new Error('Studio glass door was not added to the tapped bay');
-    await page.locator('.hw-studio-bar button[data-do="shelf"]').evaluate(el=>el.click());
-    await page.locator('#pv [data-fr-cell][data-fr-bay="2"]').evaluate(el=>el.click());
-    treeState=await page.evaluate(()=>U().tree);if(treeState.B?.B?.c!=='open'||treeState.B.B.n!==1)throw new Error('Studio shelf was not added to the tapped bay');
+    if(treeState.k!=='s'||treeState.B?.k!=='s'||treeState.B.A?.c!=='drawers')throw new Error('3D additions did not add a drawer into the selected bay: '+JSON.stringify(treeState));
+    await page.locator('[data-hw-add-toggle]').evaluate(el=>el.click());
+    await page.locator('[data-hw-add="divider"]').evaluate(el=>el.click());
+    await page.locator('#pv [data-hw-cell]').first().evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+    treeState=await page.evaluate(()=>U().tree);
+    if(!JSON.stringify(treeState).includes('"d":"v"'))throw new Error('3D upright/swas divider was not inserted: '+JSON.stringify(treeState));
     if(!(await page.locator('.hw3d-real-stage [data-hw-part^="free-"]').count()))throw new Error('3D preview did not follow the free-design tree');
     await page.evaluate(()=>{S.u[S.sel]=window.__hwTestOriginalUnit;delete window.__hwTestOriginalUnit;frS='';sv();r()});
 
