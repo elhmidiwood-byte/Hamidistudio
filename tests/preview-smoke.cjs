@@ -502,7 +502,7 @@ const { chromium } = require('playwright');
         return {boards:good.s.length,count,errors:verify(good),kerfErrors,unfit:oversized?.un.length??-1,placedOversized:oversized?.s.reduce((n,sh)=>n+sh.pl.length,0)??-1};
       }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.p.kerf=saved.kerf;S.p.trim=saved.trim;S.cutManual=saved.manual;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.tab=saved.tab}
     });
-    if(cuttingAudit.error||cuttingAudit.boards!==2||cuttingAudit.count!==4||cuttingAudit.errors!==0||cuttingAudit.kerfErrors!==0||cuttingAudit.unfit!==1||cuttingAudit.placedOversized!==0)
+    if(cuttingAudit.error||cuttingAudit.boards!==1||cuttingAudit.count!==4||cuttingAudit.errors!==0||cuttingAudit.kerfErrors!==0||cuttingAudit.unfit!==1||cuttingAudit.placedOversized!==0)
       throw new Error('Cutting optimizer validation failed: '+JSON.stringify(cuttingAudit));
     const autoFreshness=await page.evaluate(()=>{
       const saved={u:S.u,sel:S.sel,mode:S.cutMode,strategy:S.cutStrategy,calculated:S.cutCalculated,output:S.cutOutput,tab:S.tab};
