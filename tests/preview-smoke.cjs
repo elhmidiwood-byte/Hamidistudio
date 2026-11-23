@@ -1028,7 +1028,12 @@ const { chromium } = require('playwright');
     }
     const offlinePageErrors=pageErrors.slice(pageErrorsBeforeOffline);
     const offlineConsoleErrors=consoleErrors.slice(consoleErrorsBeforeOffline);
-    console.log('OFFLINE_ROOM_ERRORS '+JSON.stringify({pageErrors:offlinePageErrors,consoleErrors:offlineConsoleErrors}));
+    // Only the browser's expected disconnected-network message is tolerated offline.
+    // Never mask JavaScript/page errors or unrelated console errors during this phase.
+    const unexpectedOfflineConsoleErrors=offlineConsoleErrors.filter(message=>!/net::ERR_INTERNET_DISCONNECTED/i.test(message));
+    if(offlinePageErrors.length||unexpectedOfflineConsoleErrors.length)
+      throw new Error('Unexpected offline browser errors: '+JSON.stringify({pageErrors:offlinePageErrors,consoleErrors:unexpectedOfflineConsoleErrors,allOfflineConsoleErrors:offlineConsoleErrors}));
+    console.log('OFFLINE_ROOM_ERRORS '+JSON.stringify({pageErrors:offlinePageErrors,expectedNetworkErrors:offlineConsoleErrors}));
     console.log(JSON.stringify({ok:true,offlineRoomFallback:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,browserErrors:errors.length-offlinePageErrors.length-offlineConsoleErrors.length,offlineNetworkErrors:offlineConsoleErrors.length}));
   } finally {
     await browser.close();
