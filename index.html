@@ -1079,9 +1079,9 @@ GX.corner=(u,P,t)=>{
  add('corner-end-a','جنب نهاية الذراع الأول',['height','depth'],1,'b',1,0,null,{width:t,height:body,depth:d});
  add('corner-end-b','جنب نهاية الذراع الثاني',['height','width'],1,'b',1,0,null,{width:d,height:body,depth:t});
  add('corner-top-a','سقف الذراع الأول',['width','depth'],1,'b',1,0,null,{width:A-2*t,height:t,depth:d});
- add('corner-top-b','سقف الذراع الثاني',['width','depth'],1,'b',1,0,null,{width:A-t,height:t,depth:B-d-t});
+ add('corner-top-b','سقف الذراع الثاني',['width','depth'],1,'b',1,0,null,{width:d-t,height:t,depth:B-d-t});
  add('corner-base-a','قاعدة الذراع الأول',['width','depth'],1,'b',1,0,null,{width:A-2*t,height:t,depth:d});
- add('corner-base-b','قاعدة الذراع الثاني',['width','depth'],1,'b',1,0,null,{width:A-t,height:t,depth:B-d-t});
+ add('corner-base-b','قاعدة الذراع الثاني',['width','depth'],1,'b',1,0,null,{width:d-t,height:t,depth:B-d-t});
  if(u.back){
   add('corner-back-a','ظهر الذراع الأول',['width','height'],1,'k',0,0,null,{width:A-2*t,height:body,depth:Math.max(.5,MT(u.km,'k').t/10)});
   add('corner-back-b','ظهر الذراع الثاني',['height','depth'],1,'k',0,0,null,{width:Math.max(.5,MT(u.km,'k').t/10),height:body,depth:B-d-t});
@@ -1956,9 +1956,9 @@ r();
    ca('corner-end-a','جنب نهاية الذراع الأول',A/2-t,0,0,t,body,dep);
    ca('corner-end-b','جنب نهاية الذراع الثاني',-A/2,0,B-t,dep,body,t);
    ca('corner-top-a','سقف الذراع الأول',-A/2+t,body-t,0,A-t*2,t,dep);
-   ca('corner-top-b','سقف الذراع الثاني',-A/2+t,body-t,dep,A-t,t,B-dep-t);
+   ca('corner-top-b','سقف الذراع الثاني',-A/2+t,body-t,dep,dep-t,t,B-dep-t);
    ca('corner-base-a','قاعدة الذراع الأول',-A/2+t,0,0,A-t*2,t,dep);
-   ca('corner-base-b','قاعدة الذراع الثاني',-A/2+t,0,dep,A-t,t,B-dep-t);
+   ca('corner-base-b','قاعدة الذراع الثاني',-A/2+t,0,dep,dep-t,t,B-dep-t);
    if(u.back){ca('corner-back-a','ظهر الذراع الأول',-A/2+t,0,dep-kt,A-t*2,body,kt);ca('corner-back-b','ظهر الذراع الثاني',-A/2+dep-kt,0,dep,kt,body,B-dep-t)}
    if(pl>0){ca('corner-plinth-a','وزرة الذراع الأول',-A/2+dep,0,-t*.55,armA,pl,t);ca('corner-plinth-b','وزرة الذراع الثاني',-A/2-t*.55,0,dep,t,pl,armB)}
    const gap=1.2,doorA=Math.max(0,armA-gap),doorB=Math.max(0,armB-gap);
