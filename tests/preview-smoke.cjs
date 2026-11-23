@@ -515,6 +515,19 @@ const { chromium } = require('playwright');
       }finally{S.u=saved.u;S.sel=saved.sel;S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.tab=saved.tab;r()}
     });
     if(!(autoFreshness.after>autoFreshness.before))throw new Error('Automatic cutting did not refresh after a unit dimension edit: '+JSON.stringify(autoFreshness));
+    const strategyParity=await page.evaluate(()=>{
+      const saved={u:S.u,sel:S.sel,mode:S.cutMode,strategy:S.cutStrategy,calculated:S.cutCalculated,output:S.cutOutput,tab:S.tab};
+      try{
+        S.u=[nu('اختبار توافق الخطة والتكلفة',TPL['دولاب ضلفتين'])];S.sel=0;S.cutMode='auto';S.cutCalculated=true;S.tab='c';
+        const audit=strategy=>{
+          S.cutStrategy=strategy;const shown=cutBuildResults(),cost=calc();
+          return shown.map(x=>({id:x.id,shown:x.result.s.length,cost:cost.A[x.id]?.s.length??-1,unfit:x.result.un.length,errors:verify(x.result)}));
+        };
+        return {waste:audit('waste'),grain:audit('grain')};
+      }finally{S.u=saved.u;S.sel=saved.sel;S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.tab=saved.tab;r()}
+    });
+    if(['waste','grain'].some(k=>strategyParity[k].some(x=>x.shown!==x.cost||x.unfit||x.errors)))
+      throw new Error('Displayed cutting plan and cost board count disagree: '+JSON.stringify(strategyParity));
     await page.locator('#nv button').filter({hasText:'الأسعار'}).evaluate(el=>el.click());
     await page.waitForTimeout(120);
     if(await page.locator('#nv button').filter({hasText:'الخامات'}).count()) throw new Error('Legacy separate materials tab is still visible');
