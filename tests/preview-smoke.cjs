@@ -828,7 +828,7 @@ const { chromium } = require('playwright');
       const failures=[];let cases=0;
       try{
         S.cutMode='manual';S.cutMat=S.mats.find(x=>x.k==='b')?.id;S.p.trim=0;S.p.kerf=.3;
-        for(const strategy of ['waste','grain'])for(let batch=0;batch<18;batch++){
+        for(const strategy of ['waste','grain'])for(let batch=0;batch<50;batch++){
           S.cutStrategy=strategy;
           const rows=Array.from({length:1+(batch%7)},(_,i)=>({width:12+((batch*17+i*23)%96),height:10+((batch*31+i*19)%72),qty:1+((batch+i)%3),grainAxis:(i+batch)%2?'height':'width'}));
           S.cutManual=rows;
@@ -855,7 +855,7 @@ const { chromium } = require('playwright');
       }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.cutManual=saved.manual;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.p.trim=saved.trim;S.p.kerf=saved.kerf}
       return {cases,failures};
     });
-    if(cuttingPropertyAudit.cases!==36||cuttingPropertyAudit.failures.length)
+    if(cuttingPropertyAudit.cases!==100||cuttingPropertyAudit.failures.length)
       throw new Error('Cutting property tests failed: '+JSON.stringify(cuttingPropertyAudit));
     // Negative numeric inputs must never create negative costs, dimensions or quantities.
     const negativeInputAudit=await page.evaluate(()=>{
@@ -1000,7 +1000,7 @@ const { chromium } = require('playwright');
     if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
       throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
+    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,browserErrors:errors.length}));
   } finally {
     await browser.close();
   }
