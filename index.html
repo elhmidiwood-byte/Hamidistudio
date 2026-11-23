@@ -2946,16 +2946,20 @@ function mount(root){
   const hit=pick(e).find(h=>h.object.userData.key);
   if(!hit)return;
   const key=hit.object.userData.key,g=groups.get(key);if(!g)return;
+  const original={...g.userData};
   // A unit press is a selection/drag gesture, not an OrbitControls rotation.
-  // Stop it before OrbitControls sees the same pointerdown.
+  // Capture immediately so the drag remains attached even outside the canvas.
   e.preventDefault();e.stopImmediatePropagation();
   window.hwRoom3dSelect?.(key);
   updateRay(e);
-  const st=window.hwRoom3dState?.(),item=g.userData,wall=wallPlaneFor(item.wall||'back',st||state),grabPoint=new THREE.Vector3();
+  const st=window.hwRoom3dState?.(),item=original,wall=wallPlaneFor(item.wall||'back',st||state),grabPoint=new THREE.Vector3();
   const gotWall=wall&&raycaster.ray.intersectPlane(wall.plane,grabPoint);
   const along=wall?.along==='x'?grabPoint.x:grabPoint.z;
   const grabOffset=gotWall?{along:item.x+item.w/2-along*100,height:item.y+item.h/2-grabPoint.y*100}:{along:0,height:0};
-  dragWall=item.wall||'back';dragCandidate={key,g,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,wall:item.wall||'back',grabOffset};
+  dragWall=item.wall||'back';dragAlong=Number(item.x)||0;dragHeight=Number(item.y)||0;
+  dragCandidate={key,g,original,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,wall:item.wall||'back',grabOffset};
+  controls.enabled=false;
+  try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}
  },{capture:true,passive:false});
  renderer.domElement.addEventListener('pointermove',e=>{
   if(e.pointerType==='touch'&&touchPts.has(e.pointerId))touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -2967,8 +2971,7 @@ function mount(root){
    e.preventDefault();return;
   }
   if(dragCandidate&&e.pointerId===dragCandidate.pointerId&&!(e.pointerType==='touch'&&touchPts.size>1)&&Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>7){
-   dragging={...dragCandidate,moved:true};dragCandidate=null;controls.enabled=false;
-   try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}
+   dragging={...dragCandidate,moved:true,validMove:false};dragCandidate=null;
   }
   if(!dragging||e.pointerId!==dragging.pointerId)return;
   e.preventDefault();updateRay(e);
@@ -2985,16 +2988,21 @@ function mount(root){
   dragHeight=Math.max(0,Math.min(Math.max(0,st.H-item.h),hit.pt.y*100-h/2+off.height));
   if(dragHeight<8)dragHeight=0;
   setPlacement(dragging.g,{...item,wall:dragWall,x:dragAlong,y:dragHeight},st);
+  dragging.validMove=true;
  },{passive:false});
- const end=e=>{
-  if(dragCandidate&&e.pointerId===dragCandidate.pointerId)dragCandidate=null;
+ const releasePointer=e=>{try{if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId)}catch{}};
+ const end=(e,cancelled=false)=>{
+  if(dragCandidate&&e.pointerId===dragCandidate.pointerId){
+   dragCandidate=null;controls.enabled=true;releasePointer(e);return;
+  }
   if(!dragging||e.pointerId!==dragging.pointerId)return;
   const d=dragging;dragging=null;controls.enabled=true;
-  window.hwRoom3dMove?.(d.key,dragWall,Math.round(dragAlong),Math.round(dragHeight));
-  try{if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId)}catch{}
+  if(cancelled||!d.validMove)setPlacement(d.g,d.original,window.hwRoom3dState?.()||state);
+  else window.hwRoom3dMove?.(d.key,dragWall,Math.round(dragAlong),Math.round(dragHeight));
+  releasePointer(e);
  };
- renderer.domElement.addEventListener('pointerup',end);
- renderer.domElement.addEventListener('pointercancel',end);
+ renderer.domElement.addEventListener('pointerup',e=>end(e,false));
+ renderer.domElement.addEventListener('pointercancel',e=>end(e,true));
   const sync=()=>{const fresh=window.hwRoom3dState?.();if(!fresh)return;state=fresh;for(const g of groups.values()){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(v=>v.dispose())}})}groups.clear();state.items.forEach(item=>makeUnit(item));};
  // Orbit limits keep the camera in the room; never clamp its coordinates per frame.
  const tick=()=>{if(!mounts.has(root))return;controls.update();updateCameraSideWall();renderer.render(scene,camera);requestAnimationFrame(tick)};mounts.set(root,{scene,camera,controls,renderer,ro,host,sync});tick();
