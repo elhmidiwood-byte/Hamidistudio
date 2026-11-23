@@ -18,7 +18,7 @@ assert.equal(appManifest.name, 'Hammidi Studio');
 assert.equal(appManifest.short_name, 'Hammidi Studio');
 assert(appIcon.includes('<rect width="512" height="512" fill="#f3eadb"/>') && appIcon.includes('fill="#111111"'), 'Mobile launch icon must use the approved beige field and black brand mark');
 assert.deepEqual(appManifest.icons, [
-  {src:'./pwa-icon.svg?v=22',sizes:'any',type:'image/svg+xml',purpose:'any maskable'}
+  {src:'./pwa-icon.svg?v=22',sizes:'any',type:'image/svg+xml',purpose:'any'}
 ], 'Android and desktop installs must receive the refreshed white-and-black brand icon');
 assert(appSource.includes('rel="icon" type="image/svg+xml" href="./pwa-icon.svg?v=22"') && appSource.includes('rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=22"') && appSource.includes('msapplication-TileImage'), 'Browser, iOS and Windows icon links must use the same versioned brand icon');
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-worker.js'), 'utf8');
