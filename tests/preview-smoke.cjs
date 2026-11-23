@@ -15,10 +15,13 @@ const appManifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../manifest
 const appIcon = fs.readFileSync(path.join(__dirname, '../icon.svg'), 'utf8');
 assert.equal(appManifest.name, 'Hammidi Studio');
 assert.equal(appManifest.short_name, 'Hammidi Studio');
-assert.deepEqual(appManifest.icons, [{src:'./icon.svg?v=15',sizes:'any',type:'image/svg+xml',purpose:'any'}], 'All install surfaces must use one unified app icon');
-assert(!appIcon.includes('<rect') && !appIcon.includes('<metadata>'), 'The unified app icon must have a transparent background');
+assert.deepEqual(appManifest.icons, [
+  {src:'./icon-192.png?v=16',sizes:'192x192',type:'image/png',purpose:'any'},
+  {src:'./icon-512.png?v=16',sizes:'512x512',type:'image/png',purpose:'any'}
+], 'Android and desktop installs must receive explicit PNG icons at standard sizes');
+assert(appSource.includes('rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=16"') && appSource.includes('rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=16"') && appSource.includes('msapplication-TileImage'), 'Browser, iOS and Windows icon links must use the same versioned brand icon');
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-worker.js'), 'utf8');
-assert(serviceWorkerSource.includes('hamidi-studio-v15') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
+assert(serviceWorkerSource.includes('hamidi-studio-v16') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
 assert(appSource.includes('data-room-svg-fallback') && appSource.includes('roomFallback.hidden=true'), 'Room preview must retain its SVG fallback when Three.js or WebGL is unavailable');
 assert(appSource.includes('controls.enablePan=true') && appSource.includes('THREE.TOUCH.DOLLY_PAN'), 'Room two-finger pan/zoom controls are missing');
 assert(!appSource.includes('اتجاه عروق القطعة') && !appSource.includes('grainAxis'), 'Manual cutting must not ask the user to choose grain direction');
