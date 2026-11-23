@@ -6,7 +6,6 @@ on:
     paths:
       - "shahin-worker/**"
       - "wrangler.toml"
-      - "index.html"
       - ".github/workflows/deploy-shahin-worker.yml"
   workflow_dispatch:
 permissions:
