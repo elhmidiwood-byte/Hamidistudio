@@ -335,8 +335,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const candidates=audit.map(x=>({...x,pointerHits:window.hwRoom3dPointerAudit?.(x.screenCenter?.x,x.screenCenter?.y)||[]}));
       const start=candidates.find(x=>x.screenCenter?.visible&&x.pointerHits?.[0]?.key===x.key);
       if(!start)return {error:'no visible unit face after camera reset',audit};
-      const target=start.wallDropPoints?.find(x=>x.wall!==start.wall&&x.visible&&window.hwRoom3dWallHitAudit?.(x.x,x.y)?.chosen?.wall===x.wall);
-      return {start,target};
+      const points=(start.wallDropPoints||[]).map(x=>({...x,hit:window.hwRoom3dWallHitAudit?.(x.x,x.y)||null}));
+      const target=points.find(x=>x.wall!==start.wall&&x.visible&&x.hit?.chosen?.wall===x.wall);
+      return {start,points,target};
     });
     if(dragAfterCamera.error||!dragAfterCamera.target)throw new Error('Room drag target could not be projected from the current camera: '+JSON.stringify(dragAfterCamera));
     const liveDragStart=dragAfterCamera.start,liveDragTarget=dragAfterCamera.target,liveDragKey=liveDragStart.key;
