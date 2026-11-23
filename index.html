@@ -1831,6 +1831,7 @@ r();
    ca('corner-base-a','قاعدة الذراع الأول',-A/2+t,0,0,A-t*2,t,dep);
    ca('corner-base-b','قاعدة الذراع الثاني',-A/2+t,0,dep,A-t,t,B-dep-t);
    if(u.back){ca('corner-back-a','ظهر الذراع الأول',-A/2+t,0,dep-kt,A-t*2,body,kt);ca('corner-back-b','ظهر الذراع الثاني',-A/2+dep-kt,0,dep,kt,body,B-dep-t)}
+   if(pl>0){ca('corner-plinth-a','وزرة الذراع الأول',-A/2+dep,0,-t*.55,armA,pl,t);ca('corner-plinth-b','وزرة الذراع الثاني',-A/2-t*.55,0,dep,t,pl,armB)}
    const gap=1.2,doorA=Math.max(0,armA-gap),doorB=Math.max(0,armB-gap);
    if(showDoors&&+u.doors>0){ca('corner-door-a','ضلفة الذراع الأول',-A/2+dep+gap/2,t,-t*.55,doorA,Math.max(1,body-t),t,u.dg&&u.dg[0]?'glass':'door');ca('corner-door-b','ضلفة الذراع الثاني',-A/2-t*.55,t,dep+gap/2,t,Math.max(1,body-t),doorB,u.dg&&u.dg[1]?'glass':'door')}
    const shelfN=Math.max(0,Math.round(+u.shelves||0));
