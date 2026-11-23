@@ -858,7 +858,43 @@ let rmSel=null,rmCamera=0;
 const RMC=['#d9b46a','#c9a227','#b98c45','#e0c27a','#a9824a','#8a6a16'];
 const rmI=()=>{const out=[];S.u.forEach((u,i)=>{if(u.ty==='door')return;const q=Math.max(1,Math.min(30,Math.round(+u.q||1)));for(let k=0;k<q;k++)out.push({key:i+':'+k,i,u,n:q>1?u.n+' '+(k+1):u.n})});return out};
 const rmClamp=(value,max)=>Math.max(0,Math.min(Math.max(0,max),Number.isFinite(+value)?+value:0));
-function rmInit(){const R=S.room=S.room||{};R.W=Math.max(100,+R.W||400);R.L=Math.max(100,+R.L||300);R.H=Math.max(200,+R.H||270);R.p=R.p||{};const I=rmI(),keys=new Set(I.map(x=>x.key));Object.keys(R.p).forEach(k=>{if(!keys.has(k))delete R.p[k]});let bx=0,by=0;I.forEach(it=>{let p=R.p[it.key];const w=Math.max(1,+it.u.w||60),h=Math.max(1,+it.u.h||80);if(!p){p={wall:'back',x:bx,z:0};if(bx+w>R.W){p.wall='right';p.x=by;by+=w+2}else bx+=w+2;R.p[it.key]=p}p.wall=['back','front','left','right'].includes(p.wall)?p.wall:'back';const wallLength=(p.wall==='back'||p.wall==='front')?R.W:R.L;p.x=rmClamp(p.x,wallLength-w);p.z=rmClamp(p.z,R.H-h)});return I}
+function rmInit(){
+ const R=S.room=S.room||{};R.W=Math.max(100,+R.W||400);R.L=Math.max(100,+R.L||300);R.H=Math.max(200,+R.H||270);R.p=R.p||{};
+ const I=rmI(),keys=new Set(I.map(x=>x.key)),walls=['back','right','front','left'];
+ Object.keys(R.p).forEach(k=>{if(!keys.has(k))delete R.p[k]});
+ const occupied={back:[],right:[],front:[],left:[]};
+ // Keep every existing placement first. New quantity instances must be placed
+ // around these units, not from x=0 again when an earlier item already exists.
+ I.forEach(it=>{
+  const p=R.p[it.key];if(!p)return;
+  const w=Math.max(1,+it.u.w||60),h=Math.max(1,+it.u.h||80);
+  p.wall=walls.includes(p.wall)?p.wall:'back';
+  const limit=(p.wall==='back'||p.wall==='front')?R.W:R.L;
+  p.x=rmClamp(p.x,limit-w);p.z=rmClamp(p.z,R.H-h);
+  occupied[p.wall].push({x:p.x,z:p.z,w,h,key:it.key});
+ });
+ I.forEach(it=>{
+  if(R.p[it.key])return;
+  const w=Math.max(1,+it.u.w||60),h=Math.max(1,+it.u.h||80);
+  let chosen=null;
+  for(const wall of walls){
+   const limit=(wall==='back'||wall==='front')?R.W:R.L,used=occupied[wall];
+   const xs=[...new Set([0,...used.map(o=>o.x+o.w+2)])].sort((a,b)=>a-b);
+   const zs=[...new Set([0,...used.map(o=>o.z+o.h+2)])].sort((a,b)=>a-b);
+   for(const z of zs){for(const x of xs){
+    if(x+w>limit+.001||z+h>R.H+.001)continue;
+    const collides=used.some(o=>!(x+w+2<=o.x||o.x+o.w+2<=x||z+h+2<=o.z||o.z+o.h+2<=z));
+    if(!collides){chosen={wall,x,z};break}
+   }if(chosen)break}
+   if(chosen)break;
+  }
+  // If the room genuinely has no free wall area, retain a visible placement;
+  // the geometry audit will expose the overlap instead of silently dropping it.
+  if(!chosen)chosen={wall:'back',x:0,z:0,overlap:true};
+  R.p[it.key]=chosen;occupied[chosen.wall].push({x:chosen.x,z:chosen.z,w,h,key:it.key});
+ });
+ return I;
+}
 const rmDim=x=>({w:Math.max(1,+x.u.w||60),h:Math.max(1,+x.u.h||80),d:Math.max(1,+FD(x.u)||55)});
 const rmSafe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rm3dMarkup(){
