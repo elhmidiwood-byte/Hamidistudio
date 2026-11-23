@@ -7,7 +7,7 @@ const fallbackStart = workerSource.indexOf('function normalizeArabicDigits');
 const fallbackEnd = workerSource.indexOf('function deterministicCreateFallback', fallbackStart);
 if (fallbackStart < 0 || fallbackEnd < 0) throw new Error('Could not isolate Shahin free-design fallback for regression tests');
 const fallbackContext = {};
-vm.runInNewContext(workerSource.slice(fallbackStart, fallbackEnd) + '\\nthis.__freeDesignFallback = deterministicFreeDesignFallback;', fallbackContext, {timeout:1000});
+vm.runInNewContext(workerSource.slice(fallbackStart, fallbackEnd) + '\nthis.__freeDesignFallback = deterministicFreeDesignFallback;', fallbackContext, {timeout:1000});
 const freeDesignFallback = fallbackContext.__freeDesignFallback;
 const labelledFallback = freeDesignFallback('صمملي مكتبة العرض 120 سم الارتفاع 200 سم العمق 30 سم فيها 5 رفوف');
 if (!labelledFallback || labelledFallback.action.width !== 120 || labelledFallback.action.height !== 200 || labelledFallback.action.depth !== 30 || labelledFallback.action.layout.count !== 5)
