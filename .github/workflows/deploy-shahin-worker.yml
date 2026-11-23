@@ -23,12 +23,16 @@ jobs:
       - name: Inspect Cloudflare Workers Builds trigger (read-only)
         continue-on-error: true
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_BUILDS_API_TOKEN: ${{ secrets.CLOUDFLARE_BUILDS_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set +e
+          if [[ -z "$CLOUDFLARE_BUILDS_API_TOKEN" ]]; then
+            echo "::notice::Optional CLOUDFLARE_BUILDS_API_TOKEN is not set; native Workers Builds configuration cannot be inspected yet."
+            exit 0
+          fi
           scripts=$(curl --silent --show-error --max-time 20 \
-            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            -H "Authorization: Bearer $CLOUDFLARE_BUILDS_API_TOKEN" \
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts")
           tag=$(echo "$scripts" | jq -r '.result[]? | select(.id == "hammidi-shahin") | .tag' | head -n 1)
           if [[ -z "$tag" || "$tag" == "null" ]]; then
