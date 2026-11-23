@@ -2889,6 +2889,7 @@ function mount(root){
  let pinching=false,pinchStart=0,pinchCameraDistance=0,pinchDirection=new THREE.Vector3();
  let dragCandidate=null,dragging=null,dragWall='back',dragAlong=0,dragHeight=0;
  const touchDistance=()=>{const pts=[...touchPts.values()].slice(0,2);return pts.length===2?Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y):0};
+ window.hwRoom3dDragDebug={};
  renderer.domElement.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='touch')return;
   touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -2951,6 +2952,7 @@ function mount(root){
   if(e.pointerType==='mouse'&&e.button!==0)return;
   if(e.pointerType==='touch'&&touchPts.size>1)return;
   const hit=pick(e).find(h=>h.object.userData.key);
+  window.hwRoom3dDragDebug.lastDown={x:e.clientX,y:e.clientY,pointerType:e.pointerType,hit:!!hit,canvas:renderer.domElement.getBoundingClientRect().toJSON?.()||null};
   if(!hit)return;
   const key=hit.object.userData.key,g=groups.get(key);if(!g)return;
   const original={...g.userData};
@@ -2983,7 +2985,9 @@ function mount(root){
   if(!dragging||e.pointerId!==dragging.pointerId)return;
   e.preventDefault();updateRay(e);
   const st=window.hwRoom3dState?.();if(!st)return;
-  const hit=visibleWallHit(st);if(!hit)return;
+  const hit=visibleWallHit(st);
+  window.hwRoom3dDragDebug.lastMove={x:e.clientX,y:e.clientY,candidate:!!dragCandidate,dragging:!!dragging,wallHit:hit?.wall||null};
+  if(!hit)return;
   const item=dragging.g.userData,w=item.w/100,h=item.h/100,along=hit.along==='x'?hit.pt.x:hit.pt.z;
   if(hit.wall!==dragWall){
    // A new wall has a different along-axis; re-anchor the cabinet center under the pointer.
@@ -2996,6 +3000,7 @@ function mount(root){
   if(dragHeight<8)dragHeight=0;
   setPlacement(dragging.g,{...item,wall:dragWall,x:dragAlong,y:dragHeight},st);
   dragging.validMove=true;
+  window.hwRoom3dDragDebug.lastPlacement={wall:dragWall,x:dragAlong,y:dragHeight};
  },{passive:false});
  const releasePointer=e=>{try{if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId)}catch{}};
  const end=(e,cancelled=false)=>{
