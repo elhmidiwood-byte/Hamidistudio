@@ -18,7 +18,7 @@ assert.equal(appManifest.short_name, 'Hammidi Studio');
 assert.deepEqual(appManifest.icons, [{src:'./icon.svg?v=15',sizes:'any',type:'image/svg+xml',purpose:'any'}], 'All install surfaces must use one unified app icon');
 assert(!appIcon.includes('<rect') && !appIcon.includes('<metadata>'), 'The unified app icon must have a transparent background');
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-worker.js'), 'utf8');
-assert(serviceWorkerSource.includes('hamidi-studio-v15') && serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must refresh already-open clients onto the latest app shell');
+assert(serviceWorkerSource.includes('hamidi-studio-v15') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
 assert(appSource.includes('data-room-svg-fallback') && appSource.includes('roomFallback.hidden=true'), 'Room preview must retain its SVG fallback when Three.js or WebGL is unavailable');
 assert(appSource.includes('controls.enablePan=true') && appSource.includes('THREE.TOUCH.DOLLY_PAN'), 'Room two-finger pan/zoom controls are missing');
 assert(!appSource.includes('اتجاه عروق القطعة') && !appSource.includes('grainAxis'), 'Manual cutting must not ask the user to choose grain direction');
