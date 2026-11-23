@@ -603,6 +603,7 @@ function verify(r){
    if(gapX<-eps&&gapY<-eps)e++;
    else if(gapX>=-eps&&gapY<-eps&&gapX+eps<kerf)e++;
    else if(gapY>=-eps&&gapX<-eps&&gapY+eps<kerf)e++;
+   else if(gapX>=-eps&&gapY>=-eps&&gapX+eps<kerf&&gapY+eps<kerf)e++;
   }
  })});
  r.un.forEach(p=>{if(p.cutId){if(seen.has(p.cutId))e++;seen.add(p.cutId)}});
