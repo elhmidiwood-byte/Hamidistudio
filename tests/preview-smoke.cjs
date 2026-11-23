@@ -297,9 +297,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove(item.key,'back',0,0)});
     await page.waitForTimeout(120);
     const dragAudit=await page.evaluate(()=>window.hwRoom3dAudit?.()||[]);
-    const dragStart=dragAudit.find(x=>x.screenCenter?.visible&&window.hwRoom3dPointerAudit?.(x.screenCenter.x,x.screenCenter.y)?.length);
+    const dragCandidates=await page.evaluate(()=> (window.hwRoom3dAudit?.()||[]).map(x=>({...x,pointerHits:window.hwRoom3dPointerAudit?.(x.screenCenter?.x,x.screenCenter?.y)||[]})));
+    const dragStart=dragCandidates.find(x=>x.screenCenter?.visible&&x.pointerHits?.length);
     if(!dragStart)throw new Error('Room drag test could not locate a rendered unit face: '+JSON.stringify(dragAudit));
-    const pointerHits=await page.evaluate(p=>window.hwRoom3dPointerAudit?.(p.x,p.y)||[],dragStart.screenCenter);
+    const pointerHits=dragStart.pointerHits;
     const dragKey=pointerHits[0]?.key;
     const actualUnit=dragAudit.find(x=>x.key===dragKey);
     if(!actualUnit?.wallDropPoints?.length)throw new Error('Room drag test could not resolve the actually visible unit: '+JSON.stringify({dragStart,pointerHits,dragAudit}));
