@@ -2866,7 +2866,14 @@ function mount(root){
  window.hwRoom3dAudit=()=>Array.from(groups.entries()).map(([key,g])=>{
   const item=g.userData,box=new THREE.Box3().setFromObject(g),limit=(item.wall==='back'||item.wall==='front'?state.W:state.L)/100,start=(Number(item.x)||0)/100,end=start+(Number(item.w)||0)/100;
   const rect=renderer.domElement.getBoundingClientRect(),toScreen=v=>{const p=v.clone().project(camera);return {x:rect.left+(p.x+1)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2,depth:p.z,visible:p.z>-1&&p.z<1}};
-  const center=box.getCenter(new THREE.Vector3());
+  // Aim at the actual front panel plane, not the empty center of the cabinet.
+  // Cabinet interiors are hollow, so a ray through the bounding-box center
+  // often hits nothing and cannot begin a drag.
+  const x=(Number(item.x)||0)/100,y0=(Number(item.y)||0)/100,w=(Number(item.w)||0)/100,h=(Number(item.h)||0)/100,d=(Number(item.d)||0)/100;
+  const center=item.wall==='back'?new THREE.Vector3(x+w/2,y0+h/2,d+.002):
+   item.wall==='front'?new THREE.Vector3(x+w/2,y0+h/2,state.L/100-d-.002):
+   item.wall==='right'?new THREE.Vector3(state.W/100-d-.002,y0+h/2,x+w/2):
+   new THREE.Vector3(d+.002,y0+h/2,x+w/2);
   const y=Math.min(state.H/100-.1,Math.max(.5,state.H/100*.55));
   const wallDropPoints=[
    {wall:'back',point:new THREE.Vector3(state.W/200,y,0)},
