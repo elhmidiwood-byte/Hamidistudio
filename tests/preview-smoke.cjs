@@ -645,7 +645,7 @@ const { chromium } = require('playwright');
     // Standard floor-unit side and back cut sizes must match the canonical 3D panel dimensions.
     const standardPanelAudit=await page.evaluate(()=>{
       const name='وحدة أرضية ضلفتين';S.u=[nu(name,{...TPL[name],w:90,h:82,d:58,pl:10,back:1,doors:2,drawers:1,dg:[]})];S.sel=0;
-      const u=U(),model=window.hwGetDesignModel(u),rows=gen(u,S.sel),left=model.parts.find(p=>p.id==='left'),back=model.parts.find(p=>p.id==='back'),doors=model.parts.filter(p=>/^door\\d+$/.test(p.id)),drawers=model.parts.filter(p=>/^drawer\\d+$/.test(p.id));
+      const u=U(),model=window.hwGetDesignModel(u),rows=gen(u,S.sel),left=model.parts.find(p=>p.id==='left'),back=model.parts.find(p=>p.id==='back'),doors=model.parts.filter(p=>/^door\d+$/.test(p.id)),drawers=model.parts.filter(p=>/^drawer\d+$/.test(p.id));
       const side=rows.find(x=>x.n==='جنب'),backRow=rows.find(x=>x.n==='ظهر'||x.n==='ظهر (مقسوم لأجزاء)'),doorRow=rows.find(x=>x.n==='ضلفة'),drawerRow=rows.find(x=>x.n==='وش درج');
       return {bodyHeight:model.geometry.bodyH,side,sideExpected:left?[Math.max(left.height,left.depth),Math.min(left.height,left.depth)]:null,
         back,backRow,backExpected:back?[Math.max(back.width,back.height),Math.min(back.width,back.height)]:null,
