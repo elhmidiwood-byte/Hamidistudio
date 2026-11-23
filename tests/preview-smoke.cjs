@@ -644,8 +644,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const hit=svg?.querySelector('rect[data-fr-drag-hit]');if(!svg||!hit)return {error:'drag surface missing'};
       const b=hit.getBoundingClientRect(),x=b.left+b.width*.5,y=b.top+b.height*.5,initial=frDrag.pos;
       const event=(type,cx,cy)=>new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:41,pointerType:'mouse',isPrimary:true,clientX:cx,clientY:cy});
-      hit.dispatchEvent(event('pointerdown',x,y));svg.dispatchEvent(event('pointermove',x+36,y));svg.dispatchEvent(event('pointerup',x+36,y));
-      return {initial,after:frDrag.pos,distance:frDragDistance(),line:!!document.getElementById('fr-drag-line')};
+      hit.dispatchEvent(event('pointerdown',x,y));svg.dispatchEvent(event('pointermove',x+36,y));
+      return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{svg.dispatchEvent(event('pointerup',x+36,y));resolve({initial,after:frDrag.pos,distance:frDragDistance(),line:!!document.getElementById('fr-drag-line')})})));
     });
     if(pointerDrag.error||Math.abs(pointerDrag.after-pointerDrag.initial)<1||!pointerDrag.line)throw new Error('Pointer dragging the vertical sawas did not move the visible line: '+JSON.stringify(pointerDrag));
     await page.evaluate(()=>window.hwStudioDragCommit());
