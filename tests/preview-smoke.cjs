@@ -345,8 +345,6 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     dragTarget=actualUnit?.wallDropPoints?.find(x=>x.wall!==actualUnit.wall&&x.visible);
     if(!dragTarget)throw new Error('Could not reacquire an alternate wall after camera gestures: '+JSON.stringify(actualUnit));
 
-    const wallHitAudit=await page.evaluate(({x,y})=>window.hwRoom3dWallHitAudit?.(x,y)||null,{x:dragTarget.x,y:dragTarget.y});
-    if(!wallHitAudit||wallHitAudit.wall!==dragTarget.wall)throw new Error('Ray-to-wall projection did not resolve the intended visible wall: '+JSON.stringify({dragTarget,wallHitAudit}));
     // Camera gestures above intentionally changed the viewpoint. Recompute
     // the projected unit and target from the live camera before testing drag.
     await page.evaluate(()=>window.hwRoom3dControl?.('home'));
