@@ -2976,6 +2976,7 @@ function mount(root){
   return true;
  };
  const finishUnitDrag=(e,cancelled=false)=>{
+  window.hwRoom3dDragDebug.finish={id:e.pointerId,cancelled,mode:touchMode,candidate:!!dragCandidate,dragging:!!dragging,validMove:!!dragging?.validMove};
   if(dragCandidate&&e.pointerId===dragCandidate.pointerId){dragCandidate=null;return}
   if(!dragging||e.pointerId!==dragging.pointerId)return;
   const d=dragging;dragging=null;
@@ -2991,6 +2992,7 @@ function mount(root){
   touchPinchStart={...pair,camera:camera.position.clone(),target:controls.target.clone(),rect:renderer.domElement.getBoundingClientRect(),fov:camera.fov};
  };
  const handleTouchDown=e=>{
+  window.hwRoom3dDragDebug.touchDown={id:e.pointerId,x:e.clientX,y:e.clientY,mode:touchMode,activeBefore:touchPts.size};
   e.preventDefault();e.stopImmediatePropagation();
   touchPts.set(e.pointerId,pointerPosition(e));
   try{host.setPointerCapture(e.pointerId)}catch{}
@@ -3013,6 +3015,7 @@ function mount(root){
   if(e.pointerType==='touch'){
    if(!touchPts.has(e.pointerId))return;
    touchPts.set(e.pointerId,pointerPosition(e));
+   window.hwRoom3dDragDebug.touchMove={id:e.pointerId,mode:touchMode,active:touchPts.size,candidate:!!dragCandidate,dragging:!!dragging,x:e.clientX,y:e.clientY};
    if(touchMode==='pinch'&&touchPts.size>=2&&touchPinchStart){
     const now=touchMidAndDistance(),base=touchPinchStart,rect=base.rect;
     if(!now)return;
