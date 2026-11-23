@@ -337,13 +337,15 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(roomTouchAudit.error||!roomTouchAudit.oneFingerChanged||!roomTouchAudit.twoFingerChanged)throw new Error('Room touch orbit/pan/zoom gestures did not move the camera: '+JSON.stringify(roomTouchAudit));
     if(roomTouchAudit.final.activeTouches!==0||!roomTouchAudit.final.controlsEnabled)throw new Error('Room touch gestures did not release pointer state cleanly: '+JSON.stringify(roomTouchAudit.final));
 
+    const wallHitAudit=await page.evaluate(({x,y})=>window.hwRoom3dWallHitAudit?.(x,y)||null,{x:dragTarget.x,y:dragTarget.y});
+    if(!wallHitAudit||wallHitAudit.wall!==dragTarget.wall)throw new Error('Ray-to-wall projection did not resolve the intended visible wall: '+JSON.stringify({dragTarget,wallHitAudit}));
     await page.mouse.move(dragStart.screenCenter.x,dragStart.screenCenter.y);
     await page.mouse.down();
     await page.mouse.move(dragTarget.x,dragTarget.y,{steps:8});
     await page.mouse.up();
     await page.waitForTimeout(180);
     const dragged=await page.evaluate(key=>window.hwRoom3dState?.()?.items?.find(x=>x.key===key)||null,dragKey);
-    if(!dragged||dragged.wall!==dragTarget.wall)throw new Error('Dragging a room unit to another visible wall did not change its wall: '+JSON.stringify({dragKey,dragStart,actualUnit,dragTarget,dragged,debug:await page.evaluate(()=>window.hwRoom3dDragDebug),pointerHits,canvasRect:dragStart.canvasRect}));
+    if(!dragged||dragged.wall!==dragTarget.wall)throw new Error('Dragging a room unit to another visible wall did not change its wall: '+JSON.stringify({dragKey,dragStart,actualUnit,dragTarget,dragged,debug:await page.evaluate(()=>window.hwRoom3dDragDebug),history:await page.evaluate(()=>window.hwRoom3dDragHistory),pointerHits,canvasRect:dragStart.canvasRect}));
     if(!Number.isFinite(dragged.x)||!Number.isFinite(dragged.y)||dragged.x<0||dragged.y<0)throw new Error('Room drag produced invalid unit coordinates: '+JSON.stringify(dragged));
     await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove(item.key,'back',0,0)});
     const roomModel=await page.evaluate(()=>{const state=window.hwRoom3dState?.(),item=state?.items?.[0];return {parts:item?.parts?.length||0,finish:state?.finish?.key,expectedFinish:window.hwGetRoomFinishData?.().key}});
