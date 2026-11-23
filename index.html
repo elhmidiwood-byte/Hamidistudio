@@ -2034,7 +2034,7 @@ r();
    if(freeInfo){
     a=part[freeInfo.axis]-(freeInfo.offset||0);
     if(freeInfo.second)b=part[freeInfo.second]-(freeInfo.secondOffset||0);
-   }else if(part.id==='back'){a=part.height;b=part.width}
+   }else if(part.id==='back'){a=Math.max(part.height,part.width);b=Math.min(part.height,part.width)}
    else if(['left','right'].includes(part.id)||/^divider\d+$/.test(part.id))a=part.height;
    else if(/^door\d+$/.test(part.id)||part.id==='sliding'){a=part.height;b=part.width}
    else if(/^drawer\d+$/.test(part.id)){a=part.width-.3;b=part.height-.3}
