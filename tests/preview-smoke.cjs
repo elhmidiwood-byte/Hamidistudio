@@ -1008,6 +1008,24 @@ const { chromium } = require('playwright');
       const warningAudit=await page.evaluate(name=>{const old={u:S.u,sel:S.sel,strategy:S.cutStrategy};try{S.u=[nu(name,TPL[name])];S.sel=0;S.cutStrategy='grain';const c=calc();return {hasUnfit:Object.values(c.A).some(x=>x.un.length>0),warned:c.warn.some(x=>x.includes('قطع أكبر من اللوح'))}}finally{S.u=old.u;S.sel=old.sel;S.cutStrategy=old.strategy}},firstUnfitTemplate);
       if(!warningAudit.hasUnfit||!warningAudit.warned)throw new Error('Oversized pieces are not clearly surfaced to the user: '+JSON.stringify({firstUnfitTemplate,warningAudit}));
     }
+    const incompleteQuoteGuardAudit=await page.evaluate(()=>{
+      const old={u:S.u,sel:S.sel,cust:S.cust,strategy:S.cutStrategy};
+      try{
+        const name='سرير مزدوج (راسية عالية)';
+        S.u=[nu(name,TPL[name])];S.sel=0;S.cutStrategy='grain';S.cust=1;
+        const c=calc(),html=tCost(),order=ordAuto(),archive=hwArchiveSummary();
+        return {
+          unfitCount:c.unfitCount,
+          cutPlanComplete:c.cutPlanComplete,
+          quoteBlocked:html.includes('لا يمكن إصدار عرض سعر نهائي')&&!html.includes('<h3>عرض سعر</h3>'),
+          printDisabled:html.includes('disabled title="التقطيع غير مكتمل؛ لا يمكن طباعة عرض سعر"'),
+          orderBlocked:order.includes('لا يمكن إنشاء طلب خامات تلقائي'),
+          archiveMarkedIncomplete:archive.estimateComplete===false&&archive.unfitPieces===c.unfitCount
+        };
+      }finally{S.u=old.u;S.sel=old.sel;S.cust=old.cust;S.cutStrategy=old.strategy}
+    });
+    if(!(incompleteQuoteGuardAudit.unfitCount>0&&!incompleteQuoteGuardAudit.cutPlanComplete&&incompleteQuoteGuardAudit.quoteBlocked&&incompleteQuoteGuardAudit.printDisabled&&incompleteQuoteGuardAudit.orderBlocked&&incompleteQuoteGuardAudit.archiveMarkedIncomplete))
+      throw new Error('Incomplete cutting plan was allowed to produce a final quote/order: '+JSON.stringify(incompleteQuoteGuardAudit));
     if(allTemplateGrainAudit.failures.length)throw new Error('Built-in template grain audit failed: '+JSON.stringify(allTemplateGrainAudit));
     const backEditQuantityAudit=await page.evaluate(()=>{
       const u=nu('دولاب 4 ضلف',TPL['دولاب 4 ضلف']);u.q=2;u.hw3dDims={back:{width:180,height:210,depth:5}};
