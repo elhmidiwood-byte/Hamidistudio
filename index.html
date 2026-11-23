@@ -2520,17 +2520,21 @@ function mount(root){
  const host=root.querySelector('[data-room-canvas]');if(!host)return;
  let state=window.hwRoom3dState?.();if(!state)return;
  const scene=new THREE.Scene();scene.background=new THREE.Color('#eee9df');
- const maxRoom=Math.max(state.W,state.L,state.H)/100,target=new THREE.Vector3(state.W/200,state.H/200,state.L/200),viewDir=new THREE.Vector3(.9,.68,1.08).normalize(),fitDistance=maxRoom*1.38;
- const camera=new THREE.PerspectiveCamera(48,1,.05,Math.max(100,maxRoom*30));camera.position.copy(target).addScaledVector(viewDir,fitDistance);
+ const maxRoom=Math.max(state.W,state.L,state.H)/100,target=new THREE.Vector3(state.W/200,state.H*.55/100,0);
+ const camera=new THREE.PerspectiveCamera(72,1,.03,Math.max(100,maxRoom*30));camera.position.set(state.W/200,state.H*.55/100,state.L/200);
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.domElement.style.touchAction='none';renderer.domElement.style.userSelect='none';renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=true;controls.screenSpacePanning=false;controls.minDistance=Math.max(.18,maxRoom*.035);controls.maxDistance=Math.max(30,maxRoom*8);controls.maxPolarAngle=Math.PI*.495;controls.target.copy(target);controls.update();
  scene.add(new THREE.HemisphereLight(0xffffff,0xb4a58d,2.1));
  const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-4,7,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
  const mat=(color,rough=.82)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0});
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(state.W/100,state.L/100),mat('#c9c4bb'));floor.rotation.x=-Math.PI/2;floor.position.set(state.W/200,.001,state.L/200);floor.receiveShadow=true;scene.add(floor);
- const wallMat=mat('#e9e5dc'),wallMat2=mat('#ddd8ce');
- const back=new THREE.Mesh(new THREE.BoxGeometry(state.W/100,state.H/100,.035),wallMat);back.position.set(state.W/200,state.H/200,-.0175);back.receiveShadow=true;scene.add(back);
- const left=new THREE.Mesh(new THREE.BoxGeometry(.035,state.H/100,state.L/100),wallMat2);left.position.set(-.0175,state.H/200,state.L/200);left.receiveShadow=true;scene.add(left);
+ const wallMat=new THREE.MeshStandardMaterial({color:'#e9e5dc',roughness:.9,side:THREE.DoubleSide,transparent:true,opacity:.28,depthWrite:false});
+ const wallMat2=new THREE.MeshStandardMaterial({color:'#ddd8ce',roughness:.9,side:THREE.DoubleSide,transparent:true,opacity:.28,depthWrite:false});
+ const wall=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);return o};
+ wall(state.W/100,state.H/100,.035,state.W/200,state.H/200,-.0175,wallMat);
+ wall(state.W/100,state.H/100,.035,state.W/200,state.H/200,state.L/100+.0175,wallMat);
+ wall(.035,state.H/100,state.L/100,-.0175,state.H/200,state.L/200,wallMat2);
+ wall(.035,state.H/100,state.L/100,state.W/100+.0175,state.H/200,state.L/200,wallMat2);
  const grid=new THREE.GridHelper(Math.max(state.W,state.L)/100,Math.max(2,Math.round(Math.max(state.W,state.L)/25)),0xb7ad9e,0xd8d1c6);grid.position.set(state.W/200,.003,state.L/200);scene.add(grid);
  const groups=new Map(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
  const makeUnit=item=>{
@@ -2626,7 +2630,7 @@ function mount(root){
 }
 window.hwRoom3dMount=mount;
 window.hwRoom3dRefresh=()=>{const root=document.querySelector('#pv [data-room-scene]');if(!root)return;const mounted=mounts.get(root);if(mounted?.sync)mounted.sync();else mount(root)};
-window.hwRoom3dControl=(action,dir)=>{const root=document.querySelector('#pv [data-room-scene]'),m=root&&mounts.get(root);if(!m)return;if(action==='home'){const s=window.hwRoom3dState?.()||{W:400,L:300,H:270},mx=Math.max(s.W,s.L,s.H)/100,t=new THREE.Vector3(s.W/200,s.H/200,s.L/200),v=new THREE.Vector3(.9,.68,1.08).normalize();m.controls.target.copy(t);m.camera.position.copy(t).addScaledVector(v,mx*1.38);m.controls.update()}else if(action==='zoom-in'||action==='zoom-out'){const k=action==='zoom-in'?.82:1.22;m.camera.position.sub(m.controls.target).multiplyScalar(k).add(m.controls.target)}else if(action==='turn'){const o=m.controls.target,v=m.camera.position.clone().sub(o);v.applyAxisAngle(new THREE.Vector3(0,1,0),dir*Math.PI/2);m.camera.position.copy(o).add(v);m.controls.update()}};
+window.hwRoom3dControl=(action,dir)=>{const root=document.querySelector('#pv [data-room-scene]'),m=root&&mounts.get(root);if(!m)return;if(action==='home'){const s=window.hwRoom3dState?.()||{W:400,L:300,H:270},t=new THREE.Vector3(s.W/200,s.H*.55/100,0);m.controls.target.copy(t);m.camera.position.set(s.W/200,s.H*.55/100,s.L/200);m.controls.update()}else if(action==='zoom-in'||action==='zoom-out'){const k=action==='zoom-in'?.82:1.22;m.camera.position.sub(m.controls.target).multiplyScalar(k).add(m.controls.target)}else if(action==='turn'){const o=m.controls.target,v=m.camera.position.clone().sub(o);v.applyAxisAngle(new THREE.Vector3(0,1,0),dir*Math.PI/2);m.camera.position.copy(o).add(v);m.controls.update()}};
 const scan=()=>document.querySelectorAll('#pv [data-room-scene]').forEach(mount);
 new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});scan();
 </script>
