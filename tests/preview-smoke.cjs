@@ -976,6 +976,15 @@ const { chromium } = require('playwright');
         for(const [id,items] of Object.entries(groups)){
           pieceCount+=items.length;const choices=opt(items,MT(+id),false),result=choices?.[0];
           if(!result){failures.push({template:name,material:id,error:'optimizer returned no plan'});continue}
+          const model=designModel(u),backModel=model.parts.find(part=>part.id==='back');
+          if(backModel){
+            const backRows=parts.filter(part=>part.n==='ظهر'||part.n==='ظهر (مقسوم لأجزاء)');
+            const expectedArea=backModel.width*backModel.height*Math.max(1,+u.q||1);
+            const actualArea=backRows.reduce((sum,part)=>sum+part.l*part.w*part.q,0);
+            if(Math.abs(actualArea-expectedArea)>1e-4)failures.push({template:name,material:id,error:'back-panel cut area mismatch',expectedArea,actualArea});
+          }
+          const unfitBack=result.un.filter(part=>part.n==='ظهر'||part.n==='ظهر (مقسوم لأجزاء)');
+          if(unfitBack.length)failures.push({template:name,material:id,error:'split back-panel parts still unfit',parts:unfitBack.map(part=>({length:part.l,width:part.w,grainAlongL:part.grainAlongL}))});
           const errors=verify(result);unfitCount+=result.un.length;
           if(errors)failures.push({template:name,material:id,error:'final grain/geometry verifier',errors});
           if(result.s.reduce((n,sh)=>n+sh.pl.length,0)+result.un.length!==items.length)failures.push({template:name,material:id,error:'piece count mismatch'});
