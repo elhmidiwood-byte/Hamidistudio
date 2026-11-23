@@ -4,27 +4,28 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
-assert(appSource.includes('id="hw-startup-splash"') && appSource.includes('<strong>الحميدي وود</strong>') && appSource.includes('<span>اختيارك المظبوط</span>'), 'Startup splash branding/copy is incomplete');
+assert(appSource.includes('id="hw-startup-splash"') && appSource.includes('<strong>Hammidi Wood</strong>') && appSource.includes('<span>الحميدي وود · اختيارك المظبوط</span>'), 'Startup splash branding/copy is incomplete');
 assert(appSource.includes('hwLogoReveal') && appSource.includes('hwTextReveal') && appSource.includes('3000-(performance.now()-started)') && appSource.includes("font-family:'El Messiri'"), 'Startup splash must animate the logo and use the premium Arabic display font');
 const splashStart = appSource.indexOf('<div id="hw-startup-splash"');
 const splashEnd = appSource.indexOf('</div>', splashStart);
 const splashMarkup = splashStart >= 0 && splashEnd >= 0 ? appSource.slice(splashStart, splashEnd + 6) : '';
-assert(splashMarkup.includes('src="data:image/png;base64,') && appSource.includes('background:radial-gradient') && !splashMarkup.includes('src="./icon.svg"'), 'Startup splash must reuse the embedded brand logo and warm gradient background');
+assert(splashMarkup.includes('src="data:image/png;base64,') && appSource.includes('background:radial-gradient') && appSource.includes('background:#101827;border-radius:24px') && appSource.includes('color:#111827') && !splashMarkup.includes('src="./icon.svg"'), 'Startup splash must reuse the embedded brand logo and warm gradient background');
 assert(appSource.includes('roomMode?rm3dMarkup():stageHTML') && appSource.includes('data-hw-room-toggle') && appSource.includes('data-room-scene'), 'The existing unit/room toggle must render the actual Three.js room scene');
 assert(appSource.includes('activeMountCount') && appSource.includes('cancelAnimationFrame(rafId)') && appSource.includes('activeMount.dispose()'), 'Room renderer must dispose old canvases, observers and animation loops when the preview is replaced');
 assert(appSource.includes('body:not(.hw-app-ready)>header') && appSource.includes("window.dispatchEvent(new Event('hw:app-ready'))"), 'The old app UI must remain hidden until the first app render is complete');
 assert(appSource.includes('3000-(performance.now()-started)') && appSource.includes("splash.style.display='none'") && appSource.includes('transition:opacity .5s ease'), 'Startup splash must remain visible long enough and fully clear before revealing the app');
 const appManifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../manifest.json'), 'utf8'));
-const appIcon = fs.readFileSync(path.join(__dirname, '../icon.svg'), 'utf8');
+const appIcon = fs.readFileSync(path.join(__dirname, '../pwa-icon.svg'), 'utf8');
 assert.equal(appManifest.name, 'Hammidi Studio');
 assert.equal(appManifest.short_name, 'Hammidi Studio');
+assert(appIcon.includes('<rect width="512" height="512" fill="#101827"/>') && appIcon.includes('fill="#FFFFFF"'), 'Mobile launch icon must use the white brand mark on a dark field');
+assert.equal(appManifest.start_url, './?app_version=19');
 assert.deepEqual(appManifest.icons, [
-  {src:'./icon-192.png?v=18',sizes:'192x192',type:'image/png',purpose:'any'},
-  {src:'./icon-512.png?v=18',sizes:'512x512',type:'image/png',purpose:'any'}
+  {src:'./pwa-icon.svg?v=19',sizes:'any',type:'image/svg+xml',purpose:'any maskable'}
 ], 'Android and desktop installs must receive explicit PNG icons at standard sizes');
-assert(appSource.includes('rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=18"') && appSource.includes('rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=18"') && appSource.includes('msapplication-TileImage'), 'Browser, iOS and Windows icon links must use the same versioned brand icon');
+assert(appSource.includes('rel="icon" type="image/svg+xml" href="./pwa-icon.svg?v=19"') && appSource.includes('rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=19"') && appSource.includes('msapplication-TileImage'), 'Browser, iOS and Windows icon links must use the same versioned brand icon');
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-worker.js'), 'utf8');
-assert(serviceWorkerSource.includes('hamidi-studio-v18') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
+assert(serviceWorkerSource.includes('hamidi-studio-v19') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
 assert(appSource.includes('data-room-svg-fallback') && appSource.includes('roomFallback.hidden=true'), 'Room preview must retain its SVG fallback when Three.js or WebGL is unavailable');
 assert(appSource.includes('controls.enablePan=true') && appSource.includes('THREE.TOUCH.DOLLY_PAN'), 'Room two-finger pan/zoom controls are missing');
 assert(!appSource.includes('اتجاه عروق القطعة') && !appSource.includes('grainAxis'), 'Manual cutting must not ask the user to choose grain direction');
