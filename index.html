@@ -802,9 +802,9 @@ function sheetSvg(sh,i,r){const UL=r.UL,UW=r.UW,rot=!!S.cutViewRotate;let s=rot?
 function cutSetMode(v){S.cutMode=v;S.cutCalculated=false;sv();r()}
 function cutSetStrategy(v){S.cutStrategy=v;S.cutCalculated=false;sv();r()}
 function cutSetMat(v){S.cutMat=+v;S.cutCalculated=false;sv();r()}
-function cutSetRow(i,k,v){S.cutManual=S.cutManual||[];if(!S.cutManual[i])S.cutManual[i]={width:'',height:'',qty:1,grainAxis:'width'};S.cutManual[i][k]=v;S.cutCalculated=false;sv()}
-function cutAddRow(){S.cutManual=S.cutManual||[];S.cutManual.push({width:'',height:'',qty:1,grainAxis:'width'});S.cutCalculated=false;sv();r();const next=document.querySelector('#cut-controls tbody tr:last-child input');if(next)next.focus()}
-function cutRemoveRow(i){S.cutManual=S.cutManual||[];S.cutManual.splice(i,1);if(!S.cutManual.length)S.cutManual.push({width:'',height:'',qty:1,grainAxis:'width'});S.cutCalculated=false;sv();r()}
+function cutSetRow(i,k,v){S.cutManual=S.cutManual||[];if(!S.cutManual[i])S.cutManual[i]={width:'',height:'',qty:1};S.cutManual[i][k]=v;S.cutCalculated=false;sv()}
+function cutAddRow(){S.cutManual=S.cutManual||[];S.cutManual.push({width:'',height:'',qty:1});S.cutCalculated=false;sv();r();const next=document.querySelector('#cut-controls tbody tr:last-child input');if(next)next.focus()}
+function cutRemoveRow(i){S.cutManual=S.cutManual||[];S.cutManual.splice(i,1);if(!S.cutManual.length)S.cutManual.push({width:'',height:'',qty:1});S.cutCalculated=false;sv();r()}
 function cutBuildResults(){
  const groups={};let sourcePieces=[];
  if(S.cutMode!=='manual'){
@@ -823,7 +823,7 @@ function cutChangeLabel(delta){S.cutLabelScale=Math.max(.65,Math.min(2,(S.cutLab
 function cutToggleColors(){S.cutColorMode=S.cutColorMode===false?true:false;sv();r()}
 function cutViewTools(){const rot=!!S.cutViewRotate,scale=S.cutLabelScale||1,color=S.cutColorMode!==false;return `<div class="cut-view-tools np" role="toolbar" aria-label="أدوات عرض التقطيع"><button type="button" onclick="cutToggleBoard()" title="تدوير اتجاه عرض الألواح" aria-label="تدوير الألواح"><span class="cut-tool-icon">↻</span><small>${rot?'أفقي':'رأسي'}</small></button><div class="cut-tool-zoom"><button type="button" onclick="cutChangeLabel(-.15)" title="تصغير كتابة القطع" aria-label="تصغير الكتابة">−</button><b>حجم الكتابة</b><button type="button" onclick="cutChangeLabel(.15)" title="تكبير كتابة القطع" aria-label="تكبير الكتابة">+</button></div><button type="button" onclick="cutToggleColors()" title="تبديل الألوان والأبيض والأسود" aria-label="تبديل ألوان القطع"><span class="cut-tool-icon">${color?'🎨':'◐'}</span><small>${color?'ألوان':'رمادي'}</small></button></div>`}
 function tCut(){
- S.cutMode=S.cutMode||'auto';S.cutStrategy=S.cutStrategy||'waste';S.cutManual=S.cutManual||[{width:'',height:'',qty:1,grainAxis:'width'}];
+ S.cutMode=S.cutMode||'auto';S.cutStrategy=S.cutStrategy||'waste';S.cutManual=S.cutManual||[{width:'',height:'',qty:1}];
  const mats=S.mats.filter(m=>m.k==='b'||m.k==='k'),manual=S.cutMode==='manual',chosen=MT(S.cutMat||mats[0]?.id,'b');
  if(!S.cutMat&&chosen)S.cutMat=chosen.id;
  let h=`<div class="cd np" id="cut-controls"><h3>إعداد التقطيع</h3><div class="g">
