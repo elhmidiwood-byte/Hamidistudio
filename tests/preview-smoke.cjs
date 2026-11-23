@@ -740,6 +740,65 @@ const { chromium } = require('playwright');
     await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('اختبار إنشاء مطبخ كامل'));
     const restored=await page.evaluate(()=>({units:S.u.length,conversation:document.querySelector('#shahin-preview-messages')?.innerText.includes('اختبار إنشاء مطبخ كامل')}));
     if(restored.units!==batchApplied.count||!restored.conversation)throw new Error('Kitchen design or Shahin conversation did not survive refresh: '+JSON.stringify(restored));
+    // Project archive must be reachable, render asynchronously, save, autosave, duplicate and reopen.
+    await page.locator('#nv button').filter({hasText:'أرشيف المشروعات'}).evaluate(el=>el.click());
+    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('أرشيف المشروعات على هذا الجهاز'),null,{timeout:10000});
+    const archiveEntry=await page.evaluate(async()=>{
+      const input=document.querySelector('#hwArchiveName');if(!input)throw new Error('Archive project-name field missing');
+      input.value='اختبار أرشيف شامل';input.dispatchEvent(new Event('input',{bubbles:true}));
+      S.u=[nu('وحدة أرشيف اختبار',{...TPL['وحدة أرضية ضلفتين'],w:88})];S.sel=0;S.cl='عميل اختبار الأرشيف';S.clPhone='01000000000';sv();
+      await hwArchiveSave(true);
+      const all=await hwArchiveAll(),p=all.find(x=>x.name==='اختبار أرشيف شامل');
+      if(!p)throw new Error('Saved project is missing from IndexedDB/fallback archive');
+      return {id:p.id,units:p.state.u.length,width:p.state.u[0].w,customer:p.customer,boards:p.summary.boards};
+    });
+    if(archiveEntry.units!==1||archiveEntry.width!==88||archiveEntry.customer!=='عميل اختبار الأرشيف')
+      throw new Error('Archive save did not capture project data and customer: '+JSON.stringify(archiveEntry));
+    await page.evaluate(()=>{S.u[0].w=101;sv()});
+    await page.waitForTimeout(1300);
+    const archiveAuto=await page.evaluate(async id=>{const p=(await hwArchiveAll()).find(x=>x.id===id);return p?.state?.u?.[0]?.w},archiveEntry.id);
+    if(archiveAuto!==101)throw new Error('Archive autosave did not persist a later design edit: '+archiveAuto);
+    const archiveUi=page.locator('.hw-archive-item').filter({hasText:'اختبار أرشيف شامل'});
+    await archiveUi.locator('button').filter({hasText:'نسخة جديدة'}).click();
+    await page.waitForFunction(async()=> (await hwArchiveAll()).some(x=>x.name==='اختبار أرشيف شامل - نسخة'),null,{timeout:10000});
+    await page.evaluate(async id=>{await hwArchiveOpen(id)},archiveEntry.id);
+    const archiveReopen=await page.evaluate(()=>({name:S.projectName,width:S.u[0]?.w,customer:S.cl,phone:S.clPhone,current:S._archiveId}));
+    if(archiveReopen.name!=='اختبار أرشيف شامل'||archiveReopen.width!==101||archiveReopen.customer!=='عميل اختبار الأرشيف'||archiveReopen.current!==archiveEntry.id)
+      throw new Error('Opening an archived project did not restore its latest edited state: '+JSON.stringify(archiveReopen));
+    // Property-style cutting checks over varied sizes: every input piece is either placed once or explicitly unfit.
+    const cuttingPropertyAudit=await page.evaluate(()=>{
+      const saved={mode:S.cutMode,strategy:S.cutStrategy,mat:S.cutMat,manual:S.cutManual,calculated:S.cutCalculated,output:S.cutOutput,trim:S.p.trim,kerf:S.p.kerf};
+      const failures=[];let cases=0;
+      try{
+        S.cutMode='manual';S.cutMat=S.mats.find(x=>x.k==='b')?.id;S.p.trim=0;S.p.kerf=.3;
+        for(const strategy of ['waste','grain'])for(let batch=0;batch<18;batch++){
+          S.cutStrategy=strategy;
+          const rows=Array.from({length:1+(batch%7)},(_,i)=>({width:12+((batch*17+i*23)%96),height:10+((batch*31+i*19)%72),qty:1+((batch+i)%3)}));
+          S.cutManual=rows;
+          const expected=rows.reduce((n,x)=>n+x.qty,0),groups=cutBuildResults(),g=groups[0],placed=g?.result.s.flatMap(sh=>sh.pl)||[],unfit=g?.result.un||[];
+          if(!g){failures.push({strategy,batch,error:'missing material group'});continue}
+          if(placed.length+unfit.length!==expected)failures.push({strategy,batch,error:'piece count mismatch',expected,placed:placed.length,unfit:unfit.length});
+          const {UL,UW}=g.result;
+          for(let si=0;si<g.result.s.length;si++){
+            const sh=g.result.s[si],a=sh.pl;
+            for(let i=0;i<a.length;i++){
+              const x=a[i];
+              if(x.x<-.001||x.y<-.001||x.x+x.w>UL+.001||x.y+x.h>UW+.001)failures.push({strategy,batch,error:'out of board'});
+              for(let j=i+1;j<a.length;j++){
+                const y=a[j],gapX=Math.max(y.x-(x.x+x.w),x.x-(y.x+y.w)),gapY=Math.max(y.y-(x.y+x.h),x.y-(y.y+y.h));
+                if(gapX<-.001&&gapY<-.001)failures.push({strategy,batch,error:'overlap'});
+                if(gapX>=-.001&&gapY>=-.001&&Math.max(gapX,gapY)<.299)failures.push({strategy,batch,error:'kerf clearance'});
+              }
+            }
+          }
+          if(strategy==='grain'&&placed.some(x=>x.w>x.h+.001))failures.push({strategy,batch,error:'grain-locked piece rotated'});
+          cases++;
+        }
+      }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.cutManual=saved.manual;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.p.trim=saved.trim;S.p.kerf=saved.kerf}
+      return {cases,failures};
+    });
+    if(cuttingPropertyAudit.cases!==36||cuttingPropertyAudit.failures.length)
+      throw new Error('Cutting property tests failed: '+JSON.stringify(cuttingPropertyAudit));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
   } finally {
