@@ -974,16 +974,16 @@ const { chromium } = require('playwright');
       const failures=[],summary=[];let templateCount=0,pieceCount=0,unfitCount=0;
       for(const [name,template] of Object.entries(TPL)){
         if(!template||typeof template!=='object')continue;
-        const u=nu(name,template),parts=gen(u,0),groups={};templateCount++;
+        const u=nu(name,template),parts=gen(u,0),groups={};let templateUnfit=0;templateCount++;
         parts.forEach((part,pi)=>{if(typeof part.grainAlongL!=='boolean')failures.push({template:name,part:part.n,error:'missing grain axis'});const id=part.mid;if(!groups[id])groups[id]=[];for(let q=0;q<Math.max(0,Math.floor(+part.q||0));q++)groups[id].push({...part,q:1,cutId:name+'-'+pi+'-'+q})});
         for(const [id,items] of Object.entries(groups)){
           pieceCount+=items.length;const choices=opt(items,MT(+id),false),result=choices?.[0];
           if(!result){failures.push({template:name,material:id,error:'optimizer returned no plan'});continue}
-          const errors=verify(result);unfitCount+=result.un.length;
+          const errors=verify(result);unfitCount+=result.un.length;templateUnfit+=result.un.length;
           if(errors)failures.push({template:name,material:id,error:'final grain/geometry verifier',errors});
           if(result.s.reduce((n,sh)=>n+sh.pl.length,0)+result.un.length!==items.length)failures.push({template:name,material:id,error:'piece count mismatch'});
         }
-        summary.push({name,parts:parts.length});
+        summary.push({name,parts:parts.length,unfit:templateUnfit});
       }
       return {templateCount,pieceCount,unfitCount,failures,summary};
     });
@@ -1003,7 +1003,7 @@ const { chromium } = require('playwright');
     if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
       throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,browserErrors:errors.length}));
+    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),browserErrors:errors.length}));
   } finally {
     await browser.close();
   }
