@@ -2,14 +2,14 @@
   "name": "Hammidi Studio",
   "short_name": "Hammidi Studio",
   "description": "Hammidi Studio",
-  "start_url": "./?app_version=21",
+  "start_url": "./?app_version=22",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#050505",
-  "theme_color": "#050505",
+  "background_color": "#f3eadb",
+  "theme_color": "#f3eadb",
   "icons": [
     {
-      "src": "./pwa-icon.svg?v=21",
+      "src": "./pwa-icon.svg?v=22",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
