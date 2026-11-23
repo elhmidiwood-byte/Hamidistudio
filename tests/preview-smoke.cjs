@@ -291,7 +291,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const floorPlacement=await page.evaluate(()=>{const item=window.hwRoom3dState?.()?.items?.[0];return item?item.y:null});
     if(floorPlacement!==0) throw new Error('Default room unit must be placed on the floor: '+floorPlacement);
     const floorMeshAudit=await page.evaluate(()=>typeof window.hwRoom3dAudit==='function'?window.hwRoom3dAudit():null);
-    if(!Array.isArray(floorMeshAudit)||!floorMeshAudit.length||floorMeshAudit.some(x=>!Number.isFinite(x.minY)||Math.abs(x.minY-(x.y||0)/100)>.0015))throw new Error('Every rendered unit must physically meet its requested floor/height plane: '+JSON.stringify(floorMeshAudit));
+    if(!Array.isArray(floorMeshAudit)||!floorMeshAudit.length||floorMeshAudit.some(x=>!Number.isFinite(x.minY)||Math.abs(x.minY-x.requestedY)>.0015))throw new Error('Every rendered unit must physically meet its requested floor/height plane: '+JSON.stringify(floorMeshAudit));
     const wallBoundsAudit=await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(!item)return[];return ['back','front','left','right'].map(wall=>{window.hwRoom3dMove(item.key,wall,99999,99999);const state=window.hwRoom3dState(),current=state.items.find(x=>x.key===item.key),limit=(wall==='back'||wall==='front'?state.W:state.L);return {wall,x:current.x,maxX:Math.max(0,limit-current.w),y:current.y,maxY:Math.max(0,state.H-current.h)}})});
     if(wallBoundsAudit.some(x=>x.x>x.maxX+0.01||x.y>x.maxY+0.01))throw new Error('Room units must be clamped inside all four wall ends and below the ceiling: '+JSON.stringify(wallBoundsAudit));
     await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove(item.key,'back',0,0)});
