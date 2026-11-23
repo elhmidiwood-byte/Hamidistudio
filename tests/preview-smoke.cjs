@@ -808,46 +808,6 @@ const { chromium } = require('playwright');
     });
     if(cuttingPropertyAudit.cases!==36||cuttingPropertyAudit.failures.length)
       throw new Error('Cutting property tests failed: '+JSON.stringify(cuttingPropertyAudit));
-    const grainOrientationRegression=await page.evaluate(()=>{
-      const saved={mode:S.cutMode,strategy:S.cutStrategy,mat:S.cutMat,manual:S.cutManual,calculated:S.cutCalculated,output:S.cutOutput,trim:S.p.trim,kerf:S.p.kerf};
-      try{
-        S.cutMode='manual';S.cutMat=S.mats.find(x=>x.k==='b')?.id;S.p.trim=0;S.p.kerf=.3;
-        const run=(grainAxis,strategy='grain')=>{S.cutStrategy=strategy;S.cutManual=[{width:100,height:200,qty:1,grainAxis}];const g=cutBuildResults()[0];return {placed:g?.result.s.flatMap(sh=>sh.pl)||[],unfit:g?.result.un||[],errors:g?verify(g.result):null,locked:g?.result.grainLocked}};
-        return {widthGrain:run('width'),heightGrain:run('height'),freeRotation:run('width','waste')};
-      }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.cutManual=saved.manual;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.p.trim=saved.trim;S.p.kerf=saved.kerf}
-    });
-    if(grainOrientationRegression.widthGrain.placed.length!==0||grainOrientationRegression.widthGrain.unfit.length!==1||!grainOrientationRegression.widthGrain.locked)
-      throw new Error('Grain lock allowed a 100×200 part to rotate against its width-grain direction: '+JSON.stringify(grainOrientationRegression));
-    if(grainOrientationRegression.heightGrain.placed.length!==1||grainOrientationRegression.heightGrain.unfit.length!==0||grainOrientationRegression.heightGrain.errors!==0)
-      throw new Error('Height-grain part was not placed with its selected grain axis: '+JSON.stringify(grainOrientationRegression));
-    if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
-      throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
-    if(errors.length)
-          S.cutManual=rows;
-          const expected=rows.reduce((n,x)=>n+x.qty,0),groups=cutBuildResults(),g=groups[0],placed=g?.result.s.flatMap(sh=>sh.pl)||[],unfit=g?.result.un||[];
-          if(!g){failures.push({strategy,batch,error:'missing material group'});continue}
-          if(placed.length+unfit.length!==expected)failures.push({strategy,batch,error:'piece count mismatch',expected,placed:placed.length,unfit:unfit.length});
-          const {UL,UW}=g.result;
-          for(let si=0;si<g.result.s.length;si++){
-            const sh=g.result.s[si],a=sh.pl;
-            for(let i=0;i<a.length;i++){
-              const x=a[i];
-              if(x.x<-.001||x.y<-.001||x.x+x.w>UL+.001||x.y+x.h>UW+.001)failures.push({strategy,batch,error:'out of board'});
-              for(let j=i+1;j<a.length;j++){
-                const y=a[j],gapX=Math.max(y.x-(x.x+x.w),x.x-(y.x+y.w)),gapY=Math.max(y.y-(x.y+x.h),x.y-(y.y+y.h));
-                if(gapX<-.001&&gapY<-.001)failures.push({strategy,batch,error:'overlap'});
-                if(gapX>=-.001&&gapY<-.001&&gapX<.299)failures.push({strategy,batch,error:'kerf clearance'});if(gapY>=-.001&&gapX<-.001&&gapY<.299)failures.push({strategy,batch,error:'kerf clearance'});
-              }
-            }
-          }
-          if(strategy==='grain'&&placed.some(x=>x.w+.001<x.h))failures.push({strategy,batch,error:'grain-locked piece rotated'});
-          cases++;
-        }
-      }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.cutManual=saved.manual;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.p.trim=saved.trim;S.p.kerf=saved.kerf}
-      return {cases,failures};
-    });
-    if(cuttingPropertyAudit.cases!==36||cuttingPropertyAudit.failures.length)
-      throw new Error('Cutting property tests failed: '+JSON.stringify(cuttingPropertyAudit));
     // Negative numeric inputs must never create negative costs, dimensions or quantities.
     const negativeInputAudit=await page.evaluate(()=>{
       const saved=JSON.parse(JSON.stringify(S)),pricebook=localStorage.getItem('hw_device_pricebook_v1');
@@ -866,6 +826,26 @@ const { chromium } = require('playwright');
     });
     if(Object.values(negativeInputAudit).some(x=>typeof x==='number'&&x<0))
       throw new Error('Negative numeric input was not safely rejected: '+JSON.stringify(negativeInputAudit));
+    // Count fields must be integers; unit and board dimensions must remain positive.
+    const integerAndPositiveAudit=await page.evaluate(()=>{
+      const saved=JSON.parse(JSON.stringify(S)),pricebook=localStorage.getItem('hw_device_pricebook_v1');
+      try{
+        S.u=[nu('اختبار الأعداد والمقاسات',{...TPL['وحدة أرضية ضلفتين']})];S.sel=0;
+        const mat=S.mats.find(x=>x.k==='b'),acc=S.acc.find(x=>x.rule==='m')||S.acc[0];
+        upd('q',2.8);upd('doors',1.7);upd('drawers',1.2);upd('shelves',3.9);setAo(acc.id,2.7);
+        upd('w',0);upd('h',-5);upd('d',0);
+        setM(mat.id,'L',0);setM(mat.id,'W',-122);setM(mat.id,'t',0);
+        return {unitQty:U().q,doors:U().doors,drawers:U().drawers,shelves:U().shelves,accessoryQty:U().ao?.[acc.id],width:U().w,height:U().h,depth:U().d,boardLength:mat.L,boardWidth:mat.W,thickness:mat.t};
+      }finally{
+        S=saved;
+        if(pricebook===null)localStorage.removeItem('hw_device_pricebook_v1');else localStorage.setItem('hw_device_pricebook_v1',pricebook);
+        sv();r();
+      }
+    });
+    if(integerAndPositiveAudit.unitQty!==2||integerAndPositiveAudit.doors!==1||integerAndPositiveAudit.drawers!==1||integerAndPositiveAudit.shelves!==3||integerAndPositiveAudit.accessoryQty!==2)
+      throw new Error('Fractional piece/accessory counts were not normalized to whole units: '+JSON.stringify(integerAndPositiveAudit));
+    if([integerAndPositiveAudit.width,integerAndPositiveAudit.height,integerAndPositiveAudit.depth,integerAndPositiveAudit.boardLength,integerAndPositiveAudit.boardWidth,integerAndPositiveAudit.thickness].some(x=>!(x>0)))
+      throw new Error('Zero/negative geometry reached the design or board model: '+JSON.stringify(integerAndPositiveAudit));
     // Independently recompute a controlled project's full cost from source quantities.
     const costReferenceAudit=await page.evaluate(()=>{
       const saved=JSON.parse(JSON.stringify(S)),pricebook=localStorage.getItem('hw_device_pricebook_v1');
@@ -914,6 +894,20 @@ const { chromium } = require('playwright');
     }
     if(desktopErrors.length)throw new Error('Desktop browser errors: '+desktopErrors.join(' | '));
     await desktopPage.close();
+    const grainOrientationRegression=await page.evaluate(()=>{
+      const saved={mode:S.cutMode,strategy:S.cutStrategy,mat:S.cutMat,manual:S.cutManual,calculated:S.cutCalculated,output:S.cutOutput,trim:S.p.trim,kerf:S.p.kerf};
+      try{
+        S.cutMode='manual';S.cutMat=S.mats.find(x=>x.k==='b')?.id;S.p.trim=0;S.p.kerf=.3;
+        const run=(grainAxis,strategy='grain')=>{S.cutStrategy=strategy;S.cutManual=[{width:100,height:200,qty:1,grainAxis}];const g=cutBuildResults()[0];return {placed:g?.result.s.flatMap(sh=>sh.pl)||[],unfit:g?.result.un||[],errors:g?verify(g.result):null,locked:g?.result.grainLocked}};
+        return {widthGrain:run('width'),heightGrain:run('height'),freeRotation:run('width','waste')};
+      }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.cutManual=saved.manual;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.p.trim=saved.trim;S.p.kerf=saved.kerf}
+    });
+    if(grainOrientationRegression.widthGrain.placed.length!==0||grainOrientationRegression.widthGrain.unfit.length!==1||!grainOrientationRegression.widthGrain.locked)
+      throw new Error('Grain lock allowed a 100×200 part to rotate against its width-grain direction: '+JSON.stringify(grainOrientationRegression));
+    if(grainOrientationRegression.heightGrain.placed.length!==1||grainOrientationRegression.heightGrain.unfit.length!==0||grainOrientationRegression.heightGrain.errors!==0)
+      throw new Error('Height-grain part was not placed with its selected grain axis: '+JSON.stringify(grainOrientationRegression));
+    if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
+      throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
   } finally {
