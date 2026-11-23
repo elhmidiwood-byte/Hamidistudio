@@ -40,6 +40,9 @@ const { chromium } = require('playwright');
     await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('رد تجريبي من شاهين'),null,{timeout:10000});
     await page.locator('#shahin-preview-panel .sh-close').evaluate(el=>el.click());
     await page.waitForSelector('#m', {timeout:15000});
+    const catalogParityAudit=await page.evaluate(()=>{const names=CAT.flatMap(group=>group[1]),all=Object.keys(TPL),missing=all.filter(name=>!names.includes(name)),duplicates=names.filter((name,i)=>names.indexOf(name)!==i);return {categories:CAT.length,templateCount:all.length,visibleCount:names.length,missing,duplicates,categoryNames:CAT.map(group=>group[0])}});
+    if(catalogParityAudit.categories!==10||catalogParityAudit.templateCount<180||catalogParityAudit.visibleCount!==catalogParityAudit.templateCount||catalogParityAudit.missing.length||catalogParityAudit.duplicates.length)
+      throw new Error('Unit catalog parity failed: '+JSON.stringify(catalogParityAudit));
     await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
     if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish picker missing from units page');
@@ -968,23 +971,54 @@ const { chromium } = require('playwright');
     await desktopPage.close();
     // Audit every built-in template: all generated pieces must declare and preserve their intended grain axis.
     const allTemplateGrainAudit=await page.evaluate(()=>{
-      const failures=[],summary=[];let templateCount=0,pieceCount=0,unfitCount=0;
+      const failures=[],summary=[],unfitDetails=[];let templateCount=0,pieceCount=0,unfitCount=0;
       for(const [name,template] of Object.entries(TPL)){
         if(!template||typeof template!=='object')continue;
-        const u=nu(name,template),parts=gen(u,0),groups={};templateCount++;
+        const u=nu(name,template),parts=gen(u,0),groups={};let templateUnfit=0;templateCount++;
         parts.forEach((part,pi)=>{if(typeof part.grainAlongL!=='boolean')failures.push({template:name,part:part.n,error:'missing grain axis'});const id=part.mid;if(!groups[id])groups[id]=[];for(let q=0;q<Math.max(0,Math.floor(+part.q||0));q++)groups[id].push({...part,q:1,cutId:name+'-'+pi+'-'+q})});
         for(const [id,items] of Object.entries(groups)){
           pieceCount+=items.length;const choices=opt(items,MT(+id),false),result=choices?.[0];
           if(!result){failures.push({template:name,material:id,error:'optimizer returned no plan'});continue}
-          const errors=verify(result);unfitCount+=result.un.length;
+          const model=window.hwGetDesignModel?.(u),backModel=model?.parts?.find(part=>part.id==='back');
+          if(backModel&&(!u.ty||u.ty==='free')){
+            const backRows=parts.filter(part=>part.n==='ظهر'||part.n==='ظهر (مقسوم لأجزاء)');
+            const expectedArea=backModel.width*backModel.height*Math.max(1,+u.q||1);
+            const actualArea=backRows.reduce((sum,part)=>sum+part.l*part.w*part.q,0);
+            if(Math.abs(actualArea-expectedArea)>1e-4)failures.push({template:name,material:id,error:'back-panel cut area mismatch',expectedArea,actualArea});
+          }
+          const unfitBack=result.un.filter(part=>part.n==='ظهر'||part.n==='ظهر (مقسوم لأجزاء)');
+          if(unfitBack.length)failures.push({template:name,material:id,error:'split back-panel parts still unfit',parts:unfitBack.map(part=>({length:part.l,width:part.w,grainAlongL:part.grainAlongL}))});
+          const errors=verify(result);unfitCount+=result.un.length;templateUnfit+=result.un.length;
+          if(result.un.length){const board=MT(+id),backBoard=MT(u.km,'k'),backA=Math.max(Math.max(10,+u.h-Math.max(0,+u.pl||0)),+u.w-2*MT(u.bm,'b').t/10),backB=Math.min(Math.max(10,+u.h-Math.max(0,+u.pl||0)),+u.w-2*MT(u.bm,'b').t/10),backUL=backBoard.L-2*S.p.trim,backUW=backBoard.W-2*S.p.trim;let splitA=backA,splitB=backB,splitCount=1;if(splitB>backUW){splitCount=Math.ceil(splitB/backUW);splitB=splitB/splitCount}if(splitA>backUL){const k=Math.ceil(splitA/backUL);splitA=splitA/k;splitCount*=k}unfitDetails.push({template:name,material:id,boardLength:board.L-2*S.p.trim,boardWidth:board.W-2*S.p.trim,unit:{w:u.w,h:u.h,back:u.back,km:u.km},backBoard:{id:backBoard.id,L:backBoard.L,W:backBoard.W,trim:S.p.trim},backSplit:{A:backA,B:backB,splitA,splitB,splitCount},parts:result.un.map(p=>({name:p.n,length:p.l,width:p.w,grainAlongL:p.grainAlongL,thickness:p.th}))});}
           if(errors)failures.push({template:name,material:id,error:'final grain/geometry verifier',errors});
           if(result.s.reduce((n,sh)=>n+sh.pl.length,0)+result.un.length!==items.length)failures.push({template:name,material:id,error:'piece count mismatch'});
         }
-        summary.push({name,parts:parts.length});
+        summary.push({name,parts:parts.length,unfit:templateUnfit});
       }
-      return {templateCount,pieceCount,unfitCount,failures,summary};
+      return {templateCount,pieceCount,unfitCount,failures,summary,unfitDetails};
     });
+    const impossibleUnfit=allTemplateGrainAudit.unfitDetails.flatMap(group=>group.parts.filter(part=>{
+      const requiredLength=part.grainAlongL===false?part.width:part.length;
+      const requiredWidth=part.grainAlongL===false?part.length:part.width;
+      return requiredLength<=group.boardLength+1e-6&&requiredWidth<=group.boardWidth+1e-6;
+    }).map(part=>({template:group.template,material:group.material,part:part.name,requiredLength:part.grainAlongL===false?part.width:part.length,requiredWidth:part.grainAlongL===false?part.length:part.width,boardLength:group.boardLength,boardWidth:group.boardWidth})));
+    if(impossibleUnfit.length)throw new Error('Optimizer left grain-compatible parts unplaced: '+JSON.stringify(impossibleUnfit));
+    const firstUnfitTemplate=allTemplateGrainAudit.summary.find(x=>x.unfit>0)?.name;
+    if(firstUnfitTemplate){
+      const warningAudit=await page.evaluate(name=>{const old={u:S.u,sel:S.sel,strategy:S.cutStrategy};try{S.u=[nu(name,TPL[name])];S.sel=0;S.cutStrategy='grain';const c=calc();return {hasUnfit:Object.values(c.A).some(x=>x.un.length>0),warned:c.warn.some(x=>x.includes('قطع أكبر من اللوح'))}}finally{S.u=old.u;S.sel=old.sel;S.cutStrategy=old.strategy}},firstUnfitTemplate);
+      if(!warningAudit.hasUnfit||!warningAudit.warned)throw new Error('Oversized pieces are not clearly surfaced to the user: '+JSON.stringify({firstUnfitTemplate,warningAudit}));
+    }
     if(allTemplateGrainAudit.failures.length)throw new Error('Built-in template grain audit failed: '+JSON.stringify(allTemplateGrainAudit));
+    const backEditQuantityAudit=await page.evaluate(()=>{
+      const u=nu('دولاب 4 ضلف',TPL['دولاب 4 ضلف']);u.q=2;u.hw3dDims={back:{width:180,height:210,depth:5}};
+      const model=window.hwGetDesignModel?.(u),back=model?.parts?.find(part=>part.id==='back'),rows=gen(u,0).filter(part=>part.n==='ظهر'||part.n==='ظهر (مقسوم لأجزاء)');
+      if(!back||!rows.length)return {ok:false,reason:'edited back panel or cut rows missing'};
+      const expectedArea=back.width*back.height*2,actualArea=rows.reduce((sum,part)=>sum+part.l*part.w*part.q,0);
+      const expanded=rows.flatMap((part,i)=>Array.from({length:Math.max(0,Math.floor(+part.q||0))},(_,q)=>({...part,q:1,cutId:'edited-back-'+i+'-'+q})));
+      const plan=opt(expanded,MT(expanded[0]?.mid,'k'),false)[0];
+      return {ok:Math.abs(actualArea-expectedArea)<1e-4&&!!plan&&plan.un.length===0,expectedArea,actualArea,back:{width:back.width,height:back.height},rows:rows.map(part=>({length:part.l,width:part.w,q:part.q,grainAlongL:part.grainAlongL})),unfit:plan?.un?.length??null};
+    });
+    if(!backEditQuantityAudit.ok)throw new Error('Edited back-panel dimensions/quantity were not reconciled safely: '+JSON.stringify(backEditQuantityAudit));
     const grainOrientationRegression=await page.evaluate(()=>{
       const saved={mode:S.cutMode,strategy:S.cutStrategy,mat:S.cutMat,manual:S.cutManual,calculated:S.cutCalculated,output:S.cutOutput,trim:S.p.trim,kerf:S.p.kerf};
       try{
@@ -1000,7 +1034,7 @@ const { chromium } = require('playwright');
     if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
       throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,browserErrors:errors.length}));
+    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
     await browser.close();
   }
