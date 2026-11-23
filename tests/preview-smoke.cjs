@@ -306,7 +306,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.mouse.up();
     await page.waitForTimeout(180);
     const dragged=await page.evaluate(()=>window.hwRoom3dState?.()?.items?.[0]||null);
-    if(!dragged||dragged.wall!==dragTarget.wall)throw new Error('Dragging a room unit to another visible wall did not change its wall: '+JSON.stringify({dragStart,dragTarget,dragged}));
+    if(!dragged||dragged.wall!==dragTarget.wall)throw new Error('Dragging a room unit to another visible wall did not change its wall: '+JSON.stringify({dragStart,dragTarget,dragged,debug:await page.evaluate(()=>window.hwRoom3dDragDebug)}));
     if(!Number.isFinite(dragged.x)||!Number.isFinite(dragged.y)||dragged.x<0||dragged.y<0)throw new Error('Room drag produced invalid unit coordinates: '+JSON.stringify(dragged));
     await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove(item.key,'back',0,0)});
     const roomModel=await page.evaluate(()=>{const state=window.hwRoom3dState?.(),item=state?.items?.[0];return {parts:item?.parts?.length||0,finish:state?.finish?.key,expectedFinish:window.hwGetRoomFinishData?.().key}});
