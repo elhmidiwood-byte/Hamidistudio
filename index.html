@@ -302,7 +302,7 @@ main{padding-bottom:96px}
 .hw-room-svg-fallback[hidden]{display:none!important}
 .hw-room-svg canvas:active{cursor:grabbing}
 .hw-room-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
-.hw-room-actions button{flex:1;min-width:95px}
+.hw-room-actions button{flex:1 1 calc(50% - 7px);min-width:0;padding:8px 6px;font-size:11px}
 </style>
 
 <style id="hw-mobile-units-layout">
@@ -954,7 +954,7 @@ window.hwRoom3dSelect=key=>{rmSel=key;const p=document.querySelector('#pv .hw-ro
 window.hwRoom3dMove=(key,wall,along,height)=>{const R=S.room||{},p=R.p?.[key],it=rmI().find(x=>x.key===key);if(!p||!it)return;p.wall=['back','front','left','right'].includes(wall)?wall:'back';const dims=rmDim(it),wallLength=(p.wall==='back'||p.wall==='front')?R.W:R.L;p.x=rmClamp(along,wallLength-dims.w);if(Number.isFinite(+height))p.z=rmClamp(height,R.H-dims.h);p.manual=true;rmUpdatePlacement()};
 function rmPanelHTML(){const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),p=rmSel&&R.p[rmSel],it=I.find(x=>x.key===rmSel);
  const posBtns='';
- return '<div class="hw-room-panel"><details class="hw-room-dim-menu"><summary>مقاسات الغرفة</summary><div class="hw-room-dims"><label>عرض الغرفة<input type="number" min="100" value="'+R.W+'" data-rm-dim="W" onchange="rmSetDim(\'W\',this.value)"></label><label>طول الغرفة<input type="number" min="100" value="'+R.L+'" data-rm-dim="L" onchange="rmSetDim(\'L\',this.value)"></label><label>ارتفاع الغرفة<input type="number" min="200" value="'+R.H+'" data-rm-dim="H" onchange="rmSetDim(\'H\',this.value)"></label></div></details><b>1- اختار الوحدة</b><div class="hw-room-units">'+I.map(x=>'<button type="button" class="'+(x.key===rmSel?'on':'')+'" data-rm-select="'+rmSafe(x.key)+'">'+rmSafe(x.n)+'</button>').join('')+'</div>'+(p&&it?'<div class="hw-room-position"><b>مكان الوحدة</b><label>المسافة على الحيطة (سم)<input type="number" min="0" value="'+(+p.x||0)+'" data-rm-pos="x" onchange="rmSetPos(\'x\',this.value)"></label><label>ارتفاع الوحدة من الأرض (سم)<input type="number" min="0" value="'+(+p.z||0)+'" data-rm-pos="z" onchange="rmSetPos(\'z\',this.value)"></label><small>المقاس: '+it.u.w+' × '+it.u.h+' × '+FD(it.u)+' سم</small></div>':'<div class="mu">اختار وحدة من القائمة علشان تحدد مكانها.</div>')+'<div class="hw-room-actions"><button type="button" data-rm-camera="home">إرجاع منظور الغرفة</button></div><small style="display:block;margin-top:7px;color:#76664f">بإصبع واحد لفّ الغرفة، وبإصبعين قرّب أو بعّد وحرّك المنظور. اسحب الوحدة لنقلها بين الحيطان، وعدّل مكانها بالأرقام عند الحاجة.</small></div>'}
+ return '<div class="hw-room-panel"><details class="hw-room-dim-menu"><summary>مقاسات الغرفة</summary><div class="hw-room-dims"><label>عرض الغرفة<input type="number" min="100" value="'+R.W+'" data-rm-dim="W" onchange="rmSetDim(\'W\',this.value)"></label><label>طول الغرفة<input type="number" min="100" value="'+R.L+'" data-rm-dim="L" onchange="rmSetDim(\'L\',this.value)"></label><label>ارتفاع الغرفة<input type="number" min="200" value="'+R.H+'" data-rm-dim="H" onchange="rmSetDim(\'H\',this.value)"></label></div></details><b>1- اختار الوحدة</b><div class="hw-room-units">'+I.map(x=>'<button type="button" class="'+(x.key===rmSel?'on':'')+'" data-rm-select="'+rmSafe(x.key)+'">'+rmSafe(x.n)+'</button>').join('')+'</div>'+(p&&it?'<div class="hw-room-position"><b>مكان الوحدة</b><label>المسافة على الحيطة (سم)<input type="number" min="0" value="'+(+p.x||0)+'" data-rm-pos="x" onchange="rmSetPos(\'x\',this.value)"></label><label>ارتفاع الوحدة من الأرض (سم)<input type="number" min="0" value="'+(+p.z||0)+'" data-rm-pos="z" onchange="rmSetPos(\'z\',this.value)"></label><small>المقاس: '+it.u.w+' × '+it.u.h+' × '+FD(it.u)+' سم</small></div>':'<div class="mu">اختار وحدة من القائمة علشان تحدد مكانها.</div>')+'<div class="hw-room-actions" aria-label="زوايا الكاميرا"><button type="button" data-rm-camera="home">منظور حر</button><button type="button" data-rm-camera="front">أمامي</button><button type="button" data-rm-camera="side">جانبي</button><button type="button" data-rm-camera="top">علوي</button></div><small style="display:block;margin-top:7px;color:#76664f">بإصبع واحد لفّ الغرفة، وبإصبعين قرّب أو بعّد وحرّك المنظور. اسحب الوحدة لنقلها بين الحيطان، وعدّل مكانها بالأرقام عند الحاجة.</small></div>'}
 function rmUpdatePlacement(){sv();const panel=document.querySelector('#pv .hw-room-panel');if(panel)panel.outerHTML=rmPanelHTML();if(S.room?.view)requestAnimationFrame(()=>window.hwRoom3dRefresh?.())}
 function rmSetDim(k,v){S.room=S.room||{};const R=S.room;R[k]=Math.max(k==='H'?200:100,+v||(k==='H'?270:400));const I=rmInit();I.forEach(it=>{const p=R.p[it.key];if(!p)return;const d=rmDim(it),alongMax=Math.max(0,(['back','front'].includes(p.wall)?R.W:R.L)-d.w);p.x=Math.max(0,Math.min(alongMax,+p.x||0));p.z=Math.max(0,Math.min(Math.max(0,R.H-d.h),+p.z||0))});sv();rp()}
 function rmSetPos(k,v){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;if(k==='wall'){p.wall=v;p.x=0}else if(k==='x'||k==='z'){const max=k==='x'?Math.max(0,(['back','front'].includes(p.wall)?S.room.W:S.room.L)-rmDim(it).w):Math.max(0,S.room.H-rmDim(it).h);p[k]=Math.max(0,Math.min(max,+v||0));p.manual=true}rmUpdatePlacement()}
@@ -3144,7 +3144,24 @@ function mount(root){
 }
 window.hwRoom3dMount=mount;
 window.hwRoom3dRefresh=()=>{const root=document.querySelector('#pv [data-room-scene]');if(!root)return;const mounted=mounts.get(root);if(mounted?.sync)mounted.sync();else mount(root)};
-window.hwRoom3dControl=(action,dir)=>{const root=document.querySelector('#pv [data-room-scene]'),m=root&&mounts.get(root);if(!m)return;if(action==='home'){const s=window.hwRoom3dState?.()||{W:400,L:300,H:270},w=s.W/100,l=s.L/100,h=s.H/100,span=Math.min(w,l,h),t=new THREE.Vector3(w*.5,h*.42,l*.5);m.camera.up.set(0,1,0);m.controls.target.copy(t);m.camera.position.copy(t).add(new THREE.Vector3(Math.max(w,l,h)*1.1,Math.max(w,l,h)*.78,Math.max(w,l,h)*.9));m.camera.lookAt(t);m.controls.update()}else if(action==='zoom-in'||action==='zoom-out'){const k=action==='zoom-in'?.72:1.38,o=m.camera.position.clone().sub(m.controls.target),d=THREE.MathUtils.clamp(o.length()*k,m.controls.minDistance,m.controls.maxDistance);o.setLength(d);m.camera.position.copy(m.controls.target).add(o);m.controls.update()}else if(action==='turn'){const o=m.controls.target,v=m.camera.position.clone().sub(o);v.applyAxisAngle(new THREE.Vector3(0,1,0),dir*Math.PI/2);m.camera.position.copy(o).add(v);m.controls.update()}};
+window.hwRoom3dControl=(action,dir)=>{
+ const root=document.querySelector('#pv [data-room-scene]'),m=root&&mounts.get(root);if(!m)return;
+ const s=window.hwRoom3dState?.()||{W:400,L:300,H:270},w=s.W/100,l=s.L/100,h=s.H/100,span=Math.max(w,l,h),target=new THREE.Vector3(w*.5,h*.42,l*.5);
+ if(['home','front','side','top'].includes(action)){
+  m.controls.target.copy(target);
+  if(action==='home'){m.camera.up.set(0,1,0);m.camera.position.copy(target).add(new THREE.Vector3(span*1.1,span*.78,span*.9))}
+  else if(action==='front'){m.camera.up.set(0,1,0);m.camera.position.set(w*.5,h*.55,-span*1.45)}
+  else if(action==='side'){m.camera.up.set(0,1,0);m.camera.position.set(-span*1.45,h*.55,l*.5)}
+  else{m.camera.up.set(0,0,-1);m.camera.position.set(w*.5,h+span*1.45,l*.5)}
+  m.camera.lookAt(target);m.controls.update();return;
+ }
+ if(action==='zoom-in'||action==='zoom-out'){
+  const k=action==='zoom-in'?.72:1.38,o=m.camera.position.clone().sub(m.controls.target),d=THREE.MathUtils.clamp(o.length()*k,m.controls.minDistance,m.controls.maxDistance);
+  o.setLength(d);m.camera.position.copy(m.controls.target).add(o);m.controls.update();
+ }else if(action==='turn'){
+  const o=m.controls.target,v=m.camera.position.clone().sub(o);v.applyAxisAngle(new THREE.Vector3(0,1,0),dir*Math.PI/2);m.camera.position.copy(o).add(v);m.controls.update();
+ }
+};
 const scan=()=>document.querySelectorAll('#pv [data-room-scene]').forEach(mount);
 new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});scan();
 </script>
