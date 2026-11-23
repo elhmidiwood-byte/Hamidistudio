@@ -158,6 +158,7 @@ const { chromium } = require('playwright');
     const turnedFaces=await stage.locator('[data-hw-face]').evaluateAll(nodes=>[...new Set(nodes.map(n=>n.dataset.hwFace))]);
     if(turnedFaces.includes('front')||!turnedFaces.includes('back'))throw new Error('Hidden cabinet front face remained visible from the back: '+turnedFaces.join(','));
     await page.locator('[data-hw-home]').evaluate(el=>el.click());
+    await page.evaluate(()=>{const name='وحدة أرضية ضلفتين';S.u=[nu(name,{...TPL[name],q:1})];S.sel=0;S.tab='u';sv();r()});
     await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
     const parts=page.locator('.hw3d-real-parts button');
     if(!(await parts.count())) throw new Error('No selectable parts');
