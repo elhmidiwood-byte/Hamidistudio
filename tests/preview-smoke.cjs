@@ -10,6 +10,8 @@ const splashStart = appSource.indexOf('<div id="hw-startup-splash"');
 const splashEnd = appSource.indexOf('</div>', splashStart);
 const splashMarkup = splashStart >= 0 && splashEnd >= 0 ? appSource.slice(splashStart, splashEnd + 6) : '';
 assert(splashMarkup.includes('src="data:image/png;base64,') && appSource.includes('background:radial-gradient') && !splashMarkup.includes('src="./icon.svg"'), 'Startup splash must reuse the embedded brand logo and warm gradient background');
+assert(appSource.includes('function rmPreviewMarkup()') && appSource.includes('data-hw-room-toggle') && appSource.includes('rm3dMarkup()+rmPanelHTML()'), 'Room preview must be wired into the live unit preview UI');
+assert(appSource.includes('activeMountCount') && appSource.includes('cancelAnimationFrame(rafId)') && appSource.includes('activeMount.dispose()'), 'Room renderer must dispose old canvases, observers and animation loops when the preview is replaced');
 assert(appSource.includes('body:not(.hw-app-ready)>header') && appSource.includes("window.dispatchEvent(new Event('hw:app-ready'))"), 'The old app UI must remain hidden until the first app render is complete');
 assert(appSource.includes('3000-(performance.now()-started)') && appSource.includes("splash.style.display='none'") && appSource.includes('transition:opacity .5s ease'), 'Startup splash must remain visible long enough and fully clear before revealing the app');
 const appManifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../manifest.json'), 'utf8'));
@@ -1527,6 +1529,44 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Swapping manual width/height must not change the automatic grain orientation: '+JSON.stringify(grainOrientationRegression));
     if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
       throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
+    // Exercise the actual room-preview UI, renderer lifecycle, dimensions and placement constraints.
+    const roomPreviewBaseline=await page.evaluate(()=>{
+      window.__roomPreviewRestore={u:JSON.parse(JSON.stringify(S.u)),sel:S.sel,room:JSON.parse(JSON.stringify(S.room||{}))};
+      const wardrobe=nu('اختبار دولاب الغرفة',{...TPL['دولاب ضلفتين']});
+      const bedEntry=Object.entries(TPL).find(([,t])=>t?.ty==='bed');
+      const units=[wardrobe];if(bedEntry)units.push(nu('اختبار سرير الغرفة',{...bedEntry[1]}));
+      S.u=units;S.sel=0;S.room={W:420,L:340,H:280,p:{},view:false};sv();r();rp();
+      return {units:units.length,roomToggle:!!document.querySelector('#pv [data-hw-room-toggle]'),roomInitiallyClosed:!document.querySelector('#pv [data-room-scene]')};
+    });
+    if(!roomPreviewBaseline.roomToggle||!roomPreviewBaseline.roomInitiallyClosed)throw new Error('Room preview entry point is missing or unexpectedly open: '+JSON.stringify(roomPreviewBaseline));
+    await page.locator('#pv [data-hw-room-toggle]').click();
+    await page.waitForSelector('#pv [data-room-scene] [data-room-canvas]',{timeout:10000});
+    await page.waitForFunction(()=>typeof window.hwRoom3dMountAudit==='function',null,{timeout:15000});
+    const roomOpened=await page.evaluate(()=>({scene:!!document.querySelector('#pv [data-room-scene]'),fallback:!!document.querySelector('#pv [data-room-svg-fallback]'),panel:!!document.querySelector('#pv .hw-room-panel'),units:document.querySelectorAll('#pv [data-rm-select]').length,mount:window.hwRoom3dMountAudit()}));
+    if(!roomOpened.scene||!roomOpened.fallback||!roomOpened.panel||roomOpened.units!==roomPreviewBaseline.units)throw new Error('Room preview UI did not render its scene, fallback, controls and project units: '+JSON.stringify(roomOpened));
+    await page.evaluate(()=>rmSetDim('W',500));
+    await page.waitForFunction(()=>{const a=window.hwRoom3dMountAudit?.();return !!a&&a.rootConnected&&a.activeMountCount===1&&a.canvasCount<=1},null,{timeout:10000});
+    const resizedRoom=await page.evaluate(()=>({width:S.room.W,sceneLabel:document.querySelector('#pv [data-room-scene]')?.innerText||'',mount:window.hwRoom3dMountAudit()}));
+    if(resizedRoom.width!==500||!resizedRoom.sceneLabel.includes('500')||resizedRoom.mount.activeMountCount!==1)throw new Error('Room resize did not rebuild a single current scene: '+JSON.stringify(resizedRoom));
+    const roomPlacementAudit=await page.evaluate(()=>{
+      const items=rmI(),checks=[];
+      for(const item of items){const d=rmDim(item);if(d.floor){hwRoom3dMove(item.key,'floor',24,31);const p=S.room.p[item.key];checks.push({key:item.key,wall:p.wall,x:p.x,z:p.z,valid:p.wall==='floor'&&p.x>=0&&p.z>=0&&p.x+d.w<=S.room.W+.01&&p.z+d.h<=S.room.L+.01})}else{for(const wall of ['back','right','front','left']){hwRoom3dMove(item.key,wall,18,22);const p=S.room.p[item.key],limit=['back','front'].includes(wall)?S.room.W:S.room.L;checks.push({key:item.key,wall:p.wall,x:p.x,z:p.z,valid:p.wall===wall&&p.x>=0&&p.z>=0&&p.x+d.w<=limit+.01&&p.z+d.h<=S.room.H+.01})}}}
+      return {checks,allValid:checks.length>0&&checks.every(x=>x.valid)};
+    });
+    if(!roomPlacementAudit.allValid)throw new Error('A room placement exceeded wall/floor bounds: '+JSON.stringify(roomPlacementAudit));
+    const dragKey=await page.evaluate(()=>rmI().find(x=>!rmDim(x).floor)?.key||null);
+    if(dragKey&&roomOpened.mount.activeMountCount===1&&roomOpened.mount.canvasCount===1){
+      const point=await page.evaluate(key=>window.hwRoom3dObjectScreenPosition?.(key),dragKey);
+      if(point&&Number.isFinite(point.x)&&Number.isFinite(point.y)){
+        await page.mouse.move(point.x,point.y);await page.mouse.down();await page.mouse.move(point.x+16,point.y+4,{steps:4});await page.mouse.up();
+        const dragAudit=await page.evaluate(()=>({down:window.hwRoom3dDragDebug?.lastDown,finish:window.hwRoom3dDragDebug?.lastFinish,placement:S.room.p[rmI().find(x=>!rmDim(x).floor)?.key]}));
+        if(!dragAudit.down?.hit||!dragAudit.finish||!Number.isFinite(dragAudit.placement?.x)||!Number.isFinite(dragAudit.placement?.z))throw new Error('3D pointer drag did not hit and finish safely: '+JSON.stringify(dragAudit));
+      }else console.log('ROOM_POINTER_DRAG_SKIPPED '+JSON.stringify({reason:'WebGL screen projection unavailable'}));
+    }else console.log('ROOM_POINTER_DRAG_SKIPPED '+JSON.stringify({reason:'WebGL renderer unavailable; fallback and placement bounds still tested'}));
+    await page.evaluate(()=>rmToggleView());
+    await page.waitForFunction(()=>{const a=window.hwRoom3dMountAudit?.();return !!a&&a.activeMountCount===0&&a.canvasCount===0},null,{timeout:10000});
+    await page.evaluate(()=>{const old=window.__roomPreviewRestore;if(old){S.u=old.u;S.sel=old.sel;S.room=old.room;delete window.__roomPreviewRestore;sv();r();rp()}});
+    console.log('ROOM_PREVIEW_REGRESSION '+JSON.stringify({opened:true,resized:true,singleRenderer:true,placements:roomPlacementAudit.checks.length,allPlacementsValid:roomPlacementAudit.allValid,disposedWhenClosed:true}));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
