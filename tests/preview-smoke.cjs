@@ -295,6 +295,20 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const wallBoundsAudit=await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(!item)return[];return ['back','front','left','right'].map(wall=>{window.hwRoom3dMove(item.key,wall,99999,99999);const state=window.hwRoom3dState(),current=state.items.find(x=>x.key===item.key),limit=(wall==='back'||wall==='front'?state.W:state.L);return {wall,x:current.x,maxX:Math.max(0,limit-current.w),y:current.y,maxY:Math.max(0,state.H-current.h)}})});
     if(wallBoundsAudit.some(x=>x.x>x.maxX+0.01||x.y>x.maxY+0.01))throw new Error('Room units must be clamped inside all four wall ends and below the ceiling: '+JSON.stringify(wallBoundsAudit));
     await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove(item.key,'back',0,0)});
+    await page.waitForTimeout(120);
+    const dragStart=await page.evaluate(()=>window.hwRoom3dAudit?.()[0]||null);
+    if(!dragStart?.screenCenter?.visible||!dragStart.wallDropPoints?.length)throw new Error('Room drag test could not locate a rendered unit and visible wall targets: '+JSON.stringify(dragStart));
+    const dragTarget=dragStart.wallDropPoints.find(x=>x.wall!==dragStart.wall&&x.visible);
+    if(!dragTarget)throw new Error('Room drag test has no alternate visible wall target: '+JSON.stringify(dragStart.wallDropPoints));
+    await page.locator('[data-room-canvas]').evaluate((el,p)=>{
+      const send=(type,x,y)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:41,pointerType:'mouse',isPrimary:true,button:0,clientX:x,clientY:y}));
+      send('pointerdown',p.start.x,p.start.y);send('pointermove',p.target.x,p.target.y);send('pointerup',p.target.x,p.target.y);
+    },{start:dragStart.screenCenter,target:dragTarget});
+    await page.waitForTimeout(180);
+    const dragged=await page.evaluate(()=>window.hwRoom3dState?.()?.items?.[0]||null);
+    if(!dragged||dragged.wall!==dragTarget.wall)throw new Error('Dragging a room unit to another visible wall did not change its wall: '+JSON.stringify({dragTarget,dragged}));
+    if(!Number.isFinite(dragged.x)||!Number.isFinite(dragged.y)||dragged.x<0||dragged.y<0)throw new Error('Room drag produced invalid unit coordinates: '+JSON.stringify(dragged));
+    await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove(item.key,'back',0,0)});
     const roomModel=await page.evaluate(()=>{const state=window.hwRoom3dState?.(),item=state?.items?.[0];return {parts:item?.parts?.length||0,finish:state?.finish?.key,expectedFinish:window.hwGetRoomFinishData?.().key}});
     if(!roomModel.parts) throw new Error('Room unit is missing canonical design parts');
     if(roomModel.finish!==roomModel.expectedFinish) throw new Error('Room finish does not match the active unit finish');
@@ -317,6 +331,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(turnedFaces.includes('front')||!turnedFaces.includes('back'))throw new Error('Hidden cabinet front face remained visible from the back: '+turnedFaces.join(','));
     await page.locator('[data-hw-home]').evaluate(el=>el.click());
     await page.evaluate(()=>{const name='وحدة أرضية ضلفتين';S.u=[nu(name,{...TPL[name],q:1})];S.sel=0;S.tab='u';sv();r()});
+    const addToggleStyle=await page.locator('[data-hw-add-toggle]').evaluate(el=>({height:el.getBoundingClientRect().height,fontSize:getComputedStyle(el).fontSize}));
+    if(addToggleStyle.height>36||parseFloat(addToggleStyle.fontSize)>12)throw new Error('Additions toggle should be compact: '+JSON.stringify(addToggleStyle));
+    const previewToggleStyle=await page.locator('[data-hw-room-toggle]').evaluate(el=>({height:el.getBoundingClientRect().height,fontSize:getComputedStyle(el).fontSize}));
+    if(previewToggleStyle.height>34||parseFloat(previewToggleStyle.fontSize)>11)throw new Error('Room preview toggle should remain compact and legible: '+JSON.stringify(previewToggleStyle));
     await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
     const parts=page.locator('.hw3d-real-parts button');
     if(!(await parts.count())) throw new Error('No selectable parts');
