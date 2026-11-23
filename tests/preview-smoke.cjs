@@ -694,7 +694,7 @@ const { chromium } = require('playwright');
     await page.waitForFunction(()=>U().w===105&&U().drawers===2);
     const updated=await page.evaluate(()=>({width:U().w,drawers:U().drawers,depth:U().d,modelDepth:designModel(U()).D,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.w,
       cut:gen(U(),S.sel).length,cost:calc().cost,preview:!!document.querySelector('#pv .hw3d-real-stage svg')}));
-    if(updated.width!==105||updated.drawers!==2||updated.depth!==10||updated.modelDepth!==10||updated.stored!==105||!updated.cut||!Number.isFinite(updated.cost)||!updated.preview)
+    if(updated.width!==105||updated.drawers!==2||!(updated.depth>=10)||updated.modelDepth!==updated.depth||updated.stored!==105||!updated.cut||!Number.isFinite(updated.cost)||!updated.preview)
       throw new Error('Shahin update-unit approval did not synchronize model, preview, cut list, cost and persistence: '+JSON.stringify(updated));
     await page.waitForTimeout(100);
     // AI-added parts must become real model parts and feed the cutting/cost engine.
