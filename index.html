@@ -2912,15 +2912,21 @@ function mount(root){
   return {...q,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(q.n,q.p)};
  };
  const visibleWallHit=(st)=>{
-  const hits=raycaster.intersectObjects(wallObjects.filter(o=>o.visible),false);
-  if(!hits.length)return null;
-  const h=hits[0],index=wallObjects.indexOf(h.object),wall=['back','front','left','right'][index];
-  if(!wall)return null;
-  const q=wallPlaneFor(wall,st);if(!q)return null;
-  const pt=h.point.clone(),W=st.W/100,L=st.L/100,H=st.H/100;
-  if(pt.y<-.04||pt.y>H+.04)return null;
-  if(q.along==='x'?(pt.x<-.04||pt.x>W+.04):(pt.z<-.04||pt.z>L+.04))return null;
-  return {...q,wall,pt};
+  // Intersect the pointer ray with each currently visible wall plane. Raycasting
+  // the thin wall meshes was unstable near edges and could miss a wall after
+  // the camera moved; plane intersections keep placement continuous.
+  const W=st.W/100,L=st.L/100,H=st.H/100,candidates=[];
+  for(const wall of ['back','front','left','right']){
+   const index=['back','front','left','right'].indexOf(wall);
+   if(!wallObjects[index]?.visible)continue;
+   const q=wallPlaneFor(wall,st);if(!q)continue;
+   const pt=raycaster.ray.intersectPlane(q.plane,new THREE.Vector3());
+   if(!pt||pt.y<-.02||pt.y>H+.02)continue;
+   if(q.along==='x'?(pt.x<-.02||pt.x>W+.02):(pt.z<-.02||pt.z>L+.02))continue;
+   candidates.push({...q,wall,pt,distance:raycaster.ray.origin.distanceTo(pt)});
+  }
+  candidates.sort((a,b)=>a.distance-b.distance);
+  return candidates[0]||null;
  };
  renderer.domElement.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
@@ -2928,6 +2934,9 @@ function mount(root){
   const hit=pick(e).find(h=>h.object.userData.key);
   if(!hit)return;
   const key=hit.object.userData.key,g=groups.get(key);if(!g)return;
+  // A unit press is a selection/drag gesture, not an OrbitControls rotation.
+  // Stop it before OrbitControls sees the same pointerdown.
+  e.preventDefault();e.stopImmediatePropagation();
   window.hwRoom3dSelect?.(key);
   updateRay(e);
   const st=window.hwRoom3dState?.(),item=g.userData,wall=wallPlaneFor(item.wall||'back',st||state),grabPoint=new THREE.Vector3();
@@ -3095,4 +3104,36 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 #pv .hw-room-units button{padding:4px 7px;font-size:10px}
 #pv .hw-room-position>b{display:block;margin-top:10px}
 #pv .hw-room-position label{margin-top:7px}
+</style>
+
+<style id="HW_ROOM_CONTROLS_AND_ADDITIONS_POLISH_V1">
+#pv .hw3d-additions{padding:6px 8px;gap:6px;border-radius:9px}
+#pv .hw3d-additions>[data-hw-add-toggle]{
+ min-height:32px;padding:5px 10px;border:1px solid #9b7947;border-radius:8px;
+ background:linear-gradient(180deg,#89683b,#6f502d);color:#fff;
+ font:700 11px/1.2 Tahoma,Arial,sans-serif;letter-spacing:0;
+ box-shadow:0 1px 3px rgba(49,32,13,.14);cursor:pointer
+}
+#pv .hw3d-additions>[data-hw-add-toggle]:hover{filter:brightness(1.05);box-shadow:0 2px 5px rgba(49,32,13,.16)}
+#pv .hw3d-add-tray{gap:5px}
+#pv .hw3d-add-tray button{min-width:60px;min-height:58px;padding:5px 6px;border-radius:9px;gap:3px}
+#pv .hw3d-add-tray button svg{width:28px;height:25px}
+#pv .hw3d-add-tray button b{font-size:10px;line-height:1.25}
+#pv .hw3d-add-tray button[aria-pressed=true]{outline:2px solid #b38b4a;outline-offset:1px}
+#pv .hw-room-toggle{
+ min-height:30px;padding:5px 9px;border:1px solid #a9854e;border-radius:8px;
+ background:linear-gradient(180deg,#fffdf8,#eee3d0);color:#634722;
+ font:700 10px/1.2 Tahoma,Arial,sans-serif;letter-spacing:0;
+ box-shadow:0 1px 3px rgba(49,32,13,.12);cursor:pointer
+}
+#pv .hw-room-toggle:hover{background:#ead9bb;border-color:#8f6a35;box-shadow:0 2px 5px rgba(49,32,13,.15)}
+#pv .hw-room-toggle:focus-visible,#pv .hw3d-additions>[data-hw-add-toggle]:focus-visible{outline:2px solid #bd914c;outline-offset:2px}
+@media(max-width:430px){
+ #pv .hw3d-additions{padding:6px;gap:5px}
+ #pv .hw3d-additions>[data-hw-add-toggle]{min-height:31px;padding:5px 9px;font-size:10px}
+ #pv .hw3d-add-tray{gap:4px}
+ #pv .hw3d-add-tray button{min-width:56px;min-height:54px;padding:4px}
+ #pv .hw3d-add-tray button svg{width:26px;height:23px}
+ #pv .hw-room-toggle{min-height:30px;padding:5px 7px;font-size:10px}
+}
 </style>
