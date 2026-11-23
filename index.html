@@ -1326,7 +1326,7 @@ function frDragSetPosition(pos){
 }
 function frDragPoint(ev){const svg=ev.currentTarget?.tagName?.toLowerCase()==='svg'?ev.currentTarget:document.querySelector('#frc svg');if(!svg)return null;const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
 function frDragPointerDown(ev){if(!frDrag||!ev.target.closest('[data-fr-drag-hit]'))return;ev.preventDefault();frDrag.active=true;frDrag.pointerId=ev.pointerId;try{ev.currentTarget.setPointerCapture(ev.pointerId)}catch(_){}frDragPointerMove(ev)}
-function frDragPointerMove(ev){if(!frDrag?.active||frDrag.pointerId!==ev.pointerId)return;ev.preventDefault();const p=frDragPoint(ev),u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p===frDrag.path);if(!p||!l)return;frDragSetPosition(frDrag.axis==='v'?p.x-l.x:p.y-l.y)}
+function frDragPointerMove(ev){if(!frDrag?.active||frDrag.pointerId!==ev.pointerId)return;ev.preventDefault();const p=frDragPoint(ev),u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p===frDrag.path);if(!p||!l)return;frDrag.pendingPos=frDrag.axis==='v'?p.x-l.x:p.y-l.y;if(frDrag.frame)return;frDrag.frame=requestAnimationFrame(()=>{if(!frDrag)return;frDrag.frame=0;frDragSetPosition(frDrag.pendingPos)})}
 function frDragPointerUp(ev){if(!frDrag?.active)return;frDrag.active=false;frDrag.pointerId=null}
 function frDragCommit(){if(!frDrag)return;const u=frUnit(),path=frDrag.path,axis=frDrag.axis,pos=frDrag.pos;frDrag=null;if(!frSplitNode(u,path,axis,pos)){alert('المكان قريب من الحافة أو لا يسمح بالتقسيم');frRef()}}
 function frDragCancel(){frDrag=null;r()}
