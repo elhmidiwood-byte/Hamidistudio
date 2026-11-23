@@ -19,6 +19,17 @@ vm.runInNewContext(
   parserSandbox
 );
 const freeDesignFallback = parserSandbox.__testFallback;
+const quotaStart = workerSource.indexOf('function isWorkersAIQuotaError(');
+const quotaEnd = workerSource.indexOf('\nasync function runWithTimeout(', quotaStart);
+if (quotaStart < 0 || quotaEnd < 0) throw new Error('Could not locate Workers AI quota classifier');
+const quotaSandbox = {};
+vm.runInNewContext(
+  workerSource.slice(quotaStart, quotaEnd) +
+  '\nglobalThis.__testIsQuotaError = isWorkersAIQuotaError;',
+  quotaSandbox
+);
+assert.equal(quotaSandbox.__testIsQuotaError(new Error('4006: you have used up your daily free allocation of 10,000 neurons')), true);
+assert.equal(quotaSandbox.__testIsQuotaError(new Error('temporary network timeout')), false);
 const timeoutStart = workerSource.indexOf('async function runWithTimeout(');
 const timeoutEnd = workerSource.indexOf('\nfunction extractModelText(', timeoutStart);
 if (timeoutStart < 0 || timeoutEnd < 0) throw new Error('Could not locate bounded AI timeout helper');
@@ -84,6 +95,7 @@ assert.equal(
 console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shelf count, doors/drawers semantics, missing dimensions, question-only intent');
 (async () => {
   await assert.rejects(timeoutSandbox.__testRunWithTimeout(new Promise(() => {}), 5), /AI inference timed out after 5ms/);
+  console.log('SHAHIN_AI_QUOTA_CLASSIFIER_TESTS passed: exhausted quota is distinct from transient failures');
   console.log('SHAHIN_AI_TIMEOUT_TEST passed: stalled inference rejects on schedule');
   const browser = await chromium.launch({headless:true});
   const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
