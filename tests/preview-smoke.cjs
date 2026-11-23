@@ -15,7 +15,7 @@ const appManifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../manifest
 const appIcon = fs.readFileSync(path.join(__dirname, '../icon.svg'), 'utf8');
 assert.equal(appManifest.name, 'Hammidi Studio');
 assert.equal(appManifest.short_name, 'Hammidi Studio');
-assert.deepEqual(appManifest.icons, [{src:'./icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}], 'All install surfaces must use one unified app icon');
+assert.deepEqual(appManifest.icons, [{src:'./icon.svg?v=15',sizes:'any',type:'image/svg+xml',purpose:'any'}], 'All install surfaces must use one unified app icon');
 assert(!appIcon.includes('<rect') && !appIcon.includes('<metadata>'), 'The unified app icon must have a transparent background');
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-worker.js'), 'utf8');
 assert(serviceWorkerSource.includes('hamidi-studio-v15') && serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must refresh already-open clients onto the latest app shell');
