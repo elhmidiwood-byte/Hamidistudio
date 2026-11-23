@@ -2899,6 +2899,37 @@ function mount(root){
   groups.forEach(g=>g.traverse(o=>{if(o.isMesh||o.isLineSegments)objects.push(o)}));
   return raycaster.intersectObjects(objects,false).slice(0,6).map(h=>({key:h.object.userData.key,partId:h.object.userData.partId,distance:h.distance,point:h.point.toArray()}));
  };
+ const updateRay=e=>{
+  const rect=renderer.domElement.getBoundingClientRect();
+  pointer.set((e.clientX-rect.left)/Math.max(1,rect.width)*2-1,-((e.clientY-rect.top)/Math.max(1,rect.height))*2+1);
+  raycaster.setFromCamera(pointer,camera);
+ };
+ const pick=e=>{
+  updateRay(e);const objects=[];
+  groups.forEach(g=>g.traverse(o=>{if(o.isMesh||o.isLineSegments)objects.push(o)}));
+  return raycaster.intersectObjects(objects,false);
+ };
+ const wallPlaneFor=name=>{
+  const specs={
+   back:{normal:new THREE.Vector3(0,0,1),constant:0,along:'x',index:0},
+   front:{normal:new THREE.Vector3(0,0,-1),constant:state.L/100,along:'x',index:1},
+   left:{normal:new THREE.Vector3(1,0,0),constant:0,along:'z',index:2},
+   right:{normal:new THREE.Vector3(-1,0,0),constant:state.W/100,along:'z',index:3}
+  };
+  const q=specs[name];return q?{...q,plane:new THREE.Plane(q.normal,q.constant)}:null;
+ };
+ const visibleWallHit=st=>{
+  const candidates=[];
+  for(const name of ['back','front','left','right']){
+   const wall=wallPlaneFor(name);if(!wall||!wallObjects[wall.index]?.visible)continue;
+   const pt=new THREE.Vector3();if(!raycaster.ray.intersectPlane(wall.plane,pt))continue;
+   const along=wall.along==='x'?pt.x:pt.z,limit=wall.along==='x'?st.W/100:st.L/100;
+   if(along<-.02||along>limit+.02||pt.y<-.02||pt.y>st.H/100+.02)continue;
+   const distance=raycaster.ray.origin.distanceTo(pt);if(distance<0)continue;
+   candidates.push({wall:name,along:wall.along,pt,distance});
+  }
+  candidates.sort((a,b)=>a.distance-b.distance);return candidates[0]||null;
+ };
  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(300,host.clientHeight||390);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};resize();
  const ro=new ResizeObserver(resize);ro.observe(host);
  const touchPts=new Map();
