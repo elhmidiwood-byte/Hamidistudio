@@ -375,6 +375,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         const points=(unit.wallDropPoints||[]).map(x=>({...x,hit:window.hwRoom3dWallHitAudit?.(x.x,x.y)||null}));
         const target=points.find(x=>x.wall!==unit.wall&&x.visible&&x.hit?.chosen?.wall===x.wall);
         if(!target)continue;
+        // Keep the intended item draggable when another unit shares its ray.
+        window.hwRoom3dSelect?.(unit.key);
         const center=unit.screenCenter;
         for(let radius=0;radius<=120&&!choice;radius+=15){
           for(let dx=-radius;dx<=radius&&!choice;dx+=15){
@@ -382,7 +384,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
               const candidate={x:center.x+dx,y:center.y+dy};
               if(candidate.x<rect.left+2||candidate.x>rect.right-2||candidate.y<rect.top+2||candidate.y>rect.bottom-2)continue;
               const hits=window.hwRoom3dPointerAudit?.(candidate.x,candidate.y)||[];
-              if(hits[0]?.key===unit.key){choice={unit,target,start:candidate,startHits:hits};break}
+              if(hits.some(h=>h.key===unit.key)){choice={unit,target,start:candidate,startHits:hits};break}
             }
           }
         }
