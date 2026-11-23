@@ -856,10 +856,10 @@ const { chromium } = require('playwright');
         S.u=[nu('اختبار بيانات قديمة',{...TPL['وحدة أرضية ضلفتين']})];S.sel=0;
         const u=U(),acc=S.acc.find(x=>x.rule==='m')||S.acc[0];u.q=2.8;u.doors=1.7;u.drawers=1.2;u.shelves=3.9;u.ao={[acc.id]:2.7};
         gen(u,S.sel);const accessory=accL(u).find(x=>x.a.id===acc.id);
-        return {unitQty:u.q,doors:u.doors,drawers:u.drawers,shelves:u.shelves,accessoryQty:accessory?.q,finiteCost:Number.isFinite(calc().cost)};
+        const missing=nu('اختبار حقول ناقصة',{...TPL['وحدة أرضية ضلفتين']});['q','doors','drawers','shelves','divs','sl','mr'].forEach(k=>delete missing[k]);gen(missing,0);return {unitQty:u.q,doors:u.doors,drawers:u.drawers,shelves:u.shelves,accessoryQty:accessory?.q,finiteCost:Number.isFinite(calc().cost),missingQty:missing.q,missingCounts:[missing.doors,missing.drawers,missing.shelves,missing.divs,missing.sl,missing.mr]};
       }finally{S=saved;sv();r()}
     });
-    if(legacyStateNormalizationAudit.unitQty!==2||legacyStateNormalizationAudit.doors!==1||legacyStateNormalizationAudit.drawers!==1||legacyStateNormalizationAudit.shelves!==3||legacyStateNormalizationAudit.accessoryQty!==2||!legacyStateNormalizationAudit.finiteCost)
+    if(legacyStateNormalizationAudit.unitQty!==2||legacyStateNormalizationAudit.doors!==1||legacyStateNormalizationAudit.drawers!==1||legacyStateNormalizationAudit.shelves!==3||legacyStateNormalizationAudit.accessoryQty!==2||!legacyStateNormalizationAudit.finiteCost||legacyStateNormalizationAudit.missingQty!==1||legacyStateNormalizationAudit.missingCounts.some(x=>x!==0))
       throw new Error('Legacy or AI-supplied fractional counts were not normalized before calculation: '+JSON.stringify(legacyStateNormalizationAudit));
     // Independently recompute a controlled project's full cost from source quantities.
     const costReferenceAudit=await page.evaluate(()=>{
