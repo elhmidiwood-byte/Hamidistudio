@@ -304,11 +304,11 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const dragCandidates=await page.evaluate(()=> (window.hwRoom3dAudit?.()||[]).map(x=>({...x,pointerHits:window.hwRoom3dPointerAudit?.(x.screenCenter?.x,x.screenCenter?.y)||[]})));
     const dragStart=dragCandidates.find(x=>x.screenCenter?.visible&&x.pointerHits?.length&&x.pointerHits[0]?.key===x.key);
     if(!dragStart)throw new Error('Room drag test could not locate a rendered unit face: '+JSON.stringify(dragAudit));
-    const pointerHits=dragStart.pointerHits;
-    const dragKey=pointerHits[0]?.key;
-    const actualUnit=dragAudit.find(x=>x.key===dragKey);
+    let pointerHits=dragStart.pointerHits;
+    let dragKey=pointerHits[0]?.key;
+    let actualUnit=dragAudit.find(x=>x.key===dragKey);
     if(!actualUnit?.wallDropPoints?.length)throw new Error('Room drag test could not resolve the actually visible unit: '+JSON.stringify({dragStart,pointerHits,dragAudit}));
-    const dragTarget=actualUnit.wallDropPoints.find(x=>x.wall!==actualUnit.wall&&x.visible);
+    let dragTarget=actualUnit.wallDropPoints.find(x=>x.wall!==actualUnit.wall&&x.visible);
     if(!dragTarget)throw new Error('Room drag test has no alternate visible wall target: '+JSON.stringify(actualUnit.wallDropPoints));
     // Reproduce the exact touch gesture paths used on phones: one finger orbits;
     // two fingers pan and pinch; touching a unit and moving it drags that unit.
@@ -336,6 +336,14 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(roomTouchAudit.error||!roomTouchAudit.oneFingerChanged||!roomTouchAudit.twoFingerChanged)throw new Error('Room touch orbit/pan/zoom gestures did not move the camera: '+JSON.stringify(roomTouchAudit));
     if(roomTouchAudit.final.activeTouches!==0||!roomTouchAudit.final.controlsEnabled)throw new Error('Room touch gestures did not release pointer state cleanly: '+JSON.stringify(roomTouchAudit.final));
+    // Recompute screen-space drag points after orbit/pinch changed the camera.
+    const postTouchDragAudit=await page.evaluate(()=>(window.hwRoom3dAudit?.()||[]).map(x=>({...x,pointerHits:window.hwRoom3dPointerAudit?.(x.screenCenter?.x,x.screenCenter?.y)||[]})));
+    dragStart=postTouchDragAudit.find(x=>x.screenCenter?.visible&&x.pointerHits?.length);
+    if(!dragStart)throw new Error('Could not reacquire a visible unit after camera gestures: '+JSON.stringify(postTouchDragAudit));
+    pointerHits=dragStart.pointerHits;dragKey=pointerHits[0]?.key;
+    actualUnit=postTouchDragAudit.find(x=>x.key===dragKey);
+    dragTarget=actualUnit?.wallDropPoints?.find(x=>x.wall!==actualUnit.wall&&x.visible);
+    if(!dragTarget)throw new Error('Could not reacquire an alternate wall after camera gestures: '+JSON.stringify(actualUnit));
 
     const wallHitAudit=await page.evaluate(({x,y})=>window.hwRoom3dWallHitAudit?.(x,y)||null,{x:dragTarget.x,y:dragTarget.y});
     if(!wallHitAudit||wallHitAudit.wall!==dragTarget.wall)throw new Error('Ray-to-wall projection did not resolve the intended visible wall: '+JSON.stringify({dragTarget,wallHitAudit}));
