@@ -295,6 +295,19 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const wallBoundsAudit=await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(!item)return[];return ['back','front','left','right'].map(wall=>{window.hwRoom3dMove(item.key,wall,99999,99999);const state=window.hwRoom3dState(),current=state.items.find(x=>x.key===item.key),limit=(wall==='back'||wall==='front'?state.W:state.L);return {wall,x:current.x,maxX:Math.max(0,limit-current.w),y:current.y,maxY:Math.max(0,state.H-current.h)}})});
     if(wallBoundsAudit.some(x=>x.x>x.maxX+0.01||x.y>x.maxY+0.01))throw new Error('Room units must be clamped inside all four wall ends and below the ceiling: '+JSON.stringify(wallBoundsAudit));
     await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove(item.key,'back',0,0)});
+    await page.waitForFunction(()=>typeof window.hwRoom3dScreenPoint==='function');
+    const gestureMove=await page.evaluate(()=>{
+      const state=window.hwRoom3dState(),item=state?.items?.[0],canvas=document.querySelector('[data-room-canvas] canvas');
+      if(!item||!canvas)return {skipped:true,reason:'room canvas or unit unavailable'};
+      const start=window.hwRoom3dScreenPoint(item.key),targetAlong=Math.min(Math.max(0,item.x+30),Math.max(0,state.W-item.w));
+      const target=window.hwRoom3dScreenPoint(item.key,'back',targetAlong,Math.min(15,Math.max(0,state.H-item.h)));
+      if(!start||!target)return {skipped:true,reason:'screen projection unavailable'};
+      const send=(type,x,y)=>canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:51,pointerType:'mouse',button:0,isPrimary:true,clientX:x,clientY:y}));
+      send('pointerdown',start.x,start.y);send('pointermove',target.x,target.y);send('pointerup',target.x,target.y);
+      const after=window.hwRoom3dState().items.find(x=>x.key===item.key);
+      return {before:item.x,after:after?.x,targetAlong,delta:Math.abs((after?.x||0)-item.x)};
+    });
+    if(gestureMove.skipped||gestureMove.delta<2)throw new Error('Direct room drag did not move the selected unit: '+JSON.stringify(gestureMove));
     const roomModel=await page.evaluate(()=>{const state=window.hwRoom3dState?.(),item=state?.items?.[0];return {parts:item?.parts?.length||0,finish:state?.finish?.key,expectedFinish:window.hwGetRoomFinishData?.().key}});
     if(!roomModel.parts) throw new Error('Room unit is missing canonical design parts');
     if(roomModel.finish!==roomModel.expectedFinish) throw new Error('Room finish does not match the active unit finish');
