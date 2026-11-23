@@ -974,15 +974,15 @@ function hwCompactExplanations(root=document){
 }
 function r(){
  const _hwKeepScroll={x:window.scrollX,y:window.scrollY,unitLeft:document.querySelector('#m .hw-units-scroll')?.scrollLeft||0,unitTop:document.querySelector('#m .hw-units-scroll')?.scrollTop||0};
- if(S.tab==='h'||S.tab==='a'||S.tab==='g')S.tab='u';if(S.tab==='x')S.tab='p';
- const T=[['u','الوحدات'],['c','التقطيع'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار']];
+ if(S.tab==='h'||S.tab==='g')S.tab='u';if(S.tab==='x')S.tab='p';
+ const T=[['u','الوحدات'],['c','التقطيع'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار'],['a','أرشيف المشروعات']];
  nv.innerHTML=T.map(t=>`<button type="button" class="${S.tab===t[0]?'on':''}" onclick="hwNavigateTab('${t[0]}')">${t[1]}</button>`).join('');
- const renderers={u:tUnits,c:tCut,t:tCost,o:tOrder,p:tPrice};
- try{const renderer=renderers[S.tab];if(typeof renderer!=='function')throw new Error('Unknown page: '+S.tab);if(S.tab==='u'){m.classList.add('hw-units-page');m.innerHTML='<div class="hw-units-scroll"><div class="hw-units-canvas">'+renderer()+'</div></div>';const _hwScroller=m.querySelector('.hw-units-scroll');if(_hwScroller){_hwScroller.scrollLeft=_hwKeepScroll.unitLeft;_hwScroller.scrollTop=_hwKeepScroll.unitTop}}else{m.classList.remove('hw-units-page');m.innerHTML=renderer()}hwCompactExplanations(m);rp();if(S.tab==='g'){rmCtl();rmDraw();rmBind()}window.scrollTo(_hwKeepScroll.x,_hwKeepScroll.y)}
+ const renderers={u:tUnits,c:tCut,t:tCost,o:tOrder,p:tPrice,a:tArchive};
+ try{const tab=S.tab,renderer=renderers[tab];if(typeof renderer!=='function')throw new Error('Unknown page: '+tab);m.classList.toggle('hw-units-page',tab==='u');const result=renderer();if(result&&typeof result.then==='function'){m.innerHTML='<div class="cd" role="status">جارٍ تحميل الصفحة...</div>';result.then(html=>{if(S.tab!==tab)return;m.innerHTML=html;hwCompactExplanations(m);rp();window.scrollTo(_hwKeepScroll.x,_hwKeepScroll.y)}).catch(err=>{console.error('Hammidi Studio async page render failed:',tab,err);if(S.tab===tab)m.innerHTML='<div class="cd" role="alert"><b>تعذر فتح الصفحة</b><p>حصل خطأ أثناء تحميل المحتوى. جرّب الانتقال مرة أخرى.</p><small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small></div>'})}else if(tab==='u'){m.innerHTML='<div class="hw-units-scroll"><div class="hw-units-canvas">'+result+'</div></div>';const _hwScroller=m.querySelector('.hw-units-scroll');if(_hwScroller){_hwScroller.scrollLeft=_hwKeepScroll.unitLeft;_hwScroller.scrollTop=_hwKeepScroll.unitTop}}else m.innerHTML=result;hwCompactExplanations(m);rp();if(tab==='g'){rmCtl();rmDraw();rmBind()}window.scrollTo(_hwKeepScroll.x,_hwKeepScroll.y)}
  catch(err){console.error('Hammidi Studio page render failed:',S.tab,err);m.innerHTML='<div class="cd" role="alert"><b>تعذر فتح الصفحة</b><p>حصل خطأ أثناء عرض المحتوى. جرّب الانتقال مرة أخرى.</p><small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small></div>'}
  if(typeof window.hwSyncFinishPalette==='function')window.hwSyncFinishPalette();
 }
-window.hwNavigateTab=function(tab){if(!['u','c','t','o','p'].includes(tab))return;S.tab=tab;sv();r()};
+window.hwNavigateTab=function(tab){if(!['u','c','t','o','p','a'].includes(tab))return;S.tab=tab;sv();r()};
 S.u=S.u.filter(u=>u.ty!=='chair'&&u.ty!=='sofa');if(!S.u.length)S.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];if(!(S.sel<S.u.length))S.sel=0;
 if(!S.acc.some(a=>a.rule==='sl'))S.acc.push({id:9007,n:'طقم سحاب (مجرى + عجل) لكل ضلفة',price:0,rule:'sl'});
 S.mats=S.mats.filter(x=>x.k!='f');
