@@ -126,6 +126,8 @@ const { chromium } = require('playwright');
     await page.locator('[data-hw-room-toggle]').click();
     if(await page.locator('.hw-room-svg').count()!==1) throw new Error('3D room view did not replace the preview stage');
     if(await page.locator('[data-rm-dim]').count()!==3) throw new Error('Room width, length and height controls are missing');
+    const roomDims=page.locator('[data-rm-dim="W"]').locator('xpath=ancestor::details[1]');
+    if(await roomDims.count()) await roomDims.locator('summary').click();
     await page.locator('[data-rm-dim="W"]').fill('420');
     await page.locator('[data-rm-dim="W"]').press('Tab');
     if(!(await page.locator('.hw-room-svg').evaluate(el=>el.textContent)).includes('420')) throw new Error('Room width did not update in the 3D scene');
