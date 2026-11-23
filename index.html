@@ -1702,7 +1702,7 @@ r();
 .hw3d-edit-panel{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding:9px;margin-top:8px;border:1px solid #cbb994;border-radius:10px;background:#f7f0e3}.hw3d-edit-panel b{width:100%;font-size:12px}.hw3d-edit-panel label{display:flex;flex-direction:column;gap:3px;font-size:11px;min-width:75px;flex:1}.hw3d-edit-panel input{width:100%;min-width:0;padding:7px;border:1px solid #cbb994;border-radius:7px;background:#fff}.hw3d-edit-panel button{padding:8px 12px;border:0;border-radius:7px;background:#76542e;color:#fff;font-weight:700}.hw3d-real-note{font-size:11px;color:var(--mu,#776b59);margin-top:6px;line-height:1.6}
 .hw3d-real .hw-part{cursor:pointer;pointer-events:all}.hw3d-real .hw-part polygon{vector-effect:non-scaling-stroke;transition:stroke .12s,stroke-width .12s}.hw3d-real .hw-part.selected{filter:drop-shadow(0 0 3px #f4c542) drop-shadow(0 0 8px #d99b16)!important}.hw3d-real .hw-part.selected polygon{stroke:#f0b51b!important;stroke-width:4.5!important;stroke-opacity:1!important;paint-order:stroke fill}.hw3d-real .hw-part.selected polygon{fill-opacity:1!important}
 @media(max-width:480px){.hw3d-real-stage{height:280px}.hw3d-real{padding:8px}.hw3d-real-controls button,.hw3d-real-parts button{font-size:11px;padding:7px}#hw-global-finish .hw-f-btn{flex:1 1 30%;justify-content:center;padding:6px 4px;font-size:11px}}
-.hw3d-canonical-preview{direction:rtl;margin:12px 0;padding:10px;border:1px solid #d5c6ab;border-radius:10px;background:#fffdf8}.hw3d-ortho-head{font-weight:800;font-size:13px;margin-bottom:8px;color:#463722}.hw3d-ortho-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hw3d-ortho-view{min-width:0;text-align:center;background:#f7f2e8;border-radius:8px;padding:6px}.hw3d-ortho-view b{display:block;font-size:11px;margin-bottom:5px}.hw3d-ortho-view svg{display:block;width:100%;height:130px;max-height:130px}.hw3d-ortho-view small{display:block;font-size:10px;color:#77684f;margin-top:4px}@media(max-width:480px){.hw3d-canonical-preview{padding:6px;margin:8px 0}.hw3d-ortho-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.hw3d-ortho-view{padding:3px}.hw3d-ortho-view b{font-size:10px}.hw3d-ortho-view svg{height:100px;max-height:100px}.hw3d-ortho-view small{font-size:9px}}
+.hw3d-canonical-preview{direction:rtl;margin:12px 0;padding:10px;border:1px solid #d5c6ab;border-radius:10px;background:#fffdf8}.hw3d-ortho-head{font-weight:800;font-size:13px;margin-bottom:8px;color:#463722}.hw3d-ortho-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hw3d-ortho-view{min-width:0;text-align:center;background:#f7f2e8;border-radius:8px;padding:6px}.hw3d-ortho-view b{display:block;font-size:11px;margin-bottom:5px}.hw3d-ortho-view svg{display:block;width:100%;height:130px;max-height:130px}.hw3d-ortho-view [data-hw-model-part]{cursor:pointer;transition:fill .12s,stroke .12s}.hw3d-ortho-view [data-hw-model-part].selected{filter:drop-shadow(0 0 2px #d39b31)}.hw3d-ortho-view small{display:block;font-size:10px;color:#77684f;margin-top:4px}@media(max-width:480px){.hw3d-canonical-preview{padding:6px;margin:8px 0}.hw3d-ortho-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.hw3d-ortho-view{padding:3px}.hw3d-ortho-view b{font-size:10px}.hw3d-ortho-view svg{height:100px;max-height:100px}.hw3d-ortho-view small{font-size:9px}}
 </style>
 <script id="HW_PARAMETRIC_3D_EDITOR_V1">
 (()=>{
@@ -1934,7 +1934,7 @@ r();
     if(axis==='front'){x=p.x+g.W/2;y=g.H-p.y-p.height;rw=p.width;rh=p.height}
     else{x=p.z;y=g.H-p.y-p.height;rw=p.depth;rh=p.height}
     const fill=p.kind==='glass'?'#c9e3ed':base,opacity=p.kind==='glass'?'.58':'1';
-    return '<rect data-hw-model-part="'+esc(p.id)+'" x="'+x+'" y="'+y+'" width="'+Math.max(.1,rw)+'" height="'+Math.max(.1,rh)+'" fill="'+fill+'" fill-opacity="'+opacity+'" stroke="'+shadow+'" stroke-width=".65" vector-effect="non-scaling-stroke"/>';
+    return '<rect data-hw-model-part="'+esc(p.id)+'" class="'+(selectedOwner===u&&selected===p.id?'selected':'')+'" x="'+x+'" y="'+y+'" width="'+Math.max(.1,rw)+'" height="'+Math.max(.1,rh)+'" fill="'+(selectedOwner===u&&selected===p.id?'#e6c77f':fill)+'" fill-opacity="'+opacity+'" stroke="'+(selectedOwner===u&&selected===p.id?'#a66b12':shadow)+'" stroke-width="'+(selectedOwner===u&&selected===p.id?'2.2':'.65')+'" vector-effect="non-scaling-stroke" style="cursor:pointer"/>';
    }).join('');
    return '<div class="hw3d-ortho-view"><b>'+name+'</b><svg data-hw-model-version="1" data-hw-part-count="'+visible.length+'" data-hw-model-signature="'+esc(signature)+'" viewBox="0 0 '+Math.max(1,w)+' '+Math.max(1,h)+'" role="img" aria-label="'+name+' مطابق للمجسم"><rect x="0" y="0" width="'+w+'" height="'+h+'" fill="#fbf8f1" stroke="#c7b99f" stroke-width=".8"/>'+shapes+'</svg><small>'+Math.round(w*10)/10+' × '+Math.round(h*10)/10+' سم</small></div>';
   };
@@ -2045,6 +2045,14 @@ r();
   const dim=ev.target.closest('[data-rm-dim]');if(dim){rmSetDim(dim.dataset.rmDim,dim.value);return}
   const pos=ev.target.closest('[data-rm-pos]');if(pos)rmSetPos(pos.dataset.rmPos,pos.value);
  });
+ /* Select parts directly from all three orthographic drawings as well as the 3D model. */
+ document.addEventListener('click',ev=>{
+  const part=ev.target.closest?.('.hw3d-canonical-preview [data-hw-model-part]');
+  if(!part)return;
+  ev.preventDefault();ev.stopImmediatePropagation();
+  selected=part.dataset.hwModelPart;selectedOwner=selectedUnit();selectedZone=null;partsOpen=true;
+  r();
+ },true);
  /* Select 3D faces during capture so the app's other delegated handlers cannot swallow the click. */
  document.addEventListener('click',ev=>{
   if(pendingAdd)return;
