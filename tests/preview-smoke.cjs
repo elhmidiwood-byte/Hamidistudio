@@ -360,7 +360,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       return {expectedWall:target.wall,actualWall:moved?.wall,x:moved?.x,y:moved?.y,gesture:window.hwRoom3dGestureAudit?.()};
     },liveDragKey);
     if(touchUnitDrag.error||touchUnitDrag.actualWall!==touchUnitDrag.expectedWall||!Number.isFinite(touchUnitDrag.x)||!Number.isFinite(touchUnitDrag.y))
-      throw new Error('One-finger touch dragging did not place the selected unit on the target wall: '+JSON.stringify(touchUnitDrag));
+      throw new Error('One-finger touch dragging did not place the selected unit on the target wall: '+JSON.stringify({...touchUnitDrag,debug:await page.evaluate(()=>window.hwRoom3dDragDebug)}));
     await page.evaluate(key=>window.hwRoom3dMove?.(key,'back',0,0),liveDragKey);
     const roomModel=await page.evaluate(()=>{const state=window.hwRoom3dState?.(),item=state?.items?.[0];return {parts:item?.parts?.length||0,finish:state?.finish?.key,expectedFinish:window.hwGetRoomFinishData?.().key}});
     if(!roomModel.parts) throw new Error('Room unit is missing canonical design parts');
