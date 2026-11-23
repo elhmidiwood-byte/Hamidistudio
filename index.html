@@ -875,14 +875,15 @@ function ordAuto(){
  if(ac.length){L.push('','الإكسسوارات:');ac.forEach(x=>L.push('• '+x.n+': '+Math.round(x.q)))}
  if((c.exQ||[]).length){L.push('','عيدان وزجاج وخشب:');c.exQ.forEach(q=>L.push('• '+q))}if(c.em>0)L.push('','شريط حواف: '+Math.round(c.em)+' متر');
  L.push('','من فضلك أكد التوافر والسعر.');return L.join('\n')}
-const ordLink=()=>'https://wa.me/'+WA_NO+'?text='+encodeURIComponent(S.ord||ordAuto());
+const ordLink=()=>calc().unfitCount>0?'#':'https://wa.me/'+WA_NO+'?text='+encodeURIComponent(S.ord||ordAuto());
 function ordSet(v){S.ord=v;sv();const a=document.getElementById('ordA');if(a)a.href=ordLink()}
 function ordReset(){S.ord='';sv();r()}
-function tOrder(){const t=(S.ord||ordAuto()).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function tOrder(){const blocked=calc().unfitCount>0,t=(blocked?ordAuto():(S.ord||ordAuto())).replace(/&/g,'&amp;').replace(/</g,'&lt;');
  return `<div class="cd"><h3>طلب خامات من الحميدي</h3>
  <div class="mu" style="margin-bottom:8px">الطلب متكتب تلقائي من حسابات مشروعك الحالي. عدّل فيه زي ما تحب (زوّد أو شيل أي خامة) وبعدين اضغط الزرار.</div>
- <label>الرسالة<textarea rows="12" style="font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:#fff;color:var(--tx);width:100%" oninput="ordSet(this.value)">${t}</textarea></label>
- <div class="row np" style="margin-top:10px"><a id="ordA" style="text-decoration:none;padding:10px 16px;border-radius:8px;display:inline-block;font-weight:700;color:#111;border:1px solid #d4af37;background:linear-gradient(135deg,#f3dc8a,#b8902f 55%,#8a6a16)" href="${ordLink()}" target="_blank" rel="noopener">إرسال الطلب للحميدي على واتساب (01013495803)</a><button class="b" onclick="ordReset()">تعبئة تلقائية من جديد</button></div></div>`}
+ ${blocked?'<div class="cd wb"><b class="er">الإرسال متوقف</b><p>يوجد قطع غير موزعة على الألواح. لا يمكن إرسال طلب خامات تلقائي أو استخدام رسالة قديمة قبل اكتمال التقطيع.</p></div>':''}
+ <label>الرسالة<textarea rows="12" style="font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:#fff;color:var(--tx);width:100%" oninput="ordSet(this.value)" ${blocked?'readonly':''}>${t}</textarea></label>
+ <div class="row np" style="margin-top:10px">${blocked?'<span class="mu">حل القطع غير الموزعة أولاً لإتاحة الإرسال</span>':'<a id="ordA" style="text-decoration:none;padding:10px 16px;border-radius:8px;display:inline-block;font-weight:700;color:#111;border:1px solid #d4af37;background:linear-gradient(135deg,#f3dc8a,#b8902f 55%,#8a6a16)" href="${ordLink()}" target="_blank" rel="noopener">إرسال الطلب للحميدي على واتساب (01013495803)</a>'}<button class="b" onclick="ordReset()">تعبئة تلقائية من جديد</button></div></div>`}
 
 /* ===== خامات خاصة: عيدان + زجاج + خشب بالمتر المكعب + ألواح تجليد ===== */
 S.p={stk:10,sw:10,aw:5,wst:0,dl:0,...S.p};
