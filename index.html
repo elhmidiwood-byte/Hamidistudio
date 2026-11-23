@@ -2529,9 +2529,9 @@ function mount(root){
  let state=window.hwRoom3dState?.();if(!state)return;
  const scene=new THREE.Scene();scene.background=new THREE.Color('#eee9df');
  const maxRoom=Math.max(state.W,state.L,state.H)/100,target=new THREE.Vector3(state.W/200,state.H*.55/100,0);
- const camera=new THREE.PerspectiveCamera(72,1,.03,Math.max(100,maxRoom*30));camera.position.set(state.W/200,state.H*.55/100,state.L/200);
+ const camera=new THREE.PerspectiveCamera(68,1,.015,Math.max(100,maxRoom*12));camera.position.set(state.W/200,state.H*.56/100,state.L/100+Math.max(state.W,state.L)/100*.18);
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.domElement.style.touchAction='none';renderer.domElement.style.userSelect='none';renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
- const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=true;controls.screenSpacePanning=false;controls.minDistance=Math.max(.18,maxRoom*.035);controls.maxDistance=Math.max(30,maxRoom*8);controls.maxPolarAngle=Math.PI*.495;controls.target.copy(target);controls.update();
+ const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.09;controls.enablePan=true;controls.screenSpacePanning=true;controls.enableRotate=true;controls.enableZoom=true;controls.zoomSpeed=1.15;controls.rotateSpeed=.78;controls.panSpeed=.72;controls.minDistance=Math.max(.35,maxRoom*.08);controls.maxDistance=Math.max(8,maxRoom*2.4);controls.minPolarAngle=.06;controls.maxPolarAngle=Math.PI-.06;controls.zoomToCursor=true;controls.target.set(state.W/200,state.H*.48/100,state.L/200);controls.update();
  scene.add(new THREE.HemisphereLight(0xffffff,0xb4a58d,2.1));
  const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-4,7,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
  const mat=(color,rough=.82)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0});
@@ -2595,7 +2595,7 @@ function mount(root){
  renderer.domElement.style.webkitUserSelect='none';
  controls.enabled=true;controls.enableRotate=true;controls.enableZoom=true;
  controls.touches.ONE=THREE.TOUCH.ROTATE;
- controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
+ controls.touches.TWO=THREE.TOUCH.DOLLY;
  const updateRay=e=>{
   const r=renderer.domElement.getBoundingClientRect();
   pointer.set((e.clientX-r.left)/Math.max(1,r.width)*2-1,-((e.clientY-r.top)/Math.max(1,r.height))*2+1);
@@ -2627,12 +2627,14 @@ function mount(root){
  renderer.domElement.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
   const hit=pick(e).find(h=>h.object.userData.key);
-  if(!hit)return; // Empty space is handled directly by OrbitControls (rotate / pinch zoom).
+  if(!hit)return; // OrbitControls owns all empty-space gestures.
   const key=hit.object.userData.key,g=groups.get(key);if(!g)return;
+  window.hwRoom3dSelect?.(key);
+  // Keep touch gestures available to OrbitControls: one finger rotates, two fingers zoom.
+  if(e.pointerType==='touch')return;
   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
   controls.enabled=false;
   dragging={key,g,moved:false,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId};
-  window.hwRoom3dSelect?.(key);
   try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}
  },{capture:true,passive:false});
  renderer.domElement.addEventListener('pointermove',e=>{
