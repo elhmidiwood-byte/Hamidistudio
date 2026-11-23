@@ -1000,7 +1000,34 @@ const { chromium } = require('playwright');
     if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
       throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,browserErrors:errors.length}));
+    // Offline room regression: the app shell must load from the service-worker cache,
+    // and the room must retain its SVG fallback when the external Three.js CDN is unreachable.
+    const offlineContext=page.context();
+    await page.evaluate(async()=>{await navigator.serviceWorker.ready});
+    await page.reload({waitUntil:'networkidle',timeout:60000});
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:15000});
+    await page.evaluate(()=>{S.tab='u';S.room=S.room||{};S.room.view=false;sv();r()});
+    const offlinePage=await offlineContext.newPage();
+    await offlineContext.setOffline(true);
+    try{
+      await offlinePage.goto('http://127.0.0.1:8765/index.html',{waitUntil:'domcontentloaded',timeout:30000});
+      await offlinePage.waitForSelector('#m',{timeout:15000});
+      await offlinePage.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:15000});
+      await offlinePage.locator('[data-hw-room-toggle]').click();
+      await offlinePage.waitForSelector('#pv [data-room-fallback] svg',{timeout:15000});
+      const offlineRoomAudit=await offlinePage.evaluate(()=>({
+        serviceWorker:!!navigator.serviceWorker.controller,
+        fallback:!!document.querySelector('#pv [data-room-fallback] svg'),
+        room:!!document.querySelector('#pv [data-room-scene]'),
+        units:document.querySelectorAll('#pv .hw-room-units button').length
+      }));
+      if(!offlineRoomAudit.serviceWorker||!offlineRoomAudit.fallback||!offlineRoomAudit.room||!offlineRoomAudit.units)
+        throw new Error('Offline room fallback or cached app shell failed: '+JSON.stringify(offlineRoomAudit));
+    }finally{
+      await offlineContext.setOffline(false);
+      await offlinePage.close();
+    }
+    console.log(JSON.stringify({ok:true,offlineRoomFallback:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,browserErrors:errors.length}));
   } finally {
     await browser.close();
   }
