@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "hamidi-studio-v13";
+const CACHE_NAME = "hamidi-studio-v14";
 const CACHE_PREFIX = "hamidi-studio-";
 
 const APP_SHELL = new URL(
@@ -16,8 +16,10 @@ self.addEventListener("install", event => {
     (async () => {
       const cache = await caches.open(CACHE_NAME);
 
-      // لا يتم تفعيل النسخة الجديدة إلا بعد حفظ الصفحة
-      await cache.add(APP_SHELL);
+      // احفظ أحدث صفحة من الشبكة بدون الاعتماد على نسخة HTTP مخزنة قديمة
+      const latestShell = await fetch(APP_SHELL, { cache: "no-store" });
+      if (!latestShell.ok) throw new Error("Unable to fetch the latest app shell");
+      await cache.put(APP_SHELL, latestShell.clone());
 
       await self.skipWaiting();
     })()
@@ -70,7 +72,7 @@ self.addEventListener("fetch", event => {
 
       try {
         // محاولة جلب أحدث نسخة من الإنترنت
-        const response = await fetch(request);
+        const response = await fetch(isNavigation ? new Request(request, { cache: "no-store" }) : request);
 
         if (response && response.ok) {
           try {
