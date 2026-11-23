@@ -557,24 +557,25 @@ function pvX(u){const w=u.w,h=u.h,d=u.d,T=u.ty,t=MT(u.bm,'b').t/10,sh=u.sh||25,l
  const C=['#d9b46a','#f3e9cf','#b98c45','#fffaf0','#8a6a16','#cfe8f1'];
  const vw=(a,tt2,H)=>{const W=Math.max(...a.map(q=>q[0]+q[2])),fs=Math.max(W,H)/26,m=fs*3.6;return `<div><b>${tt2}</b><svg viewBox="${-m} ${-fs} ${W+2*m} ${H+fs*4.6}" style="width:100%;max-height:300px">${a.filter(q=>q[2]>0&&q[3]>0).map(q=>`<rect x="${q[0]}" y="${q[1]}" width="${Math.max(q[2],0)}" height="${Math.max(q[3],0)}" rx="${q[4]==3?Math.min(q[2],q[3])/2.2:q[4]==1?2:0}" fill="${C[q[4]||0]}" stroke="#3b2a0c" stroke-width="1.1" vector-effect="non-scaling-stroke"/>`).join('')}<text x="${W/2}" y="${H+fs*2}" font-size="${fs}" text-anchor="middle" fill="#8a6d1f">${f1(W)} سم</text></svg></div>`};
  return `<div class="drw">${vw(F,'الواجهة',HH)}${vw(Sd,'جانبي',HH)}${vw(Tp,'علوي',T=='bed'?d+10:d)}</div>`}
-function gen(u,i){const o=[],t=MT(u.bm,'b').t/10,dh=DH(u),dz=(u.drawers||0)*dh;
- const P=(n,a,b,q,m,ea,eb,mid,th)=>{if(q>0&&a>0&&b>0)o.push({u:i,n,l:Math.max(a,b),w:Math.min(a,b),q:q*u.q,m,mid:mid||MT(m==='b'?u.bm:u.km,m).id,E:ea*a+eb*b,th})};
+const COUNT_FIELDS=new Set(['q','doors','drawers','shelves','divs','sl','mr']);
+function gen(u,i){if(u&&typeof u==='object'){COUNT_FIELDS.forEach(k=>{const n=Number(u[k]);u[k]=Math.max(k==='q'?1:0,Math.floor(Number.isFinite(n)?n:(k==='q'?1:0)))});['w','h','d'].forEach(k=>{if(u[k]!=null){const n=Number(u[k]);u[k]=Number.isFinite(n)&&n>0?Math.max(10,n):10}})}const o=[],t=MT(u.bm,'b').t/10,dh=DH(u),dz=(u.drawers||0)*dh,bodyH=Math.max(10,+u.h-Math.max(0,+u.pl||0));
+ const P=(n,a,b,q,m,ea,eb,mid,th)=>{if(q>0&&a>0&&b>0)o.push({u:i,n,l:Math.max(a,b),w:Math.min(a,b),grainAlongL:a>=b,q:q*u.q,m,mid:mid||MT(m==='b'?u.bm:u.km,m).id,E:ea*a+eb*b,th})};
  P.o=o;if(u.ty&&GX[u.ty])return GX[u.ty](u,P,t);
  const dv=Math.max(0,Math.round(+u.divs||0)),iw=u.w-2*t,pl=Math.max(0,+u.pl||0),hh=u.h-pl,fm=fmid(u),ap=apInfo(u),bw=(iw-dv*t)/(dv+1)-.2;
-  P('جنب',u.h,u.d,2,'b',1,0);P('سقف/قاعدة',iw,u.d,(ap&&ap.floor&&dv==0)?1:2,'b',1,0);
+  P('جنب',bodyH,u.d,2,'b',1,0);P('سقف/قاعدة',iw,u.d,(ap&&ap.floor&&dv==0)?1:2,'b',1,0);
   if(dv)P('قائم رأسي (فاصل)',hh-dz-2*t,u.d-1.5,dv,'b',1,0);
   P('رف',bw,u.d-1.5,u.shelves*(dv+1-(ap?1:0)),'b',1,0);
   if(ap&&ap.nb)P('رف جهاز ('+ap.n+')',bw,u.d-1.5,ap.nb,'b',1,0);
   if(+u.sd)P('ضلفة سحاب',hh-dz-5,u.w/Math.max(u.doors,1)+2.5,u.doors,'b',2,2,fm);
-  else P('ضلفة',hh-dz-.3,u.w/Math.max(u.doors,1)-.3,Math.max(0,u.doors-gcnt(u)),'b',2,2,fm);
-  P('وش درج',u.w-.3,dh-.3,u.drawers,'b',2,2,fm);if(pl)P('وزرة',iw,pl,1,'b',1,0);
+  else{const doorGap=Math.max(.9,Math.min(1.6,u.w*.008));P('ضلفة',Math.max(hh-dz-doorGap,t),iw/Math.max(u.doors,1)-doorGap,Math.max(0,u.doors-gcnt(u)),'b',2,2,fm)}
+  P('وش درج',iw-.3,dh-t*.5-.3,u.drawers,'b',2,2,fm);if(pl)P('وزرة',iw,pl,1,'b',1,0);
   P('جنب درج',u.d-5,dh-4,u.drawers*2,'b',1,0);P('وش/ظهر درج داخلي',u.w-2*t-5,dh-4,u.drawers*2,'b',1,0);P('قاع درج',u.w-2*t-5,u.d-6,u.drawers,'k',0,0);
- if(u.back){const bk=MT(u.km,'k'),UL=bk.L-2*S.p.trim,UW=bk.W-2*S.p.trim;const hb=u.h-Math.max(0,+u.pl||0);let A=Math.max(hb-.4,u.w-.4),B=Math.min(hb-.4,u.w-.4),n=1;
+ if(u.back){const bk=MT(u.km,'k'),UL=bk.L-2*S.p.trim,UW=bk.W-2*S.p.trim;const hb=bodyH;let A=Math.max(hb,u.w-2*t),B=Math.min(hb,u.w-2*t),n=1;
   if(B>UW){n=Math.ceil(B/UW);B=B/n}if(A>UL){const k=Math.ceil(A/UL);A=A/k;n*=k}
   P(n>1?'ظهر (مقسوم لأجزاء)':'ظهر',A,B,n,'k',0,0)}
  return o}
 function pk(items,UL,UW,k,sp,key,rot){const s=[],un=[];
- const find=(sh,p)=>{let b=null;sh.f.forEach((r,ri)=>{for(const o of rot?[0,1]:[0]){const pw=o?p.w:p.l,ph=o?p.l:p.w;if(pw<=r.w+1e-6&&ph<=r.h+1e-6){const sc=Math.min(r.w-pw,r.h-ph);if(!b||sc<b.sc)b={sc,ri,pw,ph}}}});return b};
+ const find=(sh,p)=>{let b=null;sh.f.forEach((r,ri)=>{for(const o of (rot?[0,1]:[p.grainAlongL===false?1:0])){const pw=o?p.w:p.l,ph=o?p.l:p.w;if(pw<=r.w+1e-6&&ph<=r.h+1e-6){const sc=Math.min(r.w-pw,r.h-ph);if(!b||sc<b.sc)b={sc,ri,pw,ph}}}});return b};
  for(const p of (key?[...items].sort(key):items)){let bs=null,bb=null;
   s.forEach(sh=>{const b=find(sh,p);if(b&&(!bb||b.sc<bb.sc)){bb=b;bs=sh}});
   if(!bb){const sh={f:[{x:0,y:0,w:UL,h:UW}],pl:[]},b=find(sh,p);if(!b){un.push(p);continue}s.push(sh);bs=sh;bb=b}
@@ -585,21 +586,36 @@ function pk(items,UL,UW,k,sp,key,rot){const s=[],un=[];
  return{s,un}}
 function opt(items,mt,allowRotate){const p=S.p;if(!items.length)return null;const rotate=allowRotate==null?!p.grain:!!allowRotate,UL=mt.L-2*p.trim,UW=mt.W-2*p.trim;
   const K=[(a,b)=>b.l*b.w-a.l*a.w,(a,b)=>b.l-a.l||b.w-a.w,(a,b)=>b.w-a.w||b.l-a.l,(a,b)=>(b.l+b.w)-(a.l+a.w),(a,b)=>b.l*b.w-a.l*a.w||b.l-a.l],SP=p.first==='A'?['H','V','A']:[p.first],R=[];
-  for(const k of K)for(const sp of SP){const r=pk(items,UL,UW,p.kerf,sp,k,rotate);r.sp=sp;r.UL=UL;r.UW=UW;R.push(r)}
+  for(const k of K)for(const sp of SP){const r=pk(items,UL,UW,p.kerf,sp,k,rotate);r.sp=sp;r.UL=UL;r.UW=UW;r.grainLocked=!rotate;r.kerf=p.kerf;r.expectedPieces=items.length;r.expectedPieceIds=items.map(x=>x.cutId).filter(Boolean);R.push(r)}
   /* تجارب ترتيب إضافية (ثابتة النتيجة) لتقليل عدد الألواح والهالك */
   let sd=20240611;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};const N=items.length>150?10:40;
   for(let t=0;t<N;t++){const o=items.map(x=>[x,x.l*x.w*(.55+.9*rnd())]).sort((a,b)=>b[1]-a[1]).map(a=>a[0]);
-   for(const sp of SP){const r=pk(o,UL,UW,p.kerf,sp,null,rotate);r.sp=sp;r.UL=UL;r.UW=UW;R.push(r)}}
+   for(const sp of SP){const r=pk(o,UL,UW,p.kerf,sp,null,rotate);r.sp=sp;r.UL=UL;r.UW=UW;r.grainLocked=!rotate;r.kerf=p.kerf;r.expectedPieces=items.length;r.expectedPieceIds=items.map(x=>x.cutId).filter(Boolean);R.push(r)}}
   R.forEach(r=>{const l=r.s[r.s.length-1];r.sc=r.s.length*1e7-(l?Math.max(0,...l.f.map(q=>q.w*q.h)):0)+r.un.length*1e9});
   R.sort((a,b)=>a.sc-b.sc);const U=[];for(const r of R)if(!U.some(x=>x.sc===r.sc))U.push(r);return U.slice(0,3)}
-function verify(r){let e=0;const UL=r.UL,UW=r.UW;
- r.s.forEach(sh=>{const a=sh.pl;a.forEach((x,i)=>{if(x.x<-1e-6||x.y<-1e-6||x.x+x.w>UL+1e-6||x.y+x.h>UW+1e-6)e++;
-  for(let j=i+1;j<a.length;j++){const y=a[j];if(x.x<y.x+y.w-1e-6&&y.x<x.x+x.w-1e-6&&x.y<y.y+y.h-1e-6&&y.y<x.y+x.h-1e-6)e++}})});return e}
+function verify(r){
+ let e=0,placed=0;const UL=r.UL,UW=r.UW,eps=1e-6,kerf=Math.max(0,+r.kerf||0),seen=new Set();
+ r.s.forEach(sh=>{const a=sh.pl;placed+=a.length;a.forEach((x,i)=>{
+  if(x.x<-eps||x.y<-eps||x.x+x.w>UL+eps||x.y+x.h>UW+eps)e++;
+  if(r.grainLocked){const gw=x.p.grainAlongL===false?x.p.w:x.p.l,gh=x.p.grainAlongL===false?x.p.l:x.p.w;if(Math.abs(x.w-gw)>eps||Math.abs(x.h-gh)>eps)e++}
+  if(x.p.cutId){if(seen.has(x.p.cutId))e++;seen.add(x.p.cutId)}
+  for(let j=i+1;j<a.length;j++){const y=a[j],gapX=Math.max(y.x-(x.x+x.w),x.x-(y.x+y.w)),gapY=Math.max(y.y-(x.y+x.h),x.y-(y.y+y.h));
+   if(gapX<-eps&&gapY<-eps)e++;
+   else if(gapX>=-eps&&gapY<-eps&&gapX+eps<kerf)e++;
+   else if(gapY>=-eps&&gapX<-eps&&gapY+eps<kerf)e++;
+   else if(gapX>=-eps&&gapY>=-eps&&gapX+eps<kerf&&gapY+eps<kerf)e++;
+  }
+ })});
+ r.un.forEach(p=>{if(p.cutId){if(seen.has(p.cutId))e++;seen.add(p.cutId)}});
+ if(r.expectedPieces!=null&&placed+r.un.length!==r.expectedPieces)e++;
+ if(r.expectedPieceIds?.length){const expected=new Set(r.expectedPieceIds);if(seen.size!==expected.size||[...expected].some(id=>!seen.has(id)))e++}
+ return e;
+}
 const MT=(id,k)=>S.mats.find(x=>x.id==id)||S.mats.find(x=>x.k==(k||'b'))||S.mats[0];
 const autoQ=(r,u)=>{if(u.ty==='free'){const s=frStat(u);return r==='h'?s.hinges:r==='g'?(u.handle==='builtin'||u.handle==='none'?0:s.handles):r==='bi'?(u.handle==='builtin'?s.handles:0):r==='s'?s.drawers:r==='u'?1:0}if(u.ty==='door')return r==='h'?(u.h>220?4:3):r==='g'||r==='bi'?1:r==='u'?1:0;
  const hh=u.h-(u.drawers||0)*DH(u),sl=!!(+u.sd)&&!u.ty,adds=Array.isArray(u.hw3dAdds)?u.hw3dAdds:[],extraDoors=adds.reduce((n,a)=>n+(a.type==='door2'?2:(a.type==='door'||a.type==='glass'?1:0)),0),extraDrawers=adds.filter(a=>a.type==='drawer').length,handles=(Math.max(0,+u.doors||0)+Math.max(0,+u.drawers||0)+extraDoors+extraDrawers),extraHinges=adds.reduce((n,a)=>{const count=a.type==='door2'?2:(a.type==='door'||a.type==='glass'?1:0),h=+a.height||u.h;return n+count*(h<=100?2:h<=180?3:4)},0);
  return r==='h'?(sl?0:u.doors*(hh<=100?2:hh<=180?3:4)+extraHinges):r==='g'?((u.handle||'normal')==='normal'?handles:0):r==='bi'?(u.handle==='builtin'?handles:0):r==='s'?u.drawers+extraDrawers:r==='u'?1:r==='sl'?(sl?u.doors:0):0};
-const accL=u=>S.acc.map(a=>{const q=u.ao&&u.ao[a.id]!=null?u.ao[a.id]:autoQ(a.rule,u);return{a,q,t:q*a.price}}).filter(x=>x.q>0||x.a.rule==='g'||x.a.rule==='bi');
+const accL=u=>S.acc.map(a=>{const raw=u.ao&&u.ao[a.id]!=null?u.ao[a.id]:autoQ(a.rule,u),n=Number(raw),q=Number.isFinite(n)?Math.max(0,Math.floor(n)):0;return{a,q,t:q*a.price}}).filter(x=>x.q>0||x.a.rule==='g'||x.a.rule==='bi');
 function calc(){const p=S.p,parts=S.u.flatMap((u,i)=>gen(u,i)),G={},A={},ids=[...new Set(parts.map(x=>x.mid))];
  ids.forEach(id=>{const it=[];parts.filter(x=>x.mid==id).forEach(x=>{for(let j=0;j<x.q;j++)it.push(x)});G[id]=opt(it,MT(id),(S.cutStrategy||'waste')==='waste');A[id]=G[id][Math.min(S.plan,G[id].length-1)]});
  const ar=(i,id)=>parts.filter(x=>(i==null||x.u===i)&&(id==null||x.mid==id)).reduce((s,x)=>s+x.l*x.w*x.q,0),eM=i=>parts.filter(x=>i==null||x.u===i).reduce((s,x)=>s+x.E*x.q,0)/100;
@@ -610,9 +626,9 @@ function calc(){const p=S.p,parts=S.u.flatMap((u,i)=>gen(u,i)),G={},A={},ids=[..
  const asm=rows.reduce((s,r)=>s+r.asm,0),acc=rows.reduce((s,r)=>s+r.acc,0),em=eM(),ce=em*p.edge,fn=rows.reduce((s,r)=>s+r.fin,0),cost=cb+cc+ce+asm+acc+fn;
  return{parts,G,A,mats,nS,cb,cc,em,ce,asm,acc,accT,cost,fin:fn,sell:cost*(1+p.mg/100),rows}}
 const U=()=>S.u[S.sel];
-function upd(k,v){const u=U();if(k==='handle'){u.handle=['normal','builtin','none'].includes(v)?v:'normal';u.ao=u.ao||{};S.acc.filter(a=>a.rule==='g'||a.rule==='bi').forEach(a=>{u.ao[a.id]=null})}else u[k]=(k==='n')?v:(+v||0);sv();rp()}
-function setP(k,v){S.p[k]=k==='first'?v:(+v||0);hwPriceBookPatch('p',null,k);sv();r()}
-const fl=(k,l,min)=>`<label>${l}<input type="number" step="any" value="${U()[k]??''}" oninput="upd('${k}',this.value)"></label>`;
+function upd(k,v){const u=U();if(k==='handle'){u.handle=['normal','builtin','none'].includes(v)?v:'normal';u.ao=u.ao||{};S.acc.filter(a=>a.rule==='g'||a.rule==='bi').forEach(a=>{u.ao[a.id]=null})}else{const n=Number(v);if(k==='n')u[k]=v;else if(Number.isFinite(n)){if(COUNT_FIELDS.has(k))u[k]=Math.max(k==='q'?1:0,Math.floor(n));else if(['w','h','d'].includes(k))u[k]=Math.max(10,n);else u[k]=Math.max(0,n)}else u[k]=k==='q'?1:0}sv();rp()}
+function setP(k,v){const n=Number(v);S.p[k]=k==='first'?v:(Number.isFinite(n)?(k==='mg'?n:Math.max(0,n)):0);hwPriceBookPatch('p',null,k);sv();r()}
+const fl=(k,l,min)=>`<label>${l}<input type="number" min="${COUNT_FIELDS.has(k)?(k==='q'?1:0):(['w','h','d'].includes(k)?10:0)}" step="${COUNT_FIELDS.has(k)?1:'any'}" value="${U()[k]??''}" oninput="upd('${k}',this.value)"></label>`;
 function prev(u){if(u.ty==='door')return pvDoor(u);if(u.ty==='corner')return pvC(u);if(TY[u.ty])return pvX(u);
  const bm=MT(u.bm,'b'),km=MT(u.km,'k'),W=u.w,H=u.h,D=u.d,t=bm.t/10,kt=km.t/10,dh=DH(u),dz=(u.drawers||0)*dh,PL=Math.max(0,+u.pl||0),top=H-dz-PL,fs=Math.max(W,H,D)/26,m=fs*3.6,V='vector-effect="non-scaling-stroke"',dv=Math.max(0,Math.round(+u.divs||0)),sl=+u.sd;
  const R=(x,y,w,h,fl,sw,st)=>`<rect x="${x}" y="${y}" width="${Math.max(w,0)}" height="${Math.max(h,0)}" fill="${fl}" stroke="${st||'#5b3f17'}" stroke-width="${sw||1.2}" ${V}/>`;
@@ -650,9 +666,9 @@ function doorSum(u,pa){const K=(a,b,t)=>`<div class="k ${t||''}"><span>${a}</spa
   fin=(+u.lt||0)*2.54+(cd?cd.t/10*(+u.cs===1?1:2):0),ar=pa.filter(x=>x.m==='c').reduce((s,x)=>s+x.l*x.w*x.q,0)/1e4;
   return `<div style="margin:10px 0"><h3>حساب خشب الباب${+u.q>1?' (لـ '+u.q+' باب)':''}</h3>${K('الحلق (البرواز)',J.n+' قطعة — '+v3(J.v)+' م³')}${K('الضلفة',F.n+' قطعة — '+v3(F.v)+' م³')}${K('إجمالي عدد قطع الخشب',T.n+' قطعة')}${K('إجمالي حجم الخشب'+(wk>1?' (شامل الهالك)':''),v3(T.v)+' م³')}${K('سعر المتر المكعب',wm?f(pr)+' ج':'—')}${K('تكلفة الحلق',wm?f(J.v*pr)+' ج':'—')}${K('تكلفة الضلفة',wm?f(F.v*pr)+' ج':'—')}${K('تكلفة الخشب',wm?f(T.v*pr)+' ج':'—','t')}${ar?K('مساحة التجليد',f1(ar)+' م² (بتتحسب ألواح كاملة)'):''}${K('سمك الضلفة النهائي (بعد التجليد)',f1(fin)+' سم')}${wm&&!pr?'<div class="er">اكتب سعر المتر المكعب للخشب من تبويب الخامات</div>':''}${(cd&&!cd.price)||(cf&&!cf.price)?'<div class="er">اكتب سعر لوح التجليد من تبويب الخامات</div>':''}</div>`}
 const accCard=u=>`<div class="cd"><h3>إكسسوارات "${u.n}" (للوحدة الواحدة)</h3><div class="w"><table><tr><th>البند</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>${accL(u).map(x=>`<tr><td>${x.a.n}</td><td><input type="number" style="width:80px" value="${x.q}" onchange="setAo(${x.a.id},this.value)"></td><td>${f(x.a.price)}</td><td>${f(x.t)}</td></tr>`).join('')}</table></div><p class="mu">الكميات تتحسب تلقائياً من الضلف والأدراج ويمكنك تعديلها. الأسعار من تبويب الخامات. «إكسسوارات أخرى» تُضاف فوقها.</p></div>`;
-const setAo=(id,v)=>{const u=U();u.ao=u.ao||{};u.ao[id]=v===''?null:+v;sv();r()};
-const setM=(id,k,v)=>{const m=S.mats.find(x=>x.id==id);m[k]=(k=='n'||k=='k'||k=='desc')?v:(+v||0);hwPriceBookPatch('mat',id);sv();r()};
-const setA=(id,k,v)=>{const a=S.acc.find(x=>x.id==id);a[k]=(k=='n'||k=='rule')?v:(+v||0);hwPriceBookPatch('acc',id);sv();r()};
+const setAo=(id,v)=>{const u=U();u.ao=u.ao||{};const n=Number(v);u.ao[id]=v===''?null:(Number.isFinite(n)?Math.max(0,Math.floor(n)):0);sv();r()};
+const setM=(id,k,v)=>{const m=S.mats.find(x=>x.id==id);const n=Number(v);if(['L','W','t'].includes(k)&&(!Number.isFinite(n)||n<=0)){r();return}m[k]=(k=='n'||k=='k'||k=='desc')?v:(Number.isFinite(n)?Math.max(0,n):0);hwPriceBookPatch('mat',id);sv();r()};
+const setA=(id,k,v)=>{const a=S.acc.find(x=>x.id==id);const n=Number(v);a[k]=(k=='n'||k=='rule')?v:(Number.isFinite(n)?Math.max(0,n):0);hwPriceBookPatch('acc',id);sv();r()};
 const delM=id=>{const m=S.mats.find(x=>x.id==id);if(S.mats.filter(x=>x.k==m.k).length>1){S.mats=S.mats.filter(x=>x.id!=id);hwPriceBookRemove('mat',id);sv();r()}};
 const delA=id=>{S.acc=S.acc.filter(x=>x.id!=id);hwPriceBookRemove('acc',id);sv();r()};
 function tMats(){const ni=(id,k,v,w)=>`<input value="${v}" ${typeof v==='number'?'type="number" step="any"':''} onchange="setM(${id},'${k}',this.value)" style="min-width:${w||70}px">`,RL=[['h','تلقائي: لكل ضلفة (2-4 حسب الارتفاع)'],['g','مقبض عادي حسب عدد الضلف والأدراج'],['bi','مقبض بلت إن حسب عدد الضلف والأدراج'],['s','تلقائي: لكل درج'],['u','واحدة لكل وحدة'],['sl','تلقائي: لكل ضلفة سحاب'],['m','يدوي (أحدد الكمية بنفسي)']];
@@ -734,23 +750,23 @@ function tUnits(){const u=U(),D=u.ty==='door',ci=S.cat||0;
 function sheetSvg(sh,i,r){const UL=r.UL,UW=r.UW,rot=!!S.cutViewRotate;let s=rot?`<svg class="cut-board-svg" viewBox="-2 -2 ${UW+4} ${UL+4}"><g transform="translate(${UW},0) rotate(90)">`:`<svg class="cut-board-svg" viewBox="-2 -2 ${UL+4} ${UW+4}">`;s+=`<rect width="${UL}" height="${UW}" fill="#f4efe3" stroke="#333" vector-effect="non-scaling-stroke"/>`;
  sh.f.forEach(q=>{if(q.w>10&&q.h>10)s+=`<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" fill="none" stroke="#999" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>`});
  sh.pl.forEach(x=>{const unitName=x.p.u!=null&&S.u[x.p.u]?S.u[x.p.u].n:(x.p.sourceName||'إدخال يدوي'),nm=x.p.n+' '+unitName,fs=Math.max(1.8,Math.min(x.h/3.4,x.w/(nm.length*.5),6))*(S.cutLabelScale||1),hue=((Number(x.p.u)||0)*67)%360,fill=S.cutColorMode===false?`hsl(0,0%,${82-(hue%25)}%)`:`hsl(${hue},55%,78%)`;s+=`<rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" fill="${fill}" stroke="#222" vector-effect="non-scaling-stroke"/>`;
-  if(x.w>12&&x.h>6)s+=`<text x="${x.x+x.w/2}" y="${x.y+x.h/2-fs*.1}" font-size="${fs}" text-anchor="middle" fill="#111">${x.p.n}</text><text x="${x.x+x.w/2}" y="${x.y+x.h/2+fs*1.1}" font-size="${fs*.9}" text-anchor="middle" fill="#111">${f1(x.w)}×${f1(x.h)}</text>`});
+  if(x.w>12&&x.h>6)s+=`<text x="${x.x+x.w/2}" y="${x.y+x.h/2-fs*.1}" font-size="${fs}" text-anchor="middle" fill="#111">${x.p.n}</text><text x="${x.x+x.w/2}" y="${x.y+x.h/2+fs*1.1}" font-size="${fs*.9}" text-anchor="middle" fill="#111">${f1(x.w)}×${f1(x.h)}</text><text x="${x.x+3}" y="${x.y+fs*1.2}" font-size="${Math.max(2,fs*.8)}" fill="#111">${S.cutStrategy==='grain'?(x.p.grainAlongL===false?'↑':'→'):''}</text>`});
  return s+(rot?'</g></svg>':'</svg>')}
 function cutSetMode(v){S.cutMode=v;S.cutCalculated=false;sv();r()}
 function cutSetStrategy(v){S.cutStrategy=v;S.cutCalculated=false;sv();r()}
 function cutSetMat(v){S.cutMat=+v;S.cutCalculated=false;sv();r()}
-function cutSetRow(i,k,v){S.cutManual=S.cutManual||[];if(!S.cutManual[i])S.cutManual[i]={width:'',height:'',qty:1};S.cutManual[i][k]=v;S.cutCalculated=false;sv()}
-function cutAddRow(){S.cutManual=S.cutManual||[];S.cutManual.push({width:'',height:'',qty:1});S.cutCalculated=false;sv();r();const next=document.querySelector('#cut-controls tbody tr:last-child input');if(next)next.focus()}
-function cutRemoveRow(i){S.cutManual=S.cutManual||[];S.cutManual.splice(i,1);if(!S.cutManual.length)S.cutManual.push({width:'',height:'',qty:1});S.cutCalculated=false;sv();r()}
+function cutSetRow(i,k,v){S.cutManual=S.cutManual||[];if(!S.cutManual[i])S.cutManual[i]={width:'',height:'',qty:1,grainAxis:'width'};S.cutManual[i][k]=v;S.cutCalculated=false;sv()}
+function cutAddRow(){S.cutManual=S.cutManual||[];S.cutManual.push({width:'',height:'',qty:1,grainAxis:'width'});S.cutCalculated=false;sv();r();const next=document.querySelector('#cut-controls tbody tr:last-child input');if(next)next.focus()}
+function cutRemoveRow(i){S.cutManual=S.cutManual||[];S.cutManual.splice(i,1);if(!S.cutManual.length)S.cutManual.push({width:'',height:'',qty:1,grainAxis:'width'});S.cutCalculated=false;sv();r()}
 function cutBuildResults(){
  const groups={};let sourcePieces=[];
  if(S.cutMode!=='manual'){
   S.u.forEach((u,i)=>gen(u,i).forEach(part=>{for(let q=0;q<Math.max(0,+part.q||0);q++)sourcePieces.push({...part,q:1,sourceName:u.n})}));
  }else{
   const mt=MT(S.cutMat||S.mats.find(m=>m.k==='b')?.id,'b');
-  (S.cutManual||[]).forEach((row,i)=>{const w=+row.width,h=+row.height,n=Math.max(0,Math.floor(+row.qty||0));if(w>0&&h>0&&n>0)for(let q=0;q<n;q++)sourcePieces.push({n:'قطعة '+(i+1),l:Math.max(w,h),w:Math.min(w,h),q:1,u:null,mid:mt.id,sourceName:'إدخال يدوي'})});
+  (S.cutManual||[]).forEach((row,i)=>{const w=+row.width,h=+row.height,n=Math.max(0,Math.floor(+row.qty||0));if(w>0&&h>0&&n>0)for(let q=0;q<n;q++)sourcePieces.push({n:'قطعة '+(i+1),l:Math.max(w,h),w:Math.min(w,h),grainAlongL:(row.grainAxis==='height'?h:w)>=(row.grainAxis==='height'?w:h),q:1,u:null,mid:mt.id,sourceName:'إدخال يدوي'})});
  }
- sourcePieces.forEach(part=>{const id=part.mid;if(!groups[id])groups[id]=[];groups[id].push(part)});
+ sourcePieces.forEach((part,index)=>{part.cutId='cut-'+index;const id=part.mid;if(!groups[id])groups[id]=[];groups[id].push(part)});
  const allowRotate=(S.cutStrategy||'waste')==='waste';
  return Object.keys(groups).map(id=>{const mt=MT(+id);if(!mt)return null;const choices=opt(groups[id],mt,allowRotate);const result=Array.isArray(choices)?choices[0]:choices;if(!result||!Array.isArray(result.s))return null;return{id:+id,mt,result}}).filter(Boolean);
 }
@@ -760,7 +776,7 @@ function cutChangeLabel(delta){S.cutLabelScale=Math.max(.65,Math.min(2,(S.cutLab
 function cutToggleColors(){S.cutColorMode=S.cutColorMode===false?true:false;sv();r()}
 function cutViewTools(){const rot=!!S.cutViewRotate,scale=S.cutLabelScale||1,color=S.cutColorMode!==false;return `<div class="cut-view-tools np" role="toolbar" aria-label="أدوات عرض التقطيع"><button type="button" onclick="cutToggleBoard()" title="تدوير اتجاه عرض الألواح" aria-label="تدوير الألواح"><span class="cut-tool-icon">↻</span><small>${rot?'أفقي':'رأسي'}</small></button><div class="cut-tool-zoom"><button type="button" onclick="cutChangeLabel(-.15)" title="تصغير كتابة القطع" aria-label="تصغير الكتابة">−</button><b>حجم الكتابة</b><button type="button" onclick="cutChangeLabel(.15)" title="تكبير كتابة القطع" aria-label="تكبير الكتابة">+</button></div><button type="button" onclick="cutToggleColors()" title="تبديل الألوان والأبيض والأسود" aria-label="تبديل ألوان القطع"><span class="cut-tool-icon">${color?'🎨':'◐'}</span><small>${color?'ألوان':'رمادي'}</small></button></div>`}
 function tCut(){
- S.cutMode=S.cutMode||'auto';S.cutStrategy=S.cutStrategy||'waste';S.cutManual=S.cutManual||[{width:'',height:'',qty:1}];
+ S.cutMode=S.cutMode||'auto';S.cutStrategy=S.cutStrategy||'waste';S.cutManual=S.cutManual||[{width:'',height:'',qty:1,grainAxis:'width'}];
  const mats=S.mats.filter(m=>m.k==='b'||m.k==='k'),manual=S.cutMode==='manual',chosen=MT(S.cutMat||mats[0]?.id,'b');
  if(!S.cutMat&&chosen)S.cutMat=chosen.id;
  let h=`<div class="cd np" id="cut-controls"><h3>إعداد التقطيع</h3><div class="g">
@@ -768,14 +784,14 @@ function tCut(){
  <label>طريقة التقطيع<select value="${S.cutStrategy}" onchange="cutSetStrategy(this.value)"><option value="waste" ${S.cutStrategy==='waste'?'selected':''}>أقل هالك</option><option value="grain" ${S.cutStrategy==='grain'?'selected':''}>أقل هالك مع الحفاظ على اتجاه العروق</option></select></label>
  </div>
  ${manual?`<div class="g" style="margin-top:9px"><label>الخامة ومقاس اللوح<select onchange="cutSetMat(this.value)">${mats.map(m=>`<option value="${m.id}" ${chosen&&chosen.id===m.id?'selected':''}>${m.n} — ${m.L}×${m.W} سم</option>`).join('')}</select></label><div class="mu" style="align-self:end">سُمك المنشار ${f1(S.p.kerf)} سم — هامش الحافة ${f1(S.p.trim)} سم</div></div>
- <div class="w" style="margin-top:8px"><table><thead><tr><th>العرض سم</th><th>الارتفاع سم</th><th>العدد</th><th></th></tr></thead><tbody>${S.cutManual.map((row,i)=>`<tr><td><input type="number" min="0" step="0.1" placeholder="عرض" value="${row.width??''}" oninput="cutSetRow(${i},'width',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();cutAddRow()}"></td><td><input type="number" min="0" step="0.1" placeholder="ارتفاع" value="${row.height??''}" oninput="cutSetRow(${i},'height',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();cutAddRow()}"></td><td><input type="number" min="1" step="1" value="${row.qty??1}" oninput="cutSetRow(${i},'qty',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();cutAddRow()}"></td><td><button class="chip" type="button" onclick="cutRemoveRow(${i})">×</button></td></tr>`).join('')}</tbody></table></div><button class="chip" type="button" onclick="cutAddRow()">+ إضافة سطر</button>`: `<p class="mu">هيتم سحب كل القطع والخامات ومقاسات الألواح من الوحدات المصممة تلقائيًا، وتجميع كل خامة في خطة تقطيع مستقلة.</p><div class="mu">سُمك المنشار ${f1(S.p.kerf)} سم — هامش الحافة ${f1(S.p.trim)} سم</div>`}
+ <div class="w" style="margin-top:8px"><table><thead><tr><th>العرض سم</th><th>الارتفاع سم</th><th>اتجاه العروق</th><th>العدد</th><th></th></tr></thead><tbody>${S.cutManual.map((row,i)=>`<tr><td><input type="number" min="0" step="0.1" placeholder="عرض" value="${row.width??''}" oninput="cutSetRow(${i},'width',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();cutAddRow()}"></td><td><input type="number" min="0" step="0.1" placeholder="ارتفاع" value="${row.height??''}" oninput="cutSetRow(${i},'height',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();cutAddRow()}"></td><td><select aria-label="اتجاه عروق القطعة ${i+1}" onchange="cutSetRow(${i},'grainAxis',this.value)"><option value="width" ${(row.grainAxis||'width')==='width'?'selected':''}>مع العرض</option><option value="height" ${row.grainAxis==='height'?'selected':''}>مع الارتفاع</option></select></td><td><input type="number" min="1" step="1" value="${row.qty??1}" oninput="cutSetRow(${i},'qty',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();cutAddRow()}"></td><td><button class="chip" type="button" onclick="cutRemoveRow(${i})">×</button></td></tr>`).join('')}</tbody></table></div><button class="chip" type="button" onclick="cutAddRow()">+ إضافة سطر</button>`: `<p class="mu">هيتم سحب كل القطع والخامات ومقاسات الألواح من الوحدات المصممة تلقائيًا، وتجميع كل خامة في خطة تقطيع مستقلة.</p><div class="mu">سُمك المنشار ${f1(S.p.kerf)} سم — هامش الحافة ${f1(S.p.trim)} سم</div>`}
  <div class="row" style="margin-top:10px"><button class="b g2" type="button" onclick="cutCalculate()">احسب التقطيع</button><button class="b" type="button" onclick="window.print()">حفظ PDF / طباعة</button></div></div>`;
  if(!S.cutCalculated)return h+`<div class="cd"><p class="mu">${manual?'أدخل مقاسات القطع ثم اضغط «احسب التقطيع». اضغط Enter في آخر خانة لإضافة سطر جديد.':'اضغط «احسب التقطيع» لعرض توزيع القطع على الألواح.'}</p></div>`;
  const results=manual?(S.cutOutput||cutBuildResults()):cutBuildResults();if(!manual)S.cutOutput=results;
  if(!results.length)return h+`<div class="cd"><p class="er">${manual?'مفيش قطع بمقاسات صحيحة. راجع العرض والارتفاع والعدد.':'لا توجد قطع ناتجة من تصميم الوحدات حتى الآن.'}</p></div>`;
  h+=`<div id="cut-print-area">${cutViewTools()}<div class="cd"><h3>نتيجة التقطيع — ${manual?'إدخال يدوي':'من تصميم الوحدات'}</h3><div class="k"><span>طريقة التقطيع</span><b>${S.cutStrategy==='grain'?'الحفاظ على اتجاه العروق':'أقل هالك مع السماح بالتدوير'}</b></div></div>`;
  results.forEach(({id,mt,result})=>{const r=result,total=r.s.length*r.UL*r.UW,used=r.s.reduce((sum,sh)=>sum+sh.pl.reduce((a,p)=>a+p.w*p.h,0),0),v=verify(r);
-  h+=`<div class="cd"><h3>${mt.n} — اللوح ${mt.L}×${mt.W} سم</h3><div class="k"><span>عدد الألواح</span><b>${r.s.length}</b></div><div class="k"><span>نسبة استغلال الألواح</span><b>${f1(total?used/total*100:0)}%</b></div><div class="k"><span>نسبة الهالك</span><b>${f1(total?100-used/total*100:0)}%</b></div><div class="k"><span>فحص التداخل والخروج عن اللوح</span><b class="${v?'er':'ok'}">${v?v+' خطأ':'✓ سليم'}</b></div>${r.un.length?`<p class="er">قطع لم تتسع على اللوح: ${r.un.map(x=>x.n+' '+f1(x.l)+'×'+f1(x.w)).join('، ')}</p>`:''}</div>`;
+  h+=`<div class="cd"><h3>${mt.n} — اللوح ${mt.L}×${mt.W} سم</h3><div class="k"><span>عدد الألواح</span><b>${r.s.length}</b></div><div class="k"><span>نسبة استغلال الألواح</span><b>${f1(total?used/total*100:0)}%</b></div><div class="k"><span>نسبة الهالك</span><b>${f1(total?100-used/total*100:0)}%</b></div><div class="k"><span>فحص العروق والتداخل والخلوص والحدود وعدد القطع</span><b class="${v?'er':'ok'}">${v?v+' خطأ':'✓ سليم'}</b></div>${r.un.length?`<p class="er">قطع لم تتسع على اللوح: ${r.un.map(x=>x.n+' '+f1(x.l)+'×'+f1(x.w)).join('، ')}</p>`:''}</div>`;
   r.s.forEach((sh,i)=>{const area=sh.pl.reduce((a,p)=>a+p.w*p.h,0),largest=sh.f.filter(q=>q.w>20&&q.h>20).sort((a,b)=>b.w*b.h-a.w*a.h)[0];h+=`<div class="cd cut-sheet"><b>لوح ${i+1}</b> — استغلال ${f1(area/(r.UL*r.UW)*100)}% — ${sh.pl.length} قطعة${largest?' — أكبر متبقٍ: '+f1(largest.w)+'×'+f1(largest.h)+' سم':''}${sheetSvg(sh,i,r)}</div>`})
  });
  return h+'</div>';
@@ -906,7 +922,7 @@ calc=function(){const c=calc0(),p=S.p,G={};
  const dq=x=>x.unit==='م³'?Math.ceil(x.qty*1000)/1000:Math.ceil(x.qty*10)/10;
  c.exQ=ex.filter(x=>x.ord).map(x=>x.key+': '+dq(x)+' '+x.unit);
  const W=[];
- c.mats.forEach(x=>{if(!(+x.mt.price>0))W.push('سعر لوح «'+x.mt.n+'» غير مكتوب (تبويب الخامات)')});
+ c.mats.forEach(x=>{if(!(+x.mt.price>0))W.push('سعر لوح «'+x.mt.n+'» غير مكتوب (تبويب الخامات)');if(!(+x.mt.L>2*S.p.trim&&+x.mt.W>2*S.p.trim&&+x.mt.t>0))W.push('مقاسات أو سمك لوح «'+x.mt.n+'» غير صالحة — راجع تبويب الخامات')});
  c.accT.forEach(x=>{if(x.q!==''&&x.q>0&&!(x.t>0))W.push('سعر «'+x.n+'» غير مكتوب (تبويب الخامات)')});
  ex.forEach(x=>{if(x.ord&&x.qty>0&&!(x.cost>0))W.push('سعر «'+x.key+'» غير مكتوب (تبويب الخامات)')});
  Object.keys(c.A).forEach(id=>{const rr=c.A[id],nm=MT(id).n;if(rr.un.length)W.push('قطع أكبر من اللوح في «'+nm+'»: '+rr.un.map(x=>x.n+' '+f1(x.l)+'×'+f1(x.w)).join('، '));if(verify(rr))W.push('خطأ في توزيع قطع «'+nm+'» — غيّر الخطة من تبويب التقطيع')});
@@ -1005,15 +1021,43 @@ function apChk(u){const I=apInfo(u),W=[];if(!I)return W;const a=APD[u.ap],t=I.t,
 function apForm(u){return `<label>جهاز داخل الوحدة<select onchange="apSet(this.value)"><option value="">بدون</option>${Object.keys(APD).map(k=>`<option value="${k}" ${u.ap===k?'selected':''}>${APD[k][0]}</option>`).join('')}</select></label>`+(APD[u.ap]?fl('apc','رقم العلبة (1 = أول علبة من يسار الرسم)')+fl('apy','ارتفاع الجهاز من الأرض سم (0 = على الأرض)')+fl('aph','ارتفاع فتحة الجهاز سم')+fl('apw','عرض الجهاز سم'):'')}
 function apSet(v){const u=U(),a=APD[v];if(!a){['ap','apc','apy','aph','apw'].forEach(k=>delete u[k])}else{u.ap=v;u.apc=1;u.apy=a[3];u.aph=a[2];u.apw=a[1]}sv();r()}
 TY.corner={lab:{w:'طول الذراع الأولى سم',h:'الارتفاع الكلي (بالوزرة) سم',d:'عمق الوحدة سم'},ex:[['w2','طول الذراع الثانية سم'],['shelves','عدد الأرفف'],['pl','ارتفاع الوزرة سم (0 = بدون)']]};
-GX.corner=(u,P,t)=>{const A=+u.w,B=+u.w2||A,d=Math.min(+u.d,A,B),h=+u.h,pl=Math.max(0,+u.pl||0),hh=h-pl,sv_=+u.shelves||0,fm=fmid(u);
- P('جنب خارجي',h,d,2,'b',1,0);
- P('قاعدة (ذراع 1)',A-t,d,1,'b',1,0);P('قاعدة (ذراع 2)',B-d,d,1,'b',1,0);
- P('سقف (ذراع 1)',A-t,d,1,'b',1,0);P('سقف (ذراع 2)',B-d,d,1,'b',1,0);
- P('رف (ذراع 1)',A-t-.2,d-1.5,sv_,'b',1,0);P('رف (ذراع 2)',B-d-.2,d-1.5,sv_,'b',1,0);
- P('ظهر ذراع 1',hh-.4,A-.4,1,'k',0,0);P('ظهر ذراع 2',hh-.4,B-.4,1,'k',0,0);
- P('ضلفة ذراع 1',hh-.3,A-d-.3,1,'b',2,2,fm);P('ضلفة ذراع 2',hh-.3,B-d-.3,1,'b',2,2,fm);
- if(pl){P('وزرة ذراع 1',A-d,pl,1,'b',0,0);P('وزرة ذراع 2',B-d,pl,1,'b',0,0)}
- return P.o};
+GX.corner=(u,P,t)=>{
+ const A=Math.max(30,+u.w||90),B=Math.max(30,+u.w2||A),d=Math.max(20,Math.min(+u.d||58,A-2*t,B-2*t));
+ const body=Math.max(10,+u.h-Math.max(0,+u.pl||0)),pl=Math.max(0,+u.pl||0),shelfN=Math.max(0,Math.floor(+u.shelves||0)),fm=fmid(u);
+ const armA=Math.max(10,A-d-t),armB=Math.max(10,B-d-t),doorA=Math.max(0,armA-1.2),doorB=Math.max(0,armB-1.2);
+ const add=(id,n,axes,q,m,ea=0,eb=0,mid,defaults)=>{
+  const e=u.hw3dDims&&u.hw3dDims[id]||{},v=defaults||{};
+  const dims={width:Math.max(.1,Math.min(A,+e.width||v.width)),height:Math.max(.1,Math.min(body,+e.height||v.height)),depth:Math.max(.1,Math.min(B,+e.depth||v.depth))};
+  const a=dims[axes[0]],b=dims[axes[1]],before=P.o.length;
+  P(n,a,b,q,m,ea,eb,mid);
+  if(P.o.length>before)P.o[P.o.length-1].hwPartId=id;
+ };
+ add('corner-side-a','جنب خارجي الذراع الأول',['height','depth'],1,'b',1,0,null,{width:t,height:body,depth:d});
+ add('corner-side-b','جنب خارجي الذراع الثاني',['height','depth'],1,'b',1,0,null,{width:t,height:body,depth:B-d});
+ add('corner-end-a','جنب نهاية الذراع الأول',['height','depth'],1,'b',1,0,null,{width:t,height:body,depth:d});
+ add('corner-end-b','جنب نهاية الذراع الثاني',['height','width'],1,'b',1,0,null,{width:d,height:body,depth:t});
+ add('corner-top-a','سقف الذراع الأول',['width','depth'],1,'b',1,0,null,{width:A-2*t,height:t,depth:d});
+ add('corner-top-b','سقف الذراع الثاني',['width','depth'],1,'b',1,0,null,{width:A-t,height:t,depth:B-d-t});
+ add('corner-base-a','قاعدة الذراع الأول',['width','depth'],1,'b',1,0,null,{width:A-2*t,height:t,depth:d});
+ add('corner-base-b','قاعدة الذراع الثاني',['width','depth'],1,'b',1,0,null,{width:A-t,height:t,depth:B-d-t});
+ if(u.back){
+  add('corner-back-a','ظهر الذراع الأول',['width','height'],1,'k',0,0,null,{width:A-2*t,height:body,depth:Math.max(.5,MT(u.km,'k').t/10)});
+  add('corner-back-b','ظهر الذراع الثاني',['height','depth'],1,'k',0,0,null,{width:Math.max(.5,MT(u.km,'k').t/10),height:body,depth:B-d-t});
+ }
+ if(pl){
+  add('corner-plinth-a','وزرة الذراع الأول',['width','height'],1,'b',0,0,null,{width:armA,height:pl,depth:t});
+  add('corner-plinth-b','وزرة الذراع الثاني',['depth','height'],1,'b',0,0,null,{width:t,height:pl,depth:armB});
+ }
+ if(+u.doors>0){
+  add('corner-door-a','ضلفة الذراع الأول',['height','width'],1,'b',2,2,fm,{width:doorA,height:Math.max(1,body-t),depth:t});
+  add('corner-door-b','ضلفة الذراع الثاني',['height','depth'],1,'b',2,2,fm,{width:t,height:Math.max(1,body-t),depth:doorB});
+ }
+ for(let i=0;i<shelfN;i++){
+  add('corner-shelf-a-'+i,'رف الذراع الأول '+(i+1),['width','depth'],1,'b',1,0,null,{width:armA,height:t,depth:d-1.5});
+  add('corner-shelf-b-'+i,'رف الذراع الثاني '+(i+1),['width','depth'],1,'b',1,0,null,{width:d-t,height:t,depth:B-d-t-1.5});
+ }
+ return P.o
+};
 function pvC(u){const A=+u.w||90,B=+u.w2||A,d=Math.min(+u.d||58,A,B),h=+u.h||72,pl=Math.max(0,+u.pl||0),hh=h-pl,fs=Math.max(A,B,h)/26,m=fs*3.6,V='vector-effect="non-scaling-stroke"';
  const R=(x,y,w,ht,fl,sw,st)=>`<rect x="${x}" y="${y}" width="${Math.max(w,0)}" height="${Math.max(ht,0)}" fill="${fl}" stroke="${st||'#5b3f17'}" stroke-width="${sw||1.2}" ${V}/>`;
  const T=(x,y,s,r)=>`<text ${r?`transform="translate(${x} ${y}) rotate(-90)"`:`x="${x}" y="${y}"`} font-size="${fs}" text-anchor="middle" fill="#8a6d1f">${s}</text>`;
@@ -1741,7 +1785,7 @@ r();
  };
  const removed=u=>u.hwRemoved||(u.hwRemoved={});
  const geometry=u=>{
-  const W=Math.max(15,+u.w||120),H=Math.max(15,+u.h||200),D=Math.max(10,+u.d||55);
+  const W=Math.max(10,+u.w||120),H=Math.max(10,+u.h||200),D=Math.max(10,+u.d||55);
   const t=Math.max(.8,Math.min(3.2,(+MT(u.bm,'b').t||18)/10)),kt=Math.max(.5,Math.min(2,(+MT(u.km,'k').t||6)/10));
   const dr=Math.max(0,+u.drawers||0),dh=dr?Math.min(H*.3,+DH(u)||20):0,pl=Math.max(0,+u.pl||0),bodyH=Math.max(10,H-pl),doorH=Math.max(0,bodyH-dr*dh);
   const dv=Math.max(0,Math.round(+u.divs||0)),shelves=Math.max(0,Math.round(+u.shelves||0)),rm=removed(u),boards=[],free=u.ty==='free'?frLay(u):null,zones=[];if(!free){const zx=-W/2+t,zy=t+dr*dh,zw=Math.max(0,W-2*t),zh=Math.max(0,bodyH-2*t-dr*dh),cols=dv+1,cw=Math.max(0,(zw-dv*t)/cols),rows=shelves+1,rh=zh/rows;for(let c=0;c<cols;c++)for(let r=0;r<rows;r++)zones.push({id:'zone-'+c+'-'+r,x:zx+c*(cw+t),y:zy+r*rh,w:cw,h:rh,col:c,row:r})}
@@ -1793,8 +1837,9 @@ r();
    ca('corner-base-a','قاعدة الذراع الأول',-A/2+t,0,0,A-t*2,t,dep);
    ca('corner-base-b','قاعدة الذراع الثاني',-A/2+t,0,dep,A-t,t,B-dep-t);
    if(u.back){ca('corner-back-a','ظهر الذراع الأول',-A/2+t,0,dep-kt,A-t*2,body,kt);ca('corner-back-b','ظهر الذراع الثاني',-A/2+dep-kt,0,dep,kt,body,B-dep-t)}
+   if(pl>0){ca('corner-plinth-a','وزرة الذراع الأول',-A/2+dep,0,-t*.55,armA,pl,t);ca('corner-plinth-b','وزرة الذراع الثاني',-A/2-t*.55,0,dep,t,pl,armB)}
    const gap=1.2,doorA=Math.max(0,armA-gap),doorB=Math.max(0,armB-gap);
-   if(showDoors&&+u.doors>0){ca('corner-door-a','ضلفة الذراع الأول',-A/2+dep+gap/2,t,-t*.55,doorA,Math.max(1,body-pl-t),t,u.dg&&u.dg[0]?'glass':'door');ca('corner-door-b','ضلفة الذراع الثاني',-A/2-t*.55,t,dep+gap/2,t,Math.max(1,body-pl-t),doorB,u.dg&&u.dg[1]?'glass':'door')}
+   if(showDoors&&+u.doors>0){ca('corner-door-a','ضلفة الذراع الأول',-A/2+dep+gap/2,t,-t*.55,doorA,Math.max(1,body-t),t,u.dg&&u.dg[0]?'glass':'door');ca('corner-door-b','ضلفة الذراع الثاني',-A/2-t*.55,t,dep+gap/2,t,Math.max(1,body-t),doorB,u.dg&&u.dg[1]?'glass':'door')}
    const shelfN=Math.max(0,Math.round(+u.shelves||0));
    for(let i=0;i<shelfN;i++){const y=t+(i+1)*(Math.max(1,body-2*t)/(shelfN+1));ca('corner-shelf-a-'+i,'رف الذراع الأول '+(i+1),-A/2+t,y,0,armA,t,dep-1.5,'shelf');ca('corner-shelf-b-'+i,'رف الذراع الثاني '+(i+1),-A/2+t,y,dep,dep-t,t,B-dep-t-1.5,'shelf')}
    const czones=[{id:'zone-corner-a',x:-A/2+dep,y:t,w:armA,h:Math.max(0,body-2*t),col:0,row:0},{id:'zone-corner-b',x:-A/2+t,y:t,w:dep-t,h:Math.max(0,body-2*t),col:1,row:0}];
@@ -1976,7 +2021,7 @@ r();
    const nd=Object.keys(rm).filter(k=>k.startsWith('drawer')&&rm[k]).length;if(z.n==='وش درج')z.q=Math.max(0,z.q-nd);if(z.n==='جنب درج'||z.n==='وش/ظهر درج داخلي')z.q=Math.max(0,z.q-2*nd);if(z.n==='قاع درج')z.q=Math.max(0,z.q-nd);
    return z;
   }).filter(x=>x.q>0);
-  const extra=[],model=designModel(u),geom=model.geometry;const adds=Array.isArray(u.hw3dAdds)?u.hw3dAdds:[],D=+u.d||0,mid=MT(u.bm,'b').id,km=MT(u.km,'k').id;const push=(id,n,a,b,q=1,m='b',ea=0,eb=0,material)=>{if(rm[id]||!(a>0&&b>0&&q>0))return;extra.push({u:i,n,l:Math.max(a,b),w:Math.min(a,b),q:q*u.q,m,mid:material||(m==='b'?mid:km),E:ea*a+eb*b,hwPartId:id})};adds.forEach(a=>{const z=geom.zones.find(v=>v.id===a.zone);if(!z)return;const board=geom.boards.find(v=>v.id==='hwadd-'+a.id),bw=board?.w||z.w,bh=board?.h||z.h,bd=board?.d||D-1.5;if(a.type==='braceTop'){const n=Math.max(1,Math.min(8,Math.round(+a.count||2))),left=Array.from({length:n},(_,k)=>rm['hwadd-'+a.id+'-'+k]?0:1).reduce((x,y)=>x+y,0);push('hwadd-'+a.id,'شدادة سقف',Math.max(1,(+u.w||120)-2*MT(u.bm,'b').t/10),Math.max(5,Math.min(25,+a.strip||15)),left,'b',1,0)}else if(a.type==='braceSide'){const n=Math.max(1,Math.min(8,Math.round(+a.count||2))),left=Array.from({length:n*2},(_,k)=>rm['hwadd-'+a.id+'-'+Math.floor(k/n)+'-'+(k%n)]?0:1).reduce((x,y)=>x+y,0);push('hwadd-'+a.id,'شدادة جنب',Math.max(1,(+u.d||55)-2*MT(u.km,'k').t/10),Math.max(5,Math.min(25,+a.strip||15)),left,'b',1,0)}else if(a.type==='shelf')push('hwadd-'+a.id,'رف',bw,bd,1,'b',1,0);else if(a.type==='divider')push('hwadd-'+a.id,'قائم رأسي (فاصل)',bh,bd,1,'b',1,0);else if(a.type==='drawer'){push('hwadd-'+a.id,'وش درج',bw-.3,bh-.3,1,'b',2,2);push('hwadd-'+a.id,'جنب درج',bd-5,bh-4,2,'b',1,0);push('hwadd-'+a.id,'وش/ظهر درج داخلي',bw-5,bh-4,2,'b',1,0);push('hwadd-'+a.id,'قاع درج',bw-5,bd-6,1,'k',0,0,km)}else if(a.type==='door')push('hwadd-'+a.id,'ضلفة',bh-.3,bw-.3,1,'b',2,2);else if(a.type==='door2'){const ba=geom.boards.find(v=>v.id==='hwadd-'+a.id+'-a'),bb=geom.boards.find(v=>v.id==='hwadd-'+a.id+'-b');if(ba?.kind!=='glass')push('hwadd-'+a.id+'-a','ضلفة',(ba?.h||z.h)-.3,(ba?.w||(z.w-1)/2)-.3,1,'b',2,2);if(bb?.kind!=='glass')push('hwadd-'+a.id+'-b','ضلفة',(bb?.h||z.h)-.3,(bb?.w||(z.w-1)/2)-.3,1,'b',2,2)}});
+  const extra=[],model=designModel(u),geom=model.geometry;const adds=Array.isArray(u.hw3dAdds)?u.hw3dAdds:[],D=+u.d||0,mid=MT(u.bm,'b').id,km=MT(u.km,'k').id;const push=(id,n,a,b,q=1,m='b',ea=0,eb=0,material)=>{if(rm[id]||!(a>0&&b>0&&q>0))return;extra.push({u:i,n,l:Math.max(a,b),w:Math.min(a,b),grainAlongL:a>=b,q:q*u.q,m,mid:material||(m==='b'?mid:km),E:ea*a+eb*b,hwPartId:id})};adds.forEach(a=>{const z=geom.zones.find(v=>v.id===a.zone);if(!z)return;const board=geom.boards.find(v=>v.id==='hwadd-'+a.id),bw=board?.w||z.w,bh=board?.h||z.h,bd=board?.d||D-1.5;if(a.type==='braceTop'){const n=Math.max(1,Math.min(8,Math.round(+a.count||2))),left=Array.from({length:n},(_,k)=>rm['hwadd-'+a.id+'-'+k]?0:1).reduce((x,y)=>x+y,0);push('hwadd-'+a.id,'شدادة سقف',Math.max(1,(+u.w||120)-2*MT(u.bm,'b').t/10),Math.max(5,Math.min(25,+a.strip||15)),left,'b',1,0)}else if(a.type==='braceSide'){const n=Math.max(1,Math.min(8,Math.round(+a.count||2))),left=Array.from({length:n*2},(_,k)=>rm['hwadd-'+a.id+'-'+Math.floor(k/n)+'-'+(k%n)]?0:1).reduce((x,y)=>x+y,0);push('hwadd-'+a.id,'شدادة جنب',Math.max(1,(+u.d||55)-2*MT(u.km,'k').t/10),Math.max(5,Math.min(25,+a.strip||15)),left,'b',1,0)}else if(a.type==='shelf')push('hwadd-'+a.id,'رف',bw,bd,1,'b',1,0);else if(a.type==='divider')push('hwadd-'+a.id,'قائم رأسي (فاصل)',bh,bd,1,'b',1,0);else if(a.type==='drawer'){push('hwadd-'+a.id,'وش درج',bw-.3,bh-.3,1,'b',2,2);push('hwadd-'+a.id,'جنب درج',bd-5,bh-4,2,'b',1,0);push('hwadd-'+a.id,'وش/ظهر درج داخلي',bw-5,bh-4,2,'b',1,0);push('hwadd-'+a.id,'قاع درج',bw-5,bd-6,1,'k',0,0,km)}else if(a.type==='door')push('hwadd-'+a.id,'ضلفة',bh-.3,bw-.3,1,'b',2,2);else if(a.type==='door2'){const ba=geom.boards.find(v=>v.id==='hwadd-'+a.id+'-a'),bb=geom.boards.find(v=>v.id==='hwadd-'+a.id+'-b');if(ba?.kind!=='glass')push('hwadd-'+a.id+'-a','ضلفة',(ba?.h||z.h)-.3,(ba?.w||(z.w-1)/2)-.3,1,'b',2,2);if(bb?.kind!=='glass')push('hwadd-'+a.id+'-b','ضلفة',(bb?.h||z.h)-.3,(bb?.w||(z.w-1)/2)-.3,1,'b',2,2)}});
   // Reconcile edited panels with their grouped cut-list rows using canonical resolved dimensions.
   const cutRowByPart={left:'جنب',right:'جنب',top:'سقف/قاعدة',bottom:'سقف/قاعدة',back:'ظهر',sliding:'ضلفة سحاب'};
   model.parts.forEach(part=>{
@@ -2002,7 +2047,7 @@ r();
      const src=adjusted[ix],need=count*drawerUnitQty;if(src.q<need)return;
      const left={...src,q:src.q-need};
      if(left.q>0)adjusted[ix]=left;else adjusted.splice(ix,1);
-     adjusted.push({...src,l:Math.max(a,b),w:Math.min(a,b),q:need,E:edge,hwPartId:part.id});
+     adjusted.push({...src,l:Math.max(a,b),w:Math.min(a,b),grainAlongL:a>=b,q:need,E:edge,hwPartId:part.id});
     };
     splitDrawerRow('جنب درج',geom.D-5,drawerHeight-4,2,geom.D-5);
     splitDrawerRow('وش/ظهر درج داخلي',part.width-5,drawerHeight-4,2,part.width-5);
@@ -2018,7 +2063,7 @@ r();
    if(freeInfo){
     a=part[freeInfo.axis]-(freeInfo.offset||0);
     if(freeInfo.second)b=part[freeInfo.second]-(freeInfo.secondOffset||0);
-   }else if(part.id==='back'){a=part.height;b=part.width}
+   }else if(part.id==='back'){a=Math.max(part.height,part.width);b=Math.min(part.height,part.width)}
    else if(['left','right'].includes(part.id)||/^divider\d+$/.test(part.id))a=part.height;
    else if(/^door\d+$/.test(part.id)||part.id==='sliding'){a=part.height;b=part.width}
    else if(/^drawer\d+$/.test(part.id)){a=part.width-.3;b=part.height-.3}
@@ -2028,7 +2073,7 @@ r();
    const remaining={...src,q:src.q-unitQty};
    if(remaining.q>0)adjusted[ix]=remaining;else adjusted.splice(ix,1);
    const edge=(row==='ضلفة'||row==='ضلفة سحاب'||row==='وش درج')?2*a+2*b:(row==='ظهر'?0:a);
-   adjusted.push({...src,l,w,q:unitQty,E:edge,hwPartId:part.id});
+   adjusted.push({...src,l,w,grainAlongL:a>=b,q:unitQty,E:edge,hwPartId:part.id});
   });
   return adjusted.concat(extra);
  };

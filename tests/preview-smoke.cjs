@@ -11,9 +11,9 @@ const { chromium } = require('playwright');
     await page.route('https://mock-shahin.test/chat',route=>{
       const message=route.request().postDataJSON()?.message||'';
       const payload=message==='اختبار تنفيذ إنشاء وحدة'
-        ?{reply:'مقترح إنشاء وحدة اختبار.',action:{type:'create_unit',template:'وحدة أرضية ضلفتين',name:'وحدة اختبار شاهين',width:91,height:72,depth:58,doors:2,shelves:2,drawers:1}}
+        ?{reply:'مقترح إنشاء وحدة اختبار.',action:{type:'create_unit',template:'وحدة أرضية ضلفتين',name:'وحدة اختبار شاهين',width:91,height:72,depth:58,doors:2.5,shelves:2.5,drawers:1.7}}
         :message==='اختبار تنفيذ تعديل وحدة'
-          ?{reply:'مقترح تعديل الوحدة الحالية.',action:{type:'update_unit',changes:{width:105,drawers:2}}}
+          ?{reply:'مقترح تعديل الوحدة الحالية.',action:{type:'update_unit',changes:{width:105,drawers:2.7,depth:0}}}
         :message==='اختبار إضافة رف'
           ?{reply:'مقترح إضافة رف.',action:{type:'add_part',part_type:'shelf',zone_id:'zone-0-0'}}
         :message==='اختبار تعديل جزء'
@@ -158,6 +158,7 @@ const { chromium } = require('playwright');
     const turnedFaces=await stage.locator('[data-hw-face]').evaluateAll(nodes=>[...new Set(nodes.map(n=>n.dataset.hwFace))]);
     if(turnedFaces.includes('front')||!turnedFaces.includes('back'))throw new Error('Hidden cabinet front face remained visible from the back: '+turnedFaces.join(','));
     await page.locator('[data-hw-home]').evaluate(el=>el.click());
+    await page.evaluate(()=>{const name='وحدة أرضية ضلفتين';S.u=[nu(name,{...TPL[name],q:1})];S.sel=0;S.tab='u';sv();r()});
     await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
     const parts=page.locator('.hw3d-real-parts button');
     if(!(await parts.count())) throw new Error('No selectable parts');
@@ -178,9 +179,10 @@ const { chromium } = require('playwright');
     await page.locator('[data-hw-apply-dims]').evaluate(el=>el.click());
     const dimensionSync=await page.evaluate((target)=>{
       const u=U(),rows=gen(u,S.sel).filter(x=>x.n==='جنب'),parts=calc().parts.filter(x=>x.u===S.sel&&x.n==='جنب');
-      return {rows:rows.map(x=>({l:x.l,w:x.w,q:x.q})),rowQty:rows.reduce((s,x)=>s+x.q,0),parts:parts.map(x=>({l:x.l,w:x.w,q:x.q})),target};
+      return {rows:rows.map(x=>({l:x.l,w:x.w,q:x.q,grainAlongL:x.grainAlongL})),rowQty:rows.reduce((s,x)=>s+x.q,0),parts:parts.map(x=>({l:x.l,w:x.w,q:x.q,grainAlongL:x.grainAlongL})),target,depth:u.d};
     },editedSideHeight);
     if(!dimensionSync.rows.some(x=>Math.abs(x.l-editedSideHeight)<0.01))throw new Error('Edited 3D side height did not reach the cut list: '+JSON.stringify(dimensionSync));
+    if(!dimensionSync.rows.some(x=>Math.abs(x.l-editedSideHeight)<0.01&&x.grainAlongL===(editedSideHeight>=dimensionSync.depth)))throw new Error('Edited 3D side grain direction was not recalculated from the edited height: '+JSON.stringify(dimensionSync));
     if(dimensionSync.rowQty!==2*Number(await page.evaluate(()=>U().q)))throw new Error('Edited side split changed the total side quantity: '+JSON.stringify(dimensionSync));
     if(!dimensionSync.parts.some(x=>Math.abs(x.l-editedSideHeight)<0.01))throw new Error('Edited 3D side height did not reach project costing: '+JSON.stringify(dimensionSync));
     if(!dimensionSync.rows.some(x=>Math.abs(x.l-originalCutSideHeight)<0.01))throw new Error('Untouched side lost its original cut-list dimensions: '+JSON.stringify({...dimensionSync,originalCutSideHeight}));
@@ -192,6 +194,7 @@ const { chromium } = require('playwright');
     });
     if(canonicalModel.version!==1||!canonicalModel.left||!canonicalModel.cut||!canonicalModel.rendered||!canonicalModel.editor)throw new Error('Canonical design model is not shared by 3D, editor and cutting: '+JSON.stringify(canonicalModel));
     if(Math.abs(canonicalModel.left.height-editedSideHeight)>0.01||Math.abs(canonicalModel.cut.l-editedSideHeight)>0.01)throw new Error('Canonical part dimensions diverged between 3D model and cut row: '+JSON.stringify(canonicalModel));
+    if(canonicalModel.cut.grainAlongL!==(editedSideHeight>=Number(await page.evaluate(()=>U().d))))throw new Error('Canonical edited side grain metadata is inconsistent: '+JSON.stringify(canonicalModel));
     const synchronizedViews=await page.evaluate(()=>{
       const model=window.hwGetDesignModel(U()),sig=model.parts.map(p=>p.id).join(',');
       const stage=document.querySelector('#pv [data-hw-stage] svg');
@@ -207,9 +210,9 @@ const { chromium } = require('playwright');
       sv();r();
       const edited=window.hwGetDesignModel(U()).parts.find(p=>p.id==='back');
       const row=gen(U(),S.sel).find(x=>x.hwPartId==='back');
-      return {edited,row,expectedL:Math.max(edited.width,edited.height),expectedW:Math.min(edited.width,edited.height)};
+      return {edited,row,expectedL:Math.max(edited.width,edited.height),expectedW:Math.min(edited.width,edited.height),grainAlongL:row?.grainAlongL};
     });
-    if(!backSync.skipped&&(!backSync.row||Math.abs(backSync.row.l-backSync.expectedL)>.01||Math.abs(backSync.row.w-backSync.expectedW)>.01))throw new Error('Edited back panel dimensions do not match cut list (back is width × height, not depth × height): '+JSON.stringify(backSync));
+    if(!backSync.skipped&&(!backSync.row||Math.abs(backSync.row.l-backSync.expectedL)>.01||Math.abs(backSync.row.w-backSync.expectedW)>.01||backSync.grainAlongL!==true))throw new Error('Edited back panel dimensions do not match cut list (back is width × height, not depth × height): '+JSON.stringify(backSync));
     const allStandardPartsSync=await page.evaluate(()=>{
       const u=U();u.hw3dDims={};u.ty='';u.divs=1;u.shelves=1;u.drawers=1;u.doors=2;u.sd=0;u.back=1;u.pl=0;
       sv();r();
@@ -639,15 +642,60 @@ const { chromium } = require('playwright');
       if(!row||row.type!=='table'||!row.ids.includes('table-top')||!row.ids.includes('table-leg-0')||!row.ids.includes('table-leg-3'))
         throw new Error('Table template does not use four-leg table geometry: '+JSON.stringify(row));
     }
+    // Standard floor-unit side and back cut sizes must match the canonical 3D panel dimensions.
+    const standardPanelAudit=await page.evaluate(()=>{
+      const name='وحدة أرضية ضلفتين';S.u=[nu(name,{...TPL[name],w:90,h:82,d:58,pl:10,back:1,doors:2,drawers:1,dg:[]})];S.sel=0;
+      const u=U(),model=window.hwGetDesignModel(u),rows=gen(u,S.sel),left=model.parts.find(p=>p.id==='left'),back=model.parts.find(p=>p.id==='back'),doors=model.parts.filter(p=>/^door\d+$/.test(p.id)),drawers=model.parts.filter(p=>/^drawer\d+$/.test(p.id));
+      const side=rows.find(x=>x.n==='جنب'),backRow=rows.find(x=>x.n==='ظهر'||x.n==='ظهر (مقسوم لأجزاء)'),doorRow=rows.find(x=>x.n==='ضلفة'),drawerRow=rows.find(x=>x.n==='وش درج');
+      return {bodyHeight:model.geometry.bodyH,side,sideExpected:left?[Math.max(left.height,left.depth),Math.min(left.height,left.depth)]:null,
+        back,backRow,backExpected:back?[Math.max(back.width,back.height),Math.min(back.width,back.height)]:null,
+        doorRow,doorCount:doors.length,doorExpected:doors[0]?[Math.max(doors[0].height,doors[0].width),Math.min(doors[0].height,doors[0].width)]:null,
+        drawerRow,drawerCount:drawers.length,drawerExpected:drawers[0]?[Math.max(drawers[0].height-.3,drawers[0].width-.3),Math.min(drawers[0].height-.3,drawers[0].width-.3)]:null};
+    });
+    if(!standardPanelAudit.side||standardPanelAudit.side.q!==2||!standardPanelAudit.sideExpected||
+      Math.abs(standardPanelAudit.side.l-standardPanelAudit.sideExpected[0])>.01||Math.abs(standardPanelAudit.side.w-standardPanelAudit.sideExpected[1])>.01)
+      throw new Error('Floor-unit side cut dimensions do not match 3D panels after plinth subtraction: '+JSON.stringify(standardPanelAudit));
+    if(!standardPanelAudit.backRow||!standardPanelAudit.backExpected||
+      Math.abs(standardPanelAudit.backRow.l-standardPanelAudit.backExpected[0])>.01||Math.abs(standardPanelAudit.backRow.w-standardPanelAudit.backExpected[1])>.01)
+      throw new Error('Standard back panel cut dimensions do not match the 3D panel: '+JSON.stringify(standardPanelAudit));
+    if(standardPanelAudit.doorCount!==2||!standardPanelAudit.doorRow||!standardPanelAudit.doorExpected||
+      Math.abs(standardPanelAudit.doorRow.l-standardPanelAudit.doorExpected[0])>.01||Math.abs(standardPanelAudit.doorRow.w-standardPanelAudit.doorExpected[1])>.01)
+      throw new Error('Standard door cut dimensions do not match the 3D door leaves: '+JSON.stringify(standardPanelAudit));
+    if(standardPanelAudit.drawerCount!==1||!standardPanelAudit.drawerRow||!standardPanelAudit.drawerExpected||
+      Math.abs(standardPanelAudit.drawerRow.l-standardPanelAudit.drawerExpected[0])>.01||Math.abs(standardPanelAudit.drawerRow.w-standardPanelAudit.drawerExpected[1])>.01)
+      throw new Error('Standard drawer-front cut dimensions do not match the 3D drawer face: '+JSON.stringify(standardPanelAudit));
     // L-shaped kitchen corner must have a true two-arm footprint in the canonical 3D model.
     const cornerAudit=await page.evaluate(()=>{
-      applyTpl('وحدة ركنية أرضية');const u=U();u.w=100;u.w2=120;u.d=58;u.h=82;u.pl=10;u.doors=2;u.shelves=1;sv();r();
-      const model=window.hwGetDesignModel(u);
-      return {type:u.ty,ids:model.parts.map(p=>p.id),bounds:model.geometry};
+      applyTpl('وحدة ركنية أرضية');const u=U();u.w=100;u.w2=120;u.d=58;u.h=82;u.pl=10;u.doors=2;u.shelves=1;u.back=1;u.hw3dDims={'corner-top-a':{width:72,depth:45},'corner-door-b':{depth:48}};sv();r();
+      u.back=1;
+      const model=window.hwGetDesignModel(u),rows=gen(u,S.sel);
+      const plane=p=>{
+        if(/^corner-(side|end)-/.test(p.id))return [p.h,p.d];
+        if(/^corner-(top|base|shelf)-/.test(p.id))return [p.w,p.d];
+        if(p.id==='corner-back-a')return [p.w,p.h];
+        if(p.id==='corner-back-b')return [p.h,p.d];
+        if(p.id==='corner-door-a')return [p.h,p.w];
+        if(p.id==='corner-door-b')return [p.h,p.d];
+        if(p.id==='corner-plinth-a')return [p.w,p.h];
+        if(p.id==='corner-plinth-b')return [p.d,p.h];
+        return null;
+      };
+      const mismatches=model.parts.map(p=>{
+        const row=rows.find(x=>x.hwPartId===p.id),dims=plane(p);
+        if(!dims)return {id:p.id,reason:'unmapped 3D part'};
+        if(!row)return {id:p.id,reason:'missing cut row'};
+        const expected=[Math.max(...dims),Math.min(...dims)].sort((a,b)=>b-a);
+        return Math.abs(row.l-expected[0])>.01||Math.abs(row.w-expected[1])>.01
+          ?{id:p.id,expected,actual:[row.l,row.w]}:null;
+      }).filter(Boolean);
+      const orphanRows=rows.filter(x=>x.hwPartId&&!model.parts.some(p=>p.id===x.hwPartId)).map(x=>x.hwPartId);
+      return {type:u.ty,ids:model.parts.map(p=>p.id),bounds:model.geometry,cutRows:rows.length,mismatches,orphanRows};
     });
     if(cornerAudit.type!=='corner'||!cornerAudit.ids.includes('corner-side-a')||!cornerAudit.ids.includes('corner-side-b')||!cornerAudit.ids.includes('corner-door-a')||!cornerAudit.ids.includes('corner-door-b'))
       throw new Error('L-corner kitchen did not render both arms and both front panels: '+JSON.stringify({type:cornerAudit.type,ids:cornerAudit.ids}));
     if(Number(cornerAudit.bounds.D)<=58)throw new Error('L-corner second arm length was not represented in the 3D footprint: '+JSON.stringify(cornerAudit.bounds));
+    if(cornerAudit.mismatches.length||cornerAudit.orphanRows.length)
+      throw new Error('L-corner 3D parts and cut-list dimensions diverged: '+JSON.stringify({mismatches:cornerAudit.mismatches,orphanRows:cornerAudit.orphanRows}));
 
     await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
     let removedParts=0;
@@ -681,7 +729,7 @@ const { chromium } = require('playwright');
         has3D:!!model.parts.length,hasCut:!!cut.length,hasCost:Number.isFinite(cost.cost)&&cost.cost>0,
         selectedIndex:S.sel,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.length};
     });
-    if(beforeCreate!==1||created.count!==2||created.name!=='وحدة اختبار شاهين'||created.width!==91||created.height!==72||created.depth!==58||created.drawers!==1||!created.has3D||!created.hasCut||!created.hasCost||created.stored!==2)
+    if(beforeCreate!==1||created.count!==2||created.name!=='وحدة اختبار شاهين'||created.width!==91||created.height!==72||created.depth!==58||created.doors!==2||created.shelves!==2||created.drawers!==1||!created.has3D||!created.hasCut||!created.hasCost||created.stored!==2)
       throw new Error('Shahin create-unit approval did not update model, preview, cut list, cost and persistence: '+JSON.stringify(created));
     await page.locator('#shahin-preview-input').fill('اختبار تنفيذ تعديل وحدة');
     const shahinLayout=await page.evaluate(()=>{const get=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return {rect:{x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom},display:cs.display,position:cs.position,top:cs.top,bottom:cs.bottom,height:cs.height,zIndex:cs.zIndex,pointerEvents:cs.pointerEvents,gridRow:cs.gridRow,flex:cs.flex}};const b=document.querySelector('#shahin-preview-form button'),r=b.getBoundingClientRect(),vv=window.visualViewport;return {innerHeight:window.innerHeight,visualViewport:vv?{height:vv.height,offsetTop:vv.offsetTop,scale:vv.scale}:null,scrollY:window.scrollY,panel:get('#shahin-preview-panel'),messages:get('#shahin-preview-messages'),quick:get('#shahin-preview-panel .sh-quick'),form:get('#shahin-preview-form'),button:get('#shahin-preview-form button'),hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML?.slice(0,250),grid:getComputedStyle(document.querySelector('#shahin-preview-panel')).gridTemplateRows}});
@@ -690,9 +738,9 @@ const { chromium } = require('playwright');
     await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000});
     await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
     await page.waitForFunction(()=>U().w===105&&U().drawers===2);
-    const updated=await page.evaluate(()=>({width:U().w,drawers:U().drawers,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.w,
+    const updated=await page.evaluate(()=>({width:U().w,drawers:U().drawers,depth:U().d,modelDepth:window.hwGetDesignModel(U()).dimensions.depth,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.w,
       cut:gen(U(),S.sel).length,cost:calc().cost,preview:!!document.querySelector('#pv .hw3d-real-stage svg')}));
-    if(updated.width!==105||updated.drawers!==2||updated.stored!==105||!updated.cut||!Number.isFinite(updated.cost)||!updated.preview)
+    if(updated.width!==105||updated.drawers!==2||!(updated.depth>=10)||updated.modelDepth!==updated.depth||updated.stored!==105||!updated.cut||!Number.isFinite(updated.cost)||!updated.preview)
       throw new Error('Shahin update-unit approval did not synchronize model, preview, cut list, cost and persistence: '+JSON.stringify(updated));
     await page.waitForTimeout(100);
     // AI-added parts must become real model parts and feed the cutting/cost engine.
@@ -709,9 +757,9 @@ const { chromium } = require('playwright');
       const part=window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1');
       const row=gen(U(),S.sel).find(x=>x.hwPartId==='hwadd-1');
       const cost=calc().parts.find(x=>x.hwPartId==='hwadd-1');
-      return {part:!!part,row:!!row,cost:!!cost,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.hw3dAdds?.length};
+      return {part:!!part,row:!!row,cost:!!cost,grainAlongL:row?.grainAlongL,expectedGrainAlongL:part?part.width>=part.depth:null,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.hw3dAdds?.length};
     });
-    if(!addedPart.part||!addedPart.row||!addedPart.cost||addedPart.stored!==1)
+    if(!addedPart.part||!addedPart.row||!addedPart.cost||addedPart.stored!==1||addedPart.grainAlongL!==addedPart.expectedGrainAlongL)
       throw new Error('Shahin add-part action did not reach 3D, cut list, cost and persistence: '+JSON.stringify(addedPart));
     await sendShahin('اختبار تعديل جزء');
     await page.waitForFunction(()=>Math.abs(window.hwGetDesignModel(U()).parts.find(p=>p.id==='top')?.width-100)<.01);
@@ -780,13 +828,14 @@ const { chromium } = require('playwright');
       const failures=[];let cases=0;
       try{
         S.cutMode='manual';S.cutMat=S.mats.find(x=>x.k==='b')?.id;S.p.trim=0;S.p.kerf=.3;
-        for(const strategy of ['waste','grain'])for(let batch=0;batch<18;batch++){
+        for(const strategy of ['waste','grain'])for(let batch=0;batch<50;batch++){
           S.cutStrategy=strategy;
-          const rows=Array.from({length:1+(batch%7)},(_,i)=>({width:12+((batch*17+i*23)%96),height:10+((batch*31+i*19)%72),qty:1+((batch+i)%3)}));
+          const rows=Array.from({length:1+(batch%7)},(_,i)=>({width:12+((batch*17+i*23)%96),height:10+((batch*31+i*19)%72),qty:1+((batch+i)%3),grainAxis:(i+batch)%2?'height':'width'}));
           S.cutManual=rows;
           const expected=rows.reduce((n,x)=>n+x.qty,0),groups=cutBuildResults(),g=groups[0],placed=g?.result.s.flatMap(sh=>sh.pl)||[],unfit=g?.result.un||[];
           if(!g){failures.push({strategy,batch,error:'missing material group'});continue}
           if(placed.length+unfit.length!==expected)failures.push({strategy,batch,error:'piece count mismatch',expected,placed:placed.length,unfit:unfit.length});
+          const verified=verify(g.result);if(verified)failures.push({strategy,batch,error:'final verifier errors',verified});
           const {UL,UW}=g.result;
           for(let si=0;si<g.result.s.length;si++){
             const sh=g.result.s[si],a=sh.pl;
@@ -796,20 +845,162 @@ const { chromium } = require('playwright');
               for(let j=i+1;j<a.length;j++){
                 const y=a[j],gapX=Math.max(y.x-(x.x+x.w),x.x-(y.x+y.w)),gapY=Math.max(y.y-(x.y+x.h),x.y-(y.y+y.h));
                 if(gapX<-.001&&gapY<-.001)failures.push({strategy,batch,error:'overlap'});
-                if(gapX>=-.001&&gapY<-.001&&gapX<.299)failures.push({strategy,batch,error:'kerf clearance'});if(gapY>=-.001&&gapX<-.001&&gapY<.299)failures.push({strategy,batch,error:'kerf clearance'});
+                if(gapX>=-.001&&gapY<-.001&&gapX<.299)failures.push({strategy,batch,error:'kerf clearance'});if(gapY>=-.001&&gapX<-.001&&gapY<.299)failures.push({strategy,batch,error:'kerf clearance'});if(gapX>=-.001&&gapY>=-.001&&gapX<.299&&gapY<.299)failures.push({strategy,batch,error:'diagonal kerf clearance'});
               }
             }
           }
-          if(strategy==='grain'&&placed.some(x=>x.w+.001<x.h))failures.push({strategy,batch,error:'grain-locked piece rotated'});
+          if(strategy==='grain'&&placed.some(x=>Math.abs(x.w-(x.p.grainAlongL===false?x.p.w:x.p.l))>.001||Math.abs(x.h-(x.p.grainAlongL===false?x.p.l:x.p.w))>.001))failures.push({strategy,batch,error:'piece grain axis not parallel to board grain'});
           cases++;
         }
       }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.cutManual=saved.manual;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.p.trim=saved.trim;S.p.kerf=saved.kerf}
       return {cases,failures};
     });
-    if(cuttingPropertyAudit.cases!==36||cuttingPropertyAudit.failures.length)
+    if(cuttingPropertyAudit.cases!==100||cuttingPropertyAudit.failures.length)
       throw new Error('Cutting property tests failed: '+JSON.stringify(cuttingPropertyAudit));
+    // Negative numeric inputs must never create negative costs, dimensions or quantities.
+    const negativeInputAudit=await page.evaluate(()=>{
+      const saved=JSON.parse(JSON.stringify(S)),pricebook=localStorage.getItem('hw_device_pricebook_v1');
+      try{
+        S.u=[nu('اختبار منع القيم السالبة',{...TPL['وحدة أرضية ضلفتين']})];S.sel=0;
+        const mat=S.mats.find(x=>x.k==='b'),acc=S.acc.find(x=>x.rule==='m')||S.acc[0];
+        setM(mat.id,'price',-123);setM(mat.id,'L',-244);
+        setA(acc.id,'price',-35);setAo(acc.id,-4);
+        upd('q',-2);setP('cut',-50);
+        return {materialPrice:mat.price,boardLength:mat.L,accessoryPrice:acc.price,manualAccessoryQty:U().ao?.[acc.id],unitQty:U().q,cutPrice:S.p.cut};
+      }finally{
+        S=saved;
+        if(pricebook===null)localStorage.removeItem('hw_device_pricebook_v1');else localStorage.setItem('hw_device_pricebook_v1',pricebook);
+        sv();r();
+      }
+    });
+    if(Object.values(negativeInputAudit).some(x=>typeof x==='number'&&x<0))
+      throw new Error('Negative numeric input was not safely rejected: '+JSON.stringify(negativeInputAudit));
+    // Count fields must be integers; unit and board dimensions must remain positive.
+    const integerAndPositiveAudit=await page.evaluate(()=>{
+      const saved=JSON.parse(JSON.stringify(S)),pricebook=localStorage.getItem('hw_device_pricebook_v1');
+      try{
+        S.u=[nu('اختبار الأعداد والمقاسات',{...TPL['وحدة أرضية ضلفتين']})];S.sel=0;
+        const mat=S.mats.find(x=>x.k==='b'),acc=S.acc.find(x=>x.rule==='m')||S.acc[0];
+        upd('q',2.8);upd('doors',1.7);upd('drawers',1.2);upd('shelves',3.9);setAo(acc.id,2.7);
+        upd('w',0);upd('h',-5);upd('d',0);
+        setM(mat.id,'L',0);setM(mat.id,'W',-122);setM(mat.id,'t',0);
+        gen(U(),S.sel);const model=window.hwGetDesignModel(U());return {unitQty:U().q,doors:U().doors,drawers:U().drawers,shelves:U().shelves,accessoryQty:U().ao?.[acc.id],width:U().w,height:U().h,depth:U().d,modelWidth:model.dimensions.width,modelHeight:model.dimensions.height,modelDepth:model.dimensions.depth,boardLength:mat.L,boardWidth:mat.W,thickness:mat.t};
+      }finally{
+        S=saved;
+        if(pricebook===null)localStorage.removeItem('hw_device_pricebook_v1');else localStorage.setItem('hw_device_pricebook_v1',pricebook);
+        sv();r();
+      }
+    });
+    if(integerAndPositiveAudit.unitQty!==2||integerAndPositiveAudit.doors!==1||integerAndPositiveAudit.drawers!==1||integerAndPositiveAudit.shelves!==3||integerAndPositiveAudit.accessoryQty!==2)
+      throw new Error('Fractional piece/accessory counts were not normalized to whole units: '+JSON.stringify(integerAndPositiveAudit));
+    if([integerAndPositiveAudit.width,integerAndPositiveAudit.height,integerAndPositiveAudit.depth,integerAndPositiveAudit.boardLength,integerAndPositiveAudit.boardWidth,integerAndPositiveAudit.thickness].some(x=>!(x>0))||integerAndPositiveAudit.width!==10||integerAndPositiveAudit.height!==10||integerAndPositiveAudit.depth!==10||integerAndPositiveAudit.modelWidth!==10||integerAndPositiveAudit.modelHeight!==10||integerAndPositiveAudit.modelDepth!==10)
+      throw new Error('Zero/negative geometry reached the design or board model: '+JSON.stringify(integerAndPositiveAudit));
+    // Corrupt legacy board dimensions/thickness must be surfaced instead of silently trusted.
+    const materialGeometryAudit=await page.evaluate(()=>{
+      const saved=JSON.parse(JSON.stringify(S));
+      try{
+        S.u=[nu('اختبار خامة غير صالحة',{...TPL['وحدة أرضية ضلفتين']})];S.sel=0;
+        const mat=S.mats.find(x=>x.k==='b');mat.t=0;
+        const warnings=calc().warn||[];
+        return {warning: warnings.some(x=>x.includes('مقاسات أو سمك لوح')&&x.includes(mat.n)),thickness:mat.t};
+      }finally{S=saved;sv();r()}
+    });
+    if(!materialGeometryAudit.warning)throw new Error('Invalid legacy board thickness was not surfaced as a calculation warning: '+JSON.stringify(materialGeometryAudit));
+    // Legacy saved projects and direct AI actions must obey the same integer-count rules.
+    const legacyStateNormalizationAudit=await page.evaluate(()=>{
+      const saved=JSON.parse(JSON.stringify(S));
+      try{
+        S.u=[nu('اختبار بيانات قديمة',{...TPL['وحدة أرضية ضلفتين']})];S.sel=0;
+        const u=U(),acc=S.acc.find(x=>x.rule==='m')||S.acc[0];u.q=2.8;u.doors=1.7;u.drawers=1.2;u.shelves=3.9;u.ao={[acc.id]:2.7};
+        gen(u,S.sel);const accessory=accL(u).find(x=>x.a.id===acc.id);
+        const missing=nu('اختبار حقول ناقصة',{...TPL['وحدة أرضية ضلفتين']});['q','doors','drawers','shelves','divs','sl','mr'].forEach(k=>delete missing[k]);gen(missing,0);return {unitQty:u.q,doors:u.doors,drawers:u.drawers,shelves:u.shelves,accessoryQty:accessory?.q,finiteCost:Number.isFinite(calc().cost),missingQty:missing.q,missingCounts:[missing.doors,missing.drawers,missing.shelves,missing.divs,missing.sl,missing.mr]};
+      }finally{S=saved;sv();r()}
+    });
+    if(legacyStateNormalizationAudit.unitQty!==2||legacyStateNormalizationAudit.doors!==1||legacyStateNormalizationAudit.drawers!==1||legacyStateNormalizationAudit.shelves!==3||legacyStateNormalizationAudit.accessoryQty!==2||!legacyStateNormalizationAudit.finiteCost||legacyStateNormalizationAudit.missingQty!==1||legacyStateNormalizationAudit.missingCounts.some(x=>x!==0))
+      throw new Error('Legacy or AI-supplied fractional counts were not normalized before calculation: '+JSON.stringify(legacyStateNormalizationAudit));
+    // Independently recompute a controlled project's full cost from source quantities.
+    const costReferenceAudit=await page.evaluate(()=>{
+      const saved=JSON.parse(JSON.stringify(S)),pricebook=localStorage.getItem('hw_device_pricebook_v1');
+      try{
+        S.u=[nu('اختبار مرجعي للتكلفة',{...TPL['وحدة أرضية ضلفتين']})];S.sel=0;S.plan=0;S.cutStrategy='waste';
+        const u=U(),body=S.mats.find(x=>x.k==='b'),back=S.mats.find(x=>x.k==='k');
+        u.w=90;u.h=80;u.d=58;u.q=2;u.doors=2;u.drawers=1;u.shelves=2;u.back=1;u.bm=body.id;u.km=back.id;u.acc=0;
+        S.mats.forEach(m=>{if(m.k==='b')m.price=1450;if(m.k==='k')m.price=500});
+        S.acc.forEach(a=>a.price=0);
+        const handle=S.acc.find(a=>a.rule==='g'),hinge=S.acc.find(a=>a.rule==='h'),slide=S.acc.find(a=>a.rule==='s');
+        if(handle)handle.price=12;if(hinge)hinge.price=3;if(slide)slide.price=15;
+        S.p={...DEF,cut:45,edge:17,asm:590,drw:1.5,mg:20,fin:0,trim:0,kerf:.3};
+        const actual=calc(),parts=S.u.flatMap((x,i)=>gen(x,i));
+        const boardCost=actual.mats.reduce((sum,x)=>sum+x.n*x.mt.price,0);
+        const cuttingCost=actual.nS*S.p.cut;
+        const edgeCost=parts.reduce((sum,x)=>sum+x.E*x.q,0)/100*S.p.edge;
+        const assemblyCost=S.u.reduce((sum,x)=>sum+x.w*x.h/1e4*x.q*(x.ty==='door'?(+S.p.dl||0):S.p.asm)*(x.drawers>0?S.p.drw:1),0);
+        const accessoryCost=S.u.reduce((sum,x)=>sum+(accL(x).reduce((z,a)=>z+a.t,0)+(+x.acc||0))*x.q,0);
+        const finishCost=parts.reduce((sum,x)=>sum+(MT(x.mid).pt?x.l*x.w*x.q:0),0)*2/1e4*S.p.fin;
+        const extraCost=S.u.reduce((sum,x,i)=>sum+extra(x,i).t,0);
+        const expected=boardCost+cuttingCost+edgeCost+assemblyCost+accessoryCost+finishCost+extraCost;
+        return {actual:actual.cost,expected,selling:actual.sell,expectedSelling:expected*(1+S.p.mg/100),boardCost,cuttingCost,edgeCost,assemblyCost,accessoryCost,finishCost,extraCost,rowTotal:actual.rows.reduce((sum,x)=>sum+x.cost,0)};
+      }finally{
+        S=saved;
+        if(pricebook===null)localStorage.removeItem('hw_device_pricebook_v1');else localStorage.setItem('hw_device_pricebook_v1',pricebook);
+        sv();r();
+      }
+    });
+    if(Math.abs(costReferenceAudit.actual-costReferenceAudit.expected)>.02||Math.abs(costReferenceAudit.selling-costReferenceAudit.expectedSelling)>.02||Math.abs(costReferenceAudit.rowTotal-costReferenceAudit.expected)>.02)
+      throw new Error('Project price calculation does not match the independent reference formula: '+JSON.stringify(costReferenceAudit));
+    // Desktop and tablet smoke coverage complements the mobile touch regression run.
+    const desktopPage=await browser.newPage({viewport:{width:1440,height:900}});
+    const desktopErrors=[];
+    desktopPage.on('pageerror',e=>desktopErrors.push(e.message));
+    desktopPage.on('console',m=>{if(m.type()==='error')desktopErrors.push(m.text())});
+    await desktopPage.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
+    await desktopPage.waitForSelector('#m',{timeout:15000});
+    await desktopPage.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
+    const responsiveAudits=[];
+    for(const viewport of [{width:768,height:1024},{width:1440,height:900}]){
+      await desktopPage.setViewportSize(viewport);await desktopPage.waitForTimeout(120);
+      const audit=await desktopPage.evaluate(()=>({width:innerWidth,documentWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth,mainWidth:document.querySelector('main')?.getBoundingClientRect().width||0,tabs:document.querySelectorAll('#nv button').length}));
+      responsiveAudits.push(audit);
+      if(audit.documentWidth>viewport.width+2||audit.bodyWidth>viewport.width+2||!audit.tabs||!audit.mainWidth)
+        throw new Error('Tablet/desktop layout overflow or missing app controls: '+JSON.stringify({viewport,audit}));
+    }
+    if(desktopErrors.length)throw new Error('Desktop browser errors: '+desktopErrors.join(' | '));
+    await desktopPage.close();
+    // Audit every built-in template: all generated pieces must declare and preserve their intended grain axis.
+    const allTemplateGrainAudit=await page.evaluate(()=>{
+      const failures=[],summary=[];let templateCount=0,pieceCount=0,unfitCount=0;
+      for(const [name,template] of Object.entries(TPL)){
+        if(!template||typeof template!=='object')continue;
+        const u=nu(name,template),parts=gen(u,0),groups={};templateCount++;
+        parts.forEach((part,pi)=>{if(typeof part.grainAlongL!=='boolean')failures.push({template:name,part:part.n,error:'missing grain axis'});const id=part.mid;if(!groups[id])groups[id]=[];for(let q=0;q<Math.max(0,Math.floor(+part.q||0));q++)groups[id].push({...part,q:1,cutId:name+'-'+pi+'-'+q})});
+        for(const [id,items] of Object.entries(groups)){
+          pieceCount+=items.length;const choices=opt(items,MT(+id),false),result=choices?.[0];
+          if(!result){failures.push({template:name,material:id,error:'optimizer returned no plan'});continue}
+          const errors=verify(result);unfitCount+=result.un.length;
+          if(errors)failures.push({template:name,material:id,error:'final grain/geometry verifier',errors});
+          if(result.s.reduce((n,sh)=>n+sh.pl.length,0)+result.un.length!==items.length)failures.push({template:name,material:id,error:'piece count mismatch'});
+        }
+        summary.push({name,parts:parts.length});
+      }
+      return {templateCount,pieceCount,unfitCount,failures,summary};
+    });
+    if(allTemplateGrainAudit.failures.length)throw new Error('Built-in template grain audit failed: '+JSON.stringify(allTemplateGrainAudit));
+    const grainOrientationRegression=await page.evaluate(()=>{
+      const saved={mode:S.cutMode,strategy:S.cutStrategy,mat:S.cutMat,manual:S.cutManual,calculated:S.cutCalculated,output:S.cutOutput,trim:S.p.trim,kerf:S.p.kerf};
+      try{
+        S.cutMode='manual';S.cutMat=S.mats.find(x=>x.k==='b')?.id;S.p.trim=0;S.p.kerf=.3;
+        const run=(grainAxis,strategy='grain')=>{S.cutStrategy=strategy;S.cutManual=[{width:100,height:200,qty:1,grainAxis}];const g=cutBuildResults()[0];return {placed:g?.result.s.flatMap(sh=>sh.pl)||[],unfit:g?.result.un||[],errors:g?verify(g.result):null,locked:g?.result.grainLocked}};
+        return {widthGrain:run('width'),heightGrain:run('height'),freeRotation:run('width','waste')};
+      }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.cutManual=saved.manual;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.p.trim=saved.trim;S.p.kerf=saved.kerf}
+    });
+    if(grainOrientationRegression.widthGrain.placed.length!==0||grainOrientationRegression.widthGrain.unfit.length!==1||!grainOrientationRegression.widthGrain.locked)
+      throw new Error('Grain lock allowed a 100×200 part to rotate against its width-grain direction: '+JSON.stringify(grainOrientationRegression));
+    if(grainOrientationRegression.heightGrain.placed.length!==1||grainOrientationRegression.heightGrain.unfit.length!==0||grainOrientationRegression.heightGrain.errors!==0)
+      throw new Error('Height-grain part was not placed with its selected grain axis: '+JSON.stringify(grainOrientationRegression));
+    if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
+      throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
+    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,browserErrors:errors.length}));
   } finally {
     await browser.close();
   }
