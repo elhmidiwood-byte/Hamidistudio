@@ -274,6 +274,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     // Room mode must live in the same preview and retain the unit preview.
     await page.locator('[data-hw-room-toggle]').click();
     if(await page.locator('.hw-room-svg').count()!==1) throw new Error('3D room view did not replace the preview stage');
+    const roomHeading=await page.locator('.hw3d-real-head').innerText();
+    if(!roomHeading.includes('معاينة الغرفة ثلاثية الأبعاد')||roomHeading.includes('المطبخ')) throw new Error('Room preview heading must be generic for every room type: '+roomHeading);
+    const roomToggleStyle=await page.locator('[data-hw-room-toggle]').evaluate(el=>{const c=getComputedStyle(el),r=el.getBoundingClientRect();return {height:r.height,fontSize:parseFloat(c.fontSize),padding:c.padding}});
+    if(roomToggleStyle.height>38||roomToggleStyle.fontSize>12) throw new Error('Room/unit preview toggle should be compact and visually restrained: '+JSON.stringify(roomToggleStyle));
     if(await page.locator('[data-rm-dim]').count()!==3) throw new Error('Room width, length and height controls are missing');
     const roomDims=page.locator('[data-rm-dim="W"]').locator('xpath=ancestor::details[1]');
     if(await roomDims.count()) await roomDims.locator('summary').click();
@@ -285,11 +289,16 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!(await page.locator('[data-rm-pos="x"], [data-rm-pos="z"]').count())) throw new Error('Selected room unit has no position controls');
     const floorPlacement=await page.evaluate(()=>{const item=window.hwRoom3dState?.()?.items?.[0];return item?item.y:null});
     if(floorPlacement!==0) throw new Error('Default room unit must be placed on the floor: '+floorPlacement);
-    const floorMeshAudit=await page.evaluate(()=>typeof window.hwRoom3dAudit==='function'?window.hwRoom3dAudit()[0]?.minY:null);
-    if(floorMeshAudit!==null&&Math.abs(floorMeshAudit)>0.002)throw new Error('Rendered unit geometry must physically rest on the floor: '+floorMeshAudit);
+    await page.waitForFunction(()=>typeof window.hwRoom3dAudit==='function'&&window.hwRoom3dAudit().length>0,{timeout:15000});
+    const floorMeshAudit=await page.evaluate(()=>window.hwRoom3dAudit()[0]?.minY??null);
+    if(floorMeshAudit===null||Math.abs(floorMeshAudit)>0.002)throw new Error('Rendered unit geometry must physically rest on the floor; missing audit is a failure: '+floorMeshAudit);
     const wallBoundsAudit=await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(!item)return[];return ['back','front','left','right'].map(wall=>{window.hwRoom3dMove(item.key,wall,99999,99999);const state=window.hwRoom3dState(),current=state.items.find(x=>x.key===item.key),limit=(wall==='back'||wall==='front'?state.W:state.L);return {wall,x:current.x,maxX:Math.max(0,limit-current.w),y:current.y,maxY:Math.max(0,state.H-current.h)}})});
     if(wallBoundsAudit.some(x=>x.x>x.maxX+0.01||x.y>x.maxY+0.01))throw new Error('Room units must be clamped inside all four wall ends and below the ceiling: '+JSON.stringify(wallBoundsAudit));
     await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove(item.key,'back',0,0)});
+    await page.waitForTimeout(120);
+    const floorContactAfterWallMoves=await page.evaluate(()=>window.hwRoom3dAudit?.()||[]);
+    if(!floorContactAfterWallMoves.length||floorContactAfterWallMoves.some(x=>Math.abs(x.floorDelta)>0.002))
+      throw new Error('Actual assembled unit must touch the floor after repeated wall/height moves: '+JSON.stringify(floorContactAfterWallMoves));
     const roomModel=await page.evaluate(()=>{const state=window.hwRoom3dState?.(),item=state?.items?.[0];return {parts:item?.parts?.length||0,finish:state?.finish?.key,expectedFinish:window.hwGetRoomFinishData?.().key}});
     if(!roomModel.parts) throw new Error('Room unit is missing canonical design parts');
     if(roomModel.finish!==roomModel.expectedFinish) throw new Error('Room finish does not match the active unit finish');
