@@ -2909,19 +2909,19 @@ function mount(root){
   groups.forEach(g=>g.traverse(o=>{if(o.isMesh||o.isLineSegments)objects.push(o)}));
   return raycaster.intersectObjects(objects,false);
  };
- const wallPlaneFor=name=>{
+ const wallPlaneFor=(name,st=state)=>{
   const specs={
    back:{normal:new THREE.Vector3(0,0,1),constant:0,along:'x',index:0},
-   front:{normal:new THREE.Vector3(0,0,-1),constant:state.L/100,along:'x',index:1},
+   front:{normal:new THREE.Vector3(0,0,-1),constant:st.L/100,along:'x',index:1},
    left:{normal:new THREE.Vector3(1,0,0),constant:0,along:'z',index:2},
-   right:{normal:new THREE.Vector3(-1,0,0),constant:state.W/100,along:'z',index:3}
+   right:{normal:new THREE.Vector3(-1,0,0),constant:st.W/100,along:'z',index:3}
   };
   const q=specs[name];return q?{...q,plane:new THREE.Plane(q.normal,q.constant)}:null;
  };
  const visibleWallHit=st=>{
   const candidates=[];
   for(const name of ['back','front','left','right']){
-   const wall=wallPlaneFor(name);if(!wall||!wallObjects[wall.index]?.visible)continue;
+   const wall=wallPlaneFor(name,st);if(!wall||!wallObjects[wall.index]?.visible)continue;
    const pt=new THREE.Vector3();if(!raycaster.ray.intersectPlane(wall.plane,pt))continue;
    const along=wall.along==='x'?pt.x:pt.z,limit=wall.along==='x'?st.W/100:st.L/100;
    if(along<-.02||along>limit+.02||pt.y<-.02||pt.y>st.H/100+.02)continue;
@@ -2944,7 +2944,7 @@ function mount(root){
  const beginUnitDrag=(e,hit)=>{
   const key=hit.object.userData.key,g=groups.get(key);if(!g)return false;
   const original={...g.userData};window.hwRoom3dSelect?.(key);updateRay(e);
-  const st=window.hwRoom3dState?.(),item=original,wall=wallPlaneFor(item.wall||'back',st||state),grabPoint=new THREE.Vector3();
+  const st=window.hwRoom3dState?.()||state,item=original,wall=wallPlaneFor(item.wall||'back',st),grabPoint=new THREE.Vector3();
   const gotWall=wall&&raycaster.ray.intersectPlane(wall.plane,grabPoint);
   const along=wall?.along==='x'?grabPoint.x:grabPoint.z;
   const grabOffset=gotWall?{along:item.x+item.w/2-along*100,height:item.y+item.h/2-grabPoint.y*100}:{along:0,height:0};
@@ -3039,7 +3039,7 @@ function mount(root){
    return;
   }
   moveUnitDrag(e);
- },{passive:false});
+ },{capture:true,passive:false});
  const clearPointerCapture=e=>{try{if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId)}catch{}};
  renderer.domElement.addEventListener('pointerup',e=>{
   if(e.pointerType==='touch'){
@@ -3050,7 +3050,7 @@ function mount(root){
    return;
   }
   finishUnitDrag(e,false);clearPointerCapture(e);controls.enabled=true;controls.update();
- });
+ },{capture:true});
  renderer.domElement.addEventListener('pointercancel',e=>{
   if(e.pointerType==='touch'){
    if(touchMode==='unit')finishUnitDrag(e,true);
@@ -3060,7 +3060,7 @@ function mount(root){
    return;
   }
   finishUnitDrag(e,true);clearPointerCapture(e);controls.enabled=true;controls.update();
- });
+ },{capture:true});
  window.hwRoom3dGestureAudit=()=>({camera:camera.position.toArray(),target:controls.target.toArray(),distance:camera.position.distanceTo(controls.target),touchMode,activeTouches:touchPts.size,controlsEnabled:controls.enabled});
 
   const sync=()=>{const fresh=window.hwRoom3dState?.();if(!fresh)return;state=fresh;for(const g of groups.values()){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(v=>v.dispose())}})}groups.clear();state.items.forEach(item=>makeUnit(item));};
