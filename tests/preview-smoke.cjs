@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 assert(appSource.includes('id="hw-startup-splash"') && appSource.includes('<strong>الحميدي وود</strong>') && appSource.includes('<span>اختيارك المظبوط</span>'), 'Startup splash branding/copy is incomplete');
-assert(appSource.includes('hwLogoReveal') && appSource.includes('hwTextReveal') && appSource.includes("font-family:'El Messiri'"), 'Startup splash must animate the logo and use the premium Arabic display font');
+assert(appSource.includes('hwLogoReveal') && appSource.includes('hwTextReveal') && appSource.includes('3000-(performance.now()-started)') && appSource.includes("font-family:'El Messiri'"), 'Startup splash must animate the logo and use the premium Arabic display font');
 const splashStart = appSource.indexOf('<div id="hw-startup-splash"');
 const splashEnd = appSource.indexOf('</div>', splashStart);
 const splashMarkup = splashStart >= 0 && splashEnd >= 0 ? appSource.slice(splashStart, splashEnd + 6) : '';
