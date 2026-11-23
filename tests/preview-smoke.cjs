@@ -994,6 +994,16 @@ const { chromium } = require('playwright');
       return {templateCount,pieceCount,unfitCount,failures,summary};
     });
     if(allTemplateGrainAudit.failures.length)throw new Error('Built-in template grain audit failed: '+JSON.stringify(allTemplateGrainAudit));
+    const backEditQuantityAudit=await page.evaluate(()=>{
+      const u=nu('دولاب 4 ضلف',TPL['دولاب 4 ضلف']);u.q=2;u.hw3dDims={back:{width:180,height:210,depth:5}};
+      const model=window.hwGetDesignModel?.(u),back=model?.parts?.find(part=>part.id==='back'),rows=gen(u,0).filter(part=>part.n==='ظهر'||part.n==='ظهر (مقسوم لأجزاء)');
+      if(!back||!rows.length)return {ok:false,reason:'edited back panel or cut rows missing'};
+      const expectedArea=back.width*back.height*2,actualArea=rows.reduce((sum,part)=>sum+part.l*part.w*part.q,0);
+      const expanded=rows.flatMap((part,i)=>Array.from({length:Math.max(0,Math.floor(+part.q||0))},(_,q)=>({...part,q:1,cutId:'edited-back-'+i+'-'+q})));
+      const plan=opt(expanded,MT(expanded[0]?.mid,'k'),false)[0];
+      return {ok:Math.abs(actualArea-expectedArea)<1e-4&&!!plan&&plan.un.length===0,expectedArea,actualArea,back:{width:back.width,height:back.height},rows:rows.map(part=>({length:part.l,width:part.w,q:part.q,grainAlongL:part.grainAlongL})),unfit:plan?.un?.length??null};
+    });
+    if(!backEditQuantityAudit.ok)throw new Error('Edited back-panel dimensions/quantity were not reconciled safely: '+JSON.stringify(backEditQuantityAudit));
     const grainOrientationRegression=await page.evaluate(()=>{
       const saved={mode:S.cutMode,strategy:S.cutStrategy,mat:S.cutMat,manual:S.cutManual,calculated:S.cutCalculated,output:S.cutOutput,trim:S.p.trim,kerf:S.p.kerf};
       try{
