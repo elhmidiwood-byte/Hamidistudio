@@ -123,10 +123,12 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
           ?{reply:'اقتراح احتياطي جاهز حتى مع توقف الذكاء الاصطناعي.',ai_available:false,fallback:true}
         :message==='اكتب كلمة حاضر فقط.'
           ?{reply:'حاضر',ai_available:true}
+        :message==='اختبار محرك غير متاح'
+          ?{error:'محرك الذكاء الاصطناعي غير مفعّل على الخادم.',code:'ai_unavailable',ai_available:false}
         :message==='اختبار إنشاء مطبخ كامل'
           ?{reply:'دي معاينة المطبخ كاملة.',action:{type:'create_batch',project_name:'مطبخ تجريبي',wall_limits:{'A|lower':100,'A|upper':100},units:[{level:'lower',wall:'A',template:'وحدة أرضية ضلفتين',name:'سفلية 1',width:100,height:72,depth:58,doors:2,shelves:1,drawers:0},{level:'upper',wall:'A',template:'وحدة علوية ضلفتين',name:'علوية 1',width:100,height:70,depth:32,doors:2,shelves:1,drawers:0}]}}
           :{reply:'رد تجريبي من شاهين — الاتصال يعمل.'};
-      return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(payload)});
+      return route.fulfill({status:message==='اختبار محرك غير متاح'?503:200,contentType:'application/json',body:JSON.stringify(payload)});
     });
     await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
     if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
@@ -146,6 +148,12 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('#shahin-preview-form button').click();
     await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('اقتراح احتياطي جاهز'),null,{timeout:10000});
     if(!(await page.locator('#shahin-preview-fab').evaluate(el=>el.classList.contains('sh-sleeping'))))throw new Error('A deterministic fallback response must not wake Shahin while AI quota is exhausted');
+    await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+    await page.waitForFunction(()=>!document.querySelector('#shahin-preview-fab')?.classList.contains('sh-sleeping'),null,{timeout:10000});
+    await page.locator('#shahin-preview-input').fill('اختبار محرك غير متاح');
+    await page.locator('#shahin-preview-form button').click();
+    await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('محرك الذكاء الاصطناعي غير متاح حاليًا'),null,{timeout:10000});
+    if(!(await page.locator('#shahin-preview-fab').evaluate(el=>el.classList.contains('sh-sleeping'))))throw new Error('Shahin must sleep when the AI binding is unavailable');
     await page.evaluate(()=>window.dispatchEvent(new Event('online')));
     await page.waitForFunction(()=>!document.querySelector('#shahin-preview-fab')?.classList.contains('sh-sleeping'),null,{timeout:10000});
     await page.locator('#shahin-preview-panel .sh-close').evaluate(el=>el.click());
