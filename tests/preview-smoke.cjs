@@ -826,6 +826,36 @@ const { chromium } = require('playwright');
     });
     if(Object.values(negativeInputAudit).some(x=>typeof x==='number'&&x<0))
       throw new Error('Negative numeric input was not safely rejected: '+JSON.stringify(negativeInputAudit));
+    // Independently recompute a controlled project's full cost from source quantities.
+    const costReferenceAudit=await page.evaluate(()=>{
+      const saved=JSON.parse(JSON.stringify(S)),pricebook=localStorage.getItem('hw_device_pricebook_v1');
+      try{
+        S.u=[nu('اختبار مرجعي للتكلفة',{...TPL['وحدة أرضية ضلفتين']})];S.sel=0;S.plan=0;S.cutStrategy='waste';
+        const u=U(),body=S.mats.find(x=>x.k==='b'),back=S.mats.find(x=>x.k==='k');
+        u.w=90;u.h=80;u.d=58;u.q=2;u.doors=2;u.drawers=1;u.shelves=2;u.back=1;u.bm=body.id;u.km=back.id;u.acc=0;
+        S.mats.forEach(m=>{if(m.k==='b')m.price=1450;if(m.k==='k')m.price=500});
+        S.acc.forEach(a=>a.price=0);
+        const handle=S.acc.find(a=>a.rule==='g'),hinge=S.acc.find(a=>a.rule==='h'),slide=S.acc.find(a=>a.rule==='s');
+        if(handle)handle.price=12;if(hinge)hinge.price=3;if(slide)slide.price=15;
+        S.p={...DEF,cut:45,edge:17,asm:590,drw:1.5,mg:20,fin:0,trim:0,kerf:.3};
+        const actual=calc(),parts=S.u.flatMap((x,i)=>gen(x,i));
+        const boardCost=actual.mats.reduce((sum,x)=>sum+x.n*x.mt.price,0);
+        const cuttingCost=actual.nS*S.p.cut;
+        const edgeCost=parts.reduce((sum,x)=>sum+x.E*x.q,0)/100*S.p.edge;
+        const assemblyCost=S.u.reduce((sum,x)=>sum+x.w*x.h/1e4*x.q*(x.ty==='door'?(+S.p.dl||0):S.p.asm)*(x.drawers>0?S.p.drw:1),0);
+        const accessoryCost=S.u.reduce((sum,x)=>sum+(accL(x).reduce((z,a)=>z+a.t,0)+(+x.acc||0))*x.q,0);
+        const finishCost=parts.reduce((sum,x)=>sum+(MT(x.mid).pt?x.l*x.w*x.q:0),0)*2/1e4*S.p.fin;
+        const extraCost=S.u.reduce((sum,x,i)=>sum+extra(x,i).t,0);
+        const expected=boardCost+cuttingCost+edgeCost+assemblyCost+accessoryCost+finishCost+extraCost;
+        return {actual:actual.cost,expected,selling:actual.sell,expectedSelling:expected*(1+S.p.mg/100),boardCost,cuttingCost,edgeCost,assemblyCost,accessoryCost,finishCost,extraCost,rowTotal:actual.rows.reduce((sum,x)=>sum+x.cost,0)};
+      }finally{
+        S=saved;
+        if(pricebook===null)localStorage.removeItem('hw_device_pricebook_v1');else localStorage.setItem('hw_device_pricebook_v1',pricebook);
+        sv();r();
+      }
+    });
+    if(Math.abs(costReferenceAudit.actual-costReferenceAudit.expected)>.02||Math.abs(costReferenceAudit.selling-costReferenceAudit.expectedSelling)>.02||Math.abs(costReferenceAudit.rowTotal-costReferenceAudit.expected)>.02)
+      throw new Error('Project price calculation does not match the independent reference formula: '+JSON.stringify(costReferenceAudit));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
   } finally {
