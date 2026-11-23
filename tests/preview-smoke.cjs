@@ -641,6 +641,20 @@ const { chromium } = require('playwright');
       if(!row||row.type!=='table'||!row.ids.includes('table-top')||!row.ids.includes('table-leg-0')||!row.ids.includes('table-leg-3'))
         throw new Error('Table template does not use four-leg table geometry: '+JSON.stringify(row));
     }
+    // Standard floor-unit side and back cut sizes must match the canonical 3D panel dimensions.
+    const standardPanelAudit=await page.evaluate(()=>{
+      const name='وحدة أرضية ضلفتين';S.u=[nu(name,{...TPL[name],w:90,h:82,d:58,pl:10,back:1})];S.sel=0;
+      const u=U(),model=window.hwGetDesignModel(u),rows=gen(u,S.sel),left=model.parts.find(p=>p.id==='left'),back=model.parts.find(p=>p.id==='back');
+      const side=rows.find(x=>x.n==='جنب'),backRow=rows.find(x=>x.n==='ظهر'||x.n==='ظهر (مقسوم لأجزاء)');
+      return {bodyHeight:model.geometry.bodyH,side,sideExpected:left?[Math.max(left.height,left.depth),Math.min(left.height,left.depth)]:null,
+        back,backRow,backExpected:back?[Math.max(back.width,back.height),Math.min(back.width,back.height)]:null};
+    });
+    if(!standardPanelAudit.side||standardPanelAudit.side.q!==2||!standardPanelAudit.sideExpected||
+      Math.abs(standardPanelAudit.side.l-standardPanelAudit.sideExpected[0])>.01||Math.abs(standardPanelAudit.side.w-standardPanelAudit.sideExpected[1])>.01)
+      throw new Error('Floor-unit side cut dimensions do not match 3D panels after plinth subtraction: '+JSON.stringify(standardPanelAudit));
+    if(!standardPanelAudit.backRow||!standardPanelAudit.backExpected||
+      Math.abs(standardPanelAudit.backRow.l-standardPanelAudit.backExpected[0])>.01||Math.abs(standardPanelAudit.backRow.w-standardPanelAudit.backExpected[1])>.01)
+      throw new Error('Standard back panel cut dimensions do not match the 3D panel: '+JSON.stringify(standardPanelAudit));
     // L-shaped kitchen corner must have a true two-arm footprint in the canonical 3D model.
     const cornerAudit=await page.evaluate(()=>{
       applyTpl('وحدة ركنية أرضية');const u=U();u.w=100;u.w2=120;u.d=58;u.h=82;u.pl=10;u.doors=2;u.shelves=1;sv();r();
