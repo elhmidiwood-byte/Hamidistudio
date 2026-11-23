@@ -822,6 +822,98 @@ const { chromium } = require('playwright');
       throw new Error('Height-grain part was not placed with its selected grain axis: '+JSON.stringify(grainOrientationRegression));
     if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
       throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
+    if(errors.length)
+          S.cutManual=rows;
+          const expected=rows.reduce((n,x)=>n+x.qty,0),groups=cutBuildResults(),g=groups[0],placed=g?.result.s.flatMap(sh=>sh.pl)||[],unfit=g?.result.un||[];
+          if(!g){failures.push({strategy,batch,error:'missing material group'});continue}
+          if(placed.length+unfit.length!==expected)failures.push({strategy,batch,error:'piece count mismatch',expected,placed:placed.length,unfit:unfit.length});
+          const {UL,UW}=g.result;
+          for(let si=0;si<g.result.s.length;si++){
+            const sh=g.result.s[si],a=sh.pl;
+            for(let i=0;i<a.length;i++){
+              const x=a[i];
+              if(x.x<-.001||x.y<-.001||x.x+x.w>UL+.001||x.y+x.h>UW+.001)failures.push({strategy,batch,error:'out of board'});
+              for(let j=i+1;j<a.length;j++){
+                const y=a[j],gapX=Math.max(y.x-(x.x+x.w),x.x-(y.x+y.w)),gapY=Math.max(y.y-(x.y+x.h),x.y-(y.y+y.h));
+                if(gapX<-.001&&gapY<-.001)failures.push({strategy,batch,error:'overlap'});
+                if(gapX>=-.001&&gapY<-.001&&gapX<.299)failures.push({strategy,batch,error:'kerf clearance'});if(gapY>=-.001&&gapX<-.001&&gapY<.299)failures.push({strategy,batch,error:'kerf clearance'});
+              }
+            }
+          }
+          if(strategy==='grain'&&placed.some(x=>x.w+.001<x.h))failures.push({strategy,batch,error:'grain-locked piece rotated'});
+          cases++;
+        }
+      }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.cutManual=saved.manual;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.p.trim=saved.trim;S.p.kerf=saved.kerf}
+      return {cases,failures};
+    });
+    if(cuttingPropertyAudit.cases!==36||cuttingPropertyAudit.failures.length)
+      throw new Error('Cutting property tests failed: '+JSON.stringify(cuttingPropertyAudit));
+    // Negative numeric inputs must never create negative costs, dimensions or quantities.
+    const negativeInputAudit=await page.evaluate(()=>{
+      const saved=JSON.parse(JSON.stringify(S)),pricebook=localStorage.getItem('hw_device_pricebook_v1');
+      try{
+        S.u=[nu('اختبار منع القيم السالبة',{...TPL['وحدة أرضية ضلفتين']})];S.sel=0;
+        const mat=S.mats.find(x=>x.k==='b'),acc=S.acc.find(x=>x.rule==='m')||S.acc[0];
+        setM(mat.id,'price',-123);setM(mat.id,'L',-244);
+        setA(acc.id,'price',-35);setAo(acc.id,-4);
+        upd('q',-2);setP('cut',-50);
+        return {materialPrice:mat.price,boardLength:mat.L,accessoryPrice:acc.price,manualAccessoryQty:U().ao?.[acc.id],unitQty:U().q,cutPrice:S.p.cut};
+      }finally{
+        S=saved;
+        if(pricebook===null)localStorage.removeItem('hw_device_pricebook_v1');else localStorage.setItem('hw_device_pricebook_v1',pricebook);
+        sv();r();
+      }
+    });
+    if(Object.values(negativeInputAudit).some(x=>typeof x==='number'&&x<0))
+      throw new Error('Negative numeric input was not safely rejected: '+JSON.stringify(negativeInputAudit));
+    // Independently recompute a controlled project's full cost from source quantities.
+    const costReferenceAudit=await page.evaluate(()=>{
+      const saved=JSON.parse(JSON.stringify(S)),pricebook=localStorage.getItem('hw_device_pricebook_v1');
+      try{
+        S.u=[nu('اختبار مرجعي للتكلفة',{...TPL['وحدة أرضية ضلفتين']})];S.sel=0;S.plan=0;S.cutStrategy='waste';
+        const u=U(),body=S.mats.find(x=>x.k==='b'),back=S.mats.find(x=>x.k==='k');
+        u.w=90;u.h=80;u.d=58;u.q=2;u.doors=2;u.drawers=1;u.shelves=2;u.back=1;u.bm=body.id;u.km=back.id;u.acc=0;
+        S.mats.forEach(m=>{if(m.k==='b')m.price=1450;if(m.k==='k')m.price=500});
+        S.acc.forEach(a=>a.price=0);
+        const handle=S.acc.find(a=>a.rule==='g'),hinge=S.acc.find(a=>a.rule==='h'),slide=S.acc.find(a=>a.rule==='s');
+        if(handle)handle.price=12;if(hinge)hinge.price=3;if(slide)slide.price=15;
+        S.p={...DEF,cut:45,edge:17,asm:590,drw:1.5,mg:20,fin:0,trim:0,kerf:.3};
+        const actual=calc(),parts=S.u.flatMap((x,i)=>gen(x,i));
+        const boardCost=actual.mats.reduce((sum,x)=>sum+x.n*x.mt.price,0);
+        const cuttingCost=actual.nS*S.p.cut;
+        const edgeCost=parts.reduce((sum,x)=>sum+x.E*x.q,0)/100*S.p.edge;
+        const assemblyCost=S.u.reduce((sum,x)=>sum+x.w*x.h/1e4*x.q*(x.ty==='door'?(+S.p.dl||0):S.p.asm)*(x.drawers>0?S.p.drw:1),0);
+        const accessoryCost=S.u.reduce((sum,x)=>sum+(accL(x).reduce((z,a)=>z+a.t,0)+(+x.acc||0))*x.q,0);
+        const finishCost=parts.reduce((sum,x)=>sum+(MT(x.mid).pt?x.l*x.w*x.q:0),0)*2/1e4*S.p.fin;
+        const extraCost=S.u.reduce((sum,x,i)=>sum+extra(x,i).t,0);
+        const expected=boardCost+cuttingCost+edgeCost+assemblyCost+accessoryCost+finishCost+extraCost;
+        return {actual:actual.cost,expected,selling:actual.sell,expectedSelling:expected*(1+S.p.mg/100),boardCost,cuttingCost,edgeCost,assemblyCost,accessoryCost,finishCost,extraCost,rowTotal:actual.rows.reduce((sum,x)=>sum+x.cost,0)};
+      }finally{
+        S=saved;
+        if(pricebook===null)localStorage.removeItem('hw_device_pricebook_v1');else localStorage.setItem('hw_device_pricebook_v1',pricebook);
+        sv();r();
+      }
+    });
+    if(Math.abs(costReferenceAudit.actual-costReferenceAudit.expected)>.02||Math.abs(costReferenceAudit.selling-costReferenceAudit.expectedSelling)>.02||Math.abs(costReferenceAudit.rowTotal-costReferenceAudit.expected)>.02)
+      throw new Error('Project price calculation does not match the independent reference formula: '+JSON.stringify(costReferenceAudit));
+    // Desktop and tablet smoke coverage complements the mobile touch regression run.
+    const desktopPage=await browser.newPage({viewport:{width:1440,height:900}});
+    const desktopErrors=[];
+    desktopPage.on('pageerror',e=>desktopErrors.push(e.message));
+    desktopPage.on('console',m=>{if(m.type()==='error')desktopErrors.push(m.text())});
+    await desktopPage.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
+    await desktopPage.waitForSelector('#m',{timeout:15000});
+    await desktopPage.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
+    const responsiveAudits=[];
+    for(const viewport of [{width:768,height:1024},{width:1440,height:900}]){
+      await desktopPage.setViewportSize(viewport);await desktopPage.waitForTimeout(120);
+      const audit=await desktopPage.evaluate(()=>({width:innerWidth,documentWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth,mainWidth:document.querySelector('main')?.getBoundingClientRect().width||0,tabs:document.querySelectorAll('#nv button').length}));
+      responsiveAudits.push(audit);
+      if(audit.documentWidth>viewport.width+2||audit.bodyWidth>viewport.width+2||!audit.tabs||!audit.mainWidth)
+        throw new Error('Tablet/desktop layout overflow or missing app controls: '+JSON.stringify({viewport,audit}));
+    }
+    if(desktopErrors.length)throw new Error('Desktop browser errors: '+desktopErrors.join(' | '));
+    await desktopPage.close();
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
   } finally {
