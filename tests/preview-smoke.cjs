@@ -692,7 +692,7 @@ const { chromium } = require('playwright');
     await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000});
     await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
     await page.waitForFunction(()=>U().w===105&&U().drawers===2);
-    const updated=await page.evaluate(()=>({width:U().w,drawers:U().drawers,depth:U().d,modelDepth:designModel(U()).D,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.w,
+    const updated=await page.evaluate(()=>({width:U().w,drawers:U().drawers,depth:U().d,modelDepth:window.hwGetDesignModel(U()).dimensions.depth,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.w,
       cut:gen(U(),S.sel).length,cost:calc().cost,preview:!!document.querySelector('#pv .hw3d-real-stage svg')}));
     if(updated.width!==105||updated.drawers!==2||!(updated.depth>=10)||updated.modelDepth!==updated.depth||updated.stored!==105||!updated.cut||!Number.isFinite(updated.cost)||!updated.preview)
       throw new Error('Shahin update-unit approval did not synchronize model, preview, cut list, cost and persistence: '+JSON.stringify(updated));
@@ -838,7 +838,7 @@ const { chromium } = require('playwright');
         upd('q',2.8);upd('doors',1.7);upd('drawers',1.2);upd('shelves',3.9);setAo(acc.id,2.7);
         upd('w',0);upd('h',-5);upd('d',0);
         setM(mat.id,'L',0);setM(mat.id,'W',-122);setM(mat.id,'t',0);
-        gen(U(),S.sel);const model=designModel(U());return {unitQty:U().q,doors:U().doors,drawers:U().drawers,shelves:U().shelves,accessoryQty:U().ao?.[acc.id],width:U().w,height:U().h,depth:U().d,modelWidth:model.W,modelHeight:model.H,modelDepth:model.D,boardLength:mat.L,boardWidth:mat.W,thickness:mat.t};
+        gen(U(),S.sel);const model=window.hwGetDesignModel(U());return {unitQty:U().q,doors:U().doors,drawers:U().drawers,shelves:U().shelves,accessoryQty:U().ao?.[acc.id],width:U().w,height:U().h,depth:U().d,modelWidth:model.dimensions.width,modelHeight:model.dimensions.height,modelDepth:model.dimensions.depth,boardLength:mat.L,boardWidth:mat.W,thickness:mat.t};
       }finally{
         S=saved;
         if(pricebook===null)localStorage.removeItem('hw_device_pricebook_v1');else localStorage.setItem('hw_device_pricebook_v1',pricebook);
