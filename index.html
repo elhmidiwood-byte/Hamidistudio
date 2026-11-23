@@ -2612,6 +2612,7 @@ function mount(root){
  const tick=()=>{if(!mounts.has(root))return;controls.update();renderer.render(scene,camera);requestAnimationFrame(tick)};mounts.set(root,{scene,camera,controls,renderer,ro,host,sync});tick();
 }
 window.hwRoom3dMount=mount;
+window.hwRoom3dRefresh=()=>{const root=document.querySelector('#pv [data-room-scene]');if(!root)return;const mounted=mounts.get(root);if(mounted?.sync)mounted.sync();else mount(root)};
 window.hwRoom3dControl=(action,dir)=>{const root=document.querySelector('#pv [data-room-scene]'),m=root&&mounts.get(root);if(!m)return;if(action==='home'){const s=window.hwRoom3dState?.()||{W:400,L:300,H:270},mx=Math.max(s.W,s.L,s.H)/100,t=new THREE.Vector3(s.W/200,s.H/200,s.L/200),v=new THREE.Vector3(.9,.68,1.08).normalize();m.controls.target.copy(t);m.camera.position.copy(t).addScaledVector(v,mx*1.38);m.controls.update()}else if(action==='zoom-in'||action==='zoom-out'){const k=action==='zoom-in'?.82:1.22;m.camera.position.sub(m.controls.target).multiplyScalar(k).add(m.controls.target)}else if(action==='turn'){const o=m.controls.target,v=m.camera.position.clone().sub(o);v.applyAxisAngle(new THREE.Vector3(0,1,0),dir*Math.PI/2);m.camera.position.copy(o).add(v);m.controls.update()}};
 const scan=()=>document.querySelectorAll('#pv [data-room-scene]').forEach(mount);
 new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});scan();
