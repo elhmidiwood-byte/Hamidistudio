@@ -352,11 +352,13 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(key=>window.hwRoom3dMove?.(key,'back',0,0),liveDragKey);
     await page.waitForTimeout(180); // Let the room renderer sync the reset placement before the next pointer sequence.
     // Exercise the same one-finger unit-drag path used by touch devices.
+    await page.waitForTimeout(220);
     const touchUnitDrag=await page.evaluate(key=>{
       const c=document.querySelector('[data-room-canvas] canvas'),audit=window.hwRoom3dAudit?.()||[],unit=audit.find(x=>x.key===key);
       if(!c||!unit)return {error:'canvas or unit missing'};
-      const target=unit.wallDropPoints?.find(x=>x.wall!==unit.wall&&x.visible&&window.hwRoom3dWallHitAudit?.(x.x,x.y)?.chosen?.wall===x.wall);
-      if(!target)return {error:'no visible alternate wall',unit};
+      const points=(unit.wallDropPoints||[]).map(x=>({...x,hit:window.hwRoom3dWallHitAudit?.(x.x,x.y)||null}));
+      const target=points.find(x=>x.wall!==unit.wall&&x.visible&&x.hit?.chosen?.wall===x.wall);
+      if(!target)return {error:'no visible alternate wall',unit,points};
       const center=unit.screenCenter;let start=null,startHits=[];
       for(const dx of [0,-12,12,-24,24,-36,36])for(const dy of [0,-12,12,-24,24,-36,36]){
         const candidate={x:center.x+dx,y:center.y+dy},hits=window.hwRoom3dPointerAudit?.(candidate.x,candidate.y)||[];
