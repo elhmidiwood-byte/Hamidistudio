@@ -2902,125 +2902,136 @@ function mount(root){
  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(300,host.clientHeight||390);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};resize();
  const ro=new ResizeObserver(resize);ro.observe(host);
  const touchPts=new Map();
- let pinching=false;
+ let touchMode='',touchOrbitLast=null,touchPinchStart=null;
  let dragCandidate=null,dragging=null,dragWall='back',dragAlong=0,dragHeight=0;
-  window.hwRoom3dDragDebug={};
- renderer.domElement.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='touch')return;
-  touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(touchPts.size>=2){
-   dragCandidate=null;dragging=null;pinching=true;
-  }
- },{capture:true});
- const clearTouch=e=>{
-  if(e.pointerType!=='touch')return;
-  touchPts.delete(e.pointerId);
-  if(pinching&&touchPts.size<2){pinching=false;controls.enabled=true;controls.update()}
+ window.hwRoom3dDragDebug={};
+ const pointerPosition=e=>({x:e.clientX,y:e.clientY});
+ const touchMidAndDistance=()=>{
+  const p=[...touchPts.values()].slice(0,2);if(p.length<2)return null;
+  return {mid:{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2},distance:Math.max(1,Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y))};
  };
- renderer.domElement.addEventListener('pointerup',clearTouch,{capture:true});renderer.domElement.addEventListener('pointercancel',clearTouch,{capture:true});
- renderer.domElement.style.touchAction='none';
- renderer.domElement.style.webkitUserSelect='none';
- controls.enabled=true;controls.enableRotate=true;controls.enableZoom=true;
- controls.touches.ONE=THREE.TOUCH.ROTATE;
- controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
- const updateRay=e=>{
-  const r=renderer.domElement.getBoundingClientRect();
-  pointer.set((e.clientX-r.left)/Math.max(1,r.width)*2-1,-((e.clientY-r.top)/Math.max(1,r.height))*2+1);
-  raycaster.setFromCamera(pointer,camera);
- };
- const pick=e=>{
-  updateRay(e);const objects=[];
-  groups.forEach(g=>g.traverse(o=>{if(o.isMesh||o.isLineSegments)objects.push(o)}));
-  return raycaster.intersectObjects(objects,false);
- };
- const wallPlaneFor=(wall,st)=>{
-  const W=st.W/100,L=st.L/100;
-  const q={
-   back:{n:new THREE.Vector3(0,0,1),p:new THREE.Vector3(0,0,0),along:'x'},
-   front:{n:new THREE.Vector3(0,0,-1),p:new THREE.Vector3(0,0,L),along:'x'},
-   left:{n:new THREE.Vector3(1,0,0),p:new THREE.Vector3(0,0,0),along:'z'},
-   right:{n:new THREE.Vector3(-1,0,0),p:new THREE.Vector3(W,0,0),along:'z'}
-  }[wall]||null;
-  if(!q)return null;
-  return {...q,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(q.n,q.p)};
- };
- const visibleWallHit=(st)=>{
-  // Intersect the pointer ray with each currently visible wall plane. Raycasting
-  // the thin wall meshes was unstable near edges and could miss a wall after
-  // the camera moved; plane intersections keep placement continuous.
-  const W=st.W/100,L=st.L/100,H=st.H/100,candidates=[];
-  for(const wall of ['back','front','left','right']){
-   const index=['back','front','left','right'].indexOf(wall);
-   if(!wallObjects[index]?.visible)continue;
-   const q=wallPlaneFor(wall,st);if(!q)continue;
-   const pt=raycaster.ray.intersectPlane(q.plane,new THREE.Vector3());
-   if(!pt||pt.y<-.02||pt.y>H+.02)continue;
-   if(q.along==='x'?(pt.x<-.02||pt.x>W+.02):(pt.z<-.02||pt.z>L+.02))continue;
-   candidates.push({...q,wall,pt,distance:raycaster.ray.origin.distanceTo(pt)});
-  }
-  candidates.sort((a,b)=>a.distance-b.distance);
-  return candidates[0]||null;
- };
- renderer.domElement.addEventListener('pointerdown',e=>{
-  if(e.pointerType==='mouse'&&e.button!==0)return;
-  if(e.pointerType==='touch'&&touchPts.size>1)return;
-  const hit=pick(e).find(h=>h.object.userData.key);
-  window.hwRoom3dDragDebug.lastDown={x:e.clientX,y:e.clientY,pointerType:e.pointerType,hit:!!hit,canvas:renderer.domElement.getBoundingClientRect().toJSON?.()||null};
-  if(!hit){window.hwRoom3dSelect?.(null);return;}
-  const key=hit.object.userData.key,g=groups.get(key);if(!g)return;
-  const original={...g.userData};
-  // A unit press is a selection/drag gesture, not an OrbitControls rotation.
-  // Capture immediately so the drag remains attached even outside the canvas.
-  e.preventDefault();e.stopImmediatePropagation();
-  window.hwRoom3dSelect?.(key);
-  updateRay(e);
+ const beginUnitDrag=(e,hit)=>{
+  const key=hit.object.userData.key,g=groups.get(key);if(!g)return false;
+  const original={...g.userData};window.hwRoom3dSelect?.(key);updateRay(e);
   const st=window.hwRoom3dState?.(),item=original,wall=wallPlaneFor(item.wall||'back',st||state),grabPoint=new THREE.Vector3();
   const gotWall=wall&&raycaster.ray.intersectPlane(wall.plane,grabPoint);
   const along=wall?.along==='x'?grabPoint.x:grabPoint.z;
   const grabOffset=gotWall?{along:item.x+item.w/2-along*100,height:item.y+item.h/2-grabPoint.y*100}:{along:0,height:0};
   dragWall=item.wall||'back';dragAlong=Number(item.x)||0;dragHeight=Number(item.y)||0;
   dragCandidate={key,g,original,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,wall:item.wall||'back',grabOffset};
-  controls.enabled=false;
-  try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}
- },{capture:true,passive:false});
- renderer.domElement.addEventListener('pointermove',e=>{
-  if(e.pointerType==='touch'&&touchPts.has(e.pointerId))touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(dragCandidate&&e.pointerId===dragCandidate.pointerId&&!(e.pointerType==='touch'&&touchPts.size>1)&&Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>7){
+  return true;
+ };
+ const moveUnitDrag=e=>{
+  if(dragCandidate&&e.pointerId===dragCandidate.pointerId&&Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>7){
    dragging={...dragCandidate,moved:true,validMove:false};dragCandidate=null;
   }
-  if(!dragging||e.pointerId!==dragging.pointerId)return;
+  if(!dragging||e.pointerId!==dragging.pointerId)return false;
   e.preventDefault();updateRay(e);
-  const st=window.hwRoom3dState?.();if(!st)return;
+  const st=window.hwRoom3dState?.();if(!st)return true;
   const hit=visibleWallHit(st);
   window.hwRoom3dDragDebug.lastMove={x:e.clientX,y:e.clientY,candidate:!!dragCandidate,dragging:!!dragging,wallHit:hit?.wall||null};
-  if(!hit)return;
+  if(!hit)return true;
   const item=dragging.g.userData,w=item.w/100,h=item.h/100,along=hit.along==='x'?hit.pt.x:hit.pt.z;
-  if(hit.wall!==dragWall){
-   // A new wall has a different along-axis; re-anchor the cabinet center under the pointer.
-   dragging.grabOffset={along:0,height:item.y+item.h/2-hit.pt.y*100};
-   dragWall=hit.wall;
-  }
+  if(hit.wall!==dragWall){dragging.grabOffset={along:0,height:item.y+item.h/2-hit.pt.y*100};dragWall=hit.wall}
   const off=dragging.grabOffset||{along:0,height:0},wallLength=hit.along==='x'?st.W:st.L;
   dragAlong=Math.max(0,Math.min(Math.max(0,wallLength-item.w),along*100-item.w/2+off.along));
   dragHeight=Math.max(0,Math.min(Math.max(0,st.H-item.h),hit.pt.y*100-h/2+off.height));
   if(dragHeight<8)dragHeight=0;
   setPlacement(dragging.g,{...item,wall:dragWall,x:dragAlong,y:dragHeight},st);
-  dragging.validMove=true;
-  window.hwRoom3dDragDebug.lastPlacement={wall:dragWall,x:dragAlong,y:dragHeight};
- },{passive:false});
- const releasePointer=e=>{try{if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId)}catch{}};
- const end=(e,cancelled=false)=>{
-  if(dragCandidate&&e.pointerId===dragCandidate.pointerId){
-   dragCandidate=null;controls.enabled=true;releasePointer(e);return;
-  }
+  dragging.validMove=true;window.hwRoom3dDragDebug.lastPlacement={wall:dragWall,x:dragAlong,y:dragHeight};
+  return true;
+ };
+ const finishUnitDrag=(e,cancelled=false)=>{
+  if(dragCandidate&&e.pointerId===dragCandidate.pointerId){dragCandidate=null;return}
   if(!dragging||e.pointerId!==dragging.pointerId)return;
-  const d=dragging;dragging=null;controls.enabled=true;
+  const d=dragging;dragging=null;
   if(cancelled||!d.validMove)setPlacement(d.g,d.original,window.hwRoom3dState?.()||state);
   else window.hwRoom3dMove?.(d.key,dragWall,Math.round(dragAlong),Math.round(dragHeight));
-  releasePointer(e);
  };
- renderer.domElement.addEventListener('pointerup',e=>end(e,false));
- renderer.domElement.addEventListener('pointercancel',e=>end(e,true));
+ const setOrbitFromPoint=(p)=>{touchOrbitLast={...p}};
+ const beginPinch=()=>{
+  const pair=touchMidAndDistance();if(!pair)return;
+  dragCandidate=null;
+  if(dragging){setPlacement(dragging.g,dragging.original,window.hwRoom3dState?.()||state);dragging=null}
+  touchMode='pinch';controls.enabled=false;
+  touchPinchStart={...pair,camera:camera.position.clone(),target:controls.target.clone(),rect:renderer.domElement.getBoundingClientRect(),fov:camera.fov};
+ };
+ const handleTouchDown=e=>{
+  e.preventDefault();e.stopImmediatePropagation();
+  touchPts.set(e.pointerId,pointerPosition(e));
+  try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}
+  if(touchPts.size===1){
+   updateRay(e);const hit=pick(e).find(h=>h.object.userData.key);
+   if(hit){touchMode='unit';beginUnitDrag(e,hit);controls.enabled=false}
+   else{window.hwRoom3dSelect?.(null);touchMode='orbit';controls.enabled=false;setOrbitFromPoint(pointerPosition(e))}
+  }else if(touchPts.size===2){beginPinch()}
+ };
+ renderer.domElement.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'){handleTouchDown(e);return}
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  const hit=pick(e).find(h=>h.object.userData.key);
+  window.hwRoom3dDragDebug.lastDown={x:e.clientX,y:e.clientY,pointerType:e.pointerType,hit:!!hit,canvas:renderer.domElement.getBoundingClientRect().toJSON?.()||null};
+  if(!hit){window.hwRoom3dSelect?.(null);return}
+  e.preventDefault();e.stopImmediatePropagation();beginUnitDrag(e,hit);controls.enabled=false;
+  try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}
+ },{capture:true,passive:false});
+ renderer.domElement.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch'){
+   if(!touchPts.has(e.pointerId))return;
+   touchPts.set(e.pointerId,pointerPosition(e));
+   if(touchMode==='pinch'&&touchPts.size>=2&&touchPinchStart){
+    const now=touchMidAndDistance(),base=touchPinchStart,rect=base.rect;
+    if(!now)return;
+    const baseOffset=base.camera.clone().sub(base.target),distance=THREE.MathUtils.clamp(baseOffset.length()*base.distance/now.distance,controls.minDistance,controls.maxDistance);
+    baseOffset.setLength(distance);
+    const forward=new THREE.Vector3().subVectors(base.target,base.camera).normalize();
+    const right=forward.clone().cross(camera.up).normalize(),up=right.clone().cross(forward).normalize();
+    const worldPerPixel=2*baseOffset.length()*Math.tan(THREE.MathUtils.degToRad(base.fov/2))/Math.max(1,rect.height);
+    const dx=now.mid.x-base.mid.x,dy=now.mid.y-base.mid.y;
+    const pan=right.multiplyScalar(-dx*worldPerPixel).add(up.multiplyScalar(dy*worldPerPixel));
+    const nextTarget=base.target.clone().add(pan);
+    controls.target.copy(nextTarget);camera.position.copy(nextTarget).add(baseOffset);camera.lookAt(nextTarget);updateCameraSideWall();
+    return;
+   }
+   if(touchMode==='orbit'&&touchPts.size===1&&touchOrbitLast){
+    const p=touchPts.get(e.pointerId),dx=p.x-touchOrbitLast.x,dy=p.y-touchOrbitLast.y;touchOrbitLast={...p};
+    const offset=camera.position.clone().sub(controls.target),spherical=new THREE.Spherical().setFromVector3(offset);
+    const rect=renderer.domElement.getBoundingClientRect();
+    spherical.theta-=dx/Math.max(1,rect.width)*Math.PI*2*.82;
+    spherical.phi-=dy/Math.max(1,rect.height)*Math.PI*.9;
+    spherical.phi=THREE.MathUtils.clamp(spherical.phi,controls.minPolarAngle,controls.maxPolarAngle);
+    spherical.radius=THREE.MathUtils.clamp(spherical.radius,controls.minDistance,controls.maxDistance);
+    offset.setFromSpherical(spherical);camera.position.copy(controls.target).add(offset);camera.lookAt(controls.target);updateCameraSideWall();
+    return;
+   }
+   if(touchMode==='unit'&&touchPts.size===1){moveUnitDrag(e);return}
+   return;
+  }
+  moveUnitDrag(e);
+ },{passive:false});
+ const clearPointerCapture=e=>{try{if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId)}catch{}};
+ renderer.domElement.addEventListener('pointerup',e=>{
+  if(e.pointerType==='touch'){
+   if(touchMode==='unit')finishUnitDrag(e,false);
+   touchPts.delete(e.pointerId);clearPointerCapture(e);
+   if(touchPts.size===1&&touchMode==='pinch'){touchMode='orbit';setOrbitFromPoint([...touchPts.values()][0]);touchPinchStart=null}
+   else if(touchPts.size===0){touchMode='';touchOrbitLast=null;touchPinchStart=null;controls.enabled=true;controls.update()}
+   return;
+  }
+  finishUnitDrag(e,false);clearPointerCapture(e);controls.enabled=true;controls.update();
+ });
+ renderer.domElement.addEventListener('pointercancel',e=>{
+  if(e.pointerType==='touch'){
+   if(touchMode==='unit')finishUnitDrag(e,true);
+   touchPts.delete(e.pointerId);clearPointerCapture(e);
+   if(touchPts.size===1&&touchMode==='pinch'){touchMode='orbit';setOrbitFromPoint([...touchPts.values()][0]);touchPinchStart=null}
+   else if(touchPts.size===0){touchMode='';touchOrbitLast=null;touchPinchStart=null;controls.enabled=true;controls.update()}
+   return;
+  }
+  finishUnitDrag(e,true);clearPointerCapture(e);controls.enabled=true;controls.update();
+ });
+ window.hwRoom3dGestureAudit=()=>({camera:camera.position.toArray(),target:controls.target.toArray(),distance:camera.position.distanceTo(controls.target),touchMode,activeTouches:touchPts.size,controlsEnabled:controls.enabled});
+
   const sync=()=>{const fresh=window.hwRoom3dState?.();if(!fresh)return;state=fresh;for(const g of groups.values()){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(v=>v.dispose())}})}groups.clear();state.items.forEach(item=>makeUnit(item));};
  // Orbit limits keep the camera in the room; never clamp its coordinates per frame.
  const tick=()=>{if(!mounts.has(root))return;controls.update();updateCameraSideWall();renderer.render(scene,camera);requestAnimationFrame(tick)};mounts.set(root,{scene,camera,controls,renderer,ro,host,sync});tick();
