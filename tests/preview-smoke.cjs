@@ -849,6 +849,17 @@ const { chromium } = require('playwright');
       throw new Error('Fractional piece/accessory counts were not normalized to whole units: '+JSON.stringify(integerAndPositiveAudit));
     if([integerAndPositiveAudit.width,integerAndPositiveAudit.height,integerAndPositiveAudit.depth,integerAndPositiveAudit.boardLength,integerAndPositiveAudit.boardWidth,integerAndPositiveAudit.thickness].some(x=>!(x>0)))
       throw new Error('Zero/negative geometry reached the design or board model: '+JSON.stringify(integerAndPositiveAudit));
+    // Corrupt legacy board dimensions/thickness must be surfaced instead of silently trusted.
+    const materialGeometryAudit=await page.evaluate(()=>{
+      const saved=JSON.parse(JSON.stringify(S));
+      try{
+        S.u=[nu('اختبار خامة غير صالحة',{...TPL['وحدة أرضية ضلفتين']})];S.sel=0;
+        const mat=S.mats.find(x=>x.k==='b');mat.t=0;
+        const warnings=calc().warn||[];
+        return {warning: warnings.some(x=>x.includes('مقاسات أو سمك لوح')&&x.includes(mat.n)),thickness:mat.t};
+      }finally{S=saved;sv();r()}
+    });
+    if(!materialGeometryAudit.warning)throw new Error('Invalid legacy board thickness was not surfaced as a calculation warning: '+JSON.stringify(materialGeometryAudit));
     // Legacy saved projects and direct AI actions must obey the same integer-count rules.
     const legacyStateNormalizationAudit=await page.evaluate(()=>{
       const saved=JSON.parse(JSON.stringify(S));
