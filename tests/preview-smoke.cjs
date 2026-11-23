@@ -9,7 +9,7 @@ assert(appSource.includes('hwLogoReveal') && appSource.includes('hwTextReveal') 
 const splashStart = appSource.indexOf('<div id="hw-startup-splash"');
 const splashEnd = appSource.indexOf('</div>', splashStart);
 const splashMarkup = splashStart >= 0 && splashEnd >= 0 ? appSource.slice(splashStart, splashEnd + 6) : '';
-assert(splashMarkup.includes('src="./pwa-icon.svg?v=20"') && appSource.includes('background:radial-gradient') && appSource.includes('background:#fff;border:1px solid #eee') && appSource.includes('color:#111827'), 'Startup splash must use the refreshed white-and-black brand mark and warm gradient background');
+assert(splashMarkup.includes('src="data:image/png;base64,') && appSource.includes('background:radial-gradient') && appSource.includes('background:#fff;border:1px solid #eee') && appSource.includes('color:#111827'), 'Startup splash must reuse the header logo on a white tile with black brand text and warm gradient background');
 assert(appSource.includes('roomMode?rm3dMarkup():stageHTML') && appSource.includes('data-hw-room-toggle') && appSource.includes('data-room-scene'), 'The existing unit/room toggle must render the actual Three.js room scene');
 assert(appSource.includes('activeMountCount') && appSource.includes('cancelAnimationFrame(rafId)') && appSource.includes('activeMount.dispose()'), 'Room renderer must dispose old canvases, observers and animation loops when the preview is replaced');
 assert(appSource.includes('body:not(.hw-app-ready)>header') && appSource.includes("window.dispatchEvent(new Event('hw:app-ready'))"), 'The old app UI must remain hidden until the first app render is complete');
