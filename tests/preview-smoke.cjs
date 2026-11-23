@@ -979,6 +979,15 @@ const { chromium } = require('playwright');
         for(const [id,items] of Object.entries(groups)){
           pieceCount+=items.length;const choices=opt(items,MT(+id),false),result=choices?.[0];
           if(!result){failures.push({template:name,material:id,error:'optimizer returned no plan'});continue}
+          const model=window.hwGetDesignModel?.(u),backModel=model?.parts?.find(part=>part.id==='back');
+          if(backModel&&(!u.ty||u.ty==='free')){
+            const backRows=parts.filter(part=>part.n==='ظهر'||part.n==='ظهر (مقسوم لأجزاء)');
+            const expectedArea=backModel.width*backModel.height*Math.max(1,+u.q||1);
+            const actualArea=backRows.reduce((sum,part)=>sum+part.l*part.w*part.q,0);
+            if(Math.abs(actualArea-expectedArea)>1e-4)failures.push({template:name,material:id,error:'back-panel cut area mismatch',expectedArea,actualArea});
+          }
+          const unfitBack=result.un.filter(part=>part.n==='ظهر'||part.n==='ظهر (مقسوم لأجزاء)');
+          if(unfitBack.length)failures.push({template:name,material:id,error:'split back-panel parts still unfit',parts:unfitBack.map(part=>({length:part.l,width:part.w,grainAlongL:part.grainAlongL}))});
           const errors=verify(result);unfitCount+=result.un.length;templateUnfit+=result.un.length;
           if(result.un.length){const board=MT(+id),backBoard=MT(u.km,'k'),backA=Math.max(Math.max(10,+u.h-Math.max(0,+u.pl||0)),+u.w-2*MT(u.bm,'b').t/10),backB=Math.min(Math.max(10,+u.h-Math.max(0,+u.pl||0)),+u.w-2*MT(u.bm,'b').t/10),backUL=backBoard.L-2*S.p.trim,backUW=backBoard.W-2*S.p.trim;let splitA=backA,splitB=backB,splitCount=1;if(splitB>backUW){splitCount=Math.ceil(splitB/backUW);splitB=splitB/splitCount}if(splitA>backUL){const k=Math.ceil(splitA/backUL);splitA=splitA/k;splitCount*=k}unfitDetails.push({template:name,material:id,boardLength:board.L-2*S.p.trim,boardWidth:board.W-2*S.p.trim,unit:{w:u.w,h:u.h,back:u.back,km:u.km},backBoard:{id:backBoard.id,L:backBoard.L,W:backBoard.W,trim:S.p.trim},backSplit:{A:backA,B:backB,splitA,splitB,splitCount},parts:result.un.map(p=>({name:p.n,length:p.l,width:p.w,grainAlongL:p.grainAlongL,thickness:p.th}))});}
           if(errors)failures.push({template:name,material:id,error:'final grain/geometry verifier',errors});
@@ -1000,6 +1009,16 @@ const { chromium } = require('playwright');
       if(!warningAudit.hasUnfit||!warningAudit.warned)throw new Error('Oversized pieces are not clearly surfaced to the user: '+JSON.stringify({firstUnfitTemplate,warningAudit}));
     }
     if(allTemplateGrainAudit.failures.length)throw new Error('Built-in template grain audit failed: '+JSON.stringify(allTemplateGrainAudit));
+    const backEditQuantityAudit=await page.evaluate(()=>{
+      const u=nu('دولاب 4 ضلف',TPL['دولاب 4 ضلف']);u.q=2;u.hw3dDims={back:{width:180,height:210,depth:5}};
+      const model=window.hwGetDesignModel?.(u),back=model?.parts?.find(part=>part.id==='back'),rows=gen(u,0).filter(part=>part.n==='ظهر'||part.n==='ظهر (مقسوم لأجزاء)');
+      if(!back||!rows.length)return {ok:false,reason:'edited back panel or cut rows missing'};
+      const expectedArea=back.width*back.height*2,actualArea=rows.reduce((sum,part)=>sum+part.l*part.w*part.q,0);
+      const expanded=rows.flatMap((part,i)=>Array.from({length:Math.max(0,Math.floor(+part.q||0))},(_,q)=>({...part,q:1,cutId:'edited-back-'+i+'-'+q})));
+      const plan=opt(expanded,MT(expanded[0]?.mid,'k'),false)[0];
+      return {ok:Math.abs(actualArea-expectedArea)<1e-4&&!!plan&&plan.un.length===0,expectedArea,actualArea,back:{width:back.width,height:back.height},rows:rows.map(part=>({length:part.l,width:part.w,q:part.q,grainAlongL:part.grainAlongL})),unfit:plan?.un?.length??null};
+    });
+    if(!backEditQuantityAudit.ok)throw new Error('Edited back-panel dimensions/quantity were not reconciled safely: '+JSON.stringify(backEditQuantityAudit));
     const grainOrientationRegression=await page.evaluate(()=>{
       const saved={mode:S.cutMode,strategy:S.cutStrategy,mat:S.cutMat,manual:S.cutManual,calculated:S.cutCalculated,output:S.cutOutput,trim:S.p.trim,kerf:S.p.kerf};
       try{
