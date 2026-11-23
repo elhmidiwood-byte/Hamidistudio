@@ -43,6 +43,28 @@ const { chromium } = require('playwright');
     const catalogParityAudit=await page.evaluate(()=>{const names=CAT.flatMap(group=>group[1]),all=Object.keys(TPL),missing=all.filter(name=>!names.includes(name)),duplicates=names.filter((name,i)=>names.indexOf(name)!==i);return {categories:CAT.length,templateCount:all.length,visibleCount:names.length,missing,duplicates,categoryNames:CAT.map(group=>group[0])}});
     if(catalogParityAudit.categories!==10||catalogParityAudit.templateCount<180||catalogParityAudit.visibleCount!==catalogParityAudit.templateCount||catalogParityAudit.missing.length||catalogParityAudit.duplicates.length)
       throw new Error('Unit catalog parity failed: '+JSON.stringify(catalogParityAudit));
+    const myUnitsLibraryAudit=await page.evaluate(()=>{
+      const key=HW_MY_UNITS_KEY,old={u:S.u,sel:S.sel,cat:S.cat,catOpen:S.catOpen,storage:localStorage.getItem(key),confirm:window.confirm};
+      try{
+        S.u=[nu('وحدة اختبار وحداتي',{...TPL['وحدة أرضية ضلفتين'],w:123,drawers:2})];S.sel=0;
+        U().hw3dDims={back:{width:77,height:66,depth:5}};
+        hwMyUnitsSaveCurrent();
+        const first=hwMyUnitsRead()[0],visible=tUnits().includes('وحداتي')&&tUnits().includes('وحدة اختبار وحداتي');
+        if(!first)return {saved:false,visible};
+        hwMyUnitsAdd(first.id);
+        const added=U(),copiedDimensions=added.w===123&&added.hw3dDims?.back?.width===77;
+        added.w=150;
+        const storedUnaffected=hwMyUnitsRead()[0]?.data?.w===123;
+        window.confirm=()=>true;hwMyUnitsDelete(first.id);
+        return {saved:true,visible,copiedDimensions,storedUnaffected,deleted:hwMyUnitsRead().length===0};
+      }finally{
+        S.u=old.u;S.sel=old.sel;S.cat=old.cat;S.catOpen=old.catOpen;window.confirm=old.confirm;
+        if(old.storage===null)localStorage.removeItem(key);else localStorage.setItem(key,old.storage);
+        sv();r();
+      }
+    });
+    if(!(myUnitsLibraryAudit.saved&&myUnitsLibraryAudit.visible&&myUnitsLibraryAudit.copiedDimensions&&myUnitsLibraryAudit.storedUnaffected&&myUnitsLibraryAudit.deleted))
+      throw new Error('My Units save/reuse/isolation/delete regression failed: '+JSON.stringify(myUnitsLibraryAudit));
     await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
     if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish picker missing from units page');
@@ -1090,7 +1112,7 @@ const { chromium } = require('playwright');
     if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
       throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
+    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
     await browser.close();
   }
