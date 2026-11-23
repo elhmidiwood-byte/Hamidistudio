@@ -1,4 +1,22 @@
 const { chromium } = require('playwright');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const workerSource = fs.readFileSync(path.join(__dirname, '..', 'shahin-worker', 'worker.js'), 'utf8');
+const fallbackStart = workerSource.indexOf('function normalizeArabicDigits');
+const fallbackEnd = workerSource.indexOf('function deterministicCreateFallback', fallbackStart);
+if (fallbackStart < 0 || fallbackEnd < 0) throw new Error('Could not isolate Shahin free-design fallback for regression tests');
+const fallbackContext = {};
+vm.runInNewContext(workerSource.slice(fallbackStart, fallbackEnd) + '\\nthis.__freeDesignFallback = deterministicFreeDesignFallback;', fallbackContext, {timeout:1000});
+const freeDesignFallback = fallbackContext.__freeDesignFallback;
+const labelledFallback = freeDesignFallback('صمملي مكتبة العرض 120 سم الارتفاع 200 سم العمق 30 سم فيها 5 رفوف');
+if (!labelledFallback || labelledFallback.action.width !== 120 || labelledFallback.action.height !== 200 || labelledFallback.action.depth !== 30 || labelledFallback.action.layout.count !== 5)
+  throw new Error('Shahin free-design fallback failed labelled dimensions or shelf count: ' + JSON.stringify(labelledFallback));
+const pairedFallback = freeDesignFallback('صمملي مكتبة 120×200×30 سم ٧ رفوف');
+if (!pairedFallback || pairedFallback.action.width !== 120 || pairedFallback.action.height !== 200 || pairedFallback.action.depth !== 30 || pairedFallback.action.layout.count !== 7)
+  throw new Error('Shahin free-design fallback failed paired dimensions or Arabic-digit shelf count: ' + JSON.stringify(pairedFallback));
+if (freeDesignFallback('صمملي مكتبة عرض 1200 سم ارتفاع 200 سم عمق 30 سم') !== null)
+  throw new Error('Shahin free-design fallback accepted an out-of-range dimension');
 (async () => {
   const browser = await chromium.launch({headless:true});
   const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
