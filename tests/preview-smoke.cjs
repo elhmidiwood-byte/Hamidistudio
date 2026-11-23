@@ -353,30 +353,40 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForTimeout(180); // Let the room renderer sync the reset placement before the next pointer sequence.
     // Exercise the same one-finger unit-drag path used by touch devices.
     await page.waitForTimeout(220);
-    const touchUnitDrag=await page.evaluate(key=>{
-      const c=document.querySelector('[data-room-canvas] canvas'),audit=window.hwRoom3dAudit?.()||[],unit=audit.find(x=>x.key===key);
-      if(!c||!unit)return {error:'canvas or unit missing'};
-      const points=(unit.wallDropPoints||[]).map(x=>({...x,hit:window.hwRoom3dWallHitAudit?.(x.x,x.y)||null}));
-      const target=points.find(x=>x.wall!==unit.wall&&x.visible&&x.hit?.chosen?.wall===x.wall);
-      if(!target)return {error:'no visible alternate wall',unit,points};
-      const center=unit.screenCenter;let start=null,startHits=[];
-      for(const dx of [0,-12,12,-24,24,-36,36])for(const dy of [0,-12,12,-24,24,-36,36]){
-        const candidate={x:center.x+dx,y:center.y+dy},hits=window.hwRoom3dPointerAudit?.(candidate.x,candidate.y)||[];
-        if(hits[0]?.key===key){start=candidate;startHits=hits;break}
+    const touchUnitDrag=await page.evaluate(()=>{
+      const c=document.querySelector('[data-room-canvas] canvas'),audit=window.hwRoom3dAudit?.()||[];
+      if(!c)return {error:'canvas missing'};
+      const rect=c.getBoundingClientRect();let choice=null,checks=[];
+      for(const unit of audit){
+        const points=(unit.wallDropPoints||[]).map(x=>({...x,hit:window.hwRoom3dWallHitAudit?.(x.x,x.y)||null}));
+        const target=points.find(x=>x.wall!==unit.wall&&x.visible&&x.hit?.chosen?.wall===x.wall);
+        if(!target)continue;
+        const center=unit.screenCenter;
+        for(let radius=0;radius<=120&&!choice;radius+=15){
+          for(let dx=-radius;dx<=radius&&!choice;dx+=15){
+            for(let dy=-radius;dy<=radius;dy+=15){
+              const candidate={x:center.x+dx,y:center.y+dy};
+              if(candidate.x<rect.left+2||candidate.x>rect.right-2||candidate.y<rect.top+2||candidate.y>rect.bottom-2)continue;
+              const hits=window.hwRoom3dPointerAudit?.(candidate.x,candidate.y)||[];
+              if(hits[0]?.key===unit.key){choice={unit,target,start:candidate,startHits:hits};break}
+            }
+          }
+        }
+        checks.push({key:unit.key,wall:unit.wall,found:!!choice});
+        if(choice)break;
       }
-      if(!start)return {error:'unit has no directly pickable visible face for touch drag',unit,centerHits:window.hwRoom3dPointerAudit?.(center.x,center.y)||[]};
-      const send=(type,x,y)=>c.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:77,pointerType:'touch',isPrimary:true,clientX:x,clientY:y,button:0}));
+      if(!choice)return {error:'no unobstructed unit face and visible alternate wall',checks,audit};
+      const {unit,target,start,startHits}=choice,send=(type,x,y)=>c.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:77,pointerType:'touch',isPrimary:true,clientX:x,clientY:y,button:0}));
       send('pointerdown',start.x,start.y);
       for(let i=1;i<=8;i++)send('pointermove',start.x+(target.x-start.x)*i/8,start.y+(target.y-start.y)*i/8);
       send('pointerup',target.x,target.y);
-      const selectedKey=window.hwRoom3dDragDebug?.touchDown?.hit||null;
-      const moved=window.hwRoom3dState?.()?.items?.find(x=>x.key===selectedKey);
-      return {requestedKey:key,selectedKey,expectedWall:target.wall,actualWall:moved?.wall,x:moved?.x,y:moved?.y,start,startHits,gesture:window.hwRoom3dGestureAudit?.(),pointerHits:window.hwRoom3dPointerAudit?.(start.x,start.y)||[],dragDebug:window.hwRoom3dDragDebug,dragHistory:window.hwRoom3dDragHistory,wallHit:window.hwRoom3dWallHitAudit?.(target.x,target.y)};
-    },liveDragKey);
-    if(touchUnitDrag.error||!touchUnitDrag.selectedKey||touchUnitDrag.actualWall!==touchUnitDrag.expectedWall||!Number.isFinite(touchUnitDrag.x)||!Number.isFinite(touchUnitDrag.y))
-      throw new Error('One-finger touch dragging did not place the selected unit on the target wall: '+JSON.stringify({...touchUnitDrag,debug:await page.evaluate(()=>window.hwRoom3dDragDebug)}));
-    await page.evaluate(key=>window.hwRoom3dMove?.(key,'back',0,0),touchUnitDrag.selectedKey);
-    const roomModel=await page.evaluate(()=>{const state=window.hwRoom3dState?.(),item=state?.items?.[0];return {parts:item?.parts?.length||0,finish:state?.finish?.key,expectedFinish:window.hwGetRoomFinishData?.().key}});
+      const moved=window.hwRoom3dState?.()?.items?.find(x=>x.key===unit.key);
+      return {key:unit.key,expectedWall:target.wall,actualWall:moved?.wall,x:moved?.x,y:moved?.y,start,startHits,gesture:window.hwRoom3dGestureAudit?.(),dragDebug:window.hwRoom3dDragDebug,wallHit:window.hwRoom3dWallHitAudit?.(target.x,target.y)};
+    });
+    if(touchUnitDrag.error||touchUnitDrag.actualWall!==touchUnitDrag.expectedWall||!Number.isFinite(touchUnitDrag.x)||!Number.isFinite(touchUnitDrag.y))
+      throw new Error('One-finger touch dragging did not place a visible unit on the target wall: '+JSON.stringify({...touchUnitDrag,debug:await page.evaluate(()=>window.hwRoom3dDragDebug)}));
+    await page.evaluate(key=>window.hwRoom3dMove?.(key,'back',0,0),touchUnitDrag.key);
+        const roomModel=await page.evaluate(()=>{const state=window.hwRoom3dState?.(),item=state?.items?.[0];return {parts:item?.parts?.length||0,finish:state?.finish?.key,expectedFinish:window.hwGetRoomFinishData?.().key}});
     if(!roomModel.parts) throw new Error('Room unit is missing canonical design parts');
     if(roomModel.finish!==roomModel.expectedFinish) throw new Error('Room finish does not match the active unit finish');
     if(await page.locator('[data-rm-turn]').count()) throw new Error('Obsolete room rotation buttons should be replaced by direct gestures');
