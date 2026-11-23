@@ -864,35 +864,24 @@ function rmInit(){
  const I=rmI(),keys=new Set(I.map(x=>x.key)),walls=['back','right','front','left'];
  Object.keys(R.p).forEach(k=>{if(!keys.has(k))delete R.p[k]});
  const occupied={back:[],right:[],front:[],left:[]};
- // Keep every existing placement first. New quantity instances must be placed
- // around these units, not from x=0 again when an earlier item already exists.
- I.forEach(it=>{
-  const p=R.p[it.key];if(!p)return;
-  const w=Math.max(1,+it.u.w||60),h=Math.max(1,+it.u.h||80);
-  p.wall=walls.includes(p.wall)?p.wall:'back';
-  const limit=(p.wall==='back'||p.wall==='front')?R.W:R.L;
-  p.x=rmClamp(p.x,limit-w);p.z=rmClamp(p.z,R.H-h);
-  occupied[p.wall].push({x:p.x,z:p.z,w,h,key:it.key});
- });
- I.forEach(it=>{
-  if(R.p[it.key])return;
-  const w=Math.max(1,+it.u.w||60),h=Math.max(1,+it.u.h||80);
-  let chosen=null;
+ const dims=it=>({w:Math.max(1,+it.u.w||60),h:Math.max(1,+it.u.h||80)});
+ const normalize=(it,p)=>{const {w,h}=dims(it);p.wall=walls.includes(p.wall)?p.wall:'back';const limit=(p.wall==='back'||p.wall==='front')?R.W:R.L;p.x=rmClamp(p.x,limit-w);p.z=rmClamp(p.z,R.H-h);return {x:p.x,z:p.z,w,h,key:it.key}};
+ const collides=(wall,box)=>occupied[wall].some(o=>!(box.x+box.w+2<=o.x||o.x+o.w+2<=box.x||box.z+box.h+2<=o.z||o.z+o.h+2<=box.z));
+ const findFree=(w,h)=>{
   for(const wall of walls){
    const limit=(wall==='back'||wall==='front')?R.W:R.L,used=occupied[wall];
    const xs=[...new Set([0,...used.map(o=>o.x+o.w+2)])].sort((a,b)=>a-b);
    const zs=[...new Set([0,...used.map(o=>o.z+o.h+2)])].sort((a,b)=>a-b);
-   for(const z of zs){for(const x of xs){
-    if(x+w>limit+.001||z+h>R.H+.001)continue;
-    const collides=used.some(o=>!(x+w+2<=o.x||o.x+o.w+2<=x||z+h+2<=o.z||o.z+o.h+2<=z));
-    if(!collides){chosen={wall,x,z};break}
-   }if(chosen)break}
-   if(chosen)break;
+   for(const z of zs)for(const x of xs){if(x+w>limit+.001||z+h>R.H+.001)continue;const box={x,z,w,h};if(!collides(wall,box))return {wall,x,z}}
   }
-  // If the room genuinely has no free wall area, retain a visible placement;
-  // the geometry audit will expose the overlap instead of silently dropping it.
-  if(!chosen)chosen={wall:'back',x:0,z:0,overlap:true};
-  R.p[it.key]=chosen;occupied[chosen.wall].push({x:chosen.x,z:chosen.z,w,h,key:it.key});
+  return {wall:'back',x:0,z:0,overlap:true};
+ };
+ I.forEach(it=>{const p=R.p[it.key];if(!p||p.manual!==true)return;const box=normalize(it,p);occupied[p.wall].push(box)});
+ I.forEach(it=>{
+  let p=R.p[it.key];if(p?.manual===true)return;
+  const {w,h}=dims(it);
+  if(p){const box=normalize(it,p);if(!collides(p.wall,box)){occupied[p.wall].push(box);return}}
+  const next=findFree(w,h);p=R.p[it.key]={...next,manual:false};occupied[p.wall].push({...next,w,h,key:it.key});
  });
  return I;
 }
@@ -936,14 +925,14 @@ function rm3dMarkup(){
 }
 window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),finish=window.hwGetRoomFinishData?.()||{key:'5085',texture:null,colors:['#a77b50','#735034','#d0a574']};return {W:R.W,L:R.L,H:R.H,selected:rmSel,finish,items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0},model=window.hwGetDesignModel?.(it.u),dims=model?.dimensions||{width:+it.u.w||60,height:+it.u.h||80,depth:+FD(it.u)||55};return {key:it.key,name:it.n,w:dims.width,h:dims.height,d:dims.depth,parts:model?.parts||[],wall:p.wall||'back',x:+p.x||0,y:+p.z||0}})}};
 window.hwRoom3dSelect=key=>{rmSel=key;const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()};
-window.hwRoom3dMove=(key,wall,along,height)=>{const R=S.room||{},p=R.p?.[key],it=rmI().find(x=>x.key===key);if(!p||!it)return;p.wall=['back','front','left','right'].includes(wall)?wall:'back';const dims=rmDim(it),wallLength=(p.wall==='back'||p.wall==='front')?R.W:R.L;p.x=rmClamp(along,wallLength-dims.w);if(Number.isFinite(+height))p.z=rmClamp(height,R.H-dims.h);rmUpdatePlacement()};
+window.hwRoom3dMove=(key,wall,along,height)=>{const R=S.room||{},p=R.p?.[key],it=rmI().find(x=>x.key===key);if(!p||!it)return;p.wall=['back','front','left','right'].includes(wall)?wall:'back';const dims=rmDim(it),wallLength=(p.wall==='back'||p.wall==='front')?R.W:R.L;p.x=rmClamp(along,wallLength-dims.w);if(Number.isFinite(+height))p.z=rmClamp(height,R.H-dims.h);p.manual=true;rmUpdatePlacement()};
 function rmPanelHTML(){const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),p=rmSel&&R.p[rmSel],it=I.find(x=>x.key===rmSel);
  const posBtns='';
  return '<div class="hw-room-panel"><details class="hw-room-dim-menu"><summary>مقاسات الغرفة</summary><div class="hw-room-dims"><label>عرض الغرفة<input type="number" min="100" value="'+R.W+'" data-rm-dim="W" onchange="rmSetDim(\'W\',this.value)"></label><label>طول الغرفة<input type="number" min="100" value="'+R.L+'" data-rm-dim="L" onchange="rmSetDim(\'L\',this.value)"></label><label>ارتفاع الغرفة<input type="number" min="200" value="'+R.H+'" data-rm-dim="H" onchange="rmSetDim(\'H\',this.value)"></label></div></details><b>1- اختار الوحدة</b><div class="hw-room-units">'+I.map(x=>'<button type="button" class="'+(x.key===rmSel?'on':'')+'" data-rm-select="'+rmSafe(x.key)+'">'+rmSafe(x.n)+'</button>').join('')+'</div>'+(p&&it?'<div class="hw-room-position"><b>مكان الوحدة</b><label>المسافة على الحيطة (سم)<input type="number" min="0" value="'+(+p.x||0)+'" data-rm-pos="x" onchange="rmSetPos(\'x\',this.value)"></label><label>ارتفاع الوحدة من الأرض (سم)<input type="number" min="0" value="'+(+p.z||0)+'" data-rm-pos="z" onchange="rmSetPos(\'z\',this.value)"></label><small>المقاس: '+it.u.w+' × '+it.u.h+' × '+FD(it.u)+' سم</small></div>':'<div class="mu">اختار وحدة من القائمة علشان تحدد مكانها.</div>')+'<div class="hw-room-actions"><button type="button" data-rm-camera="home">إرجاع منظور الغرفة</button></div><small style="display:block;margin-top:7px;color:#76664f">بإصبع واحد لفّ الغرفة، وبإصبعين قرّب أو بعّد وحرّك المنظور. اسحب الوحدة لنقلها بين الحيطان، وعدّل مكانها بالأرقام عند الحاجة.</small></div>'}
 function rmUpdatePlacement(){sv();const panel=document.querySelector('#pv .hw-room-panel');if(panel)panel.outerHTML=rmPanelHTML();if(S.room?.view)requestAnimationFrame(()=>window.hwRoom3dRefresh?.())}
 function rmSetDim(k,v){S.room=S.room||{};const R=S.room;R[k]=Math.max(k==='H'?200:100,+v||(k==='H'?270:400));const I=rmInit();I.forEach(it=>{const p=R.p[it.key];if(!p)return;const d=rmDim(it),alongMax=Math.max(0,(['back','front'].includes(p.wall)?R.W:R.L)-d.w);p.x=Math.max(0,Math.min(alongMax,+p.x||0));p.z=Math.max(0,Math.min(Math.max(0,R.H-d.h),+p.z||0))});sv();rp()}
-function rmSetPos(k,v){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;if(k==='wall'){p.wall=v;p.x=0}else if(k==='x'||k==='z'){const max=k==='x'?Math.max(0,(['back','front'].includes(p.wall)?S.room.W:S.room.L)-rmDim(it).w):Math.max(0,S.room.H-rmDim(it).h);p[k]=Math.max(0,Math.min(max,+v||0))}rmUpdatePlacement()}
-function rmStep(delta){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;const max=Math.max(0,(['back','front'].includes(p.wall)?S.room.W:S.room.L)-rmDim(it).w);p.x=Math.max(0,Math.min(max,(+p.x||0)+delta));rmUpdatePlacement()}
+function rmSetPos(k,v){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;if(k==='wall'){p.wall=v;p.x=0}else if(k==='x'||k==='z'){const max=k==='x'?Math.max(0,(['back','front'].includes(p.wall)?S.room.W:S.room.L)-rmDim(it).w):Math.max(0,S.room.H-rmDim(it).h);p[k]=Math.max(0,Math.min(max,+v||0));p.manual=true}rmUpdatePlacement()}
+function rmStep(delta){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;const max=Math.max(0,(['back','front'].includes(p.wall)?S.room.W:S.room.L)-rmDim(it).w);p.x=Math.max(0,Math.min(max,(+p.x||0)+delta));p.manual=true;rmUpdatePlacement()}
 function rmSetWall(wall){rmSetPos('wall',wall)}
 function rmAutoBtn(){const R=S.room,I=rmInit(),walls=['back','right','front','left'],used={back:0,right:0,front:0,left:0};R.p={};let wi=0;I.forEach(it=>{const w=rmDim(it).w;let tries=0;while(tries<4){const wall=walls[wi%4],limit=(wall==='back'||wall==='front'?R.W:R.L);if(used[wall]+w<=limit){R.p[it.key]={wall,x:used[wall],z:0};used[wall]+=w+2;break}wi++;tries++}if(!R.p[it.key])R.p[it.key]={wall:walls[wi%4],x:0,z:0};});rmSel=I[0]?.key||null;rmUpdatePlacement()}
 function rmSelect(k){rmSel=k;rmUpdatePlacement()}
