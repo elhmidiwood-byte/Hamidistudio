@@ -2529,14 +2529,14 @@ function mount(root){
  let state=window.hwRoom3dState?.();if(!state)return;
  const scene=new THREE.Scene();scene.background=new THREE.Color('#eee9df');
  const maxRoom=Math.max(state.W,state.L,state.H)/100,target=new THREE.Vector3(state.W/200,state.H*.55/100,0);
- const camera=new THREE.PerspectiveCamera(68,1,.015,Math.max(100,maxRoom*12));camera.position.set(state.W/200,state.H*.56/100,state.L/100+Math.max(state.W,state.L)/100*.18);
- const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.domElement.style.touchAction='none';renderer.domElement.style.userSelect='none';renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
- const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.09;controls.enablePan=true;controls.screenSpacePanning=true;controls.enableRotate=true;controls.enableZoom=true;controls.zoomSpeed=1.15;controls.rotateSpeed=.78;controls.panSpeed=.72;controls.minDistance=Math.max(.35,maxRoom*.08);controls.maxDistance=Math.max(8,maxRoom*2.4);controls.minPolarAngle=.06;controls.maxPolarAngle=Math.PI-.06;controls.zoomToCursor=true;controls.target.set(state.W/200,state.H*.48/100,state.L/200);controls.update();
+ const camera=new THREE.PerspectiveCamera(68,1,.015,Math.max(100,maxRoom*12));camera.position.set(state.W/200,state.H*.56/100,state.L/100+Math.max(state.W,state.L)/100*.42);
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.domElement.style.touchAction='none';renderer.domElement.style.userSelect='none';renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
+ const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=true;controls.screenSpacePanning=true;controls.enableRotate=true;controls.enableZoom=true;controls.zoomSpeed=1.35;controls.rotateSpeed=.9;controls.panSpeed=.72;controls.minDistance=Math.max(.22,maxRoom*.045);controls.maxDistance=Math.max(12,maxRoom*4.5);controls.minPolarAngle=.12;controls.maxPolarAngle=Math.PI-.12;controls.zoomToCursor=true;controls.target.set(state.W/200,state.H*.48/100,state.L/200);controls.update();
  scene.add(new THREE.HemisphereLight(0xffffff,0xb4a58d,2.1));
- const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-4,7,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+ const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-4,7,5);sun.castShadow=true;sun.shadow.mapSize.set(512,512);scene.add(sun);
  const mat=(color,rough=.82)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0});
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(state.W/100,state.L/100),mat('#c9c4bb'));floor.rotation.x=-Math.PI/2;floor.position.set(state.W/200,.001,state.L/200);floor.receiveShadow=true;scene.add(floor);
- const wallMat=new THREE.MeshStandardMaterial({color:'#e9e5dc',roughness:.9,side:THREE.DoubleSide,transparent:true,opacity:.28,depthWrite:false});
+ const wallMat=new THREE.MeshStandardMaterial({color:'#e9e5dc',roughness:.9,side:THREE.DoubleSide,transparent:true,opacity:.48,depthWrite:false});
  const wallMat2=new THREE.MeshStandardMaterial({color:'#ddd8ce',roughness:.9,side:THREE.DoubleSide,transparent:true,opacity:.28,depthWrite:false});
  const wallObjects=[];
  const wall=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);wallObjects.push(o);return o};
@@ -2601,18 +2601,16 @@ function mount(root){
  state.items.forEach(x=>makeUnit(x));
  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(300,host.clientHeight||390);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};resize();
  const ro=new ResizeObserver(resize);ro.observe(host);
- const zoomAt=(factor)=>{const offset=camera.position.clone().sub(controls.target);const next=THREE.MathUtils.clamp(offset.length()*factor,controls.minDistance,controls.maxDistance);offset.setLength(next);camera.position.copy(controls.target).add(offset);controls.update()};
- let lastPinch=0;const touchPts=new Map();
- renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touchPts.size===2){controls.enabled=false;const p=[...touchPts.values()];lastPinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}},{capture:true});
- renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!touchPts.has(e.pointerId)||touchPts.size!==2||dragging)return;const prev=touchPts.get(e.pointerId);touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});const p=[...touchPts.values()],dist=Math.max(1,Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y));if(lastPinch>0)zoomAt(lastPinch/dist);lastPinch=dist;e.preventDefault()},{capture:true,passive:false});
- const clearTouch=e=>{if(e.pointerType!=='touch')return;touchPts.delete(e.pointerId);if(touchPts.size<2){lastPinch=0;if(!dragging)controls.enabled=true}};
+ const touchPts=new Map();
+ let dragCandidate=null,dragging=null,dragWall='back',dragAlong=0,dragHeight=0;
+ renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touchPts.size>=2){dragCandidate=null;dragging=null;controls.enabled=true}},{capture:true});
+ const clearTouch=e=>{if(e.pointerType==='touch')touchPts.delete(e.pointerId)};
  renderer.domElement.addEventListener('pointerup',clearTouch,{capture:true});renderer.domElement.addEventListener('pointercancel',clearTouch,{capture:true});
- let dragging=null,dragWall='back',dragAlong=0,dragHeight=0;
  renderer.domElement.style.touchAction='none';
  renderer.domElement.style.webkitUserSelect='none';
  controls.enabled=true;controls.enableRotate=true;controls.enableZoom=true;
  controls.touches.ONE=THREE.TOUCH.ROTATE;
- controls.touches.TWO=THREE.TOUCH.DOLLY;
+ controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
  const updateRay=e=>{
   const r=renderer.domElement.getBoundingClientRect();
   pointer.set((e.clientX-r.left)/Math.max(1,r.width)*2-1,-((e.clientY-r.top)/Math.max(1,r.height))*2+1);
@@ -2643,20 +2641,21 @@ function mount(root){
  };
  renderer.domElement.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
+  if(e.pointerType==='touch'&&touchPts.size>1)return;
   const hit=pick(e).find(h=>h.object.userData.key);
-  if(!hit)return; // Empty space remains available for camera rotation and pinch zoom.
+  if(!hit)return;
   const key=hit.object.userData.key,g=groups.get(key);if(!g)return;
   window.hwRoom3dSelect?.(key);
-  // Touching a unit selects and starts moving it; this was previously bypassed on phones.
-  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
-  controls.enabled=false;
-  dragging={key,g,moved:false,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId};
-  try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}
+  dragCandidate={key,g,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType};
  },{capture:true,passive:false});
  renderer.domElement.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch'&&touchPts.has(e.pointerId))touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(dragCandidate&&e.pointerId===dragCandidate.pointerId&&!(e.pointerType==='touch'&&touchPts.size>1)&&Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>7){
+   dragging={...dragCandidate,moved:true};dragCandidate=null;controls.enabled=false;
+   try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}
+  }
   if(!dragging||e.pointerId!==dragging.pointerId)return;
-  if(!dragging.moved&&Math.hypot(e.clientX-dragging.startX,e.clientY-dragging.startY)<4)return;
-  e.preventDefault();dragging.moved=true;updateRay(e);
+  e.preventDefault();updateRay(e);
   const hit=wallHit(),st=window.hwRoom3dState?.();if(!hit||!st)return;
   const item=dragging.g.userData,w=item.w/100,h=item.h/100;
   dragWall=hit.wall;const wallLength=hit.along==='x'?st.W:st.L;
@@ -2665,9 +2664,10 @@ function mount(root){
   setPlacement(dragging.g,{...item,wall:dragWall,x:dragAlong,y:dragHeight},st);
  },{passive:false});
  const end=e=>{
+  if(dragCandidate&&e.pointerId===dragCandidate.pointerId)dragCandidate=null;
   if(!dragging||e.pointerId!==dragging.pointerId)return;
   const d=dragging;dragging=null;controls.enabled=true;
-  if(d.moved)window.hwRoom3dMove?.(d.key,dragWall,Math.round(dragAlong),Math.round(dragHeight));
+  window.hwRoom3dMove?.(d.key,dragWall,Math.round(dragAlong),Math.round(dragHeight));
   try{if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId)}catch{}
  };
  renderer.domElement.addEventListener('pointerup',end);
