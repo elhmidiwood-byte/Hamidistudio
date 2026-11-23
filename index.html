@@ -2794,8 +2794,8 @@ function mount(root){
  const controls=new OrbitControls(camera,renderer.domElement);
  controls.enableDamping=true;controls.dampingFactor=.085;controls.enablePan=true;controls.screenSpacePanning=true;controls.panSpeed=.72;
  controls.enableRotate=true;controls.enableZoom=true;controls.zoomSpeed=.62;controls.rotateSpeed=.48;
- controls.minDistance=maxRoom*.88;controls.maxDistance=maxRoom*3.6;
- controls.minPolarAngle=.28;controls.maxPolarAngle=1.38;
+ controls.minDistance=Math.max(.55,insideSpan*.25);controls.maxDistance=maxRoom*4.2;
+ controls.minPolarAngle=.12;controls.maxPolarAngle=1.52;
  controls.zoomToCursor=false;controls.target.copy(target);
  controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;controls.update();
  scene.add(new THREE.HemisphereLight(0xffffff,0xb4a58d,2.1));
@@ -3040,7 +3040,7 @@ function mount(root){
     const p=touchPts.get(e.pointerId),dx=p.x-touchOrbitLast.x,dy=p.y-touchOrbitLast.y;touchOrbitLast={...p};
     const offset=camera.position.clone().sub(controls.target),spherical=new THREE.Spherical().setFromVector3(offset);
     const rect=renderer.domElement.getBoundingClientRect();
-    spherical.theta-=dx/Math.max(1,rect.width)*Math.PI*2*.82;
+    spherical.theta-=dx/Math.max(1,rect.width)*Math.PI*2*.45;
     spherical.phi-=dy/Math.max(1,rect.height)*Math.PI*.9;
     spherical.phi=THREE.MathUtils.clamp(spherical.phi,controls.minPolarAngle,controls.maxPolarAngle);
     spherical.radius=THREE.MathUtils.clamp(spherical.radius,controls.minDistance,controls.maxDistance);
@@ -3073,7 +3073,7 @@ function mount(root){
   }
   finishUnitDrag(e,true);clearPointerCapture(e);controls.enabled=true;controls.update();
  },{capture:true});
- window.hwRoom3dGestureAudit=()=>({camera:camera.position.toArray(),target:controls.target.toArray(),distance:camera.position.distanceTo(controls.target),touchMode,activeTouches:touchPts.size,controlsEnabled:controls.enabled});
+ window.hwRoom3dGestureAudit=()=>({camera:camera.position.toArray(),target:controls.target.toArray(),distance:camera.position.distanceTo(controls.target),minDistance:controls.minDistance,maxDistance:controls.maxDistance,minPolarAngle:controls.minPolarAngle,maxPolarAngle:controls.maxPolarAngle,touchMode,activeTouches:touchPts.size,controlsEnabled:controls.enabled});
  window.hwRoom3dWallHitAudit=(x,y)=>{
   updateRay({clientX:x,clientY:y});const st=window.hwRoom3dState?.()||state;
   const hits=['back','front','left','right'].map(name=>{const w=wallPlaneFor(name),pt=new THREE.Vector3(),visible=!!wallObjects[w.index]?.visible,ok=!!raycaster.ray.intersectPlane(w.plane,pt),along=w.along==='x'?pt.x:pt.z,limit=w.along==='x'?st.W/100:st.L/100;return{name,visible,ok,point:ok?pt.toArray():null,inside:ok&&along>=-.02&&along<=limit+.02&&pt.y>=-.02&&pt.y<=st.H/100+.02,distance:ok?raycaster.ray.origin.distanceTo(pt):null}});
@@ -3087,7 +3087,7 @@ function mount(root){
 }
 window.hwRoom3dMount=mount;
 window.hwRoom3dRefresh=()=>{const root=document.querySelector('#pv [data-room-scene]');if(!root)return;const mounted=mounts.get(root);if(mounted?.sync)mounted.sync();else mount(root)};
-window.hwRoom3dControl=(action,dir)=>{const root=document.querySelector('#pv [data-room-scene]'),m=root&&mounts.get(root);if(!m)return;if(action==='home'){const s=window.hwRoom3dState?.()||{W:400,L:300,H:270},w=s.W/100,l=s.L/100,h=s.H/100,span=Math.min(w,l,h),t=new THREE.Vector3(w*.5,h*.5,l*.5);m.controls.target.copy(t);m.camera.position.set(w+Math.max(w,l,h)*.92,h+Math.max(w,l,h)*1.08,l+Math.max(w,l,h)*.98);m.controls.update()}else if(action==='zoom-in'||action==='zoom-out'){const k=action==='zoom-in'?.72:1.38,o=m.camera.position.clone().sub(m.controls.target),d=THREE.MathUtils.clamp(o.length()*k,m.controls.minDistance,m.controls.maxDistance);o.setLength(d);m.camera.position.copy(m.controls.target).add(o);m.controls.update()}else if(action==='turn'){const o=m.controls.target,v=m.camera.position.clone().sub(o);v.applyAxisAngle(new THREE.Vector3(0,1,0),dir*Math.PI/2);m.camera.position.copy(o).add(v);m.controls.update()}};
+window.hwRoom3dControl=(action,dir)=>{const root=document.querySelector('#pv [data-room-scene]'),m=root&&mounts.get(root);if(!m)return;if(action==='home'){const s=window.hwRoom3dState?.()||{W:400,L:300,H:270},w=s.W/100,l=s.L/100,h=s.H/100,span=Math.min(w,l,h),t=new THREE.Vector3(w*.5,h*.42,l*.5);m.camera.up.set(0,1,0);m.controls.target.copy(t);m.camera.position.set(w+Math.max(w,l,h)*.92,h+Math.max(w,l,h)*1.08,l+Math.max(w,l,h)*.98);m.controls.update()}else if(action==='zoom-in'||action==='zoom-out'){const k=action==='zoom-in'?.72:1.38,o=m.camera.position.clone().sub(m.controls.target),d=THREE.MathUtils.clamp(o.length()*k,m.controls.minDistance,m.controls.maxDistance);o.setLength(d);m.camera.position.copy(m.controls.target).add(o);m.controls.update()}else if(action==='turn'){const o=m.controls.target,v=m.camera.position.clone().sub(o);v.applyAxisAngle(new THREE.Vector3(0,1,0),dir*Math.PI/2);m.camera.position.copy(o).add(v);m.controls.update()}};
 const scan=()=>document.querySelectorAll('#pv [data-room-scene]').forEach(mount);
 new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});scan();
 </script>
