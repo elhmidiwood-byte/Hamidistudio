@@ -31,13 +31,13 @@ function deterministicFreeDesignFallback(message){
  const number='(\\d+(?:\\.\\d+)?)';
  const labelled=(patterns)=>{for(const re of patterns){const m=current.match(re);if(m)return Number(m[1])}return null};
  const pair=current.match(new RegExp(number+'\\s*(?:سم)?\\s*[×x*]\\s*'+number+'(?:\\s*(?:سم)?\\s*[×x*]\\s*'+number+')?','i'));
- const width=labelled([/(?:العرض|عرض)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)/])??(pair?Number(pair[1]):null);
- const height=labelled([/(?:الارتفاع|ارتفاع)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)/])??(pair?Number(pair[2]):null);
- const depth=labelled([/(?:العمق|عمق)\\s*[:：]?\\s*(\\d+(?:\\.\\d+)?)/])??(pair?.[3]?Number(pair[3]):null);
+ const width=labelled([/(?:العرض|عرض)\s*[:：]?\s*(\d+(?:\.\d+)?)/])??(pair?Number(pair[1]):null);
+ const height=labelled([/(?:الارتفاع|ارتفاع)\s*[:：]?\s*(\d+(?:\.\d+)?)/])??(pair?Number(pair[2]):null);
+ const depth=labelled([/(?:العمق|عمق)\s*[:：]?\s*(\d+(?:\.\d+)?)/])??(pair?.[3]?Number(pair[3]):null);
  if(![width,height,depth].every(v=>Number.isFinite(v)&&v>=10&&v<=1000))return null;
  const name=/مكتبه|رفوف|ارفف/.test(current)?"مكتبة حائط":/كونسول/.test(current)?"كونسول مدخل":/وحده تلفزيون|تلفزيون/.test(current)?"وحدة تلفزيون":/مكتب/.test(current)?"مكتب بتصميم حر":/ترابيزه|طاولة/.test(current)?"ترابيزة بتصميم حر":/سرير/.test(current)?"سرير بتصميم حر":/وحده عرض/.test(current)?"وحدة عرض":/دولاب|خزانه/.test(current)?"وحدة تخزين حرة":"تصميم أثاث حر";
  const shelves=/(رفوف|ارفف|رف مفتوح|مكتبه|جزء مفتوح|فتحه مفتوحه)/.test(current);
- const countMatch=current.match(/(\\d+)\\s*(?:رف|رفوف|ارفف)/);
+ const countMatch=current.match(/(\d+)\s*(?:رف|رفوف|ارفف)/);
  const shelfCount=countMatch?Math.max(1,Math.min(20,Number(countMatch[1]))):(/مكتبه|رفوف|ارفف/.test(current)?4:2);
  const drawers=/(ادراج|درج)/.test(current);
  const doors=/(ضلف|ابواب|باب|خزانه|مغلقه|جزء مغلق)/.test(current);
@@ -46,7 +46,9 @@ function deterministicFreeDesignFallback(message){
  let layout;
  if(shelves&&doors){
   const upper=asym?{kind:"vertical",position:Math.round(width*.52),left:{kind:"open_shelves",count:Math.ceil(shelfCount/2)},right:{kind:"open_shelves",count:Math.max(1,Math.floor(shelfCount/2))}}:{kind:"open_shelves",count:shelfCount};
-  const lower=drawers?{kind:"drawers",count:2}:{kind:"double_doors"};
+  const lower=drawers
+   ?{kind:"vertical",position:Math.round(width*.55),left:{kind:"double_doors"},right:{kind:"drawers",count:2}}
+   :{kind:"double_doors"};
   layout={kind:"horizontal",position:Math.max(5,Math.round(height*.66)),top:upper,bottom:lower};
  }else if(shelves&&/(مفتوح|مكتبه|رفوف|ارفف)/.test(current)&&/(مغلق|تخزين)/.test(current)){
   layout={kind:"vertical",position:Math.round(width*.52),left:{kind:"open_shelves",count:shelfCount},right:{kind:"double_doors"}};
@@ -432,7 +434,7 @@ ${JSON.stringify(learningNotes)}
     const needsShelves=/(رفوف|ارفف|مكتبه|جزء مفتوح|فتحه مفتوحه)/.test(request);
     const needsDrawers=/(ادراج|درج)/.test(request);
     const validFree=action?.type==="create_free_unit"&&Number(action.width)===freeDesignFallback.action.width&&Number(action.height)===freeDesignFallback.action.height&&Number(action.depth)===freeDesignFallback.action.depth;
-    const semanticMismatch=(needsDoors&&!hasKind(action?.layout,"double_doors")&&!hasKind(action?.layout,"single_door")&&!hasKind(action?.layout,"glass"))||(needsShelves&&!hasKind(action?.layout,"open_shelves"))||(!needsDrawers&&hasKind(action?.layout,"drawers"));
+    const semanticMismatch=(needsDoors&&!hasKind(action?.layout,"double_doors")&&!hasKind(action?.layout,"single_door")&&!hasKind(action?.layout,"glass"))||(needsShelves&&!hasKind(action?.layout,"open_shelves"))||(needsDrawers&&!hasKind(action?.layout,"drawers"))||(!needsDrawers&&hasKind(action?.layout,"drawers"));
     if(!validFree||semanticMismatch){
      action=normalizeFreeFormAction(freeDesignFallback.action);
      finalReply=freeDesignFallback.reply;
