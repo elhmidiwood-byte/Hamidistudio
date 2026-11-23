@@ -298,6 +298,16 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const floorPlacement=await page.evaluate(()=>{const item=window.hwRoom3dState?.()?.items?.[0];return item?item.y:null});
     if(floorPlacement!==0) throw new Error('Default room unit must be placed on the floor: '+floorPlacement);
     const floorMeshAudit=await page.evaluate(()=>typeof window.hwRoom3dAudit==='function'?window.hwRoom3dAudit():null);
+    const roomOverlapAudit=await page.evaluate(()=>{
+      const items=window.hwRoom3dState?.()?.items||[],overlaps=[];
+      for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
+        const a=items[i],b=items[j];
+        if(a.wall!==b.wall)continue;
+        if(a.x<b.x+b.w-.01&&b.x<a.x+a.w-.01&&a.y<b.y+b.h-.01&&b.y<a.y+a.h-.01)overlaps.push({a:a.key,b:b.key,wall:a.wall,aPos:[a.x,a.y,a.w,a.h],bPos:[b.x,b.y,b.w,b.h]});
+      }
+      return overlaps;
+    });
+    if(roomOverlapAudit.length)throw new Error('Room instances overlap and cannot be selected independently: '+JSON.stringify(roomOverlapAudit));
     if(!Array.isArray(floorMeshAudit)||!floorMeshAudit.length||floorMeshAudit.some(x=>!Number.isFinite(x.minY)||Math.abs(x.minY-x.requestedY)>.0015))throw new Error('Every rendered unit must physically meet its requested floor/height plane: '+JSON.stringify(floorMeshAudit));
     const roomOverlapAudit=await page.evaluate(()=>{
       const items=window.hwRoom3dState?.()?.items||[],overlaps=[];
@@ -400,7 +410,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const moved=window.hwRoom3dState?.()?.items?.find(x=>x.key===selectedKey);
       return {key:selectedKey,requestedKey:unit.key,expectedWall:target.wall,actualWall:moved?.wall,x:moved?.x,y:moved?.y,start,startHits,gesture:window.hwRoom3dGestureAudit?.(),dragDebug:window.hwRoom3dDragDebug,wallHit:window.hwRoom3dWallHitAudit?.(target.x,target.y)};
     });
-    if(touchUnitDrag.error||touchUnitDrag.actualWall!==touchUnitDrag.expectedWall||!Number.isFinite(touchUnitDrag.x)||!Number.isFinite(touchUnitDrag.y))
+    if(touchUnitDrag.error||touchUnitDrag.actualWall!==touchUnitDrag.expectedWall||touchUnitDrag.dragDebug?.lastFinish?.key!==touchUnitDrag.key||!Number.isFinite(touchUnitDrag.x)||!Number.isFinite(touchUnitDrag.y))
       throw new Error('One-finger touch dragging did not place a visible unit on the target wall: '+JSON.stringify({...touchUnitDrag,debug:await page.evaluate(()=>window.hwRoom3dDragDebug)}));
     await page.evaluate(key=>window.hwRoom3dMove?.(key,'back',0,0),touchUnitDrag.key);
         const roomModel=await page.evaluate(()=>{const state=window.hwRoom3dState?.(),item=state?.items?.[0];return {parts:item?.parts?.length||0,finish:state?.finish?.key,expectedFinish:window.hwGetRoomFinishData?.().key}});
