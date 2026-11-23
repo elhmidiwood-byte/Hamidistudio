@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Hammidi Studio</title><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=17"><link rel="shortcut icon" type="image/png" href="./icon-192.png?v=16"><link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=16"><meta name="msapplication-TileImage" content="./icon-192.png?v=16"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><meta name="theme-color" content="#f5f0e7"><meta name="application-name" content="Hammidi Studio"><meta name="apple-mobile-web-app-title" content="Hammidi Studio">
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Hammidi Studio</title><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=17"><link rel="shortcut icon" type="image/png" href="./icon-192.png?v=17"><link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=17"><meta name="msapplication-TileImage" content="./icon-192.png?v=17"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><meta name="theme-color" content="#f5f0e7"><meta name="application-name" content="Hammidi Studio"><meta name="apple-mobile-web-app-title" content="Hammidi Studio">
 <style>
 #hw-startup-splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 43%,rgba(255,255,255,.96) 0%,rgba(250,247,240,.98) 48%,#eee6d8 100%);color:#8d6b2e;opacity:1;overflow:hidden;transition:opacity .48s ease}
 #hw-startup-splash::before{content:"";position:absolute;width:min(76vw,390px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(204,170,104,.12),rgba(204,170,104,0) 70%);pointer-events:none}
@@ -141,10 +141,7 @@ main{padding-bottom:96px}
 </style>
 <style id="HW_STARTUP_GUARD_V1">
 html,body{background:#f5f0e7}
-body:not(.hw-app-ready)>header,
-body:not(.hw-app-ready)>nav,
-body:not(.hw-app-ready)>main,
-body:not(.hw-app-ready)>footer{visibility:hidden!important}
+body:not(.hw-app-ready)>:not(#hw-startup-splash){visibility:hidden!important}
 #hw-startup-splash{visibility:visible!important;opacity:1;transition:opacity .5s ease}
 #hw-startup-splash.hw-startup-hidden{opacity:0!important;pointer-events:none}
 </style><style id="hw-update-announcement-style">
