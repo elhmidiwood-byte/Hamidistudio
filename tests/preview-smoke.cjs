@@ -976,7 +976,7 @@ const { chromium } = require('playwright');
         for(const [id,items] of Object.entries(groups)){
           pieceCount+=items.length;const choices=opt(items,MT(+id),false),result=choices?.[0];
           if(!result){failures.push({template:name,material:id,error:'optimizer returned no plan'});continue}
-          const model=designModel(u),backModel=model.parts.find(part=>part.id==='back');
+          const model=window.hwGetDesignModel?.(u),backModel=model?.parts?.find(part=>part.id==='back');
           if(backModel){
             const backRows=parts.filter(part=>part.n==='ظهر'||part.n==='ظهر (مقسوم لأجزاء)');
             const expectedArea=backModel.width*backModel.height*Math.max(1,+u.q||1);
