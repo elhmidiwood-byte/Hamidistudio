@@ -882,6 +882,49 @@ const { chromium } = require('playwright');
     });
     if(cuttingPropertyAudit.cases!==100||cuttingPropertyAudit.failures.length)
       throw new Error('Cutting property tests failed: '+JSON.stringify(cuttingPropertyAudit));
+    // Full catalog grain-locked manufacturing audit: no piece may be rotated against its declared grain axis.
+    const catalogGrainAudit=await page.evaluate(()=>{
+      const failures=[];let templates=0,pieces=0,placed=0,unfit=0,materialGroups=0;
+      for(const [name,definition] of Object.entries(TPL)){
+        const unit=nu(name,definition);
+        const generated=gen(unit,0),byMaterial=new Map();
+        generated.forEach((part,partIndex)=>{
+          const count=Math.max(0,Math.floor(Number(part.q)||0));
+          for(let copy=0;copy<count;copy++){
+            const item={...part,q:1,cutId:'grain-'+templates+'-'+partIndex+'-'+copy};
+            if(!byMaterial.has(item.mid))byMaterial.set(item.mid,[]);
+            byMaterial.get(item.mid).push(item);pieces++;
+          }
+        });
+        for(const [materialId,items] of byMaterial){
+          materialGroups++;
+          const material=MT(Number(materialId));
+          if(!material){failures.push({template:name,error:'missing material',materialId});continue}
+          const candidates=opt(items,material,false),plan=Array.isArray(candidates)?candidates[0]:null;
+          if(!plan){failures.push({template:name,error:'optimizer returned no grain-locked plan',material:material.n});continue}
+          const placedItems=plan.s.flatMap(sheet=>sheet.pl),unfitItems=plan.un||[];
+          placed+=placedItems.length;unfit+=unfitItems.length;
+          if(placedItems.length+unfitItems.length!==items.length)
+            failures.push({template:name,error:'piece count mismatch',expected:items.length,placed:placedItems.length,unfit:unfitItems.length});
+          const ids=[...placedItems,...unfitItems].map(item=>item.p?.cutId||item.cutId);
+          const expected=new Set(items.map(item=>item.cutId)),actual=new Set(ids);
+          if(actual.size!==expected.size||[...expected].some(id=>!actual.has(id)))
+            failures.push({template:name,error:'piece identity mismatch'});
+          const errors=verify(plan);
+          if(errors)failures.push({template:name,error:'grain/geometry/kerf verification',count:errors,material:material.n});
+          for(const item of placedItems){
+            const p=item.p,expectedW=p.grainAlongL===false?p.w:p.l,expectedH=p.grainAlongL===false?p.l:p.w;
+            if(Math.abs(item.w-expectedW)>.001||Math.abs(item.h-expectedH)>.001)
+              failures.push({template:name,error:'grain axis rotated',piece:p.n,expected:[expectedW,expectedH],actual:[item.w,item.h]});
+          }
+        }
+        templates++;
+      }
+      return {templates,pieces,placed,unfit,materialGroups,failures};
+    });
+    if(catalogGrainAudit.templates<180||catalogGrainAudit.pieces<1000||catalogGrainAudit.failures.length)
+      throw new Error('Full catalog grain-locked audit failed: '+JSON.stringify(catalogGrainAudit));
+    console.log('FULL_CATALOG_GRAIN_AUDIT '+JSON.stringify(catalogGrainAudit));
     // Negative numeric inputs must never create negative costs, dimensions or quantities.
     const negativeInputAudit=await page.evaluate(()=>{
       const saved=JSON.parse(JSON.stringify(S)),pricebook=localStorage.getItem('hw_device_pricebook_v1');
