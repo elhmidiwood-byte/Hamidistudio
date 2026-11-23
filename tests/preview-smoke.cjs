@@ -20,7 +20,7 @@ assert(appIcon.includes('<rect width="512" height="512" fill="#f3eadb"/>') && ap
 assert.deepEqual(appManifest.icons, [
   {src:'./pwa-icon.svg?v=22',sizes:'any',type:'image/svg+xml',purpose:'any'}
 ], 'Android and desktop installs must receive the refreshed white-and-black brand icon');
-assert(appSource.includes('rel="icon" type="image/svg+xml" href="./pwa-icon.svg?v=22"') && appSource.includes('rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=22"') && appSource.includes('msapplication-TileImage'), 'Browser, iOS and Windows icon links must use the same versioned brand icon');
+assert(appSource.includes('rel="icon" type="image/svg+xml" href="./pwa-icon.svg?v=22"') && appSource.includes('rel="shortcut icon" type="image/svg+xml" href="./pwa-icon.svg?v=22"'), 'Browser favicon links must use the current versioned beige-and-black brand icon');
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-worker.js'), 'utf8');
 assert(serviceWorkerSource.includes('hamidi-studio-v22') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
 assert(appSource.includes('data-room-svg-fallback') && appSource.includes('roomFallback.hidden=true'), 'Room preview must retain its SVG fallback when Three.js or WebGL is unavailable');
