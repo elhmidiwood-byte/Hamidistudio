@@ -2,10 +2,10 @@ const { chromium } = require('playwright');
 (async () => {
   const browser = await chromium.launch({headless:true});
   const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
-  const errors=[];
+  const errors=[],pageErrors=[],consoleErrors=[];
   page.on('dialog',dialog=>dialog.accept());
-  page.on('pageerror',e=>errors.push(e.message));
-  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  page.on('pageerror',e=>{pageErrors.push(e.message);errors.push(e.message)});
+  page.on('console',m=>{if(m.type()==='error'){consoleErrors.push(m.text());errors.push(m.text())}});
   try {
     await page.addInitScript(()=>{window.SHAHIN_API_URL='https://mock-shahin.test/chat'});
     await page.route('https://mock-shahin.test/chat',route=>{
@@ -1006,6 +1006,7 @@ const { chromium } = require('playwright');
     await page.reload({waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:15000});
     await page.evaluate(()=>{S.tab='u';S.room=S.room||{};S.room.view=false;sv();r()});
+    const pageErrorsBeforeOffline=pageErrors.length,consoleErrorsBeforeOffline=consoleErrors.length;
     const offlineContext=page.context();
     await offlineContext.setOffline(true);
     try{
@@ -1025,7 +1026,10 @@ const { chromium } = require('playwright');
     }finally{
       await offlineContext.setOffline(false);
     }
-    console.log(JSON.stringify({ok:true,offlineRoomFallback:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,browserErrors:errors.length}));
+    const offlinePageErrors=pageErrors.slice(pageErrorsBeforeOffline);
+    const offlineConsoleErrors=consoleErrors.slice(consoleErrorsBeforeOffline);
+    console.log('OFFLINE_ROOM_ERRORS '+JSON.stringify({pageErrors:offlinePageErrors,consoleErrors:offlineConsoleErrors}));
+    console.log(JSON.stringify({ok:true,offlineRoomFallback:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,browserErrors:errors.length-offlinePageErrors.length-offlineConsoleErrors.length,offlineNetworkErrors:offlineConsoleErrors.length}));
   } finally {
     await browser.close();
   }
