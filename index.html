@@ -2857,8 +2857,8 @@ function mount(root){
   else if(wall==='right'){x=s.W/100-d/2-wallGap;z=along+w/2;rot=-Math.PI/2}
   else{x=d/2+wallGap;z=along+w/2;rot=Math.PI/2}
   /* Align the actual lowest mesh vertex with the floor, not an assumed part.y value. */
-  const bounds=new THREE.Box3().setFromObject(g),baseY=Number.isFinite(bounds.min.y)?bounds.min.y:0;
-  g.position.set(x,height-baseY,z);g.rotation.y=rot;g.userData={...item,wall,x:along*100,y:height*100}; 
+  const baseY=g.children.reduce((min,child)=>{if(!child.geometry)return min;if(!child.geometry.boundingBox)child.geometry.computeBoundingBox();return Math.min(min,child.position.y+child.geometry.boundingBox.min.y)},Infinity);
+  g.position.set(x,height-(Number.isFinite(baseY)?baseY:0),z);g.rotation.y=rot;g.userData={...item,wall,x:along*100,y:height*100}; 
  }
  state.items.forEach(x=>makeUnit(x));
  window.hwRoom3dAudit=()=>Array.from(groups.entries()).map(([key,g])=>{const item=g.userData,box=new THREE.Box3().setFromObject(g),limit=(item.wall==='back'||item.wall==='front'?state.W:state.L)/100,start=(Number(item.x)||0)/100,end=start+(Number(item.w)||0)/100;return {key,minY:box.min.y,maxY:box.max.y,wall:item.wall,overflow:Math.max(0,-start,end-limit)}});
