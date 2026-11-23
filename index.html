@@ -2140,6 +2140,15 @@ r();
    if(ix<0)return;
    const src=adjusted[ix],unitQty=Math.max(1,+u.q||1);
    if(src.q<unitQty)return;
+   if(part.id==='back'){
+    const bk=MT(src.mid,'k'),UL=Math.max(1,bk.L-2*S.p.trim),UW=Math.max(1,bk.W-2*S.p.trim);
+    const A=Math.max(+part.height||0,+part.width||0),B=Math.min(+part.height||0,+part.width||0);
+    if(!(A>0&&B>0))return;
+    const splitA=Math.max(1,Math.ceil(A/UL)),splitB=Math.max(1,Math.ceil(B/UW)),a=A/splitA,b=B/splitB,count=splitA*splitB;
+    adjusted.splice(ix,1);
+    adjusted.push({...src,n:count>1?'ظهر (مقسوم لأجزاء)':'ظهر',l:Math.max(a,b),w:Math.min(a,b),grainAlongL:a>=b,q:count*unitQty,E:0,hwPartId:part.id});
+    return;
+   }
    let a=part.width,b=part.depth;
    if(freeInfo){
     a=part[freeInfo.axis]-(freeInfo.offset||0);
