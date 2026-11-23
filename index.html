@@ -299,6 +299,7 @@ main{padding-bottom:96px}
 .hw-room-svg canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 .hw-room-svg-fallback{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;background:#eee9df}
 .hw-room-svg-fallback[hidden]{display:none!important}
+.hw-room-svg-fallback[hidden]{display:none!important}
 .hw-room-svg canvas:active{cursor:grabbing}
 .hw-room-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
 .hw-room-actions button{flex:1;min-width:95px}
@@ -2841,7 +2842,7 @@ function mount(root){
  const target=new THREE.Vector3(roomW*.5,roomH*.42,roomL*.5);
  const camera=new THREE.PerspectiveCamera(54,1,.025,Math.max(100,maxRoom*10));
  camera.position.copy(target).add(new THREE.Vector3(maxRoom*1.1,maxRoom*.78,maxRoom*.9));
- const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.domElement.style.touchAction='none';renderer.domElement.style.userSelect='none';renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);const roomFallback=root.querySelector('[data-room-svg-fallback]');if(roomFallback)roomFallback.hidden=true;
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.domElement.style.touchAction='none';renderer.domElement.style.userSelect='none';renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);const roomFallback=root.querySelector('[data-room-svg-fallback]');if(roomFallback){roomFallback.hidden=true;roomFallback.style.display='none';}
  const controls=new OrbitControls(camera,renderer.domElement);
  controls.enableDamping=true;controls.dampingFactor=.085;controls.enablePan=true;controls.screenSpacePanning=true;controls.panSpeed=.72;
  controls.enableRotate=true;controls.enableZoom=true;controls.zoomSpeed=.78;controls.rotateSpeed=.56;
