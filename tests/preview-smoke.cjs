@@ -1011,8 +1011,8 @@ const { chromium } = require('playwright');
     const incompleteQuoteGuardAudit=await page.evaluate(()=>{
       const old={u:S.u,sel:S.sel,cust:S.cust,strategy:S.cutStrategy,ord:S.ord};
       try{
-        const name='سرير مزدوج (راسية عالية)';
-        S.u=[nu(name,TPL[name])];S.sel=0;S.cutStrategy='grain';S.cust=1;S.ord='';
+        const name='دولاب 6 ضلف';
+        S.u=[nu(name,{...TPL[name],w:400,divs:0,q:1})];S.sel=0;S.cutStrategy='grain';S.cust=1;S.ord='';
         const c=calc(),html=tCost(),order=ordAuto(),archive=hwArchiveSummary(),orderHtml=tOrder();
         return {
           unfitCount:c.unfitCount,
