@@ -2863,7 +2863,7 @@ function mount(root){
   g.updateMatrixWorld(true);g.userData={...item,wall,x:along*100,y:height*100}; 
  }
  state.items.forEach(x=>makeUnit(x));
- window.hwRoom3dAudit=()=>Array.from(groups.entries()).map(([key,g])=>{const item=g.userData,box=new THREE.Box3().setFromObject(g),limit=(item.wall==='back'||item.wall==='front'?state.W:state.L)/100,start=(Number(item.x)||0)/100,end=start+(Number(item.w)||0)/100;return {key,minY:box.min.y,maxY:box.max.y,wall:item.wall,overflow:Math.max(0,-start,end-limit)}});
+ window.hwRoom3dAudit=()=>Array.from(groups.entries()).map(([key,g])=>{const item=g.userData,box=new THREE.Box3().setFromObject(g),limit=(item.wall==='back'||item.wall==='front'?state.W:state.L)/100,start=(Number(item.x)||0)/100,end=start+(Number(item.w)||0)/100;return {key,minY:box.min.y,maxY:box.max.y,requestedY:(Number(item.y)||0)/100,wall:item.wall,overflow:Math.max(0,-start,end-limit)}});
  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(300,host.clientHeight||390);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};resize();
  const ro=new ResizeObserver(resize);ro.observe(host);
  const touchPts=new Map();
