@@ -297,6 +297,7 @@ main{padding-bottom:96px}
 <style id="HW_ROOM_THREE_POLISH">
 .hw-room-svg{width:100%;height:clamp(300px,55vw,520px);min-height:300px;border-radius:11px;touch-action:none}
 .hw-room-svg canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.hw-room-svg-fallback{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;background:#eee9df}
 .hw-room-svg canvas:active{cursor:grabbing}
 .hw-room-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
 .hw-room-actions button{flex:1;min-width:95px}
@@ -897,12 +898,12 @@ function rmInit(){
 }
 const rmDim=x=>({w:Math.max(1,+x.u.w||60),h:Math.max(1,+x.u.h||80),d:Math.max(1,+FD(x.u)||55)});
 const rmSafe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function rm3dMarkup(){
+function rmRoomSvgMarkup(){
  const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),W=R.W,L=R.L,H=R.H,scale=Math.min(690/((W+L)*.72),390/(H*.86+(W+L)*.35)),angle=((rmCamera%4)+4)%4*Math.PI/2,cx=W/2,cy=L/2;
  const project=(x,y,z=0)=>{const dx=x-cx,dy=y-cy,rx=dx*Math.cos(angle)-dy*Math.sin(angle),ry=dx*Math.sin(angle)+dy*Math.cos(angle);return[380+(rx-ry)*scale*.72,425+(rx+ry)*scale*.35-z*scale*.86]};
  const pts=a=>a.map(v=>{const p=project(v[0],v[1],v[2]||0);return p.map(n=>n.toFixed(1)).join(',')}).join(' ');
  const poly=(a,fill,stroke='#806d54',sw=1)=>'<polygon points="'+pts(a)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
- let out='<svg class="hw-room-svg" viewBox="0 0 760 500" role="img" aria-label="معاينة الغرفة ثلاثية الأبعاد">';
+ let out='<svg class="hw-room-svg-fallback" data-room-svg-fallback viewBox="0 0 760 500" role="img" aria-label="معاينة الغرفة ثلاثية الأبعاد">';
  out+=poly([[0,0,0],[W,0,0],[W,L,0],[0,L,0]],'#cfc7ba','#a89b87',1.5);
  out+=poly([[0,0,0],[W,0,0],[W,0,H],[0,0,H]],'#eee9df','#b9ad9c',1.5);
  out+=poly([[W,0,0],[W,L,0],[W,L,H],[W,0,H]],'#e5dfd4','#b9ad9c',1.5);
@@ -930,8 +931,8 @@ function rm3dMarkup(){
 
 /* Interactive perspective room renderer (Three.js). The original SVG remains the offline fallback. */
 function rm3dMarkup(){
- const R=S.room||{W:400,L:300,H:270},I=rmInit();
- return '<div class="hw-room-svg" data-room-scene style="position:relative;height:clamp(300px,58vh,520px);min-height:300px;overflow:hidden;background:#eee9df"><div data-room-canvas style="position:absolute;inset:0"></div><div style="position:absolute;left:8px;top:8px;padding:5px 8px;border-radius:7px;background:#ffffffd9;color:#51432f;font-size:11px;pointer-events:none">'+R.W+' × '+R.L+' × '+R.H+' سم</div><span style="display:none">'+R.W+' × '+R.L+' × '+R.H+' سم</span></div>';
+ const R=S.room||{W:400,L:300,H:270};
+ return '<div class="hw-room-svg" data-room-scene style="position:relative;height:clamp(300px,58vh,520px);min-height:300px;overflow:hidden;background:#eee9df"><div data-room-canvas style="position:absolute;inset:0"></div>'+rmRoomSvgMarkup()+'<div style="position:absolute;left:8px;top:8px;padding:5px 8px;border-radius:7px;background:#ffffffd9;color:#51432f;font-size:11px;pointer-events:none">'+R.W+' × '+R.L+' × '+R.H+' سم</div><span style="display:none">'+R.W+' × '+R.L+' × '+R.H+' سم</span></div>';
 }
 window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),finish=window.hwGetRoomFinishData?.()||{key:'5085',texture:null,colors:['#a77b50','#735034','#d0a574']};return {W:R.W,L:R.L,H:R.H,selected:rmSel,finish,items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0},model=window.hwGetDesignModel?.(it.u),dims=model?.dimensions||{width:+it.u.w||60,height:+it.u.h||80,depth:+FD(it.u)||55};return {key:it.key,name:it.n,w:dims.width,h:dims.height,d:dims.depth,parts:model?.parts||[],wall:p.wall||'back',x:+p.x||0,y:+p.z||0}})}};
 window.hwRoom3dSelect=key=>{rmSel=key;const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()};
@@ -2826,7 +2827,7 @@ function mount(root){
  const target=new THREE.Vector3(roomW*.5,roomH*.42,roomL*.5);
  const camera=new THREE.PerspectiveCamera(48,1,.025,Math.max(100,maxRoom*10));
  camera.position.set(roomW+maxRoom*.92,roomH+maxRoom*1.08,roomL+maxRoom*.98);
- const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.domElement.style.touchAction='none';renderer.domElement.style.userSelect='none';renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.domElement.style.touchAction='none';renderer.domElement.style.userSelect='none';renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);const roomFallback=root.querySelector('[data-room-svg-fallback]');if(roomFallback)roomFallback.hidden=true;
  const controls=new OrbitControls(camera,renderer.domElement);
  controls.enableDamping=true;controls.dampingFactor=.085;controls.enablePan=true;controls.screenSpacePanning=true;controls.panSpeed=.72;
  controls.enableRotate=true;controls.enableZoom=true;controls.zoomSpeed=.62;controls.rotateSpeed=.48;
