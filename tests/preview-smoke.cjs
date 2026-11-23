@@ -980,7 +980,7 @@ const { chromium } = require('playwright');
           pieceCount+=items.length;const choices=opt(items,MT(+id),false),result=choices?.[0];
           if(!result){failures.push({template:name,material:id,error:'optimizer returned no plan'});continue}
           const errors=verify(result);unfitCount+=result.un.length;templateUnfit+=result.un.length;
-          if(result.un.length){const board=MT(+id);unfitDetails.push({template:name,material:id,boardLength:board.L-2*S.p.trim,boardWidth:board.W-2*S.p.trim,parts:result.un.map(p=>({name:p.n,length:p.l,width:p.w,grainAlongL:p.grainAlongL,thickness:p.th}))});}
+          if(result.un.length){const board=MT(+id),backBoard=MT(u.km,'k'),backA=Math.max(Math.max(10,+u.h-Math.max(0,+u.pl||0)),+u.w-2*MT(u.bm,'b').t/10),backB=Math.min(Math.max(10,+u.h-Math.max(0,+u.pl||0)),+u.w-2*MT(u.bm,'b').t/10),backUL=backBoard.L-2*S.p.trim,backUW=backBoard.W-2*S.p.trim;let splitA=backA,splitB=backB,splitCount=1;if(splitB>backUW){splitCount=Math.ceil(splitB/backUW);splitB=splitB/splitCount}if(splitA>backUL){const k=Math.ceil(splitA/backUL);splitA=splitA/k;splitCount*=k}unfitDetails.push({template:name,material:id,boardLength:board.L-2*S.p.trim,boardWidth:board.W-2*S.p.trim,unit:{w:u.w,h:u.h,back:u.back,km:u.km},backBoard:{id:backBoard.id,L:backBoard.L,W:backBoard.W,trim:S.p.trim},backSplit:{A:backA,B:backB,splitA,splitB,splitCount},parts:result.un.map(p=>({name:p.n,length:p.l,width:p.w,grainAlongL:p.grainAlongL,thickness:p.th}))});}
           if(errors)failures.push({template:name,material:id,error:'final grain/geometry verifier',errors});
           if(result.s.reduce((n,sh)=>n+sh.pl.length,0)+result.un.length!==items.length)failures.push({template:name,material:id,error:'piece count mismatch'});
         }
