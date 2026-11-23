@@ -1024,31 +1024,37 @@ TY.corner={lab:{w:'طول الذراع الأولى سم',h:'الارتفاع ا
 GX.corner=(u,P,t)=>{
  const A=Math.max(30,+u.w||90),B=Math.max(30,+u.w2||A),d=Math.max(20,Math.min(+u.d||58,A-2*t,B-2*t));
  const body=Math.max(10,+u.h-Math.max(0,+u.pl||0)),pl=Math.max(0,+u.pl||0),shelfN=Math.max(0,Math.floor(+u.shelves||0)),fm=fmid(u);
- const add=(id,n,a,b,q,m,ea=0,eb=0,mid)=>{const before=P.o.length;P(n,a,b,q,m,ea,eb,mid);if(P.o.length>before)P.o[P.o.length-1].hwPartId=id};
  const armA=Math.max(10,A-d-t),armB=Math.max(10,B-d-t),doorA=Math.max(0,armA-1.2),doorB=Math.max(0,armB-1.2);
- add('corner-side-a','جنب خارجي الذراع الأول',body,d,1,'b',1,0);
- add('corner-side-b','جنب خارجي الذراع الثاني',body,B-d,1,'b',1,0);
- add('corner-end-a','جنب نهاية الذراع الأول',body,d,1,'b',1,0);
- add('corner-end-b','جنب نهاية الذراع الثاني',body,d,1,'b',1,0);
- add('corner-top-a','سقف الذراع الأول',A-2*t,d,1,'b',1,0);
- add('corner-top-b','سقف الذراع الثاني',A-t,B-d-t,1,'b',1,0);
- add('corner-base-a','قاعدة الذراع الأول',A-2*t,d,1,'b',1,0);
- add('corner-base-b','قاعدة الذراع الثاني',A-t,B-d-t,1,'b',1,0);
+ const add=(id,n,axes,q,m,ea=0,eb=0,mid,defaults)=>{
+  const e=u.hw3dDims&&u.hw3dDims[id]||{},v=defaults||{};
+  const dims={width:Math.max(.1,Math.min(A,+e.width||v.width)),height:Math.max(.1,Math.min(body,+e.height||v.height)),depth:Math.max(.1,Math.min(B,+e.depth||v.depth))};
+  const a=dims[axes[0]],b=dims[axes[1]],before=P.o.length;
+  P(n,a,b,q,m,ea,eb,mid);
+  if(P.o.length>before)P.o[P.o.length-1].hwPartId=id;
+ };
+ add('corner-side-a','جنب خارجي الذراع الأول',['height','depth'],1,'b',1,0,null,{width:t,height:body,depth:d});
+ add('corner-side-b','جنب خارجي الذراع الثاني',['height','depth'],1,'b',1,0,null,{width:t,height:body,depth:B-d});
+ add('corner-end-a','جنب نهاية الذراع الأول',['height','depth'],1,'b',1,0,null,{width:t,height:body,depth:d});
+ add('corner-end-b','جنب نهاية الذراع الثاني',['height','width'],1,'b',1,0,null,{width:d,height:body,depth:t});
+ add('corner-top-a','سقف الذراع الأول',['width','depth'],1,'b',1,0,null,{width:A-2*t,height:t,depth:d});
+ add('corner-top-b','سقف الذراع الثاني',['width','depth'],1,'b',1,0,null,{width:A-t,height:t,depth:B-d-t});
+ add('corner-base-a','قاعدة الذراع الأول',['width','depth'],1,'b',1,0,null,{width:A-2*t,height:t,depth:d});
+ add('corner-base-b','قاعدة الذراع الثاني',['width','depth'],1,'b',1,0,null,{width:A-t,height:t,depth:B-d-t});
  if(u.back){
-  add('corner-back-a','ظهر الذراع الأول',A-2*t,body,1,'k');
-  add('corner-back-b','ظهر الذراع الثاني',body,B-d-t,1,'k');
- }
- if(+u.doors>0){
-  add('corner-door-a','ضلفة الذراع الأول',Math.max(1,body-t),doorA,1,'b',2,2,fm);
-  add('corner-door-b','ضلفة الذراع الثاني',Math.max(1,body-t),doorB,1,'b',2,2,fm);
- }
- for(let i=0;i<shelfN;i++){
-  add('corner-shelf-a-'+i,'رف الذراع الأول '+(i+1),armA,d-1.5,1,'b',1,0);
-  add('corner-shelf-b-'+i,'رف الذراع الثاني '+(i+1),d-t,B-d-t-1.5,1,'b',1,0);
+  add('corner-back-a','ظهر الذراع الأول',['width','height'],1,'k',0,0,null,{width:A-2*t,height:body,depth:Math.max(.5,MT(u.km,'k').t/10)});
+  add('corner-back-b','ظهر الذراع الثاني',['height','depth'],1,'k',0,0,null,{width:Math.max(.5,MT(u.km,'k').t/10),height:body,depth:B-d-t});
  }
  if(pl){
-  add('corner-plinth-a','وزرة الذراع الأول',armA,pl,1,'b');
-  add('corner-plinth-b','وزرة الذراع الثاني',B-d-t,pl,1,'b');
+  add('corner-plinth-a','وزرة الذراع الأول',['width','height'],1,'b',0,0,null,{width:armA,height:pl,depth:t});
+  add('corner-plinth-b','وزرة الذراع الثاني',['depth','height'],1,'b',0,0,null,{width:t,height:pl,depth:armB});
+ }
+ if(+u.doors>0){
+  add('corner-door-a','ضلفة الذراع الأول',['height','width'],1,'b',2,2,fm,{width:doorA,height:Math.max(1,body-t),depth:t});
+  add('corner-door-b','ضلفة الذراع الثاني',['height','depth'],1,'b',2,2,fm,{width:t,height:Math.max(1,body-t),depth:doorB});
+ }
+ for(let i=0;i<shelfN;i++){
+  add('corner-shelf-a-'+i,'رف الذراع الأول '+(i+1),['width','depth'],1,'b',1,0,null,{width:armA,height:t,depth:d-1.5});
+  add('corner-shelf-b-'+i,'رف الذراع الثاني '+(i+1),['width','depth'],1,'b',1,0,null,{width:d-t,height:t,depth:B-d-t-1.5});
  }
  return P.o
 };
