@@ -300,14 +300,13 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!dragStart?.screenCenter?.visible||!dragStart.wallDropPoints?.length)throw new Error('Room drag test could not locate a rendered unit and visible wall targets: '+JSON.stringify(dragStart));
     const dragTarget=dragStart.wallDropPoints.find(x=>x.wall!==dragStart.wall&&x.visible);
     if(!dragTarget)throw new Error('Room drag test has no alternate visible wall target: '+JSON.stringify(dragStart.wallDropPoints));
-    await page.locator('[data-room-canvas]').evaluate((el,p)=>{
-      const canvas=el.querySelector('canvas');if(!canvas)throw new Error('Three.js room canvas is missing');
-      const send=(type,x,y)=>canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:41,pointerType:'mouse',isPrimary:true,button:0,clientX:x,clientY:y}));
-      send('pointerdown',p.start.x,p.start.y);send('pointermove',p.target.x,p.target.y);send('pointerup',p.target.x,p.target.y);
-    },{start:dragStart.screenCenter,target:dragTarget});
+    await page.mouse.move(dragStart.screenCenter.x,dragStart.screenCenter.y);
+    await page.mouse.down();
+    await page.mouse.move(dragTarget.x,dragTarget.y,{steps:8});
+    await page.mouse.up();
     await page.waitForTimeout(180);
     const dragged=await page.evaluate(()=>window.hwRoom3dState?.()?.items?.[0]||null);
-    if(!dragged||dragged.wall!==dragTarget.wall)throw new Error('Dragging a room unit to another visible wall did not change its wall: '+JSON.stringify({dragTarget,dragged}));
+    if(!dragged||dragged.wall!==dragTarget.wall)throw new Error('Dragging a room unit to another visible wall did not change its wall: '+JSON.stringify({dragStart,dragTarget,dragged}));
     if(!Number.isFinite(dragged.x)||!Number.isFinite(dragged.y)||dragged.x<0||dragged.y<0)throw new Error('Room drag produced invalid unit coordinates: '+JSON.stringify(dragged));
     await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove(item.key,'back',0,0)});
     const roomModel=await page.evaluate(()=>{const state=window.hwRoom3dState?.(),item=state?.items?.[0];return {parts:item?.parts?.length||0,finish:state?.finish?.key,expectedFinish:window.hwGetRoomFinishData?.().key}});
