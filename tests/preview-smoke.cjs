@@ -808,6 +808,24 @@ const { chromium } = require('playwright');
     });
     if(cuttingPropertyAudit.cases!==36||cuttingPropertyAudit.failures.length)
       throw new Error('Cutting property tests failed: '+JSON.stringify(cuttingPropertyAudit));
+    // Negative numeric inputs must never create negative costs, dimensions or quantities.
+    const negativeInputAudit=await page.evaluate(()=>{
+      const saved=JSON.parse(JSON.stringify(S)),pricebook=localStorage.getItem('hw_device_pricebook_v1');
+      try{
+        S.u=[nu('اختبار منع القيم السالبة',{...TPL['وحدة أرضية ضلفتين']})];S.sel=0;
+        const mat=S.mats.find(x=>x.k==='b'),acc=S.acc.find(x=>x.rule==='m')||S.acc[0];
+        setM(mat.id,'price',-123);setM(mat.id,'L',-244);
+        setA(acc.id,'price',-35);setAo(acc.id,-4);
+        upd('q',-2);setP('cut',-50);
+        return {materialPrice:mat.price,boardLength:mat.L,accessoryPrice:acc.price,manualAccessoryQty:U().ao?.[acc.id],unitQty:U().q,cutPrice:S.p.cut};
+      }finally{
+        S=saved;
+        if(pricebook===null)localStorage.removeItem('hw_device_pricebook_v1');else localStorage.setItem('hw_device_pricebook_v1',pricebook);
+        sv();r();
+      }
+    });
+    if(Object.values(negativeInputAudit).some(x=>typeof x==='number'&&x<0))
+      throw new Error('Negative numeric input was not safely rejected: '+JSON.stringify(negativeInputAudit));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
   } finally {
