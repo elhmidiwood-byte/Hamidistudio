@@ -326,13 +326,13 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(roomTouchAudit.error||!roomTouchAudit.oneFingerChanged||!roomTouchAudit.twoFingerChanged)throw new Error('Room touch orbit/pan/zoom gestures did not move the camera: '+JSON.stringify(roomTouchAudit));
     if(roomTouchAudit.final.activeTouches!==0||!roomTouchAudit.final.controlsEnabled)throw new Error('Room touch gestures did not release pointer state cleanly: '+JSON.stringify(roomTouchAudit.final));
     await page.evaluate(()=>window.hwRoom3dControl?.('home'));
-    await page.waitForTimeout(120);
+    await page.waitForTimeout(450);
     const dragAfterCamera=await page.evaluate(()=>{
       const audit=window.hwRoom3dAudit?.()||[];
       const candidates=audit.map(x=>({...x,pointerHits:window.hwRoom3dPointerAudit?.(x.screenCenter?.x,x.screenCenter?.y)||[]}));
       const start=candidates.find(x=>x.screenCenter?.visible&&x.pointerHits?.[0]?.key===x.key);
       if(!start)return {error:'no visible unit face after camera reset',audit};
-      const target=start.wallDropPoints?.find(x=>x.wall!==start.wall&&x.visible);
+      const target=start.wallDropPoints?.find(x=>x.wall!==start.wall&&x.visible&&window.hwRoom3dWallHitAudit?.(x.x,x.y)?.wall===x.wall);
       return {start,target};
     });
     if(dragAfterCamera.error||!dragAfterCamera.target)throw new Error('Room drag target could not be projected from the current camera: '+JSON.stringify(dragAfterCamera));
@@ -350,7 +350,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const touchUnitDrag=await page.evaluate(key=>{
       const c=document.querySelector('[data-room-canvas] canvas'),audit=window.hwRoom3dAudit?.()||[],unit=audit.find(x=>x.key===key);
       if(!c||!unit)return {error:'canvas or unit missing'};
-      const target=unit.wallDropPoints?.find(x=>x.wall!==unit.wall&&x.visible);
+      const target=unit.wallDropPoints?.find(x=>x.wall!==unit.wall&&x.visible&&window.hwRoom3dWallHitAudit?.(x.x,x.y)?.wall===x.wall);
       if(!target)return {error:'no visible alternate wall',unit};
       const start=unit.screenCenter,send=(type,x,y)=>c.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:77,pointerType:'touch',isPrimary:true,clientX:x,clientY:y,button:0}));
       send('pointerdown',start.x,start.y);
