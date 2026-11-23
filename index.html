@@ -783,7 +783,7 @@ function rm3dMarkup(){
 /* Interactive perspective room renderer (Three.js). The original SVG remains the offline fallback. */
 function rm3dMarkup(){
  const R=S.room||{W:400,L:300,H:270},I=rmInit();
- return '<div class="hw-room-svg" data-room-scene style="position:relative;min-height:330px;overflow:hidden;background:#eee9df"><div data-room-canvas style="position:absolute;inset:0"></div><div style="position:absolute;left:8px;top:8px;padding:5px 8px;border-radius:7px;background:#ffffffd9;color:#51432f;font-size:11px;pointer-events:none">'+R.W+' × '+R.L+' × '+R.H+' سم</div><button type="button" data-rm-walls style="position:absolute;right:8px;top:8px;padding:7px 10px;border:1px solid #b7a27f;border-radius:8px;background:#76542e;color:#fff;font-size:11px;font-weight:700">إظهار الحيطان</button><span style="display:none">'+R.W+' × '+R.L+' × '+R.H+' سم</span></div>';
+ return '<div class="hw-room-svg" data-room-scene style="position:relative;min-height:330px;overflow:hidden;background:#eee9df"><div data-room-canvas style="position:absolute;inset:0"></div><div style="position:absolute;left:8px;top:8px;padding:5px 8px;border-radius:7px;background:#ffffffd9;color:#51432f;font-size:11px;pointer-events:none">'+R.W+' × '+R.L+' × '+R.H+' سم</div><span style="display:none">'+R.W+' × '+R.L+' × '+R.H+' سم</span></div>';
 }
 window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),finish=window.hwGetRoomFinishData?.()||{key:'5085',texture:null,colors:['#a77b50','#735034','#d0a574']};return {W:R.W,L:R.L,H:R.H,selected:rmSel,finish,items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0},model=window.hwGetDesignModel?.(it.u),dims=model?.dimensions||{width:+it.u.w||60,height:+it.u.h||80,depth:+FD(it.u)||55};return {key:it.key,name:it.n,w:dims.width,h:dims.height,d:dims.depth,parts:model?.parts||[],wall:p.wall||'back',x:+p.x||0,y:+p.z||0}})}};
 window.hwRoom3dSelect=key=>{rmSel=key;const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()};
@@ -2544,9 +2544,16 @@ function mount(root){
  wall(state.W/100,state.H/100,.035,state.W/200,state.H/200,state.L/100+.0175,wallMat);
  wall(.035,state.H/100,state.L/100,-.0175,state.H/200,state.L/200,wallMat2);
  wall(.035,state.H/100,state.L/100,state.W/100+.0175,state.H/200,state.L/200,wallMat2);
- let wallsVisible=false;wallObjects.forEach(o=>o.visible=false);
- const wallToggle=root.querySelector('[data-rm-walls]');
- if(wallToggle)wallToggle.addEventListener('click',()=>{wallsVisible=!wallsVisible;wallObjects.forEach(o=>o.visible=wallsVisible);wallToggle.textContent=wallsVisible?'إخفاء الحيطان':'إظهار الحيطان'});
+ // Keep the room enclosed; hide only the wall directly facing the camera.
+ wallObjects.forEach(o=>o.visible=true);
+ const updateCameraSideWall=()=>{
+  const dx=camera.position.x-state.W/200,dz=camera.position.z-state.L/200;
+  let facing;
+  if(Math.abs(dz)>=Math.abs(dx))facing=dz>=0?1:0; // front / back
+  else facing=dx>=0?3:2; // right / left
+  wallObjects.forEach((o,i)=>{o.visible=i!==facing});
+ };
+ updateCameraSideWall();
  const grid=new THREE.GridHelper(Math.max(state.W,state.L)/100,Math.max(2,Math.round(Math.max(state.W,state.L)/25)),0xb7ad9e,0xd8d1c6);grid.position.set(state.W/200,.003,state.L/200);scene.add(grid);
  const groups=new Map(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
  const finishTextures=new Map();
@@ -2666,7 +2673,7 @@ function mount(root){
  renderer.domElement.addEventListener('pointerup',end);
  renderer.domElement.addEventListener('pointercancel',end);
   const sync=()=>{const fresh=window.hwRoom3dState?.();if(!fresh)return;state=fresh;for(const g of groups.values()){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(v=>v.dispose())}})}groups.clear();state.items.forEach(item=>makeUnit(item));};
- const tick=()=>{if(!mounts.has(root))return;controls.update();renderer.render(scene,camera);requestAnimationFrame(tick)};mounts.set(root,{scene,camera,controls,renderer,ro,host,sync});tick();
+ const tick=()=>{if(!mounts.has(root))return;controls.update();updateCameraSideWall();renderer.render(scene,camera);requestAnimationFrame(tick)};mounts.set(root,{scene,camera,controls,renderer,ro,host,sync});tick();
 }
 window.hwRoom3dMount=mount;
 window.hwRoom3dRefresh=()=>{const root=document.querySelector('#pv [data-room-scene]');if(!root)return;const mounted=mounts.get(root);if(mounted?.sync)mounted.sync();else mount(root)};
