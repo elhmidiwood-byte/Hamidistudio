@@ -315,6 +315,38 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(roomCollisionCheck.collisions.length)throw new Error('Room units overlap and cannot be selected independently: '+JSON.stringify(roomCollisionCheck));
     const wallBoundsAudit=await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(!item)return[];return ['back','front','left','right'].map(wall=>{window.hwRoom3dMove(item.key,wall,99999,99999);const state=window.hwRoom3dState(),current=state.items.find(x=>x.key===item.key),limit=(wall==='back'||wall==='front'?state.W:state.L);return {wall,x:current.x,maxX:Math.max(0,limit-current.w),y:current.y,maxY:Math.max(0,state.H-current.h)}})});
     if(wallBoundsAudit.some(x=>x.x>x.maxX+0.01||x.y>x.maxY+0.01))throw new Error('Room units must be clamped inside all four wall ends and below the ceiling: '+JSON.stringify(wallBoundsAudit));
+    // Exhaustive room placement matrix: every non-door catalog template on all four walls,
+    // plus every bed template on the floor. This exercises the production placement API.
+    const exhaustiveRoomPlacementAudit=await page.evaluate(()=>{
+      const saved=JSON.parse(JSON.stringify(S)),walls=['back','front','left','right'],failures=[];
+      let templates=0,wallPlacements=0,floorPlacements=0;
+      try{
+        for(const [name,template] of Object.entries(TPL)){
+          if(!template||template.ty==='door')continue;
+          const u=nu(name,template);u.q=1;
+          S.u=[u];S.sel=0;
+          const model=window.hwGetDesignModel?.(u),dims=model?.dimensions||{width:+u.w||60,height:+u.h||80,depth:+FD(u)||55};
+          const W=Math.max(500,dims.width+80),L=Math.max(500,dims.width+80),H=Math.max(320,dims.height+80);
+          S.room={W,L,H,p:{}};rmInit();
+          const key='0:0',bed=u.ty==='bed',sides=bed?['floor']:walls;
+          for(const wall of sides){
+            window.hwRoom3dMove?.(key,wall,999999,999999);
+            const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>x.key===key);
+            if(!item){failures.push({template:name,wall,error:'room item missing'});continue}
+            const limit=wall==='back'||wall==='front'?state.W:wall==='left'||wall==='right'?state.L:state.W;
+            const depthLimit=wall==='floor'?state.L:state.H;
+            const maxAlong=Math.max(0,limit-item.w),maxHeight=Math.max(0,depthLimit-(wall==='floor'?item.d:item.h));
+            if(item.wall!==wall||!Number.isFinite(item.x)||!Number.isFinite(item.y)||item.x<-.001||item.y<-.001||item.x>maxAlong+.01||item.y>maxHeight+.01)
+              failures.push({template:name,wall,item:{wall:item.wall,x:item.x,y:item.y,w:item.w,h:item.h,d:item.d},maxAlong,maxHeight});
+            if(wall==='floor')floorPlacements++;else wallPlacements++;
+          }
+          templates++;
+        }
+      }finally{S=saved;sv();r();requestAnimationFrame(()=>window.hwRoom3dRefresh?.())}
+      return {templates,wallPlacements,floorPlacements,failures};
+    });
+    if(exhaustiveRoomPlacementAudit.templates<170||exhaustiveRoomPlacementAudit.wallPlacements<650||exhaustiveRoomPlacementAudit.floorPlacements<1||exhaustiveRoomPlacementAudit.failures.length)
+      throw new Error('Exhaustive room movement matrix failed: '+JSON.stringify(exhaustiveRoomPlacementAudit));
     await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove?.(item.key,'back',0,0)});
     // Reproduce the exact touch gesture paths used on phones: one finger orbits;
     // two fingers pan and pinch; touching a unit and moving it drags that unit.
