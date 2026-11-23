@@ -1249,8 +1249,17 @@ function hwArchiveOpenDB(){
 }
 function hwArchiveFallbackRead(){try{return JSON.parse(localStorage.getItem('hw_project_archive_v1')||'[]')}catch(e){return []}}
 async function hwArchiveAll(){
- try{const db=await hwArchiveOpenDB();return await new Promise((resolve,reject)=>{const tx=db.transaction('projects','readonly'),q=tx.objectStore('projects').getAll();q.onsuccess=()=>resolve(q.result||[]);q.onerror=()=>reject(q.error)})}
- catch(e){return hwArchiveFallbackRead()}
+ try{
+  const db=await hwArchiveOpenDB();
+  const rows=await new Promise((resolve,reject)=>{const tx=db.transaction('projects','readonly'),q=tx.objectStore('projects').getAll();q.onsuccess=()=>resolve(q.result||[]);q.onerror=()=>reject(q.error)});
+  const known=new Set(rows.map(x=>x.id)),legacy=hwArchiveFallbackRead().filter(x=>x&&x.id&&x.state&&!known.has(x.id));
+  if(legacy.length){
+   await new Promise((resolve,reject)=>{const tx=db.transaction('projects','readwrite'),store=tx.objectStore('projects');legacy.forEach(x=>store.put(x));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('تعذر ترحيل الأرشيف القديم'))});
+   try{localStorage.removeItem('hw_project_archive_v1')}catch(e){}
+   rows.push(...legacy);
+  }
+  return rows;
+ }catch(e){return hwArchiveFallbackRead()}
 }
 async function hwArchivePut(project){
  try{const db=await hwArchiveOpenDB();await new Promise((resolve,reject)=>{const tx=db.transaction('projects','readwrite');tx.objectStore('projects').put(project);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('تعذر الحفظ'))})}
