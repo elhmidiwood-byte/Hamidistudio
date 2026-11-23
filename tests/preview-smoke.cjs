@@ -3,6 +3,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
+const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+assert(appSource.includes('id="hw-startup-splash"') && appSource.includes('الحميدي وود اختيارك المظبوط') && appSource.includes('كل حلول الأخشاب في مكان واحد'), 'Startup splash branding/copy is incomplete');
+assert(appSource.includes('controls.enablePan=true') && appSource.includes('THREE.TOUCH.DOLLY_PAN'), 'Room two-finger pan/zoom controls are missing');
+assert(!appSource.includes('اتجاه عروق القطعة') && !appSource.includes('grainAxis'), 'Manual cutting must not ask the user to choose grain direction');
 
 // Exercise the exact production fallback parser, not a copied test implementation.
 const workerSource = fs.readFileSync(path.join(__dirname, '../shahin-worker/worker.js'), 'utf8');
@@ -1024,6 +1028,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const failures=[];let cases=0;
       try{
         S.cutMode='manual';S.cutMat=S.mats.find(x=>x.k==='b')?.id;S.p.trim=0;S.p.kerf=.3;
+        S.cutStrategy='grain';S.cutManual=[{width:80,height:30,qty:1}];const manualProbe=cutBuildResults()[0]?.result.s.flatMap(sh=>sh.pl)[0];if(!manualProbe||manualProbe.p.grainAlongL!==true)failures.push({error:'manual grain direction must default along the longest piece dimension'});
         for(const strategy of ['waste','grain'])for(let batch=0;batch<50;batch++){
           S.cutStrategy=strategy;
           const rows=Array.from({length:1+(batch%7)},(_,i)=>({width:12+((batch*17+i*23)%96),height:10+((batch*31+i*19)%72),qty:1+((batch+i)%3),grainAxis:(i+batch)%2?'height':'width'}));
@@ -1315,14 +1320,19 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const saved={mode:S.cutMode,strategy:S.cutStrategy,mat:S.cutMat,manual:S.cutManual,calculated:S.cutCalculated,output:S.cutOutput,trim:S.p.trim,kerf:S.p.kerf};
       try{
         S.cutMode='manual';S.cutMat=S.mats.find(x=>x.k==='b')?.id;S.p.trim=0;S.p.kerf=.3;
-        const run=(grainAxis,strategy='grain')=>{S.cutStrategy=strategy;S.cutManual=[{width:100,height:200,qty:1,grainAxis}];const g=cutBuildResults()[0];return {placed:g?.result.s.flatMap(sh=>sh.pl)||[],unfit:g?.result.un||[],errors:g?verify(g.result):null,locked:g?.result.grainLocked}};
-        return {widthGrain:run('width'),heightGrain:run('height'),freeRotation:run('width','waste')};
+        const run=(width,height,strategy='grain')=>{S.cutStrategy=strategy;S.cutManual=[{width,height,qty:1}];const g=cutBuildResults()[0];return {placed:g?.result.s.flatMap(sh=>sh.pl)||[],unfit:g?.result.un||[],errors:g?verify(g.result):null,locked:g?.result.grainLocked};};
+        return {landscape:run(200,100),portraitInput:run(100,200),freeRotation:run(100,200,'waste')};
       }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.cutManual=saved.manual;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.p.trim=saved.trim;S.p.kerf=saved.kerf}
     });
-    if(grainOrientationRegression.widthGrain.placed.length!==0||grainOrientationRegression.widthGrain.unfit.length!==1||!grainOrientationRegression.widthGrain.locked)
-      throw new Error('Grain lock allowed a 100×200 part to rotate against its width-grain direction: '+JSON.stringify(grainOrientationRegression));
-    if(grainOrientationRegression.heightGrain.placed.length!==1||grainOrientationRegression.heightGrain.unfit.length!==0||grainOrientationRegression.heightGrain.errors!==0)
-      throw new Error('Height-grain part was not placed with its selected grain axis: '+JSON.stringify(grainOrientationRegression));
+    for(const [label,result] of [['landscape',grainOrientationRegression.landscape],['portraitInput',grainOrientationRegression.portraitInput]]){
+      if(result.placed.length!==1||result.unfit.length!==0||result.errors!==0||!result.locked)
+        throw new Error('Manual grain lock must automatically align the grain with the long side ('+label+'): '+JSON.stringify(grainOrientationRegression));
+      const piece=result.placed[0];
+      if(piece.p.grainAlongL!==true||piece.w!==piece.p.l||piece.h!==piece.p.w)
+        throw new Error('Manual piece grain is not aligned with its longest dimension ('+label+'): '+JSON.stringify(grainOrientationRegression));
+    }
+    if(grainOrientationRegression.landscape.placed[0].w!==grainOrientationRegression.portraitInput.placed[0].w||grainOrientationRegression.landscape.placed[0].h!==grainOrientationRegression.portraitInput.placed[0].h)
+      throw new Error('Swapping manual width/height must not change the automatic grain orientation: '+JSON.stringify(grainOrientationRegression));
     if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
       throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
