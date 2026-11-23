@@ -643,12 +643,13 @@ const { chromium } = require('playwright');
     }
     // Standard floor-unit side and back cut sizes must match the canonical 3D panel dimensions.
     const standardPanelAudit=await page.evaluate(()=>{
-      const name='وحدة أرضية ضلفتين';S.u=[nu(name,{...TPL[name],w:90,h:82,d:58,pl:10,back:1,doors:2,drawers:0,dg:[]})];S.sel=0;
-      const u=U(),model=window.hwGetDesignModel(u),rows=gen(u,S.sel),left=model.parts.find(p=>p.id==='left'),back=model.parts.find(p=>p.id==='back'),doors=model.parts.filter(p=>/^door\\d+$/.test(p.id));
-      const side=rows.find(x=>x.n==='جنب'),backRow=rows.find(x=>x.n==='ظهر'||x.n==='ظهر (مقسوم لأجزاء)'),doorRow=rows.find(x=>x.n==='ضلفة');
+      const name='وحدة أرضية ضلفتين';S.u=[nu(name,{...TPL[name],w:90,h:82,d:58,pl:10,back:1,doors:2,drawers:1,dg:[]})];S.sel=0;
+      const u=U(),model=window.hwGetDesignModel(u),rows=gen(u,S.sel),left=model.parts.find(p=>p.id==='left'),back=model.parts.find(p=>p.id==='back'),doors=model.parts.filter(p=>/^door\\d+$/.test(p.id)),drawers=model.parts.filter(p=>/^drawer\\d+$/.test(p.id));
+      const side=rows.find(x=>x.n==='جنب'),backRow=rows.find(x=>x.n==='ظهر'||x.n==='ظهر (مقسوم لأجزاء)'),doorRow=rows.find(x=>x.n==='ضلفة'),drawerRow=rows.find(x=>x.n==='وش درج');
       return {bodyHeight:model.geometry.bodyH,side,sideExpected:left?[Math.max(left.height,left.depth),Math.min(left.height,left.depth)]:null,
         back,backRow,backExpected:back?[Math.max(back.width,back.height),Math.min(back.width,back.height)]:null,
-        doorRow,doorCount:doors.length,doorExpected:doors[0]?[Math.max(doors[0].height,doors[0].width),Math.min(doors[0].height,doors[0].width)]:null};
+        doorRow,doorCount:doors.length,doorExpected:doors[0]?[Math.max(doors[0].height,doors[0].width),Math.min(doors[0].height,doors[0].width)]:null,
+        drawerRow,drawerCount:drawers.length,drawerExpected:drawers[0]?[Math.max(drawers[0].height,drawers[0].width),Math.min(drawers[0].height,drawers[0].width)]:null};
     });
     if(!standardPanelAudit.side||standardPanelAudit.side.q!==2||!standardPanelAudit.sideExpected||
       Math.abs(standardPanelAudit.side.l-standardPanelAudit.sideExpected[0])>.01||Math.abs(standardPanelAudit.side.w-standardPanelAudit.sideExpected[1])>.01)
@@ -659,6 +660,9 @@ const { chromium } = require('playwright');
     if(standardPanelAudit.doorCount!==2||!standardPanelAudit.doorRow||!standardPanelAudit.doorExpected||
       Math.abs(standardPanelAudit.doorRow.l-standardPanelAudit.doorExpected[0])>.01||Math.abs(standardPanelAudit.doorRow.w-standardPanelAudit.doorExpected[1])>.01)
       throw new Error('Standard door cut dimensions do not match the 3D door leaves: '+JSON.stringify(standardPanelAudit));
+    if(standardPanelAudit.drawerCount!==1||!standardPanelAudit.drawerRow||!standardPanelAudit.drawerExpected||
+      Math.abs(standardPanelAudit.drawerRow.l-standardPanelAudit.drawerExpected[0])>.01||Math.abs(standardPanelAudit.drawerRow.w-standardPanelAudit.drawerExpected[1])>.01)
+      throw new Error('Standard drawer-front cut dimensions do not match the 3D drawer face: '+JSON.stringify(standardPanelAudit));
     // L-shaped kitchen corner must have a true two-arm footprint in the canonical 3D model.
     const cornerAudit=await page.evaluate(()=>{
       applyTpl('وحدة ركنية أرضية');const u=U();u.w=100;u.w2=120;u.d=58;u.h=82;u.pl=10;u.doors=2;u.shelves=1;sv();r();
