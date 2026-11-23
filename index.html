@@ -785,7 +785,7 @@ function rm3dMarkup(){
  const R=S.room||{W:400,L:300,H:270},I=rmInit();
  return '<div class="hw-room-svg" data-room-scene style="position:relative;min-height:330px;overflow:hidden;background:#eee9df"><div data-room-canvas style="position:absolute;inset:0"></div><div style="position:absolute;left:8px;top:8px;padding:5px 8px;border-radius:7px;background:#ffffffd9;color:#51432f;font-size:11px;pointer-events:none">'+R.W+' × '+R.L+' × '+R.H+' سم</div><span style="display:none">'+R.W+' × '+R.L+' × '+R.H+' سم</span></div>';
 }
-window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit();return {W:R.W,L:R.L,H:R.H,selected:rmSel,items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0};return {key:it.key,name:it.n,w:Math.max(1,+it.u.w||60),h:Math.max(1,+it.u.h||80),d:Math.max(1,+FD(it.u)||55),wall:p.wall||'back',x:+p.x||0,y:+p.z||0,doors:Math.max(1,+it.u.doors||2),color:RMC[it.i%RMC.length]}})}};
+window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),finish=window.hwGetRoomFinishData?.()||{key:'5085',texture:null,colors:['#a77b50','#735034','#d0a574']};return {W:R.W,L:R.L,H:R.H,selected:rmSel,finish,items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0},model=window.hwGetDesignModel?.(it.u),dims=model?.dimensions||{width:+it.u.w||60,height:+it.u.h||80,depth:+FD(it.u)||55};return {key:it.key,name:it.n,w:dims.width,h:dims.height,d:dims.depth,parts:model?.parts||[],wall:p.wall||'back',x:+p.x||0,y:+p.z||0}})}};
 window.hwRoom3dSelect=key=>{rmSel=key;const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()};
 window.hwRoom3dMove=(key,wall,along,height)=>{const p=S.room?.p?.[key];if(!p)return;p.wall=wall;p.x=Math.max(0,along);if(Number.isFinite(+height))p.z=Math.max(0,+height);sv();const panel=document.querySelector('#pv .hw-room-panel');if(panel)panel.outerHTML=rmPanelHTML()};
 function rmPanelHTML(){const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),p=rmSel&&R.p[rmSel],it=I.find(x=>x.key===rmSel);
@@ -1816,6 +1816,7 @@ r();
   return {version:1,dimensions:{width:g.W,height:g.H,depth:g.D,bodyHeight:g.bodyH},parts,zones:g.zones.map(z=>({...z})),removed:{...g.rm},free:!!g.free,geometry:g};
  };
  window.hwGetDesignModel=u=>designModel(u||U());
+ window.hwGetRoomFinishData=()=>({key:S.hwFinish||'5085',texture:TEX[S.hwFinish||'5085']||null,colors:mat()});
  const makeSvg=(u,angle,zoom,selected)=>{
   angle=Number.isFinite(+angle)?+angle:-28;zoom=Number.isFinite(+zoom)?Math.max(.55,Math.min(1.8,+zoom)):1;
   const model=designModel(u),g=model.geometry,{W,H,D,t}=g,boards=model.parts.map(b=>({id:b.id,label:b.label,x:b.x,y:b.y,z:b.z,w:b.width,h:b.height,d:b.depth,kind:b.kind,handle:b.handle})),[base,shadow,light]=mat();
@@ -2544,16 +2545,37 @@ function mount(root){
  wall(.035,state.H/100,state.L/100,state.W/100+.0175,state.H/200,state.L/200,wallMat2);
  const grid=new THREE.GridHelper(Math.max(state.W,state.L)/100,Math.max(2,Math.round(Math.max(state.W,state.L)/25)),0xb7ad9e,0xd8d1c6);grid.position.set(state.W/200,.003,state.L/200);scene.add(grid);
  const groups=new Map(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
+ const finishTextures=new Map();
+ const finishTexture=()=>{
+  const f=state.finish||{},key=f.key||'5085';if(!f.texture)return null;
+  if(!finishTextures.has(key)){
+   const tex=new THREE.TextureLoader().load('data:image/jpeg;base64,'+f.texture);
+   tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;
+   finishTextures.set(key,tex);
+  }return finishTextures.get(key);
+ };
  const makeUnit=item=>{
-  const g=new THREE.Group();g.userData={...item};const w=item.w/100,h=item.h/100,d=item.d/100;
-  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(item.color||'#c9a227'));body.castShadow=true;body.receiveShadow=true;body.userData.key=item.key;g.add(body);
-  const frontMat=mat('#b58b4a',.58),panelGeo=new THREE.BoxGeometry(w*.94,h*.94,.012);
-  let faceZ=d/2+.008,front=new THREE.Mesh(panelGeo,frontMat);front.position.set(0,0,faceZ);front.castShadow=true;front.userData.key=item.key;g.add(front);
-  const n=Math.max(1,Math.min(6,item.doors||2));
-  for(let i=1;i<n;i++){const line=new THREE.Mesh(new THREE.BoxGeometry(.009,h*.9,.018),mat('#e7d7b9'));line.position.set(-w/2+w*i/n,0,faceZ+.012);line.userData.key=item.key;g.add(line)}
-  const handleMat=mat('#4b4338',.35);
-  for(let i=0;i<n;i++){const handle=new THREE.Mesh(new THREE.BoxGeometry(.018,.075,.022),handleMat);handle.position.set(-w/2+w*(i+.78)/n,-.02,faceZ+.025);handle.userData.key=item.key;g.add(handle)}
-  const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w,h,d)),new THREE.LineBasicMaterial({color:'#59452e'}));g.add(edge);
+  const g=new THREE.Group();g.userData={...item};
+  const colors=state.finish?.colors||['#a77b50','#735034','#d0a574'],wood=finishTexture();
+  const sideMat=mat(colors[1]||'#735034',.78),topMat=mat(colors[2]||'#d0a574',.82),frontMat=wood?new THREE.MeshStandardMaterial({map:wood,roughness:.68}):mat(colors[0]||'#a77b50',.72);
+  const handleMat=mat('#514438',.42),glassMat=new THREE.MeshStandardMaterial({color:'#b8d9e6',roughness:.18,metalness:.12,transparent:true,opacity:.76});
+  (item.parts||[]).forEach(part=>{
+   const w=part.width/100,h=part.height/100,d=part.depth/100;if(w<=0||h<=0||d<=0)return;
+   const isGlass=part.kind==='glass',faceMat=isGlass?glassMat:frontMat;
+   const geo=new THREE.BoxGeometry(w,h,d);
+   const mesh=new THREE.Mesh(geo,[sideMat,sideMat,topMat,sideMat,faceMat,sideMat]);
+   mesh.position.set((part.x+part.width/2-item.w/2)/100,(part.y+part.height/2)/100,(item.d/2-(part.z+part.depth/2))/100);
+   mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={key:item.key,partId:part.id};g.add(mesh);
+   const edge=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:'#59452e',transparent:true,opacity:.72}));
+   edge.position.copy(mesh.position);edge.userData.key=item.key;g.add(edge);
+   const mode=part.handle||'normal';
+   if((part.kind==='door'||part.kind==='drawer')&&mode!=='none'){
+    const vertical=part.kind==='door',hw=vertical?.014:Math.min(w*.22,.09),hh=vertical?Math.min(h*.2,.09):.014;
+    const handle=new THREE.Mesh(new THREE.BoxGeometry(hw,hh,.018),handleMat);
+    const hx=part.x+part.width*(vertical?.84:.5),hy=part.y+part.height*(vertical?.52:.72),hz=item.d/2-(part.z+.008);
+    handle.position.set((hx-item.w/2)/100,hy/100,hz/100);handle.userData.key=item.key;g.add(handle);
+   }
+  });
   setPlacement(g,item,state);scene.add(g);groups.set(item.key,g);return g;
  };
  function setPlacement(g,item,s){
