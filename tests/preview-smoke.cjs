@@ -178,9 +178,10 @@ const { chromium } = require('playwright');
     await page.locator('[data-hw-apply-dims]').evaluate(el=>el.click());
     const dimensionSync=await page.evaluate((target)=>{
       const u=U(),rows=gen(u,S.sel).filter(x=>x.n==='جنب'),parts=calc().parts.filter(x=>x.u===S.sel&&x.n==='جنب');
-      return {rows:rows.map(x=>({l:x.l,w:x.w,q:x.q})),rowQty:rows.reduce((s,x)=>s+x.q,0),parts:parts.map(x=>({l:x.l,w:x.w,q:x.q})),target};
+      return {rows:rows.map(x=>({l:x.l,w:x.w,q:x.q,grainAlongL:x.grainAlongL})),rowQty:rows.reduce((s,x)=>s+x.q,0),parts:parts.map(x=>({l:x.l,w:x.w,q:x.q,grainAlongL:x.grainAlongL})),target,depth:u.d};
     },editedSideHeight);
     if(!dimensionSync.rows.some(x=>Math.abs(x.l-editedSideHeight)<0.01))throw new Error('Edited 3D side height did not reach the cut list: '+JSON.stringify(dimensionSync));
+    if(!dimensionSync.rows.some(x=>Math.abs(x.l-editedSideHeight)<0.01&&x.grainAlongL===(editedSideHeight>=dimensionSync.depth)))throw new Error('Edited 3D side grain direction was not recalculated from the edited height: '+JSON.stringify(dimensionSync));
     if(dimensionSync.rowQty!==2*Number(await page.evaluate(()=>U().q)))throw new Error('Edited side split changed the total side quantity: '+JSON.stringify(dimensionSync));
     if(!dimensionSync.parts.some(x=>Math.abs(x.l-editedSideHeight)<0.01))throw new Error('Edited 3D side height did not reach project costing: '+JSON.stringify(dimensionSync));
     if(!dimensionSync.rows.some(x=>Math.abs(x.l-originalCutSideHeight)<0.01))throw new Error('Untouched side lost its original cut-list dimensions: '+JSON.stringify({...dimensionSync,originalCutSideHeight}));
@@ -192,6 +193,7 @@ const { chromium } = require('playwright');
     });
     if(canonicalModel.version!==1||!canonicalModel.left||!canonicalModel.cut||!canonicalModel.rendered||!canonicalModel.editor)throw new Error('Canonical design model is not shared by 3D, editor and cutting: '+JSON.stringify(canonicalModel));
     if(Math.abs(canonicalModel.left.height-editedSideHeight)>0.01||Math.abs(canonicalModel.cut.l-editedSideHeight)>0.01)throw new Error('Canonical part dimensions diverged between 3D model and cut row: '+JSON.stringify(canonicalModel));
+    if(canonicalModel.cut.grainAlongL!==(editedSideHeight>=Number(await page.evaluate(()=>U().d))))throw new Error('Canonical edited side grain metadata is inconsistent: '+JSON.stringify(canonicalModel));
     const synchronizedViews=await page.evaluate(()=>{
       const model=window.hwGetDesignModel(U()),sig=model.parts.map(p=>p.id).join(',');
       const stage=document.querySelector('#pv [data-hw-stage] svg');
@@ -709,9 +711,9 @@ const { chromium } = require('playwright');
       const part=window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1');
       const row=gen(U(),S.sel).find(x=>x.hwPartId==='hwadd-1');
       const cost=calc().parts.find(x=>x.hwPartId==='hwadd-1');
-      return {part:!!part,row:!!row,cost:!!cost,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.hw3dAdds?.length};
+      return {part:!!part,row:!!row,cost:!!cost,grainAlongL:row?.grainAlongL,expectedGrainAlongL:part?part.width>=part.depth:null,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.hw3dAdds?.length};
     });
-    if(!addedPart.part||!addedPart.row||!addedPart.cost||addedPart.stored!==1)
+    if(!addedPart.part||!addedPart.row||!addedPart.cost||addedPart.stored!==1||addedPart.grainAlongL!==addedPart.expectedGrainAlongL)
       throw new Error('Shahin add-part action did not reach 3D, cut list, cost and persistence: '+JSON.stringify(addedPart));
     await sendShahin('اختبار تعديل جزء');
     await page.waitForFunction(()=>Math.abs(window.hwGetDesignModel(U()).parts.find(p=>p.id==='top')?.width-100)<.01);
