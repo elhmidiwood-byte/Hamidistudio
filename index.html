@@ -2643,10 +2643,11 @@ function mount(root){
  function setPlacement(g,item,s){
   const w=item.w/100,d=item.d/100,h=item.h/100,along=item.x/100,y=item.y/100;
   let x,z,rot=0;
-  if(item.wall==='back'){x=along+w/2;z=d/2}
-  else if(item.wall==='front'){x=along+w/2;z=s.L/100-d/2;rot=Math.PI}
-  else if(item.wall==='right'){x=s.W/100-d/2;z=along+w/2;rot=-Math.PI/2}
-  else{x=d/2;z=along+w/2;rot=Math.PI/2}
+  const wallGap=.02;
+  if(item.wall==='back'){x=along+w/2;z=d/2+wallGap}
+  else if(item.wall==='front'){x=along+w/2;z=s.L/100-d/2-wallGap;rot=Math.PI}
+  else if(item.wall==='right'){x=s.W/100-d/2-wallGap;z=along+w/2;rot=-Math.PI/2}
+  else{x=d/2+wallGap;z=along+w/2;rot=Math.PI/2}
   g.position.set(x,y+.001,z);g.rotation.y=rot;g.userData={...item}; 
  }
  state.items.forEach(x=>makeUnit(x));
@@ -2720,7 +2721,8 @@ function mount(root){
   const hit=visibleWallHit(st);if(!hit)return;
   const item=dragging.g.userData,w=item.w/100,h=item.h/100,along=hit.along==='x'?hit.pt.x:hit.pt.z;
   if(hit.wall!==dragWall){
-   dragging.grabOffset={along:item.x+item.w/2-along*100,height:item.y+item.h/2-hit.pt.y*100};
+   // A new wall has a different along-axis; re-anchor the cabinet center under the pointer.
+   dragging.grabOffset={along:0,height:item.y+item.h/2-hit.pt.y*100};
    dragWall=hit.wall;
   }
   const off=dragging.grabOffset||{along:0,height:0},wallLength=hit.along==='x'?st.W:st.L;
