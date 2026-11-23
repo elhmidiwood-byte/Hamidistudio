@@ -47,7 +47,15 @@ jobs:
             https://hammidi-shahin.elhmidiwood.workers.dev/chat)
           cat /tmp/shahin-chat-response.json | jq .
           echo "HTTP_STATUS=$http_code"
-          [[ "$http_code" == "200" ]]
+          if [[ "$http_code" == "200" ]]; then
+            jq -e '(.reply | type == "string") and (.reply | length > 0)' /tmp/shahin-chat-response.json
+          elif [[ "$http_code" == "503" ]]; then
+            jq -e '.code == "ai_quota_exhausted" and .ai_available == false' /tmp/shahin-chat-response.json
+            echo "::notice::Workers AI daily free quota is exhausted; continuing deterministic fallback checks."
+          else
+            echo "::error::Unexpected live Worker status: $http_code"
+            exit 1
+          fi
       - name: Verify learning feedback endpoint is available
         shell: bash
         run: |
