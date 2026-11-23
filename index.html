@@ -1213,7 +1213,7 @@ S.mats.forEach(x=>{if(x.pt==null&&/سادة\s*حور/.test(x.n))x.pt=1});
 if(!(S.p.aw>=0))S.p.aw=5;
 
 /* ===== المصمم الحر: تقسيم الوحدة لخانات وكل خانة لها محتواها ===== */
-let FRQ=0,frS='';
+let FRQ=0,frS='',frSnap=true;
 const FRC={empty:'فاضية',open:'مفتوحة (أرفف)',door:'ضلفة',door2:'ضلفتين',glass:'ضلفة زجاج (إطار ألومنيوم)',drawers:'أدراج',app:'جهاز'};
 TY.free={lab:{w:'العرض الكلي سم',h:'الارتفاع الكلي سم',d:'العمق سم'},ex:[]};
 const frNew=()=>({k:'c',c:'empty'});
@@ -1264,12 +1264,12 @@ function frWarn(u){const F=frLay(u),W=F.wn.slice(),t=F.t,D=+u.d;
   if(c==='app'){const a=APD[l.n.ap];if(a){if(l.w<a[1])W.push(nm+'عرض الخانة ('+f1(l.w)+') أقل من عرض '+a[0]+' ('+a[1]+')');if(l.h<a[2])W.push(nm+'ارتفاع الخانة ('+f1(l.h)+') أقل من ارتفاع '+a[0]+' ('+a[2]+')');if(D<a[4])W.push(nm+'العمق ('+f1(D)+') أقل من عمق '+a[0]+' (حوالي '+a[4]+')')}}});
  return W}
 function frPrev(u){const W=+u.w||100,H=+u.h||200,F=frLay(u),t=F.t,fs=Math.max(W,H)/26,m=fs*3.6,V='vector-effect="non-scaling-stroke"',live=!FRQ&&u===U();
- const R=(x,y,w,h,fl,sw,st,ex)=>`<rect x="${x}" y="${y}" width="${Math.max(w,0)}" height="${Math.max(h,0)}" fill="${fl}" stroke="${st||'#5b3f17'}" stroke-width="${sw||1}" ${V} ${ex||''}/>`;
+ const R=(x,y,w,h,fl,sw,st,ex)=>`<rect x="${x}" y="${y}" width="${Math.max(w,0)}" height="${Math.max(h,0)}" fill="${fl}" stroke="${st||'#5b3f17'}" stroke-width="${sw||1}" shape-rendering="crispEdges" ${V} ${ex||''}/>`;
  const T=(x,y,s,sz,r)=>`<text ${r?`transform="translate(${x} ${y}) rotate(-90)"`:`x="${x}" y="${y}"`} font-size="${sz||fs}" text-anchor="middle" fill="#8a6d1f">${s}</text>`;
  const hdl=(x,y,v,typ)=>{if(typ==='none')return'';if(typ==='builtin')return v?R(x-.35,y-fs*.5,.7,fs,'#6b4c1e',.5,'#6b4c1e'):R(x-fs*.5,y-.35,fs,.7,'#6b4c1e',.5,'#6b4c1e');return v?R(x-.5,y-fs*.7,1,fs*1.4,'#3b2a0c',.8,'#3b2a0c'):R(x-fs*.7,y-.5,fs*1.4,1,'#3b2a0c',.8,'#3b2a0c')};
  const finishMap={'solid-light':['#e9dfcd','#d7cbb7','#f5eee3'],'solid-dark':['#665044','#4a382f','#96735b'],'5085':['#936744','#5c3926','#c09260'],'W533':['#c6a77b','#92734e','#e1c79b'],'2710':['#766b5c','#484138','#a99a85'],'2025':['#8c806e','#575047','#b7a88f'],'W477/1':['#a6a8a6','#676b6c','#d4d6d3'],'W433':['#d0c1b7','#9f8e85','#eee1d8']},finish=finishMap[S.hwFinish||'5085']||finishMap['5085'];
  let s=`<defs><linearGradient id="hwWoodBase" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${finish[2]}"/><stop offset=".48" stop-color="${finish[0]}"/><stop offset="1" stop-color="${finish[2]}"/></linearGradient><pattern id="hwWoodGrain" width="34" height="34" patternUnits="userSpaceOnUse"><rect width="34" height="34" fill="url(#hwWoodBase)"/><path d="M-4 7 C5 3 12 11 22 7 S36 5 40 8 M-5 20 C5 16 14 24 23 20 S35 18 40 21 M-5 30 C6 27 14 33 24 29 S35 28 40 30" fill="none" stroke="${finish[1]}" stroke-opacity=".22" stroke-width=".65"/></pattern></defs>`+R(0,0,W,H,'url(#hwWoodGrain)',1.4);
- F.lv.forEach(l=>{s+=R(l.x,l.y,l.w,l.h,l.n.c==='empty'?'#f3ece0':finish[0],.5,'#9c7a3c')});
+ F.lv.forEach(l=>{s+=R(l.x-.12,l.y-.12,l.w+.24,l.h+.24,l.n.c==='empty'?'#f3ece0':finish[0],0,'none')});
  F.pt.forEach(p=>{s+=p.d==='v'?R(p.x,p.y,t,p.len,'url(#hwWoodGrain)',1):R(p.x,p.y,p.len,t,'url(#hwWoodGrain)',1)});
  F.lv.forEach((l,i)=>{const c=l.n.c,n=Math.max(0,Math.round(+l.n.n||0)),d=frDD(l,t),hr=(l.n.hd||'r')==='r';
   if(c==='open'&&n){const g=l.h/(n+1);for(let k=1;k<=n;k++)s+=R(l.x,l.y+k*g-t/2,l.w,t,finish[0],1)}
@@ -1314,10 +1314,10 @@ function frDragBegin(axis='v'){
  frDrag={path:frS,axis:axis==='h'?'h':'v',pos:(axis==='h'?l.h:l.w)/2,active:false};r();
  const pv=document.getElementById('pv');if(pv){const html=pv.innerHTML,svgEnd=html.indexOf('</svg>'),dimEnd=html.indexOf('</div>',svgEnd);if(svgEnd>=0)pv.innerHTML=frPrev(u)+(dimEnd>=0?html.slice(dimEnd+6):html.slice(svgEnd+6));}
 }
-function frDragDistance(){const u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p===frDrag?.path);if(!l)return 0;return Math.max(0,(frDrag.axis==='v'?l.w-frDrag.pos-F.t/2:l.h-frDrag.pos-F.t/2))}
+function frDragDistance(){const u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p===frDrag?.path);if(!l)return 0;return Math.max(0,(frDrag.axis==='v'?frDrag.pos-F.t/2:l.h-frDrag.pos-F.t/2))}
 function frDragSetPosition(pos){
  const u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p===frDrag?.path);if(!l)return;
- const full=frDrag.axis==='v'?l.w:l.h;frDrag.pos=Math.max(F.t+1,Math.min(full-F.t-1,+pos||0));
+ const full=frDrag.axis==='v'?l.w:l.h,raw=+pos||0,snapped=frSnap?Math.round(raw*2)/2:raw;frDrag.pos=Math.max(F.t+1,Math.min(full-F.t-1,snapped));
  const line=document.getElementById('fr-drag-line'),handle=document.getElementById('fr-drag-handle'),svg=document.querySelector('#frc svg');
  const x=frDrag.axis==='v'?l.x+frDrag.pos:l.x+l.w/2,y=frDrag.axis==='h'?l.y+frDrag.pos:l.y+l.h/2;
  if(line){if(frDrag.axis==='v'){line.setAttribute('x1',x);line.setAttribute('x2',x)}else{line.setAttribute('y1',y);line.setAttribute('y2',y)}}
@@ -1365,7 +1365,7 @@ function frCard(u){const F=frLay(u);let l=F.lv.find(x=>x.p===frS);if(!l){l=F.lv[
   <label style="flex:1">نوع الفاصل<select id="fr-drag-axis"><option value="v">سواس رأسي — يمين / شمال</option><option value="h">رف أفقي — فوق / تحت</option></select></label>
   <button class="b g2" type="button" onclick="frDragBegin(document.getElementById('fr-drag-axis').value)">＋ حدد مكانه على الرسم</button>
  </div>
- ${frDrag&&frDrag.path===frS?`<div class="mu" style="margin-top:8px">اسحب الخط الذهبي داخل الخانة حتى يصل للمكان المطلوب. <b id="fr-drag-distance">${f1(frDragDistance())} سم</b> ${frDrag.axis==='v'?'من الجنب اليمين':'من القاعدة'}.</div><div class="row" style="margin-top:8px"><button class="b g2" onclick="frDragCommit()">تثبيت الفاصل</button><button class="b" onclick="frDragCancel()">إلغاء</button></div>`:`<div class="mu" style="margin-top:7px">اختار الخانة من الرسم، وحدد نوع الفاصل، وبعدها اسحب الخط لمكانه وثبّته. كل فاصل يقسم الخانة فعليًا، وتقدر تكمل تقسيم أي باكية جديدة.</div>`}
+ ${frDrag&&frDrag.path===frS?`<div class="mu" style="margin-top:8px">اسحب الخط الذهبي داخل الخانة حتى يصل للمكان المطلوب. <b id="fr-drag-distance">${f1(frDragDistance())} سم</b> ${frDrag.axis==='v'?'من الشمال':'من القاعدة'}.</div><div class="row" style="margin-top:8px"><button class="b g2" onclick="frDragCommit()">تثبيت الفاصل</button><button class="b" onclick="frDragCancel()">إلغاء</button></div>`:`<div class="mu" style="margin-top:7px">اختار الخانة من الرسم، وحدد نوع الفاصل، وبعدها اسحب الخط لمكانه وثبّته. كل فاصل يقسم الخانة فعليًا، وتقدر تكمل تقسيم أي باكية جديدة.</div>`}
  </div>`;
  h+=`<div class="g" style="margin-top:8px"><label>محتوى الخانة<select onchange="frSet('c',this.value)">${Object.keys(FRC).map(k=>v(k,c)+FRC[k]+'</option>').join('')}</select></label>`;
  if(c==='open')h+=`<label>عدد الأرفف<input type="number" min="0" value="${n.n||0}" onchange="frSet('n',this.value)"></label>`;
