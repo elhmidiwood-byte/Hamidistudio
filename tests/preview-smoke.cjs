@@ -838,7 +838,7 @@ const { chromium } = require('playwright');
         upd('q',2.8);upd('doors',1.7);upd('drawers',1.2);upd('shelves',3.9);setAo(acc.id,2.7);
         upd('w',0);upd('h',-5);upd('d',0);
         setM(mat.id,'L',0);setM(mat.id,'W',-122);setM(mat.id,'t',0);
-        return {unitQty:U().q,doors:U().doors,drawers:U().drawers,shelves:U().shelves,accessoryQty:U().ao?.[acc.id],width:U().w,height:U().h,depth:U().d,boardLength:mat.L,boardWidth:mat.W,thickness:mat.t};
+        gen(U(),S.sel);const model=designModel(U());return {unitQty:U().q,doors:U().doors,drawers:U().drawers,shelves:U().shelves,accessoryQty:U().ao?.[acc.id],width:U().w,height:U().h,depth:U().d,modelWidth:model.W,modelHeight:model.H,modelDepth:model.D,boardLength:mat.L,boardWidth:mat.W,thickness:mat.t};
       }finally{
         S=saved;
         if(pricebook===null)localStorage.removeItem('hw_device_pricebook_v1');else localStorage.setItem('hw_device_pricebook_v1',pricebook);
@@ -847,7 +847,7 @@ const { chromium } = require('playwright');
     });
     if(integerAndPositiveAudit.unitQty!==2||integerAndPositiveAudit.doors!==1||integerAndPositiveAudit.drawers!==1||integerAndPositiveAudit.shelves!==3||integerAndPositiveAudit.accessoryQty!==2)
       throw new Error('Fractional piece/accessory counts were not normalized to whole units: '+JSON.stringify(integerAndPositiveAudit));
-    if([integerAndPositiveAudit.width,integerAndPositiveAudit.height,integerAndPositiveAudit.depth,integerAndPositiveAudit.boardLength,integerAndPositiveAudit.boardWidth,integerAndPositiveAudit.thickness].some(x=>!(x>0)))
+    if([integerAndPositiveAudit.width,integerAndPositiveAudit.height,integerAndPositiveAudit.depth,integerAndPositiveAudit.boardLength,integerAndPositiveAudit.boardWidth,integerAndPositiveAudit.thickness].some(x=>!(x>0))||integerAndPositiveAudit.width!==10||integerAndPositiveAudit.height!==10||integerAndPositiveAudit.depth!==10||integerAndPositiveAudit.modelWidth!==10||integerAndPositiveAudit.modelHeight!==10||integerAndPositiveAudit.modelDepth!==10)
       throw new Error('Zero/negative geometry reached the design or board model: '+JSON.stringify(integerAndPositiveAudit));
     // Corrupt legacy board dimensions/thickness must be surfaced instead of silently trusted.
     const materialGeometryAudit=await page.evaluate(()=>{
