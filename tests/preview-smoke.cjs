@@ -5,23 +5,24 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 assert(appSource.includes('id="hw-startup-splash"') && appSource.includes('<strong>الحميدي وود</strong>') && appSource.includes('<span>اختيارك المظبوط</span>'), 'Startup splash branding/copy is incomplete');
-assert(appSource.includes('hwLogoReveal') && appSource.includes('hwTextReveal') && appSource.includes("font-family:'El Messiri'"), 'Startup splash must animate the logo and use the premium Arabic display font');
+assert(appSource.includes('hwLogoReveal') && appSource.includes('hwTextReveal') && appSource.includes('3000-(performance.now()-started)') && appSource.includes("font-family:'El Messiri'"), 'Startup splash must animate the logo and use the premium Arabic display font');
 const splashStart = appSource.indexOf('<div id="hw-startup-splash"');
 const splashEnd = appSource.indexOf('</div>', splashStart);
 const splashMarkup = splashStart >= 0 && splashEnd >= 0 ? appSource.slice(splashStart, splashEnd + 6) : '';
 assert(splashMarkup.includes('src="data:image/png;base64,') && appSource.includes('background:radial-gradient') && !splashMarkup.includes('src="./icon.svg"'), 'Startup splash must reuse the embedded brand logo and warm gradient background');
 assert(appSource.includes('body:not(.hw-app-ready)>header') && appSource.includes("window.dispatchEvent(new Event('hw:app-ready'))"), 'The old app UI must remain hidden until the first app render is complete');
+assert(appSource.includes('3000-(performance.now()-started)') && appSource.includes("splash.style.display='none'") && appSource.includes('transition:opacity .5s ease'), 'Startup splash must remain visible long enough and fully clear before revealing the app');
 const appManifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../manifest.json'), 'utf8'));
 const appIcon = fs.readFileSync(path.join(__dirname, '../icon.svg'), 'utf8');
 assert.equal(appManifest.name, 'Hammidi Studio');
 assert.equal(appManifest.short_name, 'Hammidi Studio');
 assert.deepEqual(appManifest.icons, [
-  {src:'./icon-192.png?v=16',sizes:'192x192',type:'image/png',purpose:'any'},
-  {src:'./icon-512.png?v=16',sizes:'512x512',type:'image/png',purpose:'any'}
+  {src:'./icon-192.png?v=17',sizes:'192x192',type:'image/png',purpose:'any'},
+  {src:'./icon-512.png?v=17',sizes:'512x512',type:'image/png',purpose:'any'}
 ], 'Android and desktop installs must receive explicit PNG icons at standard sizes');
-assert(appSource.includes('rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=16"') && appSource.includes('rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=16"') && appSource.includes('msapplication-TileImage'), 'Browser, iOS and Windows icon links must use the same versioned brand icon');
+assert(appSource.includes('rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=17"') && appSource.includes('rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=17"') && appSource.includes('msapplication-TileImage'), 'Browser, iOS and Windows icon links must use the same versioned brand icon');
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-worker.js'), 'utf8');
-assert(serviceWorkerSource.includes('hamidi-studio-v16') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
+assert(serviceWorkerSource.includes('hamidi-studio-v17') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
 assert(appSource.includes('data-room-svg-fallback') && appSource.includes('roomFallback.hidden=true'), 'Room preview must retain its SVG fallback when Three.js or WebGL is unavailable');
 assert(appSource.includes('controls.enablePan=true') && appSource.includes('THREE.TOUCH.DOLLY_PAN'), 'Room two-finger pan/zoom controls are missing');
 assert(!appSource.includes('اتجاه عروق القطعة') && !appSource.includes('grainAxis'), 'Manual cutting must not ask the user to choose grain direction');
@@ -156,6 +157,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       return route.fulfill({status:message==='اختبار محرك غير متاح'?503:200,contentType:'application/json',body:JSON.stringify(payload)});
     });
     await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
+    await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&document.querySelector('#hw-startup-splash')?.style.display==='none',null,{timeout:7000});
     const startupBrandAudit=await page.evaluate(()=>{const splash=document.querySelector('#hw-startup-splash'),splashLogo=splash?.querySelector('img'),headerLogo=document.querySelector('#hl'),style=splash?getComputedStyle(splash):null;return {splashExists:!!splash,sameLogo:!!splashLogo&&!!headerLogo&&splashLogo.currentSrc===headerLogo.currentSrc,logoLoaded:!!splashLogo&&splashLogo.complete&&splashLogo.naturalWidth>0,oldIconRemoved:!splashLogo?.getAttribute('src')?.includes('icon.svg'),background:style?.backgroundImage||'',title:splash?.querySelector('strong')?.textContent||'',tagline:splash?.querySelector('span')?.textContent||'',appReady:document.body.classList.contains('hw-app-ready'),splashHidden:splash?.classList.contains('hw-startup-hidden')||false,documentTitle:document.title}});
     if(!startupBrandAudit.splashExists||!startupBrandAudit.sameLogo||!startupBrandAudit.logoLoaded||!startupBrandAudit.oldIconRemoved||!startupBrandAudit.background.startsWith('radial-gradient')||startupBrandAudit.title!=='الحميدي وود'||startupBrandAudit.tagline!=='اختيارك المظبوط'||!startupBrandAudit.appReady||!startupBrandAudit.splashHidden||startupBrandAudit.documentTitle!=='Hammidi Studio')throw new Error('Startup brand consistency/readiness/visual treatment failed: '+JSON.stringify(startupBrandAudit));
     console.log('STARTUP_BRAND_AUDIT '+JSON.stringify(startupBrandAudit));
@@ -632,6 +634,27 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       return {part:edited,row,expectedL:Math.max(edited.width-.2,edited.depth),expectedW:Math.min(edited.width-.2,edited.depth)};
     });
     if(freeShelfSync.error||!freeShelfSync.row||Math.abs(freeShelfSync.row.l-freeShelfSync.expectedL)>.01||Math.abs(freeShelfSync.row.w-freeShelfSync.expectedW)>.01)throw new Error('Free-design shelf edit did not synchronize with cutting dimensions: '+JSON.stringify(freeShelfSync));
+    // Free designer: adding a shelf inside an already open bay must retain both the existing divider and the new shelf.
+    const freeShelfPlacementAudit=await page.evaluate(()=>{
+      const u=U();u.ty='free';u.w=100;u.h=200;u.d=50;u.tree={k:'c',c:'open',n:1};frS='';sv();r();
+      const applied=window.hwStudioApply('',0,'shelf'),F=frLay(U()),model=window.hwGetDesignModel(U());
+      const shelves=model.parts.filter(p=>String(p.id).includes('shelf')||String(p.id).includes('free-sep-'));
+      return {applied,tree:U().tree,leaves:F.lv.map(l=>({path:l.p,kind:l.n.k,content:l.n.c,shelves:l.n.n||0})),parts:shelves.map(p=>({id:p.id,label:p.label})),shelfParts:model.parts.filter(p=>/^free-\d+-shelf-\d+$/.test(p.id)).length};
+    });
+    if(!freeShelfPlacementAudit.applied||freeShelfPlacementAudit.leaves.length!==2||freeShelfPlacementAudit.shelfParts!==1||freeShelfPlacementAudit.parts.length<2)
+      throw new Error('Adding a shelf inside an existing open bay did not preserve the original shelf and create the new shelf: '+JSON.stringify(freeShelfPlacementAudit));
+
+    // Adding a door in the open bay above an existing drawer bay must preserve the drawer bay and all partitions.
+    const doorAboveDrawerAudit=await page.evaluate(()=>{
+      const u=U();u.ty='free';u.w=100;u.h=200;u.d=50;
+      u.tree={k:'s',d:'h',a:90,A:{k:'c',c:'open',n:1},B:{k:'c',c:'drawers',n:2}};
+      frS='A';sv();r();
+      const applied=window.hwStudioApply('A',0,'door'),F=frLay(U()),leaves=F.lv.map(l=>({path:l.p,content:l.n.c,count:l.n.n||0}));
+      return {applied,tree:U().tree,leaves,drawerLeaves:leaves.filter(l=>l.content==='drawers').length,doorLeaves:leaves.filter(l=>l.content==='door').length};
+    });
+    if(!doorAboveDrawerAudit.applied||doorAboveDrawerAudit.drawerLeaves!==1||doorAboveDrawerAudit.doorLeaves!==1||doorAboveDrawerAudit.leaves.length!==3)
+      throw new Error('Adding a door above an existing drawer bay removed the drawer or a compartment: '+JSON.stringify(doorAboveDrawerAudit));
+
     // Drag-to-split regression: vertical sawas from the right, then horizontal shelf from the base.
     await page.evaluate(()=>{
       const u=U();u.tree={k:'c',c:'empty'};frS='';sv();r();window.hwStudioDragBegin('v');
@@ -642,8 +665,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const hit=svg?.querySelector('rect[data-fr-drag-hit]');if(!svg||!hit)return {error:'drag surface missing'};
       const b=hit.getBoundingClientRect(),x=b.left+b.width*.5,y=b.top+b.height*.5,initial=frDrag.pos;
       const event=(type,cx,cy)=>new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:41,pointerType:'mouse',isPrimary:true,clientX:cx,clientY:cy});
-      hit.dispatchEvent(event('pointerdown',x,y));svg.dispatchEvent(event('pointermove',x+36,y));svg.dispatchEvent(event('pointerup',x+36,y));
-      return {initial,after:frDrag.pos,distance:frDragDistance(),line:!!document.getElementById('fr-drag-line')};
+      hit.dispatchEvent(event('pointerdown',x,y));svg.dispatchEvent(event('pointermove',x+36,y));
+      return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{svg.dispatchEvent(event('pointerup',x+36,y));resolve({initial,after:frDrag.pos,distance:frDragDistance(),line:!!document.getElementById('fr-drag-line')})})));
     });
     if(pointerDrag.error||Math.abs(pointerDrag.after-pointerDrag.initial)<1||!pointerDrag.line)throw new Error('Pointer dragging the vertical sawas did not move the visible line: '+JSON.stringify(pointerDrag));
     await page.evaluate(()=>window.hwStudioDragCommit());
