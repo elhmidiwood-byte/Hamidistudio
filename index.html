@@ -598,7 +598,7 @@ function verify(r){
   if(x.x<-eps||x.y<-eps||x.x+x.w>UL+eps||x.y+x.h>UW+eps)e++;
   if(r.grainLocked){const gw=x.p.grainAlongL===false?x.p.w:x.p.l,gh=x.p.grainAlongL===false?x.p.l:x.p.w;if(Math.abs(x.w-gw)>eps||Math.abs(x.h-gh)>eps)e++}
   if(x.p.cutId){if(seen.has(x.p.cutId))e++;seen.add(x.p.cutId)}
-  for(let j=i+1;j<a.length;j++){const y=a[j],gapX=Math.max(y.x-(x.x+x.w),x.x-(y.x+y.w)),gapY=Math.max(y.y-(x.y+x.h),x.y-(y.y+h));
+  for(let j=i+1;j<a.length;j++){const y=a[j],gapX=Math.max(y.x-(x.x+x.w),x.x-(y.x+y.w)),gapY=Math.max(y.y-(x.y+x.h),x.y-(y.y+y.h));
    if(gapX<-eps&&gapY<-eps)e++;
    else if(gapX>=-eps&&gapY<-eps&&gapX+eps<kerf)e++;
    else if(gapY>=-eps&&gapX<-eps&&gapY+eps<kerf)e++;
