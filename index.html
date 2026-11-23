@@ -3034,11 +3034,11 @@ function mount(root){
   const hit=visibleWallHit(st);
   window.hwRoom3dDragDebug.lastMove={x:e.clientX,y:e.clientY,candidate:!!dragCandidate,dragging:!!dragging,wallHit:hit?.wall||null};window.hwRoom3dDragHistory.push({phase:'move',x:e.clientX,y:e.clientY,wallHit:hit?.wall||null,point:hit?.pt?.toArray()||null});
   if(!hit)return true;
-  const item=dragging.g.userData,w=item.w/100,h=item.h/100,along=hit.along==='x'?hit.pt.x:hit.pt.z;
-  if(hit.wall!==dragWall){dragging.grabOffset={along:0,height:item.y+item.h/2-hit.pt.y*100};dragWall=hit.wall}
+  const wallItem=dragging.g.userData,w=wallItem.w/100,h=wallItem.h/100,along=hit.along==='x'?hit.pt.x:hit.pt.z;
+  if(hit.wall!==dragWall){dragging.grabOffset={along:0,height:wallItem.y+wallItem.h/2-hit.pt.y*100};dragWall=hit.wall}
   const off=dragging.grabOffset||{along:0,height:0},wallLength=hit.along==='x'?st.W:st.L;
-  dragAlong=Math.max(0,Math.min(Math.max(0,wallLength-item.w),along*100-item.w/2+off.along));
-  dragHeight=Math.max(0,Math.min(Math.max(0,st.H-item.h),hit.pt.y*100-h/2+off.height));
+  dragAlong=Math.max(0,Math.min(Math.max(0,wallLength-wallItem.w),along*100-wallItem.w/2+off.along));
+  dragHeight=Math.max(0,Math.min(Math.max(0,st.H-wallItem.h),hit.pt.y*100-h/2+off.height));
   if(dragHeight<8)dragHeight=0;
   setPlacement(dragging.g,{...item,wall:dragWall,x:dragAlong,y:dragHeight},st);
   dragging.validMove=true;window.hwRoom3dDragDebug.lastPlacement={wall:dragWall,x:dragAlong,y:dragHeight};
