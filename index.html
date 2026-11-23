@@ -862,27 +862,51 @@ const rmClamp=(value,max)=>Math.max(0,Math.min(Math.max(0,max),Number.isFinite(+
 function rmInit(){
  const R=S.room=S.room||{};R.W=Math.max(100,+R.W||400);R.L=Math.max(100,+R.L||300);R.H=Math.max(200,+R.H||270);R.p=R.p||{};
  const I=rmI(),keys=new Set(I.map(x=>x.key)),walls=['back','right','front','left'];
- Object.keys(R.p).forEach(k=>{if(!keys.has(k))delete R.p[k]});
- const occupied={back:[],right:[],front:[],left:[]};
+ let changed=false;
+ Object.keys(R.p).forEach(k=>{if(!keys.has(k)){delete R.p[k];changed=true}});
+ const occupied={back:[],right:[],front:[],left:[]},gap=2;
  const dims=it=>({w:Math.max(1,+it.u.w||60),h:Math.max(1,+it.u.h||80)});
- const normalize=(it,p)=>{const {w,h}=dims(it);p.wall=walls.includes(p.wall)?p.wall:'back';const limit=(p.wall==='back'||p.wall==='front')?R.W:R.L;p.x=rmClamp(p.x,limit-w);p.z=rmClamp(p.z,R.H-h);return {x:p.x,z:p.z,w,h,key:it.key}};
- const collides=(wall,box)=>occupied[wall].some(o=>!(box.x+box.w+2<=o.x||o.x+o.w+2<=box.x||box.z+box.h+2<=o.z||o.z+o.h+2<=box.z));
- const findFree=(w,h)=>{
-  for(const wall of walls){
-   const limit=(wall==='back'||wall==='front')?R.W:R.L,used=occupied[wall];
-   const xs=[...new Set([0,...used.map(o=>o.x+o.w+2)])].sort((a,b)=>a-b);
-   const zs=[...new Set([0,...used.map(o=>o.z+o.h+2)])].sort((a,b)=>a-b);
-   for(const z of zs)for(const x of xs){if(x+w>limit+.001||z+h>R.H+.001)continue;const box={x,z,w,h};if(!collides(wall,box))return {wall,x,z}}
-  }
-  return {wall:'back',x:0,z:0,overlap:true};
+ const fits=(wall,x,z,w,h)=>{
+  const limit=(wall==='back'||wall==='front')?R.W:R.L;
+  if(x<-.001||z<-.001||x+w>limit+.001||z+h>R.H+.001)return false;
+  return !occupied[wall].some(o=>!(x+w+gap<=o.x||o.x+o.w+gap<=x||z+h+gap<=o.z||o.z+o.h+gap<=z));
  };
- I.forEach(it=>{const p=R.p[it.key];if(!p||p.manual!==true)return;const box=normalize(it,p);occupied[p.wall].push(box)});
+ const findFree=(w,h,preferred)=>{
+  const order=preferred?[preferred,...walls.filter(x=>x!==preferred)]:walls;
+  for(const wall of order){
+   const used=occupied[wall],limit=(wall==='back'||wall==='front')?R.W:R.L;
+   const xs=[...new Set([0,...used.map(o=>o.x+o.w+gap)])].sort((a,b)=>a-b);
+   const zs=[...new Set([0,...used.map(o=>o.z+o.h+gap)])].sort((a,b)=>a-b);
+   for(const z of zs)for(const x of xs)if(fits(wall,x,z,w,h))return {wall,x,z};
+  }
+  return null;
+ };
+ // Preserve valid existing placements, but repair old saved overlaps. This is
+ // important for quantity instances: tapping one cabinet must never select
+ // another cabinet drawn directly on top of it.
  I.forEach(it=>{
-  let p=R.p[it.key];if(p?.manual===true)return;
-  const {w,h}=dims(it);
-  if(p){const box=normalize(it,p);if(!collides(p.wall,box)){occupied[p.wall].push(box);return}}
-  const next=findFree(w,h);p=R.p[it.key]={...next,manual:false};occupied[p.wall].push({...next,w,h,key:it.key});
+  const p=R.p[it.key];if(!p)return;
+  const {w,h}=dims(it),wall=walls.includes(p.wall)?p.wall:'back';
+  p.wall=wall;
+  const limit=(wall==='back'||wall==='front')?R.W:R.L;
+  p.x=rmClamp(p.x,limit-w);p.z=rmClamp(p.z,R.H-h);
+  if(!fits(wall,p.x,p.z,w,h)){
+   const next=findFree(w,h,wall);
+   if(next){R.p[it.key]=next;changed=true}
+   else{p.overlap=true;changed=true}
+  }else if(p.overlap){delete p.overlap;changed=true}
+  const final=R.p[it.key];
+  occupied[final.wall].push({x:final.x,z:final.z,w,h,key:it.key});
  });
+ // Place new quantity instances in the first available wall space.
+ I.forEach(it=>{
+  if(R.p[it.key])return;
+  const {w,h}=dims(it),chosen=findFree(w,h);
+  R.p[it.key]=chosen||{wall:'back',x:0,z:0,overlap:true};
+  occupied[R.p[it.key].wall].push({x:R.p[it.key].x,z:R.p[it.key].z,w,h,key:it.key});
+  changed=true;
+ });
+ if(changed&&typeof sv==='function')sv();
  return I;
 }
 const rmDim=x=>({w:Math.max(1,+x.u.w||60),h:Math.max(1,+x.u.h||80),d:Math.max(1,+FD(x.u)||55)});
