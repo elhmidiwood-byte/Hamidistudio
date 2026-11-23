@@ -281,7 +281,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     // Room mode must live in the same preview and retain the unit preview.
     await page.locator('[data-hw-room-toggle]').click();
     if(await page.locator('.hw-room-svg').count()!==1) throw new Error('3D room view did not replace the preview stage');
-    await page.waitForSelector('[data-room-canvas] canvas',{timeout:15000});
+    try{await page.waitForSelector('[data-room-canvas] canvas',{timeout:15000})}catch(e){throw new Error('3D room canvas did not mount. Browser errors: '+JSON.stringify(errors)+'; module state: '+JSON.stringify(await page.evaluate(()=>({THREE:typeof THREE,scene:!!document.querySelector('[data-room-canvas] canvas'),fallback:document.querySelector('[data-room-svg-fallback]')?.hidden}))))}
     await page.waitForFunction(()=>{const fallback=document.querySelector('[data-room-svg-fallback]');return !!fallback&&fallback.hidden},{timeout:5000});
     if(await page.locator('[data-room-svg-fallback]').count()!==1||await page.locator('[data-room-svg-fallback]').isVisible())throw new Error('SVG fallback must be retained but hidden after the interactive 3D canvas mounts');
     const roomHead=await page.locator('.hw3d-real-head').innerText();
