@@ -2980,6 +2980,7 @@ function mount(root){
   if(dragCandidate&&e.pointerId===dragCandidate.pointerId){dragCandidate=null;return}
   if(!dragging||e.pointerId!==dragging.pointerId)return;
   const d=dragging;dragging=null;
+  window.hwRoom3dDragDebug.lastFinish={cancelled,validMove:d.validMove,key:d.key,wall:dragWall,x:dragAlong,y:dragHeight};
   if(cancelled||!d.validMove)setPlacement(d.g,d.original,window.hwRoom3dState?.()||state);
   else{window.hwRoom3dDragHistory.push({phase:'finish',key:d.key,wall:dragWall,x:dragAlong,y:dragHeight,valid:d.validMove});window.hwRoom3dMove?.(d.key,dragWall,Math.round(dragAlong),Math.round(dragHeight))}
  };
@@ -2997,7 +2998,8 @@ function mount(root){
   touchPts.set(e.pointerId,pointerPosition(e));
   try{host.setPointerCapture(e.pointerId)}catch{}
   if(touchPts.size===1){
-   updateRay(e);const hit=pick(e).find(h=>h.object.userData.key);
+   updateRay(e);const hits=pick(e),hit=hits.find(h=>h.object.userData.key);
+   window.hwRoom3dDragDebug.touchDown={x:e.clientX,y:e.clientY,pointerId:e.pointerId,hits:hits.slice(0,4).map(h=>({key:h.object.userData.key,partId:h.object.userData.partId,distance:h.distance})),hit:hit?.object.userData.key||null};
    if(hit){touchMode='unit';beginUnitDrag(e,hit);controls.enabled=false}
    else{window.hwRoom3dSelect?.(null);touchMode='orbit';controls.enabled=false;setOrbitFromPoint(pointerPosition(e))}
   }else if(touchPts.size===2){beginPinch()}
