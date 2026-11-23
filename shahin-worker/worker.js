@@ -461,7 +461,7 @@ ${JSON.stringify(learningNotes)}
     }
    }
    return Response.json({reply:finalReply,action},{headers});
-  }catch(error){console.error("Shahin AI error:",JSON.stringify({stage:inferenceStage,quota_exhausted:isWorkersAIQuotaError(error),error:error?.stack||String(error)}));if(freeDesignFallback){const action=normalizeFreeFormAction(freeDesignFallback.action);return Response.json({reply:freeDesignFallback.reply,action},{headers})}if(isWorkersAIQuotaError(error))return Response.json({error:"حصة الذكاء الاصطناعي المجانية اليومية انتهت حاليًا. جرّب بعد تجدد الحصة أو فعّل خطة مدفوعة.",code:"ai_quota_exhausted",ai_available:false},{status:503,headers});return Response.json({error:"حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة.",stage:inferenceStage,detail:String(error?.message||error).slice(0,700)},{status:502,headers})}
+  }catch(error){console.error("Shahin AI error:",JSON.stringify({stage:inferenceStage,quota_exhausted:isWorkersAIQuotaError(error),error:error?.stack||String(error)}));if(freeDesignFallback){const action=normalizeFreeFormAction(freeDesignFallback.action);return Response.json({reply:freeDesignFallback.reply,action,ai_available:!isWorkersAIQuotaError(error),fallback:true},{headers})}if(isWorkersAIQuotaError(error))return Response.json({error:"حصة الذكاء الاصطناعي المجانية اليومية انتهت حاليًا. جرّب بعد تجدد الحصة أو فعّل خطة مدفوعة.",code:"ai_quota_exhausted",ai_available:false},{status:503,headers});return Response.json({error:"حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة.",stage:inferenceStage,detail:String(error?.message||error).slice(0,700)},{status:502,headers})}
  }
 };
 
