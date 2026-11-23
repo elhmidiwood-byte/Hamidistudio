@@ -100,9 +100,12 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
   const browser = await chromium.launch({headless:true});
   const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
   const errors=[];
+  let expectedShahin503=false;
   page.on('dialog',dialog=>dialog.accept());
   page.on('pageerror',e=>errors.push(e.message));
-  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  // The 503 below is an intentional mock of an unavailable AI binding; it must
+  // not be reported as an unexpected browser error after its fallback is verified.
+  page.on('console',m=>{if(m.type()==='error'&&!(expectedShahin503&&/503 \(Service Unavailable\)/.test(m.text())))errors.push(m.text())});
   try {
     await page.addInitScript(()=>{window.SHAHIN_API_URL='https://mock-shahin.test/chat'});
     await page.route('https://mock-shahin.test/chat',route=>{
@@ -151,8 +154,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>window.dispatchEvent(new Event('online')));
     await page.waitForFunction(()=>!document.querySelector('#shahin-preview-fab')?.classList.contains('sh-sleeping'),null,{timeout:10000});
     await page.locator('#shahin-preview-input').fill('اختبار محرك غير متاح');
+    expectedShahin503=true;
     await page.locator('#shahin-preview-form button').click();
     await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('محرك الذكاء الاصطناعي غير متاح حاليًا'),null,{timeout:10000});
+    expectedShahin503=false;
     if(!(await page.locator('#shahin-preview-fab').evaluate(el=>el.classList.contains('sh-sleeping'))))throw new Error('Shahin must sleep when the AI binding is unavailable');
     await page.evaluate(()=>window.dispatchEvent(new Event('online')));
     await page.waitForFunction(()=>!document.querySelector('#shahin-preview-fab')?.classList.contains('sh-sleeping'),null,{timeout:10000});
