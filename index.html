@@ -2864,6 +2864,20 @@ function mount(root){
  }
  state.items.forEach(x=>makeUnit(x));
  window.hwRoom3dAudit=()=>Array.from(groups.entries()).map(([key,g])=>{const item=g.userData,box=new THREE.Box3().setFromObject(g),limit=(item.wall==='back'||item.wall==='front'?state.W:state.L)/100,start=(Number(item.x)||0)/100,end=start+(Number(item.w)||0)/100;return {key,minY:box.min.y,maxY:box.max.y,requestedY:(Number(item.y)||0)/100,wall:item.wall,overflow:Math.max(0,-start,end-limit)}});
+ window.hwRoom3dScreenPoint=(key,wall,along,height)=>{
+  const g=groups.get(key);if(!g)return null;
+  let point;
+  if(wall){
+   const W=state.W/100,L=state.L/100;
+   if(wall==='back')point=new THREE.Vector3((Number(along)||0)/100,(Number(height)||0)/100,0);
+   else if(wall==='front')point=new THREE.Vector3((Number(along)||0)/100,(Number(height)||0)/100,L);
+   else if(wall==='right')point=new THREE.Vector3(W,(Number(height)||0)/100,(Number(along)||0)/100);
+   else if(wall==='left')point=new THREE.Vector3(0,(Number(height)||0)/100,(Number(along)||0)/100);
+   else return null;
+  }else point=new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3());
+  point.project(camera);const r=renderer.domElement.getBoundingClientRect();
+  return {x:r.left+(point.x+1)*.5*r.width,y:r.top+(1-point.y)*.5*r.height};
+ };
  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(300,host.clientHeight||390);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};resize();
  const ro=new ResizeObserver(resize);ro.observe(host);
  const touchPts=new Map();
@@ -2925,16 +2939,21 @@ function mount(root){
  renderer.domElement.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
   if(e.pointerType==='touch'&&touchPts.size>1)return;
-  const hit=pick(e).find(h=>h.object.userData.key);
-  if(!hit)return;
-  const key=hit.object.userData.key,g=groups.get(key);if(!g)return;
+  const picked=pick(e).find(h=>h.object.userData.key);
+  if(!picked)return;
+  const key=picked.object.userData.key,g=groups.get(key);if(!g)return;
+  const original={...g.userData};
   window.hwRoom3dSelect?.(key);
   updateRay(e);
-  const st=window.hwRoom3dState?.(),item=g.userData,wall=wallPlaneFor(item.wall||'back',st||state),grabPoint=new THREE.Vector3();
+  const st=window.hwRoom3dState?.(),item=original,wall=wallPlaneFor(item.wall||'back',st||state),grabPoint=new THREE.Vector3();
   const gotWall=wall&&raycaster.ray.intersectPlane(wall.plane,grabPoint);
   const along=wall?.along==='x'?grabPoint.x:grabPoint.z;
   const grabOffset=gotWall?{along:item.x+item.w/2-along*100,height:item.y+item.h/2-grabPoint.y*100}:{along:0,height:0};
-  dragWall=item.wall||'back';dragCandidate={key,g,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,wall:item.wall||'back',grabOffset};
+  dragWall=item.wall||'back';dragAlong=Number(item.x)||0;dragHeight=Number(item.y)||0;
+  dragCandidate={key,g,original,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,wall:item.wall||'back',grabOffset};
+  controls.enabled=false;
+  e.preventDefault();e.stopImmediatePropagation();
+  try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}
  },{capture:true,passive:false});
  renderer.domElement.addEventListener('pointermove',e=>{
   if(e.pointerType==='touch'&&touchPts.has(e.pointerId))touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -2946,8 +2965,7 @@ function mount(root){
    e.preventDefault();return;
   }
   if(dragCandidate&&e.pointerId===dragCandidate.pointerId&&!(e.pointerType==='touch'&&touchPts.size>1)&&Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>7){
-   dragging={...dragCandidate,moved:true};dragCandidate=null;controls.enabled=false;
-   try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}
+   dragging={...dragCandidate,moved:true,validMove:false};dragCandidate=null;
   }
   if(!dragging||e.pointerId!==dragging.pointerId)return;
   e.preventDefault();updateRay(e);
@@ -2964,16 +2982,24 @@ function mount(root){
   dragHeight=Math.max(0,Math.min(Math.max(0,st.H-item.h),hit.pt.y*100-h/2+off.height));
   if(dragHeight<8)dragHeight=0;
   setPlacement(dragging.g,{...item,wall:dragWall,x:dragAlong,y:dragHeight},st);
+  dragging.validMove=true;
  },{passive:false});
- const end=e=>{
-  if(dragCandidate&&e.pointerId===dragCandidate.pointerId)dragCandidate=null;
+ const releasePointer=e=>{try{if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId)}catch{}};
+ const end=(e,cancelled=false)=>{
+  if(dragCandidate&&e.pointerId===dragCandidate.pointerId){
+   dragCandidate=null;controls.enabled=true;releasePointer(e);return;
+  }
   if(!dragging||e.pointerId!==dragging.pointerId)return;
   const d=dragging;dragging=null;controls.enabled=true;
-  window.hwRoom3dMove?.(d.key,dragWall,Math.round(dragAlong),Math.round(dragHeight));
-  try{if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId)}catch{}
+  if(cancelled||!d.validMove){
+   setPlacement(d.g,d.original,window.hwRoom3dState?.()||state);
+  }else{
+   window.hwRoom3dMove?.(d.key,dragWall,Math.round(dragAlong),Math.round(dragHeight));
+  }
+  releasePointer(e);
  };
- renderer.domElement.addEventListener('pointerup',end);
- renderer.domElement.addEventListener('pointercancel',end);
+ renderer.domElement.addEventListener('pointerup',e=>end(e,false));
+ renderer.domElement.addEventListener('pointercancel',e=>end(e,true));
   const sync=()=>{const fresh=window.hwRoom3dState?.();if(!fresh)return;state=fresh;for(const g of groups.values()){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(v=>v.dispose())}})}groups.clear();state.items.forEach(item=>makeUnit(item));};
  // Orbit limits keep the camera in the room; never clamp its coordinates per frame.
  const tick=()=>{if(!mounts.has(root))return;controls.update();updateCameraSideWall();renderer.render(scene,camera);requestAnimationFrame(tick)};mounts.set(root,{scene,camera,controls,renderer,ro,host,sync});tick();
@@ -3095,4 +3121,30 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 #pv .hw-room-units button{padding:4px 7px;font-size:10px}
 #pv .hw-room-position>b{display:block;margin-top:10px}
 #pv .hw-room-position label{margin-top:7px}
+</style>
+
+<style id="HW_PREVIEW_BUTTONS_AND_ROOM_DRAG_FIX_V1">
+#pv .hw3d-additions>[data-hw-add-toggle]{
+ min-height:32px;padding:5px 10px;border:1px solid #9b7a45;border-radius:8px;
+ background:linear-gradient(145deg,#80613a,#654725);color:#fff8e9;
+ font:700 12px/1.2 Tahoma,Arial,sans-serif;gap:5px;
+ box-shadow:0 1px 3px rgba(54,37,18,.16);transition:background .15s,box-shadow .15s,transform .15s
+}
+#pv .hw3d-additions>[data-hw-add-toggle]::before{
+ content:'+';display:grid;place-items:center;width:19px;height:19px;flex:0 0 19px;
+ border-radius:6px;background:#ead5a7;color:#59401f;font-size:17px;font-weight:600;line-height:1
+}
+#pv .hw3d-additions>[data-hw-add-toggle]:hover{
+ background:linear-gradient(145deg,#8b6b41,#72512d);box-shadow:0 3px 7px rgba(54,37,18,.18);transform:translateY(-1px)
+}
+#pv .hw3d-additions>[data-hw-add-toggle]:active{transform:translateY(0)}
+#pv .hw-room-toggle{
+ min-height:30px;padding:5px 10px;border:1px solid #b99758;border-radius:8px;
+ background:linear-gradient(145deg,#f8f0df,#e9d8b8);color:#5d4526;
+ font:700 10px/1.2 Tahoma,Arial,sans-serif;letter-spacing:0;
+ box-shadow:0 1px 3px rgba(54,37,18,.12);transition:background .15s,box-shadow .15s,transform .15s
+}
+#pv .hw-room-toggle:hover{background:linear-gradient(145deg,#fff8e9,#ead7b3);box-shadow:0 2px 6px rgba(54,37,18,.17);transform:translateY(-1px)}
+#pv .hw-room-toggle:active{transform:translateY(0)}
+#pv .hw-room-toggle:focus-visible,#pv .hw3d-additions>[data-hw-add-toggle]:focus-visible{outline:2px solid #c49a4a;outline-offset:2px}
 </style>
