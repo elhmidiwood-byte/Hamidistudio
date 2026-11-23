@@ -316,7 +316,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await canvas.count()!==1)throw new Error('Three.js room canvas was not mounted');
     const roomTouchAudit=await page.evaluate(()=>{
       const c=document.querySelector('[data-room-canvas] canvas');if(!c)return {error:'canvas missing'};
-      const rect=c.getBoundingClientRect(),cx=rect.left+rect.width*.52,cy=rect.top+rect.height*.52;
+      const rect=c.getBoundingClientRect();
+      let cx=rect.left+rect.width*.12,cy=rect.top+rect.height*.12,found=false;
+      for(const fx of [.12,.2,.8,.9,.5])for(const fy of [.12,.2,.8,.9,.5]){const x=rect.left+rect.width*fx,y=rect.top+rect.height*fy;if(!(window.hwRoom3dPointerAudit?.(x,y)||[]).length){cx=x;cy=y;found=true;break}if(found)break}
+      if(!found)return {error:'no empty room canvas point available for orbit gesture'};
       const send=(type,id,x,y)=>c.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',isPrimary:id===1,clientX:x,clientY:y,button:0}));
       const before=window.hwRoom3dGestureAudit();
       send('pointerdown',31,cx,cy);send('pointermove',31,cx+65,cy+28);send('pointerup',31,cx+65,cy+28);
