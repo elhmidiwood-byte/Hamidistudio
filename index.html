@@ -2635,7 +2635,7 @@ async function send(q){
  q=(q||'').trim();if(!q||sendBtn?.disabled)return;
  add(q,'user');chatHistory.push({role:'user',content:q});
  if(chatHistory.length>40)chatHistory.splice(0,chatHistory.length-40);saveShahinMemory();input.value='';
- if(!API_URL){add('محرك شاهين غير مربوط حاليًا. راجع إعدادات النسخة التجريبية.','bot');return}
+ if(!API_URL){setShahinSleep(true);add('محرك شاهين غير مربوط حاليًا. راجع إعدادات النسخة التجريبية.','bot');return}
  sendBtn.disabled=true;sendBtn.textContent='...';const wait=add('شاهين بيفكر...','bot');wait.classList.add('sh-thinking');
  try{
   const controller=new AbortController();const timeoutId=setTimeout(()=>controller.abort(),60000);let res;try{res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history:chatHistory.slice(0,-1).slice(-20),context:{...appContext(),aiSleeping:fab.classList.contains('sh-sleeping')}}),signal:controller.signal})}finally{clearTimeout(timeoutId)}
@@ -2644,7 +2644,7 @@ async function send(q){
   setShahinSleep(data.ai_available===false);
   wait.classList.remove('sh-thinking');wait.textContent=reply;chatHistory.push({role:'assistant',content:reply});if(chatHistory.length>40)chatHistory.splice(0,chatHistory.length-40);saveShahinMemory();
   showAction(data.action,wait);
- }catch(err){wait.classList.remove('sh-thinking');const quotaError=err?.code==='ai_quota_exhausted'||/4006|used up.{0,50}(daily|allocation)|daily free allocation|free allocation|neurons|حصة الذكاء الاصطناعي المجانية اليومية/i.test(String(err?.message||'')),unavailableError=err?.code==='ai_unavailable';if(quotaError||unavailableError){setShahinSleep(true);wait.textContent=quotaError?'حصة شاهين المجانية اليومية خلصت حاليًا. تقدر تكمّل التصميمات الواضحة بالمسار الاحتياطي، والأسئلة العامة هتشتغل بعد تجدد الحصة.':'محرك الذكاء الاصطناعي غير متاح حاليًا. تقدر تستخدم التصميمات المدعومة بالمسار الاحتياطي.'}else{wait.textContent=err?.name==='AbortError'?'شاهين ما قدرش يرجّع الرد خلال 60 ثانية. جرّب رسالة أقصر؛ ولو اتكرر، فالمحرك نفسه محتاج مراجعة.':(navigator.onLine===false||err?.name==='TypeError')?'البرنامج شغال وبياناتك محفوظة على الجهاز، لكن شاهين محتاج إنترنت عشان يرد. اتصل بالإنترنت وجرب تاني.':'مش قادر أوصل لإجابة دلوقتي: '+(err.message||'مشكلة اتصال')+' . جرّب تاني.'}}
+ }catch(err){wait.classList.remove('sh-thinking');const quotaError=err?.code==='ai_quota_exhausted'||/4006|used up.{0,50}(daily|allocation)|daily free allocation|free allocation|neurons|حصة الذكاء الاصطناعي المجانية اليومية/i.test(String(err?.message||'')),unavailableError=err?.code==='ai_unavailable';if(quotaError||unavailableError){setShahinSleep(true);wait.textContent=quotaError?'حصة شاهين المجانية اليومية خلصت حاليًا. تقدر تكمّل التصميمات الواضحة بالمسار الاحتياطي، والأسئلة العامة هتشتغل بعد تجدد الحصة.':'محرك الذكاء الاصطناعي غير متاح حاليًا. تقدر تستخدم التصميمات المدعومة بالمسار الاحتياطي.'}else if(navigator.onLine===false||err?.name==='TypeError'){setShahinSleep(true);wait.textContent='البرنامج شغال وبياناتك محفوظة على الجهاز، لكن شاهين محتاج اتصال إنترنت عشان يصحى ويرد. أول ما الاتصال يرجع هيحاول يتصل تلقائيًا.'}else{wait.textContent=err?.name==='AbortError'?'شاهين ما قدرش يرجّع الرد خلال 60 ثانية. جرّب رسالة أقصر؛ ولو اتكرر، فالمحرك نفسه محتاج مراجعة.':'مش قادر أوصل لإجابة دلوقتي: '+(err.message||'مشكلة اتصال')+' . جرّب تاني.'}}
  finally{sendBtn.disabled=false;sendBtn.textContent='إرسال';messages.scrollTop=messages.scrollHeight}
 }
 form.addEventListener('submit',e=>{e.preventDefault();send(input.value)});
