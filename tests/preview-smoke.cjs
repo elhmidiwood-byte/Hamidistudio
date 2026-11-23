@@ -1,4 +1,68 @@
 const { chromium } = require('playwright');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+
+// Exercise the exact production fallback parser, not a copied test implementation.
+const workerSource = fs.readFileSync(path.join(__dirname, '../shahin-worker/worker.js'), 'utf8');
+const normalizeStart = workerSource.indexOf('function normalizeArabicDigits(');
+const fallbackStart = workerSource.indexOf('function deterministicFreeDesignFallback(', normalizeStart);
+const fallbackEnd = workerSource.indexOf('function deterministicCreateFallback(', fallbackStart);
+if (normalizeStart < 0 || fallbackStart < 0 || fallbackEnd < 0) {
+  throw new Error('Could not locate Shahin free-design parser functions');
+}
+const parserSandbox = {};
+vm.runInNewContext(
+  workerSource.slice(normalizeStart, fallbackEnd) +
+  '\nglobalThis.__testFallback = deterministicFreeDesignFallback;',
+  parserSandbox
+);
+const freeDesignFallback = parserSandbox.__testFallback;
+const kinds = node => !node || typeof node !== 'object'
+  ? []
+  : [node.kind, ...Object.keys(node).filter(k => ['top','bottom','left','right','middle','center'].includes(k)).flatMap(k => kinds(node[k]))].filter(Boolean);
+
+const labelledDimensions = freeDesignFallback(
+  'صمم مكتبة حائط عائمة غير متماثلة، عرض 180 سم وارتفاع 210 سم وعمق 30 سم، فيها رفوف مفتوحة وخزانة سفلية بأبواب.'
+);
+assert.ok(labelledDimensions, 'Labelled Arabic dimensions must activate the free-design fallback');
+assert.deepEqual(
+  [labelledDimensions.action.width, labelledDimensions.action.height, labelledDimensions.action.depth],
+  [180, 210, 30],
+  'Arabic labelled dimensions must be parsed correctly'
+);
+assert.ok(kinds(labelledDimensions.action.layout).includes('open_shelves'));
+assert.ok(kinds(labelledDimensions.action.layout).includes('double_doors'));
+assert.ok(!kinds(labelledDimensions.action.layout).includes('drawers'));
+
+const countedShelves = freeDesignFallback(
+  'اعمل مكتبة عرض 180 سم ارتفاع 210 سم عمق 30 سم فيها 6 رفوف وخزانة بأبواب'
+);
+assert.ok(countedShelves);
+assert.equal(countedShelves.action.layout.top.left.count + countedShelves.action.layout.top.right.count, 6,
+  'Explicit shelf count must be preserved');
+
+const doorsAndDrawers = freeDesignFallback(
+  'صمم وحدة تخزين عرض 120 سم ارتفاع 200 سم عمق 45 سم فيها رفوف مفتوحة وبابين ودرجين'
+);
+assert.ok(doorsAndDrawers);
+assert.ok(kinds(doorsAndDrawers.action.layout).includes('double_doors'),
+  'A requested door section must not be replaced by drawers');
+assert.ok(kinds(doorsAndDrawers.action.layout).includes('drawers'),
+  'A requested drawer section must remain present');
+
+assert.equal(
+  freeDesignFallback('صمم مكتبة حائط فيها رفوف وأبواب'),
+  null,
+  'The fallback must not invent missing dimensions'
+);
+assert.equal(
+  freeDesignFallback('ما أفضل نوع خشب للمكتبات؟'),
+  null,
+  'A general question must not create a furniture action'
+);
+console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shelf count, doors/drawers semantics, missing dimensions, question-only intent');
 (async () => {
   const browser = await chromium.launch({headless:true});
   const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
