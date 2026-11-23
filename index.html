@@ -2874,7 +2874,7 @@ function mount(root){
  state.items.forEach(x=>makeUnit(x));
  window.hwRoom3dAudit=()=>Array.from(groups.entries()).map(([key,g])=>{
   const item=g.userData,box=new THREE.Box3().setFromObject(g),limit=(item.wall==='back'||item.wall==='front'?state.W:state.L)/100,start=(Number(item.x)||0)/100,end=start+(Number(item.w)||0)/100;
-  const rect=renderer.domElement.getBoundingClientRect(),toScreen=v=>{const p=v.clone().project(camera);return {x:rect.left+(p.x+1)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2,depth:p.z,visible:p.z>-1&&p.z<1}};
+  const rect=renderer.domElement.getBoundingClientRect(),toScreen=v=>{camera.updateMatrixWorld(true);const p=v.clone().project(camera);return {x:rect.left+(p.x+1)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2,depth:p.z,visible:p.z>-1&&p.z<1&&p.x>=-1&&p.x<=1&&p.y>=-1&&p.y<=1}};
   // Aim at the actual front panel plane, not the empty center of the cabinet.
   // Cabinet interiors are hollow, so a ray through the bounding-box center
   // often hits nothing and cannot begin a drag.
@@ -2902,6 +2902,7 @@ function mount(root){
   return raycaster.intersectObjects(objects,false).slice(0,6).map(h=>({key:h.object.userData.key,partId:h.object.userData.partId,distance:h.distance,point:h.point.toArray()}));
  };
  const updateRay=e=>{
+  camera.updateMatrixWorld(true);
   const rect=renderer.domElement.getBoundingClientRect();
   pointer.set((e.clientX-rect.left)/Math.max(1,rect.width)*2-1,-((e.clientY-rect.top)/Math.max(1,rect.height))*2+1);
   raycaster.setFromCamera(pointer,camera);
