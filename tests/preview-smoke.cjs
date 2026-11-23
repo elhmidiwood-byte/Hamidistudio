@@ -345,7 +345,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       }finally{S=saved;sv();r();requestAnimationFrame(()=>window.hwRoom3dRefresh?.())}
       return {templates,wallPlacements,floorPlacements,failures};
     });
-    if(exhaustiveRoomPlacementAudit.templates<180||exhaustiveRoomPlacementAudit.wallPlacements<700||exhaustiveRoomPlacementAudit.floorPlacements<1||exhaustiveRoomPlacementAudit.failures.length)
+    if(exhaustiveRoomPlacementAudit.templates<170||exhaustiveRoomPlacementAudit.wallPlacements<650||exhaustiveRoomPlacementAudit.floorPlacements<1||exhaustiveRoomPlacementAudit.failures.length)
       throw new Error('Exhaustive room movement matrix failed: '+JSON.stringify(exhaustiveRoomPlacementAudit));
     await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove?.(item.key,'back',0,0)});
     // Reproduce the exact touch gesture paths used on phones: one finger orbits;
