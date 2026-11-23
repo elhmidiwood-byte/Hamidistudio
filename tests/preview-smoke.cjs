@@ -4,7 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
-assert(appSource.includes('id="hw-startup-splash"') && appSource.includes('الحميدي وود اختيارك المظبوط') && appSource.includes('كل حلول الأخشاب في مكان واحد'), 'Startup splash branding/copy is incomplete');
+assert(appSource.includes('id="hw-startup-splash"') && appSource.includes('الحميدي وود إختيارك المظبوط') && appSource.includes('كل حلول الأخشاب في مكان واحد'), 'Startup splash branding/copy is incomplete');
 assert(appSource.includes('<img src="./icon.svg" alt="الحميدي وود">') && appSource.includes('background:#BEAB8F'), 'Startup splash must show the Hammidi logo on a plain solid background');
 assert(appSource.includes('data-room-svg-fallback') && appSource.includes('roomFallback.hidden=true'), 'Room preview must retain its SVG fallback when Three.js or WebGL is unavailable');
 assert(appSource.includes('controls.enablePan=true') && appSource.includes('THREE.TOUCH.DOLLY_PAN'), 'Room two-finger pan/zoom controls are missing');
