@@ -3160,7 +3160,7 @@ function mount(root){
   finishUnitDrag(e,true);clearPointerCapture(e);controls.enabled=true;controls.update();
  },{capture:true});
  window.hwRoom3dGestureAudit=()=>({camera:camera.position.toArray(),target:controls.target.toArray(),distance:camera.position.distanceTo(controls.target),minDistance:controls.minDistance,maxDistance:controls.maxDistance,minPolarAngle:controls.minPolarAngle,maxPolarAngle:controls.maxPolarAngle,touchMode,activeTouches:touchPts.size,controlsEnabled:controls.enabled});
- window.hwRoom3dObjectScreenPosition=key=>{const g=groups.get(key);if(!g)return null;const p=new THREE.Vector3();g.getWorldPosition(p);p.project(camera);const rect=renderer.domElement.getBoundingClientRect();return {x:rect.left+(p.x+1)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2}};
+ window.hwRoom3dObjectScreenPosition=key=>{const g=groups.get(key);if(!g)return null;const bounds=new THREE.Box3().setFromObject(g);if(bounds.isEmpty())return null;const p=bounds.getCenter(new THREE.Vector3());p.project(camera);const rect=renderer.domElement.getBoundingClientRect();return {x:rect.left+(p.x+1)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2,inside:p.z>=-1&&p.z<=1&&p.x>=-1&&p.x<=1&&p.y>=-1&&p.y<=1}};
  window.hwRoom3dWallHitAudit=(x,y)=>{
   updateRay({clientX:x,clientY:y});const st=window.hwRoom3dState?.()||state;
   const hits=['back','front','left','right'].map(name=>{const w=wallPlaneFor(name),pt=new THREE.Vector3(),visible=!!wallObjects[w.index]?.visible,ok=!!raycaster.ray.intersectPlane(w.plane,pt),along=w.along==='x'?pt.x:pt.z,limit=w.along==='x'?st.W/100:st.L/100;return{name,visible,ok,point:ok?pt.toArray():null,inside:ok&&along>=-.02&&along<=limit+.02&&pt.y>=-.02&&pt.y<=st.H/100+.02,distance:ok?raycaster.ray.origin.distanceTo(pt):null}});
