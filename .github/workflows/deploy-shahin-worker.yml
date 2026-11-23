@@ -20,6 +20,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Inspect Cloudflare Workers Builds trigger (read-only)
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set +e
+          scripts=$(curl --silent --show-error --max-time 20 \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts")
+          tag=$(echo "$scripts" | jq -r '.result[]? | select(.id == "hammidi-shahin") | .tag' | head -n 1)
+          if [[ -z "$tag" || "$tag" == "null" ]]; then
+            echo "Cloudflare Builds API read unavailable; response:"
+            echo "$scripts" | jq '{success, errors}'
+            exit 0
+          fi
+          triggers=$(curl --silent --show-error --max-time 20 \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/workers/$tag/triggers")
+          echo "$triggers" | jq '{
+            success,
+            errors,
+            result: [.result[]? | {
+              trigger_uuid, trigger_name, root_directory, build_command,
+              deploy_command, branch_includes, branch_excludes,
+              path_includes, path_excludes
+            }]
+          }'
       - name: Deploy Shahin Worker to Cloudflare
         shell: bash
         run: |
