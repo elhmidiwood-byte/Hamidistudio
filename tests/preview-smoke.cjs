@@ -300,16 +300,6 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const floorPlacement=await page.evaluate(()=>{const item=window.hwRoom3dState?.()?.items?.[0];return item?item.y:null});
     if(floorPlacement!==0) throw new Error('Default room unit must be placed on the floor: '+floorPlacement);
     const floorMeshAudit=await page.evaluate(()=>typeof window.hwRoom3dAudit==='function'?window.hwRoom3dAudit():null);
-    const roomOverlapAudit=await page.evaluate(()=>{
-      const items=window.hwRoom3dState?.()?.items||[],overlaps=[];
-      for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
-        const a=items[i],b=items[j];
-        if(a.wall!==b.wall)continue;
-        if(a.x<b.x+b.w-.01&&b.x<a.x+a.w-.01&&a.y<b.y+b.h-.01&&b.y<a.y+a.h-.01)overlaps.push({a:a.key,b:b.key,wall:a.wall,aPos:[a.x,a.y,a.w,a.h],bPos:[b.x,b.y,b.w,b.h]});
-      }
-      return overlaps;
-    });
-    if(roomOverlapAudit.length)throw new Error('Room instances overlap and cannot be selected independently: '+JSON.stringify(roomOverlapAudit));
     if(!Array.isArray(floorMeshAudit)||!floorMeshAudit.length||floorMeshAudit.some(x=>!Number.isFinite(x.minY)||Math.abs(x.minY-x.requestedY)>.0015))throw new Error('Every rendered unit must physically meet its requested floor/height plane: '+JSON.stringify(floorMeshAudit));
     const roomOverlapAudit=await page.evaluate(()=>{
       const items=window.hwRoom3dState?.()?.items||[],overlaps=[];
