@@ -298,7 +298,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!Array.isArray(floorMeshAudit)||!floorMeshAudit.length||floorMeshAudit.some(x=>!Number.isFinite(x.minY)||Math.abs(x.minY-x.requestedY)>.0015))throw new Error('Every rendered unit must physically meet its requested floor/height plane: '+JSON.stringify(floorMeshAudit));
     const wallBoundsAudit=await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(!item)return[];return ['back','front','left','right'].map(wall=>{window.hwRoom3dMove(item.key,wall,99999,99999);const state=window.hwRoom3dState(),current=state.items.find(x=>x.key===item.key),limit=(wall==='back'||wall==='front'?state.W:state.L);return {wall,x:current.x,maxX:Math.max(0,limit-current.w),y:current.y,maxY:Math.max(0,state.H-current.h)}})});
     if(wallBoundsAudit.some(x=>x.x>x.maxX+0.01||x.y>x.maxY+0.01))throw new Error('Room units must be clamped inside all four wall ends and below the ceiling: '+JSON.stringify(wallBoundsAudit));
-    await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove(item.key,'back',0,0)});
+    await page.evaluate(key=>window.hwRoom3dMove?.(key,'back',0,0),liveDragKey);
     await page.waitForTimeout(120);
     const dragAudit=await page.evaluate(()=>window.hwRoom3dAudit?.()||[]);
     const dragCandidates=await page.evaluate(()=> (window.hwRoom3dAudit?.()||[]).map(x=>({...x,pointerHits:window.hwRoom3dPointerAudit?.(x.screenCenter?.x,x.screenCenter?.y)||[]})));
@@ -347,15 +347,45 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
 
     const wallHitAudit=await page.evaluate(({x,y})=>window.hwRoom3dWallHitAudit?.(x,y)||null,{x:dragTarget.x,y:dragTarget.y});
     if(!wallHitAudit||wallHitAudit.wall!==dragTarget.wall)throw new Error('Ray-to-wall projection did not resolve the intended visible wall: '+JSON.stringify({dragTarget,wallHitAudit}));
-    await page.mouse.move(dragStart.screenCenter.x,dragStart.screenCenter.y);
+    // Camera gestures above intentionally changed the viewpoint. Recompute
+    // the projected unit and target from the live camera before testing drag.
+    await page.evaluate(()=>window.hwRoom3dControl?.('home'));
+    await page.waitForTimeout(120);
+    const dragAfterCamera=await page.evaluate(()=>{
+      const audit=window.hwRoom3dAudit?.()||[];
+      const candidates=audit.map(x=>({...x,pointerHits:window.hwRoom3dPointerAudit?.(x.screenCenter?.x,x.screenCenter?.y)||[]}));
+      const start=candidates.find(x=>x.screenCenter?.visible&&x.pointerHits?.[0]?.key===x.key);
+      if(!start)return {error:'no visible unit face after camera reset',audit};
+      const target=start.wallDropPoints?.find(x=>x.wall!==start.wall&&x.visible);
+      return {start,target};
+    });
+    if(dragAfterCamera.error||!dragAfterCamera.target)throw new Error('Room drag target could not be projected from the current camera: '+JSON.stringify(dragAfterCamera));
+    const liveDragStart=dragAfterCamera.start,liveDragTarget=dragAfterCamera.target,liveDragKey=liveDragStart.key;
+    await page.mouse.move(liveDragStart.screenCenter.x,liveDragStart.screenCenter.y);
     await page.mouse.down();
-    await page.mouse.move(dragTarget.x,dragTarget.y,{steps:8});
+    await page.mouse.move(liveDragTarget.x,liveDragTarget.y,{steps:8});
     await page.mouse.up();
     await page.waitForTimeout(180);
-    const dragged=await page.evaluate(key=>window.hwRoom3dState?.()?.items?.find(x=>x.key===key)||null,dragKey);
-    if(!dragged||dragged.wall!==dragTarget.wall)throw new Error('Dragging a room unit to another visible wall did not change its wall: '+JSON.stringify({dragKey,dragStart,actualUnit,dragTarget,dragged,debug:await page.evaluate(()=>window.hwRoom3dDragDebug),history:await page.evaluate(()=>window.hwRoom3dDragHistory),pointerHits,canvasRect:dragStart.canvasRect}));
+    const dragged=await page.evaluate(key=>window.hwRoom3dState?.()?.items?.find(x=>x.key===key)||null,liveDragKey);
+    if(!dragged||dragged.wall!==liveDragTarget.wall)throw new Error('Dragging a room unit to another visible wall did not change its wall: '+JSON.stringify({dragKey,dragStart,actualUnit,dragTarget,dragged,debug:await page.evaluate(()=>window.hwRoom3dDragDebug),history:await page.evaluate(()=>window.hwRoom3dDragHistory),pointerHits,canvasRect:dragStart.canvasRect}));
     if(!Number.isFinite(dragged.x)||!Number.isFinite(dragged.y)||dragged.x<0||dragged.y<0)throw new Error('Room drag produced invalid unit coordinates: '+JSON.stringify(dragged));
     await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove(item.key,'back',0,0)});
+    // Exercise the same one-finger unit-drag path used by touch devices.
+    const touchUnitDrag=await page.evaluate(key=>{
+      const c=document.querySelector('[data-room-canvas] canvas'),audit=window.hwRoom3dAudit?.()||[],unit=audit.find(x=>x.key===key);
+      if(!c||!unit)return {error:'canvas or unit missing'};
+      const target=unit.wallDropPoints?.find(x=>x.wall!==unit.wall&&x.visible);
+      if(!target)return {error:'no visible alternate wall',unit};
+      const start=unit.screenCenter,send=(type,x,y)=>c.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:77,pointerType:'touch',isPrimary:true,clientX:x,clientY:y,button:0}));
+      send('pointerdown',start.x,start.y);
+      for(let i=1;i<=8;i++)send('pointermove',start.x+(target.x-start.x)*i/8,start.y+(target.y-start.y)*i/8);
+      send('pointerup',target.x,target.y);
+      const moved=window.hwRoom3dState?.()?.items?.find(x=>x.key===key);
+      return {expectedWall:target.wall,actualWall:moved?.wall,x:moved?.x,y:moved?.y,gesture:window.hwRoom3dGestureAudit?.()};
+    },liveDragKey);
+    if(touchUnitDrag.error||touchUnitDrag.actualWall!==touchUnitDrag.expectedWall||!Number.isFinite(touchUnitDrag.x)||!Number.isFinite(touchUnitDrag.y))
+      throw new Error('One-finger touch dragging did not place the selected unit on the target wall: '+JSON.stringify(touchUnitDrag));
+    await page.evaluate(key=>window.hwRoom3dMove?.(key,'back',0,0),liveDragKey);
     const roomModel=await page.evaluate(()=>{const state=window.hwRoom3dState?.(),item=state?.items?.[0];return {parts:item?.parts?.length||0,finish:state?.finish?.key,expectedFinish:window.hwGetRoomFinishData?.().key}});
     if(!roomModel.parts) throw new Error('Room unit is missing canonical design parts');
     if(roomModel.finish!==roomModel.expectedFinish) throw new Error('Room finish does not match the active unit finish');
