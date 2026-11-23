@@ -209,9 +209,9 @@ const { chromium } = require('playwright');
       sv();r();
       const edited=window.hwGetDesignModel(U()).parts.find(p=>p.id==='back');
       const row=gen(U(),S.sel).find(x=>x.hwPartId==='back');
-      return {edited,row,expectedL:Math.max(edited.width,edited.height),expectedW:Math.min(edited.width,edited.height)};
+      return {edited,row,expectedL:Math.max(edited.width,edited.height),expectedW:Math.min(edited.width,edited.height),grainAlongL:row?.grainAlongL};
     });
-    if(!backSync.skipped&&(!backSync.row||Math.abs(backSync.row.l-backSync.expectedL)>.01||Math.abs(backSync.row.w-backSync.expectedW)>.01))throw new Error('Edited back panel dimensions do not match cut list (back is width × height, not depth × height): '+JSON.stringify(backSync));
+    if(!backSync.skipped&&(!backSync.row||Math.abs(backSync.row.l-backSync.expectedL)>.01||Math.abs(backSync.row.w-backSync.expectedW)>.01||backSync.grainAlongL!==true))throw new Error('Edited back panel dimensions do not match cut list (back is width × height, not depth × height): '+JSON.stringify(backSync));
     const allStandardPartsSync=await page.evaluate(()=>{
       const u=U();u.hw3dDims={};u.ty='';u.divs=1;u.shelves=1;u.drawers=1;u.doors=2;u.sd=0;u.back=1;u.pl=0;
       sv();r();
