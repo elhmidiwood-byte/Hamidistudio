@@ -1045,6 +1045,26 @@ const { chromium } = require('playwright');
     });
     if(!bedPanelGrainAudit.tested.length||bedPanelGrainAudit.failures.length)
       throw new Error('Bed headboard/footboard grain orientation or fit failed: '+JSON.stringify(bedPanelGrainAudit));
+    const dividedTopPanelAudit=await page.evaluate(()=>{
+      const tested=[],failures=[];
+      for(const [name,template] of Object.entries(TPL)){
+        if(!template||template.ty==='door'||template.ty==='corner')continue;
+        const u=nu(name,template),t=MT(u.bm,'b').t/10,divs=Math.max(0,Math.round(+u.divs||0)),insideWidth=u.w-2*t,board=MT(u.bm,'b'),usableLength=board.L-2*S.p.trim;
+        if(!(divs>0&&insideWidth>usableLength+1e-6))continue;
+        const parts=gen(u,0),segments=parts.filter(part=>part.n.startsWith('سقف/قاعدة - خانة '));
+        const expectedBayWidth=(insideWidth-divs*t)/(divs+1);
+        const measuredWidth=segments.reduce((sum,part)=>sum+(part.grainAlongL?part.l:part.w),0);
+        const expanded=segments.flatMap((part,i)=>Array.from({length:Math.max(0,Math.floor(+part.q||0))},(_,q)=>({...part,q:1,cutId:'topbay-'+name+'-'+i+'-'+q})));
+        const plan=opt(expanded,board,false)[0];
+        const unfit=plan?.un?.length??null;
+        const ok=segments.length===divs+1&&segments.every(part=>part.q===2)&&Math.abs(measuredWidth+divs*t-insideWidth)<1e-4&&segments.every(part=>Math.max(part.l,part.w)<=usableLength+1e-6)&&!!plan&&unfit===0&&verify(plan)===0;
+        tested.push({template:name,dividers:divs,segments:segments.length,expectedSegments:divs+1,expectedBayWidth,measuredWidth,insideWidth,unfit});
+        if(!ok)failures.push(tested[tested.length-1]);
+      }
+      return {tested,failures};
+    });
+    if(!dividedTopPanelAudit.tested.length||dividedTopPanelAudit.failures.length)
+      throw new Error('Wide top/base panels were not segmented at supported divider bays: '+JSON.stringify(dividedTopPanelAudit));
     const backEditQuantityAudit=await page.evaluate(()=>{
       const u=nu('دولاب 4 ضلف',TPL['دولاب 4 ضلف']);u.q=2;u.hw3dDims={back:{width:180,height:210,depth:5}};
       const model=window.hwGetDesignModel?.(u),back=model?.parts?.find(part=>part.id==='back'),rows=gen(u,0).filter(part=>part.n==='ظهر'||part.n==='ظهر (مقسوم لأجزاء)');
