@@ -766,6 +766,14 @@ const { chromium } = require('playwright');
     const archiveReopen=await page.evaluate(()=>({name:S.projectName,width:S.u[0]?.w,customer:S.cl,phone:S.clPhone,current:S._archiveId}));
     if(archiveReopen.name!=='اختبار أرشيف شامل'||archiveReopen.width!==101||archiveReopen.customer!=='عميل اختبار الأرشيف'||archiveReopen.current!==archiveEntry.id)
       throw new Error('Opening an archived project did not restore its latest edited state: '+JSON.stringify(archiveReopen));
+    const archiveMigration=await page.evaluate(async()=>{
+      const id='legacy-archive-migration-test',state=JSON.parse(JSON.stringify(S)),legacy={id,name:'مشروع أرشيف قديم',customer:'عميل قديم',phone:'',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),state,summary:{boards:0}};
+      localStorage.setItem('hw_project_archive_v1',JSON.stringify([legacy]));
+      const all=await hwArchiveAll();
+      return {found:all.some(x=>x.id===id),fallback:localStorage.getItem('hw_project_archive_v1'),db:(await new Promise((resolve,reject)=>{const q=indexedDB.open('HammidiStudioLocalArchive',1);q.onsuccess=()=>{const tx=q.result.transaction('projects','readonly'),g=tx.objectStore('projects').get(id);g.onsuccess=()=>resolve(!!g.result);g.onerror=()=>reject(g.error)};q.onerror=()=>reject(q.error)}))};
+    });
+    if(!archiveMigration.found||!archiveMigration.db||archiveMigration.fallback!==null)
+      throw new Error('Legacy localStorage archive was not safely migrated to IndexedDB: '+JSON.stringify(archiveMigration));
     // Property-style cutting checks over varied sizes: every input piece is either placed once or explicitly unfit.
     const cuttingPropertyAudit=await page.evaluate(()=>{
       const saved={mode:S.cutMode,strategy:S.cutStrategy,mat:S.cutMat,manual:S.cutManual,calculated:S.cutCalculated,output:S.cutOutput,trim:S.p.trim,kerf:S.p.kerf};
