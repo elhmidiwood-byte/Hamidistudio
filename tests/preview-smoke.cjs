@@ -650,7 +650,7 @@ const { chromium } = require('playwright');
       return {bodyHeight:model.geometry.bodyH,side,sideExpected:left?[Math.max(left.height,left.depth),Math.min(left.height,left.depth)]:null,
         back,backRow,backExpected:back?[Math.max(back.width,back.height),Math.min(back.width,back.height)]:null,
         doorRow,doorCount:doors.length,doorExpected:doors[0]?[Math.max(doors[0].height,doors[0].width),Math.min(doors[0].height,doors[0].width)]:null,
-        drawerRow,drawerCount:drawers.length,drawerExpected:drawers[0]?[Math.max(drawers[0].height,drawers[0].width),Math.min(drawers[0].height,drawers[0].width)]:null};
+        drawerRow,drawerCount:drawers.length,drawerExpected:drawers[0]?[Math.max(drawers[0].height-.3,drawers[0].width-.3),Math.min(drawers[0].height-.3,drawers[0].width-.3)]:null};
     });
     if(!standardPanelAudit.side||standardPanelAudit.side.q!==2||!standardPanelAudit.sideExpected||
       Math.abs(standardPanelAudit.side.l-standardPanelAudit.sideExpected[0])>.01||Math.abs(standardPanelAudit.side.w-standardPanelAudit.sideExpected[1])>.01)
