@@ -1,11 +1,11 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Hammidi Studio</title><link rel="icon" type="image/svg+xml" href="./pwa-icon.svg?v=21"><link rel="shortcut icon" type="image/svg+xml" href="./pwa-icon.svg?v=21"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><meta name="theme-color" content="#050505"><meta name="application-name" content="Hammidi Studio"><meta name="apple-mobile-web-app-title" content="Hammidi Studio">
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Hammidi Studio</title><link rel="icon" type="image/svg+xml" href="./pwa-icon.svg?v=22"><link rel="shortcut icon" type="image/svg+xml" href="./pwa-icon.svg?v=22"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><meta name="theme-color" content="#f3eadb"><meta name="application-name" content="Hammidi Studio"><meta name="apple-mobile-web-app-title" content="Hammidi Studio">
 <style>
-#hw-startup-splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 42%,#252017 0%,#11100d 48%,#050505 100%);color:#d4af37;opacity:1;overflow:hidden;transition:opacity .48s ease}
-#hw-startup-splash::before{content:"";position:absolute;width:min(76vw,390px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(212,175,55,.16),rgba(212,175,55,0) 70%);pointer-events:none}
-#hw-startup-splash img{position:relative;z-index:1;display:block;width:min(42vw,184px);height:min(42vw,184px);object-fit:contain;background:transparent;border:0;border-radius:0;padding:0;filter:drop-shadow(0 8px 24px rgba(0,0,0,.45));animation:hwLogoReveal 1.05s cubic-bezier(.2,.8,.2,1) both}
+#hw-startup-splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 43%,rgba(255,255,255,.96) 0%,rgba(250,247,240,.98) 48%,#eee6d8 100%);color:#8d6b2e;opacity:1;overflow:hidden;transition:opacity .48s ease}
+#hw-startup-splash::before{content:"";position:absolute;width:min(76vw,390px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(204,170,104,.12),rgba(204,170,104,0) 70%);pointer-events:none}
+#hw-startup-splash img{position:relative;z-index:1;display:block;width:min(42vw,184px);height:min(42vw,184px);object-fit:contain;background:transparent;border:0;border-radius:0;padding:0;filter:drop-shadow(0 8px 18px rgba(16,24,39,.10));animation:hwLogoReveal 1.05s cubic-bezier(.2,.8,.2,1) both}
 #hw-startup-message{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:0 20px;opacity:0;animation:hwTextReveal .75s .72s ease-out forwards}
-#hw-startup-message strong{font-family:'El Messiri','Tajawal',Tahoma,serif;font-size:clamp(25px,6vw,34px);line-height:1.4;font-weight:700;color:#f3dc8a;letter-spacing:.2px}
-#hw-startup-message span{font-family:'Tajawal',Tahoma,sans-serif;font-size:clamp(14px,3.7vw,17px);font-weight:500;letter-spacing:0;color:#d9c690}
+#hw-startup-message strong{font-family:'El Messiri','Tajawal',Tahoma,serif;font-size:clamp(25px,6vw,34px);line-height:1.4;font-weight:700;color:#111827;letter-spacing:.2px}
+#hw-startup-message span{font-family:'Tajawal',Tahoma,sans-serif;font-size:clamp(14px,3.7vw,17px);font-weight:500;letter-spacing:0;color:#4b5563}
 @keyframes hwLogoReveal{0%{opacity:0;transform:translateY(12px) scale(.94)}100%{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes hwTextReveal{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:translateY(0)}}
 #hw-startup-splash.hw-startup-hidden{opacity:0;pointer-events:none}
@@ -163,7 +163,7 @@ body:not(.hw-app-ready)>header,body:not(.hw-app-ready)>nav,body:not(.hw-app-read
 #hw-update-announcement .hw-update-later{min-width:82px;border:1px solid #ded3bd;border-radius:12px;padding:10px 14px;background:#fffaf1;color:#65563d;font:700 13px Tahoma,Arial,sans-serif;cursor:pointer}
 @media(max-width:430px){#hw-update-announcement{padding:12px}#hw-update-announcement .hw-update-card{padding:20px 16px 16px}#hw-update-announcement h2{font-size:20px}#hw-update-announcement ul{padding:10px 18px;font-size:12px}}
 </style>
-<link rel="manifest" href="./manifest.json?v=21">
+<link rel="manifest" href="./manifest.json?v=22">
 
 <style id="shahin-chat-drawing-style">
 .sh-action-preview{margin:10px 0 8px;padding:10px;border:1px solid #d8c7a5;border-radius:12px;background:linear-gradient(155deg,#fffdf8,#f3ecdf)}
@@ -362,7 +362,7 @@ body:not(.hw-app-ready)>header,body:not(.hw-app-ready)>nav,body:not(.hw-app-read
 .hw-unit-dimensions>.g,.hw-unit-dimensions>p{margin:12px}
 @media(max-width:799px){.hw-unit-dimensions>summary{padding:12px}.hw-unit-dimensions>.g{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hw-unit-dimensions label{min-width:0}.hw-unit-dimensions input,.hw-unit-dimensions select{min-width:0;width:100%}}
 </style></head><body>
-<div id="hw-startup-splash" role="status" aria-live="polite"><img src="./pwa-icon.svg?v=21" alt="شعار الحميدي وود"><div id="hw-startup-message"><strong>الحميدي وود</strong><span>اختيارك المظبوط</span></div></div>
+<div id="hw-startup-splash" role="status" aria-live="polite"><img src="./pwa-icon.svg?v=22" alt="شعار الحميدي وود"><div id="hw-startup-message"><strong>الحميدي وود</strong><span>اختيارك المظبوط</span></div></div>
 <script>
 (()=>{const splash=document.getElementById('hw-startup-splash');if(!splash)return;const started=performance.now();let appReady=false,finished=false;const finish=()=>{if(finished)return;finished=true;document.body.classList.add('hw-app-ready');splash.setAttribute('aria-hidden','true');splash.style.display='none'};const reveal=()=>{if(appReady||!document.body)return;appReady=true;const remaining=Math.max(0,3000-(performance.now()-started));setTimeout(()=>{splash.addEventListener('transitionend',e=>{if(e.target===splash&&e.propertyName==='opacity')finish()},{once:true});splash.classList.add('hw-startup-hidden');setTimeout(finish,650)},remaining)};window.addEventListener('hw:app-ready',reveal,{once:true});if(window.__HAMMIDI_APP_READY)reveal()})();
 </script>
