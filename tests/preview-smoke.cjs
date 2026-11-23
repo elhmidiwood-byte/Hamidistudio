@@ -40,6 +40,31 @@ const { chromium } = require('playwright');
     await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('رد تجريبي من شاهين'),null,{timeout:10000});
     await page.locator('#shahin-preview-panel .sh-close').evaluate(el=>el.click());
     await page.waitForSelector('#m', {timeout:15000});
+    const catalogParityAudit=await page.evaluate(()=>{const names=CAT.flatMap(group=>group[1]),all=Object.keys(TPL),missing=all.filter(name=>!names.includes(name)),duplicates=names.filter((name,i)=>names.indexOf(name)!==i);return {categories:CAT.length,templateCount:all.length,visibleCount:names.length,missing,duplicates,categoryNames:CAT.map(group=>group[0])}});
+    if(catalogParityAudit.categories!==10||catalogParityAudit.templateCount<180||catalogParityAudit.visibleCount!==catalogParityAudit.templateCount||catalogParityAudit.missing.length||catalogParityAudit.duplicates.length)
+      throw new Error('Unit catalog parity failed: '+JSON.stringify(catalogParityAudit));
+    const myUnitsLibraryAudit=await page.evaluate(()=>{
+      const key=HW_MY_UNITS_KEY,old={u:S.u,sel:S.sel,cat:S.cat,catOpen:S.catOpen,storage:localStorage.getItem(key),confirm:window.confirm};
+      try{
+        S.u=[nu('وحدة اختبار وحداتي',{...TPL['وحدة أرضية ضلفتين'],w:123,drawers:2})];S.sel=0;
+        U().hw3dDims={back:{width:77,height:66,depth:5}};
+        hwMyUnitsSaveCurrent();
+        const first=hwMyUnitsRead()[0],visible=tUnits().includes('وحداتي')&&tUnits().includes('وحدة اختبار وحداتي');
+        if(!first)return {saved:false,visible};
+        hwMyUnitsAdd(first.id);
+        const added=U(),copiedDimensions=added.w===123&&added.hw3dDims?.back?.width===77;
+        added.w=150;
+        const storedUnaffected=hwMyUnitsRead()[0]?.data?.w===123;
+        window.confirm=()=>true;hwMyUnitsDelete(first.id);
+        return {saved:true,visible,copiedDimensions,storedUnaffected,deleted:hwMyUnitsRead().length===0};
+      }finally{
+        S.u=old.u;S.sel=old.sel;S.cat=old.cat;S.catOpen=old.catOpen;window.confirm=old.confirm;
+        if(old.storage===null)localStorage.removeItem(key);else localStorage.setItem(key,old.storage);
+        sv();r();
+      }
+    });
+    if(!(myUnitsLibraryAudit.saved&&myUnitsLibraryAudit.visible&&myUnitsLibraryAudit.copiedDimensions&&myUnitsLibraryAudit.storedUnaffected&&myUnitsLibraryAudit.deleted))
+      throw new Error('My Units save/reuse/isolation/delete regression failed: '+JSON.stringify(myUnitsLibraryAudit));
     await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
     if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish picker missing from units page');
@@ -689,11 +714,25 @@ const { chromium } = require('playwright');
           ?{id:p.id,expected,actual:[row.l,row.w]}:null;
       }).filter(Boolean);
       const orphanRows=rows.filter(x=>x.hwPartId&&!model.parts.some(p=>p.id===x.hwPartId)).map(x=>x.hwPartId);
-      return {type:u.ty,ids:model.parts.map(p=>p.id),bounds:model.geometry,cutRows:rows.length,mismatches,orphanRows};
+      const secondArmTopBase=['corner-top-b','corner-base-b'].map(id=>{const part=model.parts.find(p=>p.id===id),row=rows.find(x=>x.hwPartId===id);return {id,expectedWidth:u.d-model.geometry.t,modelWidth:part?.width??null,cutWidth:row?.w??null,modelDepth:part?.depth??null,cutLength:row?.l??null}});
+      const dimensionSweep=[];
+      for(const dims of [{w:90,w2:120,d:58},{w:120,w2:90,d:55},{w:160,w2:140,d:60},{w:80,w2:150,d:45}]){
+        u.w=dims.w;u.w2=dims.w2;u.d=dims.d;
+        const m=window.hwGetDesignModel(u),cut=gen(u,S.sel);
+        for(const id of ['corner-top-b','corner-base-b']){
+          const part=m.parts.find(p=>p.id===id),row=cut.find(x=>x.hwPartId===id),expectedWidth=dims.d-m.geometry.t,expectedDepth=dims.w2-dims.d-m.geometry.t,expectedCut=[Math.max(expectedWidth,expectedDepth),Math.min(expectedWidth,expectedDepth)];
+          dimensionSweep.push({dims,id,expectedWidth,expectedCut,modelWidth:part?.width??null,modelDepth:part?.depth??null,cut:[row?.l??null,row?.w??null],pass:!!part&&!!row&&Math.abs(part.width-expectedWidth)<.01&&Math.abs(part.depth-expectedDepth)<.01&&Math.abs(row.l-expectedCut[0])<.01&&Math.abs(row.w-expectedCut[1])<.01});
+        }
+      }
+      u.w=100;u.w2=120;u.d=58;
+      return {type:u.ty,ids:model.parts.map(p=>p.id),bounds:model.geometry,cutRows:rows.length,mismatches,orphanRows,secondArmTopBase,dimensionSweep};
     });
     if(cornerAudit.type!=='corner'||!cornerAudit.ids.includes('corner-side-a')||!cornerAudit.ids.includes('corner-side-b')||!cornerAudit.ids.includes('corner-door-a')||!cornerAudit.ids.includes('corner-door-b'))
       throw new Error('L-corner kitchen did not render both arms and both front panels: '+JSON.stringify({type:cornerAudit.type,ids:cornerAudit.ids}));
     if(Number(cornerAudit.bounds.D)<=58)throw new Error('L-corner second arm length was not represented in the 3D footprint: '+JSON.stringify(cornerAudit.bounds));
+    if(cornerAudit.dimensionSweep.some(x=>!x.pass))throw new Error('L-corner arm-depth dimensional sweep failed: '+JSON.stringify(cornerAudit.dimensionSweep));
+    if(cornerAudit.secondArmTopBase.some(x=>Math.abs(x.modelWidth-x.expectedWidth)>.01||Math.abs(x.cutWidth-x.expectedWidth)>.01))
+      throw new Error('L-corner second-arm top/base must follow the actual arm depth, not the first-arm length: '+JSON.stringify(cornerAudit.secondArmTopBase));
     if(cornerAudit.mismatches.length||cornerAudit.orphanRows.length)
       throw new Error('L-corner 3D parts and cut-list dimensions diverged: '+JSON.stringify({mismatches:cornerAudit.mismatches,orphanRows:cornerAudit.orphanRows}));
 
@@ -857,6 +896,49 @@ const { chromium } = require('playwright');
     });
     if(cuttingPropertyAudit.cases!==100||cuttingPropertyAudit.failures.length)
       throw new Error('Cutting property tests failed: '+JSON.stringify(cuttingPropertyAudit));
+    // Full catalog grain-locked manufacturing audit: no piece may be rotated against its declared grain axis.
+    const catalogGrainAudit=await page.evaluate(()=>{
+      const failures=[];let templates=0,pieces=0,placed=0,unfit=0,materialGroups=0;
+      for(const [name,definition] of Object.entries(TPL)){
+        const unit=nu(name,definition);
+        const generated=gen(unit,0),byMaterial=new Map();
+        generated.forEach((part,partIndex)=>{
+          const count=Math.max(0,Math.floor(Number(part.q)||0));
+          for(let copy=0;copy<count;copy++){
+            const item={...part,q:1,cutId:'grain-'+templates+'-'+partIndex+'-'+copy};
+            if(!byMaterial.has(item.mid))byMaterial.set(item.mid,[]);
+            byMaterial.get(item.mid).push(item);pieces++;
+          }
+        });
+        for(const [materialId,items] of byMaterial){
+          materialGroups++;
+          const material=MT(Number(materialId));
+          if(!material){failures.push({template:name,error:'missing material',materialId});continue}
+          const candidates=opt(items,material,false),plan=Array.isArray(candidates)?candidates[0]:null;
+          if(!plan){failures.push({template:name,error:'optimizer returned no grain-locked plan',material:material.n});continue}
+          const placedItems=plan.s.flatMap(sheet=>sheet.pl),unfitItems=plan.un||[];
+          placed+=placedItems.length;unfit+=unfitItems.length;
+          if(placedItems.length+unfitItems.length!==items.length)
+            failures.push({template:name,error:'piece count mismatch',expected:items.length,placed:placedItems.length,unfit:unfitItems.length});
+          const ids=[...placedItems,...unfitItems].map(item=>item.p?.cutId||item.cutId);
+          const expected=new Set(items.map(item=>item.cutId)),actual=new Set(ids);
+          if(actual.size!==expected.size||[...expected].some(id=>!actual.has(id)))
+            failures.push({template:name,error:'piece identity mismatch'});
+          const errors=verify(plan);
+          if(errors)failures.push({template:name,error:'grain/geometry/kerf verification',count:errors,material:material.n});
+          for(const item of placedItems){
+            const p=item.p,expectedW=p.grainAlongL===false?p.w:p.l,expectedH=p.grainAlongL===false?p.l:p.w;
+            if(Math.abs(item.w-expectedW)>.001||Math.abs(item.h-expectedH)>.001)
+              failures.push({template:name,error:'grain axis rotated',piece:p.n,expected:[expectedW,expectedH],actual:[item.w,item.h]});
+          }
+        }
+        templates++;
+      }
+      return {templates,pieces,placed,unfit,materialGroups,failures};
+    });
+    if(catalogGrainAudit.templates<180||catalogGrainAudit.pieces<1000||catalogGrainAudit.failures.length)
+      throw new Error('Full catalog grain-locked audit failed: '+JSON.stringify(catalogGrainAudit));
+    console.log('FULL_CATALOG_GRAIN_AUDIT '+JSON.stringify(catalogGrainAudit));
     // Negative numeric inputs must never create negative costs, dimensions or quantities.
     const negativeInputAudit=await page.evaluate(()=>{
       const saved=JSON.parse(JSON.stringify(S)),pricebook=localStorage.getItem('hw_device_pricebook_v1');
@@ -968,23 +1050,110 @@ const { chromium } = require('playwright');
     await desktopPage.close();
     // Audit every built-in template: all generated pieces must declare and preserve their intended grain axis.
     const allTemplateGrainAudit=await page.evaluate(()=>{
-      const failures=[],summary=[];let templateCount=0,pieceCount=0,unfitCount=0;
+      const failures=[],summary=[],unfitDetails=[];let templateCount=0,pieceCount=0,unfitCount=0;
       for(const [name,template] of Object.entries(TPL)){
         if(!template||typeof template!=='object')continue;
-        const u=nu(name,template),parts=gen(u,0),groups={};templateCount++;
+        const u=nu(name,template),parts=gen(u,0),groups={};let templateUnfit=0;templateCount++;
         parts.forEach((part,pi)=>{if(typeof part.grainAlongL!=='boolean')failures.push({template:name,part:part.n,error:'missing grain axis'});const id=part.mid;if(!groups[id])groups[id]=[];for(let q=0;q<Math.max(0,Math.floor(+part.q||0));q++)groups[id].push({...part,q:1,cutId:name+'-'+pi+'-'+q})});
         for(const [id,items] of Object.entries(groups)){
           pieceCount+=items.length;const choices=opt(items,MT(+id),false),result=choices?.[0];
           if(!result){failures.push({template:name,material:id,error:'optimizer returned no plan'});continue}
-          const errors=verify(result);unfitCount+=result.un.length;
+          const model=window.hwGetDesignModel?.(u),backModel=model?.parts?.find(part=>part.id==='back');
+          if(backModel&&(!u.ty||u.ty==='free')){
+            const backRows=parts.filter(part=>part.n==='ظهر'||part.n==='ظهر (مقسوم لأجزاء)');
+            const expectedArea=backModel.width*backModel.height*Math.max(1,+u.q||1);
+            const actualArea=backRows.reduce((sum,part)=>sum+part.l*part.w*part.q,0);
+            if(Math.abs(actualArea-expectedArea)>1e-4)failures.push({template:name,material:id,error:'back-panel cut area mismatch',expectedArea,actualArea});
+          }
+          const unfitBack=result.un.filter(part=>part.n==='ظهر'||part.n==='ظهر (مقسوم لأجزاء)');
+          if(unfitBack.length)failures.push({template:name,material:id,error:'split back-panel parts still unfit',parts:unfitBack.map(part=>({length:part.l,width:part.w,grainAlongL:part.grainAlongL}))});
+          const errors=verify(result);unfitCount+=result.un.length;templateUnfit+=result.un.length;
+          if(result.un.length){const board=MT(+id),backBoard=MT(u.km,'k'),backA=Math.max(Math.max(10,+u.h-Math.max(0,+u.pl||0)),+u.w-2*MT(u.bm,'b').t/10),backB=Math.min(Math.max(10,+u.h-Math.max(0,+u.pl||0)),+u.w-2*MT(u.bm,'b').t/10),backUL=backBoard.L-2*S.p.trim,backUW=backBoard.W-2*S.p.trim;let splitA=backA,splitB=backB,splitCount=1;if(splitB>backUW){splitCount=Math.ceil(splitB/backUW);splitB=splitB/splitCount}if(splitA>backUL){const k=Math.ceil(splitA/backUL);splitA=splitA/k;splitCount*=k}unfitDetails.push({template:name,material:id,boardLength:board.L-2*S.p.trim,boardWidth:board.W-2*S.p.trim,unit:{w:u.w,h:u.h,back:u.back,km:u.km},backBoard:{id:backBoard.id,L:backBoard.L,W:backBoard.W,trim:S.p.trim},backSplit:{A:backA,B:backB,splitA,splitB,splitCount},parts:result.un.map(p=>({name:p.n,length:p.l,width:p.w,grainAlongL:p.grainAlongL,thickness:p.th}))});}
           if(errors)failures.push({template:name,material:id,error:'final grain/geometry verifier',errors});
           if(result.s.reduce((n,sh)=>n+sh.pl.length,0)+result.un.length!==items.length)failures.push({template:name,material:id,error:'piece count mismatch'});
         }
-        summary.push({name,parts:parts.length});
+        summary.push({name,parts:parts.length,unfit:templateUnfit});
       }
-      return {templateCount,pieceCount,unfitCount,failures,summary};
+      return {templateCount,pieceCount,unfitCount,failures,summary,unfitDetails};
     });
+    const impossibleUnfit=allTemplateGrainAudit.unfitDetails.flatMap(group=>group.parts.filter(part=>{
+      const requiredLength=part.grainAlongL===false?part.width:part.length;
+      const requiredWidth=part.grainAlongL===false?part.length:part.width;
+      return requiredLength<=group.boardLength+1e-6&&requiredWidth<=group.boardWidth+1e-6;
+    }).map(part=>({template:group.template,material:group.material,part:part.name,requiredLength:part.grainAlongL===false?part.width:part.length,requiredWidth:part.grainAlongL===false?part.length:part.width,boardLength:group.boardLength,boardWidth:group.boardWidth})));
+    if(impossibleUnfit.length)throw new Error('Optimizer left grain-compatible parts unplaced: '+JSON.stringify(impossibleUnfit));
+    const firstUnfitTemplate=allTemplateGrainAudit.summary.find(x=>x.unfit>0)?.name;
+    if(firstUnfitTemplate){
+      const warningAudit=await page.evaluate(name=>{const old={u:S.u,sel:S.sel,strategy:S.cutStrategy};try{S.u=[nu(name,TPL[name])];S.sel=0;S.cutStrategy='grain';const c=calc();return {hasUnfit:Object.values(c.A).some(x=>x.un.length>0),warned:c.warn.some(x=>x.includes('قطع أكبر من اللوح'))}}finally{S.u=old.u;S.sel=old.sel;S.cutStrategy=old.strategy}},firstUnfitTemplate);
+      if(!warningAudit.hasUnfit||!warningAudit.warned)throw new Error('Oversized pieces are not clearly surfaced to the user: '+JSON.stringify({firstUnfitTemplate,warningAudit}));
+    }
+    const incompleteQuoteGuardAudit=await page.evaluate(()=>{
+      const old={u:S.u,sel:S.sel,cust:S.cust,strategy:S.cutStrategy,ord:S.ord};
+      try{
+        const name='دولاب 6 ضلف';
+        S.u=[nu(name,{...TPL[name],w:400,divs:0,q:1})];S.sel=0;S.cutStrategy='grain';S.cust=1;S.ord='';
+        const c=calc(),html=tCost(),order=ordAuto(),archive=hwArchiveSummary(),orderHtml=tOrder();
+        return {
+          unfitCount:c.unfitCount,
+          cutPlanComplete:c.cutPlanComplete,
+          quoteBlocked:html.includes('لا يمكن إصدار عرض سعر نهائي')&&!html.includes('<h3>عرض سعر</h3>'),
+          printDisabled:html.includes('disabled title="التقطيع غير مكتمل؛ لا يمكن طباعة عرض سعر"'),
+          orderBlocked:order.includes('لا يمكن إنشاء طلب خامات تلقائي'),
+          staleOrderLinkBlocked:ordLink()==='#'&&!orderHtml.includes('id="ordA"'),
+          archiveMarkedIncomplete:archive.estimateComplete===false&&archive.unfitPieces===c.unfitCount
+        };
+      }finally{S.u=old.u;S.sel=old.sel;S.cust=old.cust;S.cutStrategy=old.strategy;S.ord=old.ord}
+    });
+    if(!(incompleteQuoteGuardAudit.unfitCount>0&&!incompleteQuoteGuardAudit.cutPlanComplete&&incompleteQuoteGuardAudit.quoteBlocked&&incompleteQuoteGuardAudit.printDisabled&&incompleteQuoteGuardAudit.orderBlocked&&incompleteQuoteGuardAudit.staleOrderLinkBlocked&&incompleteQuoteGuardAudit.archiveMarkedIncomplete))
+      throw new Error('Incomplete cutting plan was allowed to produce a final quote/order: '+JSON.stringify(incompleteQuoteGuardAudit));
     if(allTemplateGrainAudit.failures.length)throw new Error('Built-in template grain audit failed: '+JSON.stringify(allTemplateGrainAudit));
+    const bedPanelGrainAudit=await page.evaluate(()=>{
+      const tested=[],failures=[];
+      for(const [name,template] of Object.entries(TPL).filter(([name,t])=>t?.ty==='bed')){
+        const u=nu(name,template),parts=gen(u,0).filter(part=>part.n==='راسية السرير'||part.n==='قاعدة القدم');
+        for(const part of parts){
+          tested.push({template:name,name:part.n,length:part.l,width:part.w,quantity:part.q,grainAlongL:part.grainAlongL});
+          if(part.grainAlongL!==true)failures.push({template:name,part:part.n,error:'bed-width grain axis not preserved'});
+          const items=Array.from({length:Math.max(1,Math.floor(+part.q||1))},(_,i)=>({...part,q:1,cutId:'bed-'+name+'-'+part.n+'-'+i}));
+          const plan=opt(items,MT(+part.mid),false)[0];
+          if(!plan||plan.un.length)failures.push({template:name,part:part.n,error:'bed panel does not fit with grain locked',unfit:plan?.un?.map(x=>({l:x.l,w:x.w,grainAlongL:x.grainAlongL}))??null});
+          if(plan&&verify(plan))failures.push({template:name,part:part.n,error:'bed panel placement verifier failed'});
+        }
+      }
+      return {tested,failures};
+    });
+    if(!bedPanelGrainAudit.tested.length||bedPanelGrainAudit.failures.length)
+      throw new Error('Bed headboard/footboard grain orientation or fit failed: '+JSON.stringify(bedPanelGrainAudit));
+    const dividedTopPanelAudit=await page.evaluate(()=>{
+      const tested=[],failures=[];
+      for(const [name,template] of Object.entries(TPL)){
+        if(!template||template.ty==='door'||template.ty==='corner')continue;
+        const u=nu(name,template),t=MT(u.bm,'b').t/10,divs=Math.max(0,Math.round(+u.divs||0)),insideWidth=u.w-2*t,board=MT(u.bm,'b'),usableLength=board.L-2*S.p.trim;
+        if(!(divs>0&&insideWidth>usableLength+1e-6))continue;
+        const parts=gen(u,0),segments=parts.filter(part=>part.n.startsWith('سقف/قاعدة - خانة '));
+        const expectedBayWidth=(insideWidth-divs*t)/(divs+1);
+        const measuredWidth=segments.reduce((sum,part)=>sum+(part.grainAlongL?part.l:part.w),0);
+        const expanded=segments.flatMap((part,i)=>Array.from({length:Math.max(0,Math.floor(+part.q||0))},(_,q)=>({...part,q:1,cutId:'topbay-'+name+'-'+i+'-'+q})));
+        const plan=opt(expanded,board,false)[0];
+        const unfit=plan?.un?.length??null;
+        const ok=segments.length===divs+1&&segments.every(part=>part.q===2)&&Math.abs(measuredWidth+divs*t-insideWidth)<1e-4&&segments.every(part=>Math.max(part.l,part.w)<=usableLength+1e-6)&&!!plan&&unfit===0&&verify(plan)===0;
+        tested.push({template:name,dividers:divs,segments:segments.length,expectedSegments:divs+1,expectedBayWidth,measuredWidth,insideWidth,unfit});
+        if(!ok)failures.push(tested[tested.length-1]);
+      }
+      return {tested,failures};
+    });
+    if(!dividedTopPanelAudit.tested.length||dividedTopPanelAudit.failures.length)
+      throw new Error('Wide top/base panels were not segmented at supported divider bays: '+JSON.stringify(dividedTopPanelAudit));
+    const backEditQuantityAudit=await page.evaluate(()=>{
+      const u=nu('دولاب 4 ضلف',TPL['دولاب 4 ضلف']);u.q=2;u.hw3dDims={back:{width:180,height:210,depth:5}};
+      const model=window.hwGetDesignModel?.(u),back=model?.parts?.find(part=>part.id==='back'),rows=gen(u,0).filter(part=>part.n==='ظهر'||part.n==='ظهر (مقسوم لأجزاء)');
+      if(!back||!rows.length)return {ok:false,reason:'edited back panel or cut rows missing'};
+      const expectedArea=back.width*back.height*2,actualArea=rows.reduce((sum,part)=>sum+part.l*part.w*part.q,0);
+      const expanded=rows.flatMap((part,i)=>Array.from({length:Math.max(0,Math.floor(+part.q||0))},(_,q)=>({...part,q:1,cutId:'edited-back-'+i+'-'+q})));
+      const plan=opt(expanded,MT(expanded[0]?.mid,'k'),false)[0];
+      return {ok:Math.abs(actualArea-expectedArea)<1e-4&&!!plan&&plan.un.length===0,expectedArea,actualArea,back:{width:back.width,height:back.height},rows:rows.map(part=>({length:part.l,width:part.w,q:part.q,grainAlongL:part.grainAlongL})),unfit:plan?.un?.length??null};
+    });
+    if(!backEditQuantityAudit.ok)throw new Error('Edited back-panel dimensions/quantity were not reconciled safely: '+JSON.stringify(backEditQuantityAudit));
     const grainOrientationRegression=await page.evaluate(()=>{
       const saved={mode:S.cutMode,strategy:S.cutStrategy,mat:S.cutMat,manual:S.cutManual,calculated:S.cutCalculated,output:S.cutOutput,trim:S.p.trim,kerf:S.p.kerf};
       try{
@@ -1000,7 +1169,7 @@ const { chromium } = require('playwright');
     if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
       throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,browserErrors:errors.length}));
+    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
     await browser.close();
   }
