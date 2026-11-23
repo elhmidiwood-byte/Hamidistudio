@@ -2,6 +2,11 @@ const MODEL = "@cf/zai-org/glm-4.7-flash";
 const BUILD = "shahin-free-design-engine-2026-11-22-r12";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
+function isWorkersAIQuotaError(error){
+ const message=String(error?.message||error||"");
+ return /4006|used up your daily free allocation|daily free allocation/i.test(message);
+}
+
 async function runWithTimeout(promise,timeoutMs){
  let timer;
  try{
@@ -422,7 +427,7 @@ ${JSON.stringify(learningNotes)}
      result=await runWithTimeout(inference,freeDesignFallback?30000:45000);
      if(extractModelText(result))break;
      lastInferenceError=new Error("AI returned no text");
-    }catch(error){lastInferenceError=error;console.warn("Shahin inference attempt failed",JSON.stringify({attempt:attempt+1,has_deterministic_fallback:!!freeDesignFallback,error:String(error?.message||error)}))}
+    }catch(error){lastInferenceError=error;console.warn("Shahin inference attempt failed",JSON.stringify({attempt:attempt+1,has_deterministic_fallback:!!freeDesignFallback,quota_exhausted:isWorkersAIQuotaError(error),error:String(error?.message||error)}));if(isWorkersAIQuotaError(error))break}
    }
    if(!result||!extractModelText(result))throw lastInferenceError||new Error("AI returned no usable result");
    console.log("Shahin inference completed",JSON.stringify({build:BUILD,elapsed_ms:Date.now()-startedAt,input_history:history.length,context_chars:context.length}));
@@ -456,7 +461,7 @@ ${JSON.stringify(learningNotes)}
     }
    }
    return Response.json({reply:finalReply,action},{headers});
-  }catch(error){console.error("Shahin AI error:",JSON.stringify({stage:inferenceStage,error:error?.stack||String(error)}));if(freeDesignFallback){const action=normalizeFreeFormAction(freeDesignFallback.action);return Response.json({reply:freeDesignFallback.reply,action},{headers})}return Response.json({error:"حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة.",stage:inferenceStage,detail:String(error?.message||error).slice(0,700)},{status:502,headers})}
+  }catch(error){console.error("Shahin AI error:",JSON.stringify({stage:inferenceStage,quota_exhausted:isWorkersAIQuotaError(error),error:error?.stack||String(error)}));if(freeDesignFallback){const action=normalizeFreeFormAction(freeDesignFallback.action);return Response.json({reply:freeDesignFallback.reply,action},{headers})}if(isWorkersAIQuotaError(error))return Response.json({error:"حصة الذكاء الاصطناعي المجانية اليومية انتهت حاليًا. جرّب بعد تجدد الحصة أو فعّل خطة مدفوعة.",code:"ai_quota_exhausted",ai_available:false},{status:503,headers});return Response.json({error:"حصل عطل مؤقت أثناء تجهيز الإجابة. جرّب تاني بعد لحظة.",stage:inferenceStage,detail:String(error?.message||error).slice(0,700)},{status:502,headers})}
  }
 };
 
