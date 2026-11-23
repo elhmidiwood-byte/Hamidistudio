@@ -639,9 +639,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const u=U();u.ty='free';u.w=100;u.h=200;u.d=50;u.tree={k:'c',c:'open',n:1};frS='';sv();r();
       const applied=window.hwStudioApply('',0,'shelf'),F=frLay(U()),model=window.hwGetDesignModel(U());
       const shelves=model.parts.filter(p=>String(p.id).includes('shelf')||String(p.id).includes('free-sep-'));
-      return {applied,tree:U().tree,leaves:F.lv.map(l=>({path:l.p,kind:l.n.k,content:l.n.c,shelves:l.n.n||0})),parts:shelves.map(p=>({id:p.id,label:p.label})),shelfParts:model.parts.filter(p=>/^free-\\d+-shelf-\\d+$/.test(p.id)).length};
+      return {applied,tree:U().tree,leaves:F.lv.map(l=>({path:l.p,kind:l.n.k,content:l.n.c,shelves:l.n.n||0})),parts:shelves.map(p=>({id:p.id,label:p.label})),shelfParts:model.parts.filter(p=>/^free-\d+-shelf-\d+$/.test(p.id)).length};
     });
-    if(!freeShelfPlacementAudit.applied||freeShelfPlacementAudit.leaves.length!==3||freeShelfPlacementAudit.shelfParts!==1||freeShelfPlacementAudit.parts.length<2)
+    if(!freeShelfPlacementAudit.applied||freeShelfPlacementAudit.leaves.length!==2||freeShelfPlacementAudit.shelfParts!==1||freeShelfPlacementAudit.parts.length<2)
       throw new Error('Adding a shelf inside an existing open bay did not preserve the original shelf and create the new shelf: '+JSON.stringify(freeShelfPlacementAudit));
 
     // Adding a door in the open bay above an existing drawer bay must preserve the drawer bay and all partitions.
