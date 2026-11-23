@@ -2654,9 +2654,23 @@ function mount(root){
  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(300,host.clientHeight||390);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};resize();
  const ro=new ResizeObserver(resize);ro.observe(host);
  const touchPts=new Map();
+ let pinching=false,pinchStart=0,pinchCameraDistance=0,pinchDirection=new THREE.Vector3();
  let dragCandidate=null,dragging=null,dragWall='back',dragAlong=0,dragHeight=0;
- renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touchPts.size>=2){dragCandidate=null;dragging=null;controls.enabled=true}},{capture:true});
- const clearTouch=e=>{if(e.pointerType==='touch')touchPts.delete(e.pointerId)};
+ const touchDistance=()=>{const pts=[...touchPts.values()].slice(0,2);return pts.length===2?Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y):0};
+ renderer.domElement.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch')return;
+  touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(touchPts.size>=2){
+   dragCandidate=null;dragging=null;pinching=true;controls.enabled=false;
+   pinchStart=Math.max(1,touchDistance());pinchCameraDistance=camera.position.distanceTo(target);
+   pinchDirection.copy(camera.position).sub(target).normalize();
+  }
+ },{capture:true});
+ const clearTouch=e=>{
+  if(e.pointerType!=='touch')return;
+  touchPts.delete(e.pointerId);
+  if(pinching&&touchPts.size<2){pinching=false;controls.enabled=true;controls.update()}
+ };
  renderer.domElement.addEventListener('pointerup',clearTouch,{capture:true});renderer.domElement.addEventListener('pointercancel',clearTouch,{capture:true});
  renderer.domElement.style.touchAction='none';
  renderer.domElement.style.webkitUserSelect='none';
@@ -2711,6 +2725,13 @@ function mount(root){
  },{capture:true,passive:false});
  renderer.domElement.addEventListener('pointermove',e=>{
   if(e.pointerType==='touch'&&touchPts.has(e.pointerId))touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinching&&e.pointerType==='touch'){
+   const dist=touchDistance();if(dist>0){
+    const next=THREE.MathUtils.clamp(pinchCameraDistance*pinchStart/dist,maxRoom*.88,maxRoom*3.6);
+    camera.position.copy(target).addScaledVector(pinchDirection,next);camera.lookAt(target);
+   }
+   e.preventDefault();return;
+  }
   if(dragCandidate&&e.pointerId===dragCandidate.pointerId&&!(e.pointerType==='touch'&&touchPts.size>1)&&Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>7){
    dragging={...dragCandidate,moved:true};dragCandidate=null;controls.enabled=false;
    try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}
