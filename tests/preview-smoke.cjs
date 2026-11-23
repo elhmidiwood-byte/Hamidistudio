@@ -351,7 +351,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const touchUnitDrag=await page.evaluate(key=>{
       const c=document.querySelector('[data-room-canvas] canvas'),audit=window.hwRoom3dAudit?.()||[],unit=audit.find(x=>x.key===key);
       if(!c||!unit)return {error:'canvas or unit missing'};
-      const target=unit.wallDropPoints?.find(x=>x.wall!==unit.wall&&x.visible&&window.hwRoom3dWallHitAudit?.(x.x,x.y)?.wall===x.wall);
+      const target=unit.wallDropPoints?.find(x=>x.wall!==unit.wall&&x.visible&&window.hwRoom3dWallHitAudit?.(x.x,x.y)?.chosen?.wall===x.wall);
       if(!target)return {error:'no visible alternate wall',unit};
       const start=unit.screenCenter,send=(type,x,y)=>c.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:77,pointerType:'touch',isPrimary:true,clientX:x,clientY:y,button:0}));
       send('pointerdown',start.x,start.y);
