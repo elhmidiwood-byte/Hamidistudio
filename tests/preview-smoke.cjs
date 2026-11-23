@@ -1028,6 +1028,23 @@ const { chromium } = require('playwright');
     if(!(incompleteQuoteGuardAudit.unfitCount>0&&!incompleteQuoteGuardAudit.cutPlanComplete&&incompleteQuoteGuardAudit.quoteBlocked&&incompleteQuoteGuardAudit.printDisabled&&incompleteQuoteGuardAudit.orderBlocked&&incompleteQuoteGuardAudit.staleOrderLinkBlocked&&incompleteQuoteGuardAudit.archiveMarkedIncomplete))
       throw new Error('Incomplete cutting plan was allowed to produce a final quote/order: '+JSON.stringify(incompleteQuoteGuardAudit));
     if(allTemplateGrainAudit.failures.length)throw new Error('Built-in template grain audit failed: '+JSON.stringify(allTemplateGrainAudit));
+    const bedPanelGrainAudit=await page.evaluate(()=>{
+      const tested=[],failures=[];
+      for(const [name,template] of Object.entries(TPL).filter(([name,t])=>t?.ty==='bed')){
+        const u=nu(name,template),parts=gen(u,0).filter(part=>part.n==='راسية السرير'||part.n==='قاعدة القدم');
+        for(const part of parts){
+          tested.push({template:name,name:part.n,length:part.l,width:part.w,quantity:part.q,grainAlongL:part.grainAlongL});
+          if(part.grainAlongL!==true)failures.push({template:name,part:part.n,error:'bed-width grain axis not preserved'});
+          const items=Array.from({length:Math.max(1,Math.floor(+part.q||1))},(_,i)=>({...part,q:1,cutId:'bed-'+name+'-'+part.n+'-'+i}));
+          const plan=opt(items,MT(+part.mid),false)[0];
+          if(!plan||plan.un.length)failures.push({template:name,part:part.n,error:'bed panel does not fit with grain locked',unfit:plan?.un?.map(x=>({l:x.l,w:x.w,grainAlongL:x.grainAlongL}))??null});
+          if(plan&&verify(plan))failures.push({template:name,part:part.n,error:'bed panel placement verifier failed'});
+        }
+      }
+      return {tested,failures};
+    });
+    if(!bedPanelGrainAudit.tested.length||bedPanelGrainAudit.failures.length)
+      throw new Error('Bed headboard/footboard grain orientation or fit failed: '+JSON.stringify(bedPanelGrainAudit));
     const backEditQuantityAudit=await page.evaluate(()=>{
       const u=nu('دولاب 4 ضلف',TPL['دولاب 4 ضلف']);u.q=2;u.hw3dDims={back:{width:180,height:210,depth:5}};
       const model=window.hwGetDesignModel?.(u),back=model?.parts?.find(part=>part.id==='back'),rows=gen(u,0).filter(part=>part.n==='ظهر'||part.n==='ظهر (مقسوم لأجزاء)');
