@@ -40,6 +40,9 @@ const { chromium } = require('playwright');
     await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('رد تجريبي من شاهين'),null,{timeout:10000});
     await page.locator('#shahin-preview-panel .sh-close').evaluate(el=>el.click());
     await page.waitForSelector('#m', {timeout:15000});
+    const catalogParityAudit=await page.evaluate(()=>{const names=CAT.flatMap(group=>group[1]),all=Object.keys(TPL),missing=all.filter(name=>!names.includes(name)),duplicates=names.filter((name,i)=>names.indexOf(name)!==i);return {categories:CAT.length,templateCount:all.length,visibleCount:names.length,missing,duplicates,categoryNames:CAT.map(group=>group[0])}});
+    if(catalogParityAudit.categories!==10||catalogParityAudit.templateCount<180||catalogParityAudit.visibleCount!==catalogParityAudit.templateCount||catalogParityAudit.missing.length||catalogParityAudit.duplicates.length)
+      throw new Error('Unit catalog parity failed: '+JSON.stringify(catalogParityAudit));
     await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
     if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish picker missing from units page');
