@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "hamidi-studio-v14";
+const CACHE_NAME = "hamidi-studio-v15";
 const CACHE_PREFIX = "hamidi-studio-";
 
 const APP_SHELL = new URL(
@@ -43,6 +43,27 @@ self.addEventListener("activate", event => {
       );
 
       await self.clients.claim();
+
+      // Refresh every already-open app window onto the newly activated shell.
+      // This prevents a tab controlled by an older worker from continuing to
+      // display the previous interface after the update has completed.
+      const windows = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true
+      });
+      await Promise.all(
+        windows.map(async client => {
+          const clientUrl = new URL(client.url);
+          const scopeUrl = new URL(self.registration.scope);
+          if (clientUrl.origin !== scopeUrl.origin ||
+              !clientUrl.pathname.startsWith(scopeUrl.pathname)) return;
+          try {
+            await client.navigate(client.url);
+          } catch (error) {
+            // A closed or non-navigable client must not block activation.
+          }
+        })
+      );
     })()
   );
 });
