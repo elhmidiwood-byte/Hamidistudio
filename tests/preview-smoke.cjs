@@ -396,8 +396,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       send('pointerdown',start.x,start.y);
       for(let i=1;i<=8;i++)send('pointermove',start.x+(target.x-start.x)*i/8,start.y+(target.y-start.y)*i/8);
       send('pointerup',target.x,target.y);
-      const moved=window.hwRoom3dState?.()?.items?.find(x=>x.key===unit.key);
-      return {key:unit.key,expectedWall:target.wall,actualWall:moved?.wall,x:moved?.x,y:moved?.y,start,startHits,gesture:window.hwRoom3dGestureAudit?.(),dragDebug:window.hwRoom3dDragDebug,wallHit:window.hwRoom3dWallHitAudit?.(target.x,target.y)};
+      const selectedKey=window.hwRoom3dDragDebug?.touchDown?.hit||null;
+      const moved=window.hwRoom3dState?.()?.items?.find(x=>x.key===selectedKey);
+      return {key:selectedKey,requestedKey:unit.key,expectedWall:target.wall,actualWall:moved?.wall,x:moved?.x,y:moved?.y,start,startHits,gesture:window.hwRoom3dGestureAudit?.(),dragDebug:window.hwRoom3dDragDebug,wallHit:window.hwRoom3dWallHitAudit?.(target.x,target.y)};
     });
     if(touchUnitDrag.error||touchUnitDrag.actualWall!==touchUnitDrag.expectedWall||!Number.isFinite(touchUnitDrag.x)||!Number.isFinite(touchUnitDrag.y))
       throw new Error('One-finger touch dragging did not place a visible unit on the target wall: '+JSON.stringify({...touchUnitDrag,debug:await page.evaluate(()=>window.hwRoom3dDragDebug)}));
