@@ -783,7 +783,7 @@ function rm3dMarkup(){
 /* Interactive perspective room renderer (Three.js). The original SVG remains the offline fallback. */
 function rm3dMarkup(){
  const R=S.room||{W:400,L:300,H:270},I=rmInit();
- return '<div class="hw-room-svg" data-room-scene style="position:relative;min-height:330px;overflow:hidden;background:#eee9df"><div data-room-canvas style="position:absolute;inset:0"></div><div style="position:absolute;left:8px;top:8px;padding:5px 8px;border-radius:7px;background:#ffffffd9;color:#51432f;font-size:11px;pointer-events:none">'+R.W+' × '+R.L+' × '+R.H+' سم</div><span style="display:none">'+R.W+' × '+R.L+' × '+R.H+' سم</span></div>';
+ return '<div class="hw-room-svg" data-room-scene style="position:relative;min-height:330px;overflow:hidden;background:#eee9df"><div data-room-canvas style="position:absolute;inset:0"></div><div style="position:absolute;left:8px;top:8px;padding:5px 8px;border-radius:7px;background:#ffffffd9;color:#51432f;font-size:11px;pointer-events:none">'+R.W+' × '+R.L+' × '+R.H+' سم</div><button type="button" data-rm-walls style="position:absolute;right:8px;top:8px;padding:7px 10px;border:1px solid #b7a27f;border-radius:8px;background:#76542e;color:#fff;font-size:11px;font-weight:700">إظهار الحيطان</button><span style="display:none">'+R.W+' × '+R.L+' × '+R.H+' سم</span></div>';
 }
 window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),finish=window.hwGetRoomFinishData?.()||{key:'5085',texture:null,colors:['#a77b50','#735034','#d0a574']};return {W:R.W,L:R.L,H:R.H,selected:rmSel,finish,items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0},model=window.hwGetDesignModel?.(it.u),dims=model?.dimensions||{width:+it.u.w||60,height:+it.u.h||80,depth:+FD(it.u)||55};return {key:it.key,name:it.n,w:dims.width,h:dims.height,d:dims.depth,parts:model?.parts||[],wall:p.wall||'back',x:+p.x||0,y:+p.z||0}})}};
 window.hwRoom3dSelect=key=>{rmSel=key;const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()};
@@ -2502,7 +2502,7 @@ window.__shahinGetAppContext=appContext;window.__shahinWidgetReady=true;
 @media print{.cut-view-tools{display:none!important}}
 </style><style id="HW_ROOM_IN_3D_PREVIEW">
 .hw-room-toggle{border:1px solid #b58b4a;border-radius:8px;background:#76542e;color:#fff;padding:7px 10px;font:700 11px inherit;white-space:nowrap}
-.hw-room-svg{width:100%;height:100%;display:block;background:#f7f4ee;border-radius:10px}
+.hw-room-svg{width:100%;height:100%;display:block;background:#f7f4ee;border-radius:10px;touch-action:none}
 .hw-room-panel{direction:rtl;margin-top:9px;padding:9px;border:1px solid #d4c5aa;border-radius:11px;background:#fbf8f1}
 .hw-room-dims,.hw-room-position{display:flex;flex-wrap:wrap;gap:7px;align-items:end}
 .hw-room-dims label,.hw-room-position label{display:flex;flex-direction:column;gap:3px;min-width:85px;flex:1;font-size:11px}
@@ -2538,11 +2538,15 @@ function mount(root){
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(state.W/100,state.L/100),mat('#c9c4bb'));floor.rotation.x=-Math.PI/2;floor.position.set(state.W/200,.001,state.L/200);floor.receiveShadow=true;scene.add(floor);
  const wallMat=new THREE.MeshStandardMaterial({color:'#e9e5dc',roughness:.9,side:THREE.DoubleSide,transparent:true,opacity:.28,depthWrite:false});
  const wallMat2=new THREE.MeshStandardMaterial({color:'#ddd8ce',roughness:.9,side:THREE.DoubleSide,transparent:true,opacity:.28,depthWrite:false});
- const wall=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);return o};
+ const wallObjects=[];
+ const wall=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);wallObjects.push(o);return o};
  wall(state.W/100,state.H/100,.035,state.W/200,state.H/200,-.0175,wallMat);
  wall(state.W/100,state.H/100,.035,state.W/200,state.H/200,state.L/100+.0175,wallMat);
  wall(.035,state.H/100,state.L/100,-.0175,state.H/200,state.L/200,wallMat2);
  wall(.035,state.H/100,state.L/100,state.W/100+.0175,state.H/200,state.L/200,wallMat2);
+ let wallsVisible=false;wallObjects.forEach(o=>o.visible=false);
+ const wallToggle=root.querySelector('[data-rm-walls]');
+ if(wallToggle)wallToggle.addEventListener('click',()=>{wallsVisible=!wallsVisible;wallObjects.forEach(o=>o.visible=wallsVisible);wallToggle.textContent=wallsVisible?'إخفاء الحيطان':'إظهار الحيطان'});
  const grid=new THREE.GridHelper(Math.max(state.W,state.L)/100,Math.max(2,Math.round(Math.max(state.W,state.L)/25)),0xb7ad9e,0xd8d1c6);grid.position.set(state.W/200,.003,state.L/200);scene.add(grid);
  const groups=new Map(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
  const finishTextures=new Map();
@@ -2588,8 +2592,14 @@ function mount(root){
   g.position.set(x,y+h/2,z);g.rotation.y=rot;g.userData={...item}; 
  }
  state.items.forEach(x=>makeUnit(x));
- const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(240,host.clientHeight||360);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};resize();
+ const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(300,host.clientHeight||390);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};resize();
  const ro=new ResizeObserver(resize);ro.observe(host);
+ const zoomAt=(factor)=>{const offset=camera.position.clone().sub(controls.target);const next=THREE.MathUtils.clamp(offset.length()*factor,controls.minDistance,controls.maxDistance);offset.setLength(next);camera.position.copy(controls.target).add(offset);controls.update()};
+ let lastPinch=0;const touchPts=new Map();
+ renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touchPts.size===2){controls.enabled=false;const p=[...touchPts.values()];lastPinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}},{capture:true});
+ renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!touchPts.has(e.pointerId)||touchPts.size!==2||dragging)return;const prev=touchPts.get(e.pointerId);touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});const p=[...touchPts.values()],dist=Math.max(1,Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y));if(lastPinch>0)zoomAt(lastPinch/dist);lastPinch=dist;e.preventDefault()},{capture:true,passive:false});
+ const clearTouch=e=>{if(e.pointerType!=='touch')return;touchPts.delete(e.pointerId);if(touchPts.size<2){lastPinch=0;if(!dragging)controls.enabled=true}};
+ renderer.domElement.addEventListener('pointerup',clearTouch,{capture:true});renderer.domElement.addEventListener('pointercancel',clearTouch,{capture:true});
  let dragging=null,dragWall='back',dragAlong=0,dragHeight=0;
  renderer.domElement.style.touchAction='none';
  renderer.domElement.style.webkitUserSelect='none';
@@ -2627,11 +2637,10 @@ function mount(root){
  renderer.domElement.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
   const hit=pick(e).find(h=>h.object.userData.key);
-  if(!hit)return; // OrbitControls owns all empty-space gestures.
+  if(!hit)return; // Empty space remains available for camera rotation and pinch zoom.
   const key=hit.object.userData.key,g=groups.get(key);if(!g)return;
   window.hwRoom3dSelect?.(key);
-  // Keep touch gestures available to OrbitControls: one finger rotates, two fingers zoom.
-  if(e.pointerType==='touch')return;
+  // Touching a unit selects and starts moving it; this was previously bypassed on phones.
   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
   controls.enabled=false;
   dragging={key,g,moved:false,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId};
@@ -2661,7 +2670,7 @@ function mount(root){
 }
 window.hwRoom3dMount=mount;
 window.hwRoom3dRefresh=()=>{const root=document.querySelector('#pv [data-room-scene]');if(!root)return;const mounted=mounts.get(root);if(mounted?.sync)mounted.sync();else mount(root)};
-window.hwRoom3dControl=(action,dir)=>{const root=document.querySelector('#pv [data-room-scene]'),m=root&&mounts.get(root);if(!m)return;if(action==='home'){const s=window.hwRoom3dState?.()||{W:400,L:300,H:270},t=new THREE.Vector3(s.W/200,s.H*.55/100,0);m.controls.target.copy(t);m.camera.position.set(s.W/200,s.H*.55/100,s.L/200);m.controls.update()}else if(action==='zoom-in'||action==='zoom-out'){const k=action==='zoom-in'?.82:1.22;m.camera.position.sub(m.controls.target).multiplyScalar(k).add(m.controls.target)}else if(action==='turn'){const o=m.controls.target,v=m.camera.position.clone().sub(o);v.applyAxisAngle(new THREE.Vector3(0,1,0),dir*Math.PI/2);m.camera.position.copy(o).add(v);m.controls.update()}};
+window.hwRoom3dControl=(action,dir)=>{const root=document.querySelector('#pv [data-room-scene]'),m=root&&mounts.get(root);if(!m)return;if(action==='home'){const s=window.hwRoom3dState?.()||{W:400,L:300,H:270},t=new THREE.Vector3(s.W/200,s.H*.48/100,s.L/200);m.controls.target.copy(t);m.camera.position.set(s.W/200,s.H*.56/100,s.L/100+Math.max(s.W,s.L)/100*.18);m.controls.update()}else if(action==='zoom-in'||action==='zoom-out'){const k=action==='zoom-in'?.72:1.38,o=m.camera.position.clone().sub(m.controls.target),d=THREE.MathUtils.clamp(o.length()*k,m.controls.minDistance,m.controls.maxDistance);o.setLength(d);m.camera.position.copy(m.controls.target).add(o);m.controls.update()}else if(action==='turn'){const o=m.controls.target,v=m.camera.position.clone().sub(o);v.applyAxisAngle(new THREE.Vector3(0,1,0),dir*Math.PI/2);m.camera.position.copy(o).add(v);m.controls.update()}};
 const scan=()=>document.querySelectorAll('#pv [data-room-scene]').forEach(mount);
 new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});scan();
 </script>
