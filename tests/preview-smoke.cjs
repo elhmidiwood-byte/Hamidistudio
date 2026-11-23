@@ -298,18 +298,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!Array.isArray(floorMeshAudit)||!floorMeshAudit.length||floorMeshAudit.some(x=>!Number.isFinite(x.minY)||Math.abs(x.minY-x.requestedY)>.0015))throw new Error('Every rendered unit must physically meet its requested floor/height plane: '+JSON.stringify(floorMeshAudit));
     const wallBoundsAudit=await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(!item)return[];return ['back','front','left','right'].map(wall=>{window.hwRoom3dMove(item.key,wall,99999,99999);const state=window.hwRoom3dState(),current=state.items.find(x=>x.key===item.key),limit=(wall==='back'||wall==='front'?state.W:state.L);return {wall,x:current.x,maxX:Math.max(0,limit-current.w),y:current.y,maxY:Math.max(0,state.H-current.h)}})});
     if(wallBoundsAudit.some(x=>x.x>x.maxX+0.01||x.y>x.maxY+0.01))throw new Error('Room units must be clamped inside all four wall ends and below the ceiling: '+JSON.stringify(wallBoundsAudit));
-    await page.evaluate(key=>window.hwRoom3dMove?.(key,'back',0,0),liveDragKey);
-    await page.waitForTimeout(120);
-    const dragAudit=await page.evaluate(()=>window.hwRoom3dAudit?.()||[]);
-    const dragCandidates=await page.evaluate(()=> (window.hwRoom3dAudit?.()||[]).map(x=>({...x,pointerHits:window.hwRoom3dPointerAudit?.(x.screenCenter?.x,x.screenCenter?.y)||[]})));
-    const dragStart=dragCandidates.find(x=>x.screenCenter?.visible&&x.pointerHits?.length&&x.pointerHits[0]?.key===x.key);
-    if(!dragStart)throw new Error('Room drag test could not locate a rendered unit face: '+JSON.stringify(dragAudit));
-    let pointerHits=dragStart.pointerHits;
-    let dragKey=pointerHits[0]?.key;
-    let actualUnit=dragAudit.find(x=>x.key===dragKey);
-    if(!actualUnit?.wallDropPoints?.length)throw new Error('Room drag test could not resolve the actually visible unit: '+JSON.stringify({dragStart,pointerHits,dragAudit}));
-    let dragTarget=actualUnit.wallDropPoints.find(x=>x.wall!==actualUnit.wall&&x.visible);
-    if(!dragTarget)throw new Error('Room drag test has no alternate visible wall target: '+JSON.stringify(actualUnit.wallDropPoints));
+    await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove?.(item.key,'back',0,0)});
     // Reproduce the exact touch gesture paths used on phones: one finger orbits;
     // two fingers pan and pinch; touching a unit and moving it drags that unit.
     const canvas=page.locator('[data-room-canvas] canvas');
@@ -336,17 +325,6 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(roomTouchAudit.error||!roomTouchAudit.oneFingerChanged||!roomTouchAudit.twoFingerChanged)throw new Error('Room touch orbit/pan/zoom gestures did not move the camera: '+JSON.stringify(roomTouchAudit));
     if(roomTouchAudit.final.activeTouches!==0||!roomTouchAudit.final.controlsEnabled)throw new Error('Room touch gestures did not release pointer state cleanly: '+JSON.stringify(roomTouchAudit.final));
-    // Recompute screen-space drag points after orbit/pinch changed the camera.
-    const postTouchDragAudit=await page.evaluate(()=>(window.hwRoom3dAudit?.()||[]).map(x=>({...x,pointerHits:window.hwRoom3dPointerAudit?.(x.screenCenter?.x,x.screenCenter?.y)||[]})));
-    dragStart=postTouchDragAudit.find(x=>x.screenCenter?.visible&&x.pointerHits?.length);
-    if(!dragStart)throw new Error('Could not reacquire a visible unit after camera gestures: '+JSON.stringify(postTouchDragAudit));
-    pointerHits=dragStart.pointerHits;dragKey=pointerHits[0]?.key;
-    actualUnit=postTouchDragAudit.find(x=>x.key===dragKey);
-    dragTarget=actualUnit?.wallDropPoints?.find(x=>x.wall!==actualUnit.wall&&x.visible);
-    if(!dragTarget)throw new Error('Could not reacquire an alternate wall after camera gestures: '+JSON.stringify(actualUnit));
-
-    // Camera gestures above intentionally changed the viewpoint. Recompute
-    // the projected unit and target from the live camera before testing drag.
     await page.evaluate(()=>window.hwRoom3dControl?.('home'));
     await page.waitForTimeout(120);
     const dragAfterCamera=await page.evaluate(()=>{
