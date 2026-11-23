@@ -624,7 +624,8 @@ function calc(){const p=S.p,parts=S.u.flatMap((u,i)=>gen(u,i)),G={},A={},ids=[..
  const rows=S.u.map((u,i)=>{const mat=mats.reduce((s,x)=>s+(x.area?x.cost*ar(i,x.mt.id)/x.area:0),0),cut=ta?cc*ar(i)/ta:0,eg=eM(i)*p.edge,asm=u.w*u.h/1e4*u.q*(u.ty==='door'?(+p.dl||0):p.asm)*(u.drawers>0?p.drw:1),L=accL(u),acc=(L.reduce((s,x)=>s+x.t,0)+u.acc)*u.q,fin=ids.reduce((s,id)=>s+(MT(id).pt?ar(i,id):0),0)*2/1e4*(+p.fin||0),cost=mat+cut+eg+asm+acc+fin;return{u,mat,cut,eg,asm,acc,fin,cost,sell:cost*(1+p.mg/100),L}});
  const accT=S.acc.map(a=>({id:a.id,n:a.n,q:0,t:0}));rows.forEach(r=>r.L.forEach(x=>{const row=accT.find(a=>a.id===x.a.id);if(row){row.q+=x.q*r.u.q;row.t+=x.t*r.u.q}}));accT.forEach(a=>delete a.id);accT.push({n:'إكسسوارات أخرى',q:'',t:rows.reduce((s,r)=>s+r.u.acc*r.u.q,0)});
  const asm=rows.reduce((s,r)=>s+r.asm,0),acc=rows.reduce((s,r)=>s+r.acc,0),em=eM(),ce=em*p.edge,fn=rows.reduce((s,r)=>s+r.fin,0),cost=cb+cc+ce+asm+acc+fn;
- return{parts,G,A,mats,nS,cb,cc,em,ce,asm,acc,accT,cost,fin:fn,sell:cost*(1+p.mg/100),rows}}
+ const unfitCount=Object.values(A).reduce((sum,plan)=>sum+(plan?.un?.length||0),0);
+ return{parts,G,A,mats,nS,cb,cc,em,ce,asm,acc,accT,cost,fin:fn,unfitCount,cutPlanComplete:unfitCount===0,sell:cost*(1+p.mg/100),rows}}
 const U=()=>S.u[S.sel];
 function upd(k,v){const u=U();if(k==='handle'){u.handle=['normal','builtin','none'].includes(v)?v:'normal';u.ao=u.ao||{};S.acc.filter(a=>a.rule==='g'||a.rule==='bi').forEach(a=>{u.ao[a.id]=null})}else{const n=Number(v);if(k==='n')u[k]=v;else if(Number.isFinite(n)){if(COUNT_FIELDS.has(k))u[k]=Math.max(k==='q'?1:0,Math.floor(n));else if(['w','h','d'].includes(k))u[k]=Math.max(10,n);else u[k]=Math.max(0,n)}else u[k]=k==='q'?1:0}sv();rp()}
 function setP(k,v){const n=Number(v);S.p[k]=k==='first'?v:(Number.isFinite(n)?(k==='mg'?n:Math.max(0,n)):0);hwPriceBookPatch('p',null,k);sv();r()}
@@ -798,7 +799,9 @@ function tCut(){
 }
 function tCost(){const c=calc(),p=S.p,today=new Date().toISOString().slice(0,10);
  const K=(a,b,t)=>`<div class="k ${t||''}"><span>${a}</span><span>${b}</span></div>`;
- let h=`<div class="cd np"><div class="row"><button class="chip ${S.cust?'':'on'}" onclick="S.cust=0;sv();r()">عرض داخلي (تكلفة وربح)</button><button class="chip ${S.cust?'on':''}" onclick="S.cust=1;sv();r()">عرض للعميل</button><button class="b g2" onclick="window.print()">طباعة / PDF</button></div><div class="g"><label>اسم العميل<input value="${S.cl||''}" oninput="S.cl=this.value;sv()"></label><label>موبايل العميل<input type="tel" value="${S.clPhone||''}" oninput="S.clPhone=this.value;sv()"></label><label>رقم العرض<input value="${S.qn}" oninput="S.qn=this.value;sv()"></label><label>صلاحية العرض (يوم)<input type="number" value="${S.vd}" oninput="S.vd=+this.value;sv()"></label></div></div>`+warnBox(c);
+ let h=`<div class="cd np"><div class="row"><button class="chip ${S.cust?'':'on'}" onclick="S.cust=0;sv();r()">عرض داخلي (تكلفة وربح)</button><button class="chip ${S.cust?'on':''}" onclick="S.cust=1;sv();r()">عرض للعميل</button><button class="b g2" ${S.cust&&c.unfitCount>0?'disabled title="التقطيع غير مكتمل؛ لا يمكن طباعة عرض سعر"':''} onclick="window.print()">طباعة / PDF</button></div><div class="g"><label>اسم العميل<input value="${S.cl||''}" oninput="S.cl=this.value;sv()"></label><label>موبايل العميل<input type="tel" value="${S.clPhone||''}" oninput="S.clPhone=this.value;sv()"></label><label>رقم العرض<input value="${S.qn}" oninput="S.qn=this.value;sv()"></label><label>صلاحية العرض (يوم)<input type="number" value="${S.vd}" oninput="S.vd=+this.value;sv()"></label></div></div>`+warnBox(c);
+ if(S.cust&&c.unfitCount>0)return h+`<div class="cd wb"><b class="er">لا يمكن إصدار عرض سعر نهائي</b><p>خطة التقطيع غير مكتملة: يوجد ${c.unfitCount} قطعة لم يتم توزيعها على الألواح. لن نعرض سعرًا للعميل قبل حل القطع غير الموزعة وإعادة حساب التكلفة.</p></div>`;
+ if(!S.cust&&c.unfitCount>0)h+=`<div class="cd wb"><b class="er">التكلفة الحالية تقديرية وغير مكتملة</b><p>عدد القطع غير الموزعة: ${c.unfitCount}. تكلفة الألواح والبيع لا تُعتمد كرقم نهائي قبل حلها.</p></div>`;
  if(S.cust){h+=`<div class="cd">${brandQ()}<div class="k"><span>العميل: ${S.cl||'—'}</span><span>الموبايل: ${S.clPhone||'—'}</span><span>رقم ${S.qn} — ${today}</span></div><div class="w"><table><tr><th>الوحدة</th><th>المقاس (عرض×ارتفاع×عمق)</th><th>الكمية</th><th>السعر</th></tr>${c.rows.map(x=>`<tr><td>${x.u.n}</td><td>${x.u.w}×${x.u.h}×${x.u.d}</td><td>${x.u.q}</td><td>${f(x.sell)} ج</td></tr>`).join('')}</table></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:10px 0">${c.rows.map(x=>`<div style="break-inside:avoid;text-align:center;border:1px solid var(--bd);border-radius:10px;padding:8px"><b>${x.u.n}</b>${qprev(x.u)}<div class="mu">${x.u.w}×${x.u.h}×${x.u.d} سم${gcnt(x.u)?' — ضلف زجاج بإطار ألومنيوم: '+gcnt(x.u):''}${apInfo(x.u)?' — بيها مكان '+apInfo(x.u).n:''}</div></div>`).join('')}</div>${c.mats.length?`<div class="cd"><b>الخامات المستخدمة ومواصفاتها</b>${c.mats.map(x=>`<p><b>${x.mt.n}:</b> ${x.mt.desc||'حسب المواصفات والمقاسات الموضحة في العرض'}</p>`).join('')}</div>`:''}${K('الإجمالي',f(c.sell)+' جنيه','t')}<p class="mu">العرض ساري لمدة ${S.vd} يوم من تاريخه.</p></div>`;return h}
  h+=`<div class="cd"><h3>تفصيل التكلفة</h3>${c.mats.map(x=>{const r=c.A[x.id],tot=r.s.length*r.UL*r.UW,us=r.s.reduce((s,y)=>s+y.pl.reduce((a,b)=>a+b.w*b.h,0),0),ut=tot?us/tot*100:0;return K(x.mt.n+' — '+x.n+' لوح كامل × '+f(x.mt.price),f(x.cost))+`<div class="mu" style="padding:0 0 4px">استغلال اللوح ${f1(ut)}% — الهالك ${f1(100-ut)}% (محسوب بالكامل)</div>`}).join('')}${K('التقطيع ('+c.nS+' × '+f(p.cut)+')',f(c.cc))}${K('شريط الحواف ('+f1(c.em)+' م × '+f(p.edge)+')',f(c.ce))}${K('التجميع والتصنيع',f(c.asm))}${c.fin>0?K('دهان (سادة حور فقط)',f(c.fin)):''}${c.accT.filter(x=>x.t>0).map(x=>K(x.n+(x.q!==''?' × '+x.q:''),f(x.t))).join('')}${K('الإكسسوارات',f(c.acc))}${(c.exA||[]).map(x=>K(x.key+' ('+fq(x.qty,x.unit)+' '+x.unit+')',f(x.cost))).join('')}${K('إجمالي التكلفة قبل الربح',f(c.cost),'t')}${K('الربح ('+p.mg+'%)',f(c.sell-c.cost))}${K('سعر البيع',f(c.sell)+' جنيه','t')}</div>
  <div class="cd"><h3>تكلفة كل وحدة</h3><div class="w"><table><tr><th>الوحدة</th><th>خامات</th><th>تقطيع</th><th>شريط</th><th>تصنيع</th><th>إكسسوار</th><th>عيدان/زجاج/خشب</th><th>التكلفة</th><th>البيع</th></tr>${c.rows.map(x=>`<tr><td>${x.u.n}</td><td>${f(x.mat)}</td><td>${f(x.cut)}</td><td>${f(x.eg)}</td><td>${f(x.asm)}</td><td>${f(x.acc)}</td><td>${f(x.ex?x.ex.t:0)}</td><td>${f(x.cost)}</td><td><b>${f(x.sell)}</b></td></tr>`).join('')}</table></div><p class="mu">الألواح بتتحسب كاملة في الإجمالي، وتكلفتها موزعة على الوحدات بنسبة مساحة قطعها (لا تُحسب مرتين). مساحة التصنيع = عرض × ارتفاع الوحدة، ومعامل الأدراج ${p.drw} عند وجود أدراج.</p></div>`;return h}
@@ -864,6 +867,7 @@ function rmSelect(k){rmSel=k;rmUpdatePlacement()}
 const WA_NO='201013495803';
 function ordAuto(){
  const c=calc(),L=['طلب خامات – HAMMIDI WOOD'];
+ if(c.unfitCount>0)return 'لا يمكن إنشاء طلب خامات تلقائي: توجد '+c.unfitCount+' قطعة غير موزعة على الألواح. راجع مقاسات القطع أو الخامة وطريقة التقسيم أولاً.';
  if(S.cl)L.push('العميل: '+S.cl);
  const mt=c.mats.filter(x=>x.n>0);
  if(mt.length){L.push('','الألواح:');mt.forEach(x=>L.push('• '+x.mt.n+' ('+x.mt.L+'×'+x.mt.W+(x.mt.t?'، سمك '+x.mt.t+' مم':'')+'): '+x.n+' لوح'))}
@@ -1395,7 +1399,7 @@ async function hwArchiveDelete(id){
  catch(e){localStorage.setItem('hw_project_archive_v1',JSON.stringify(hwArchiveFallbackRead().filter(x=>x.id!==id)))}
  if(hwArchiveCurrentId===id){hwArchiveCurrentId='';localStorage.removeItem('hw_archive_current_id')}
 }
-function hwArchiveSummary(){const c=calc();return{cost:c.cost,sell:c.sell,profit:c.sell-c.cost,boards:c.nS,materials:c.mats.map(x=>({name:x.mt.n,description:x.mt.desc||'',boards:x.n,boardPrice:x.mt.price,total:x.cost})),savedAt:new Date().toISOString()}}
+function hwArchiveSummary(){const c=calc();return{cost:c.cost,sell:c.sell,profit:c.sell-c.cost,estimateComplete:c.cutPlanComplete,unfitPieces:c.unfitCount,boards:c.nS,materials:c.mats.map(x=>({name:x.mt.n,description:x.mt.desc||'',boards:x.n,boardPrice:x.mt.price,total:x.cost})),savedAt:new Date().toISOString()}}
 
 async function hwArchivePersistCurrent(){
  const id=hwArchiveCurrentId;if(!id||!S||S._archiveId!==id)return false;
@@ -2360,7 +2364,7 @@ function appContext(){
    accessories:(S.acc||[]).map(x=>({name:x.n,price:x.price})),
    settings:{cuttingPerBoard:S.p.cut,edgeBandPerMeter:S.p.edge,assemblyPerMeter:S.p.asm,drawerFactor:S.p.drw,profitMarginPercent:S.p.mg},
    pendingProposal:pendingAction||null,
-   estimate:{cost:c.cost,sellingPrice:c.sell,boardCount:c.nS,edgeBandMeters:c.em,warnings:c.warn||[],unitRows:(c.rows||[]).map(x=>({name:x.u.n,cost:x.cost,sellingPrice:x.sell}))},
+   estimate:{cost:c.cost,sellingPrice:c.sell,boardCount:c.nS,edgeBandMeters:c.em,complete:c.cutPlanComplete,unfitPieces:c.unfitCount,warnings:c.warn||[],unitRows:(c.rows||[]).map(x=>({name:x.u.n,cost:x.cost,sellingPrice:x.sell}))},
    templates:(typeof TPL!=='undefined'?Object.keys(TPL):[]).slice(0,100),availableFinishes:['solid-light','solid-dark','5085','W533','2710','2025','W477/1','W433']};
  }catch(e){return {connected:false,error:String(e?.message||e)}}
 }
