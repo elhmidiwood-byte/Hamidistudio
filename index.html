@@ -506,7 +506,7 @@ table:{lab:{w:'الطول سم',h:'الارتفاع سم',d:'العرض سم'},e
 desk:{lab:{w:'الطول سم',h:'الارتفاع سم',d:'العرض سم'},ex:[['drawers','عدد الأدراج (جنب)'],['dh','ارتفاع الدرج سم (0 = تلقائي)'],['mir','ارتفاع المراية سم (0 = بدون)']]}};
 const GX={
 bed:(u,P,t)=>{const w=u.w,d=u.d,fh=u.fh==null?35:+u.fh,sh=u.sh||25,lg=u.lg||12,sl=u.sl||12,dr=u.drawers;
- P('راسية السرير',u.h-lg,w+2*t,1,'b',2,2);if(fh>lg)P('قاعدة القدم',fh-lg,w+2*t,1,'b',2,2);P('جنب السرير',d,sh,2,'b',1,0);P('عرق مرتبة',w,8,sl,'b',0,0);P('رجل',lg,6,4,'b',0,0);
+ P('راسية السرير',w+2*t,u.h-lg,1,'b',2,2);if(fh>lg)P('قاعدة القدم',w+2*t,fh-lg,1,'b',2,2);P('جنب السرير',d,sh,2,'b',1,0);P('عرق مرتبة',w,8,sl,'b',0,0);P('رجل',lg,6,4,'b',0,0);
  P('وش درج',60,sh-2,dr,'b',2,2,fmid(u));P('جنب درج',60,sh-4,dr*2,'b',1,0);P('ظهر درج داخلي',60-2*t,sh-4,dr,'b',1,0);P('قاع درج',60,60,dr,'k',0,0);return P.o},
 table:(u,P,t)=>{const w=u.w,d=u.d,h=u.h,dr=u.drawers,dw=Math.min(45,w-14);
  P('سطح',w,d,1,'b',2,2);P('حزام طولي',w-14,8,2,'b',1,0);P('حزام عرضي',d-14,8,2,'b',1,0);P('رجل',h-t,6,4,'b',0,0);P('رف سفلي',w-14,d-14,u.shelves,'b',2,2);
@@ -562,7 +562,12 @@ function gen(u,i){if(u&&typeof u==='object'){COUNT_FIELDS.forEach(k=>{const n=Nu
  const P=(n,a,b,q,m,ea,eb,mid,th)=>{if(q>0&&a>0&&b>0)o.push({u:i,n,l:Math.max(a,b),w:Math.min(a,b),grainAlongL:a>=b,q:q*u.q,m,mid:mid||MT(m==='b'?u.bm:u.km,m).id,E:ea*a+eb*b,th})};
  P.o=o;if(u.ty&&GX[u.ty])return GX[u.ty](u,P,t);
  const dv=Math.max(0,Math.round(+u.divs||0)),iw=u.w-2*t,pl=Math.max(0,+u.pl||0),hh=u.h-pl,fm=fmid(u),ap=apInfo(u),bw=(iw-dv*t)/(dv+1)-.2;
-  P('جنب',bodyH,u.d,2,'b',1,0);P('سقف/قاعدة',iw,u.d,(ap&&ap.floor&&dv==0)?1:2,'b',1,0);
+  P('جنب',bodyH,u.d,2,'b',1,0);
+  const topQty=(ap&&ap.floor&&dv==0)?1:2,bodyBoard=MT(u.bm,'b'),usableBoardLength=bodyBoard.L-2*S.p.trim;
+  if(iw>usableBoardLength+1e-6&&dv>0){
+   const bayWidth=(iw-dv*t)/(dv+1);
+   for(let bay=0;bay<=dv;bay++)P('سقف/قاعدة - خانة '+(bay+1),bayWidth,u.d,topQty,'b',1,0);
+  }else P('سقف/قاعدة',iw,u.d,topQty,'b',1,0);
   if(dv)P('قائم رأسي (فاصل)',hh-dz-2*t,u.d-1.5,dv,'b',1,0);
   P('رف',bw,u.d-1.5,u.shelves*(dv+1-(ap?1:0)),'b',1,0);
   if(ap&&ap.nb)P('رف جهاز ('+ap.n+')',bw,u.d-1.5,ap.nb,'b',1,0);
@@ -624,7 +629,8 @@ function calc(){const p=S.p,parts=S.u.flatMap((u,i)=>gen(u,i)),G={},A={},ids=[..
  const rows=S.u.map((u,i)=>{const mat=mats.reduce((s,x)=>s+(x.area?x.cost*ar(i,x.mt.id)/x.area:0),0),cut=ta?cc*ar(i)/ta:0,eg=eM(i)*p.edge,asm=u.w*u.h/1e4*u.q*(u.ty==='door'?(+p.dl||0):p.asm)*(u.drawers>0?p.drw:1),L=accL(u),acc=(L.reduce((s,x)=>s+x.t,0)+u.acc)*u.q,fin=ids.reduce((s,id)=>s+(MT(id).pt?ar(i,id):0),0)*2/1e4*(+p.fin||0),cost=mat+cut+eg+asm+acc+fin;return{u,mat,cut,eg,asm,acc,fin,cost,sell:cost*(1+p.mg/100),L}});
  const accT=S.acc.map(a=>({id:a.id,n:a.n,q:0,t:0}));rows.forEach(r=>r.L.forEach(x=>{const row=accT.find(a=>a.id===x.a.id);if(row){row.q+=x.q*r.u.q;row.t+=x.t*r.u.q}}));accT.forEach(a=>delete a.id);accT.push({n:'إكسسوارات أخرى',q:'',t:rows.reduce((s,r)=>s+r.u.acc*r.u.q,0)});
  const asm=rows.reduce((s,r)=>s+r.asm,0),acc=rows.reduce((s,r)=>s+r.acc,0),em=eM(),ce=em*p.edge,fn=rows.reduce((s,r)=>s+r.fin,0),cost=cb+cc+ce+asm+acc+fn;
- return{parts,G,A,mats,nS,cb,cc,em,ce,asm,acc,accT,cost,fin:fn,sell:cost*(1+p.mg/100),rows}}
+ const unfitCount=Object.values(A).reduce((sum,plan)=>sum+(plan?.un?.length||0),0);
+ return{parts,G,A,mats,nS,cb,cc,em,ce,asm,acc,accT,cost,fin:fn,unfitCount,cutPlanComplete:unfitCount===0,sell:cost*(1+p.mg/100),rows}}
 const U=()=>S.u[S.sel];
 function upd(k,v){const u=U();if(k==='handle'){u.handle=['normal','builtin','none'].includes(v)?v:'normal';u.ao=u.ao||{};S.acc.filter(a=>a.rule==='g'||a.rule==='bi').forEach(a=>{u.ao[a.id]=null})}else{const n=Number(v);if(k==='n')u[k]=v;else if(Number.isFinite(n)){if(COUNT_FIELDS.has(k))u[k]=Math.max(k==='q'?1:0,Math.floor(n));else if(['w','h','d'].includes(k))u[k]=Math.max(10,n);else u[k]=Math.max(0,n)}else u[k]=k==='q'?1:0}sv();rp()}
 function setP(k,v){const n=Number(v);S.p[k]=k==='first'?v:(Number.isFinite(n)?(k==='mg'?n:Math.max(0,n)):0);hwPriceBookPatch('p',null,k);sv();r()}
@@ -798,7 +804,9 @@ function tCut(){
 }
 function tCost(){const c=calc(),p=S.p,today=new Date().toISOString().slice(0,10);
  const K=(a,b,t)=>`<div class="k ${t||''}"><span>${a}</span><span>${b}</span></div>`;
- let h=`<div class="cd np"><div class="row"><button class="chip ${S.cust?'':'on'}" onclick="S.cust=0;sv();r()">عرض داخلي (تكلفة وربح)</button><button class="chip ${S.cust?'on':''}" onclick="S.cust=1;sv();r()">عرض للعميل</button><button class="b g2" onclick="window.print()">طباعة / PDF</button></div><div class="g"><label>اسم العميل<input value="${S.cl||''}" oninput="S.cl=this.value;sv()"></label><label>موبايل العميل<input type="tel" value="${S.clPhone||''}" oninput="S.clPhone=this.value;sv()"></label><label>رقم العرض<input value="${S.qn}" oninput="S.qn=this.value;sv()"></label><label>صلاحية العرض (يوم)<input type="number" value="${S.vd}" oninput="S.vd=+this.value;sv()"></label></div></div>`+warnBox(c);
+ let h=`<div class="cd np"><div class="row"><button class="chip ${S.cust?'':'on'}" onclick="S.cust=0;sv();r()">عرض داخلي (تكلفة وربح)</button><button class="chip ${S.cust?'on':''}" onclick="S.cust=1;sv();r()">عرض للعميل</button><button class="b g2" ${S.cust&&c.unfitCount>0?'disabled title="التقطيع غير مكتمل؛ لا يمكن طباعة عرض سعر"':''} onclick="window.print()">طباعة / PDF</button></div><div class="g"><label>اسم العميل<input value="${S.cl||''}" oninput="S.cl=this.value;sv()"></label><label>موبايل العميل<input type="tel" value="${S.clPhone||''}" oninput="S.clPhone=this.value;sv()"></label><label>رقم العرض<input value="${S.qn}" oninput="S.qn=this.value;sv()"></label><label>صلاحية العرض (يوم)<input type="number" value="${S.vd}" oninput="S.vd=+this.value;sv()"></label></div></div>`+warnBox(c);
+ if(S.cust&&c.unfitCount>0)return h+`<div class="cd wb"><b class="er">لا يمكن إصدار عرض سعر نهائي</b><p>خطة التقطيع غير مكتملة: يوجد ${c.unfitCount} قطعة لم يتم توزيعها على الألواح. لن نعرض سعرًا للعميل قبل حل القطع غير الموزعة وإعادة حساب التكلفة.</p></div>`;
+ if(!S.cust&&c.unfitCount>0)h+=`<div class="cd wb"><b class="er">التكلفة الحالية تقديرية وغير مكتملة</b><p>عدد القطع غير الموزعة: ${c.unfitCount}. تكلفة الألواح والبيع لا تُعتمد كرقم نهائي قبل حلها.</p></div>`;
  if(S.cust){h+=`<div class="cd">${brandQ()}<div class="k"><span>العميل: ${S.cl||'—'}</span><span>الموبايل: ${S.clPhone||'—'}</span><span>رقم ${S.qn} — ${today}</span></div><div class="w"><table><tr><th>الوحدة</th><th>المقاس (عرض×ارتفاع×عمق)</th><th>الكمية</th><th>السعر</th></tr>${c.rows.map(x=>`<tr><td>${x.u.n}</td><td>${x.u.w}×${x.u.h}×${x.u.d}</td><td>${x.u.q}</td><td>${f(x.sell)} ج</td></tr>`).join('')}</table></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:10px 0">${c.rows.map(x=>`<div style="break-inside:avoid;text-align:center;border:1px solid var(--bd);border-radius:10px;padding:8px"><b>${x.u.n}</b>${qprev(x.u)}<div class="mu">${x.u.w}×${x.u.h}×${x.u.d} سم${gcnt(x.u)?' — ضلف زجاج بإطار ألومنيوم: '+gcnt(x.u):''}${apInfo(x.u)?' — بيها مكان '+apInfo(x.u).n:''}</div></div>`).join('')}</div>${c.mats.length?`<div class="cd"><b>الخامات المستخدمة ومواصفاتها</b>${c.mats.map(x=>`<p><b>${x.mt.n}:</b> ${x.mt.desc||'حسب المواصفات والمقاسات الموضحة في العرض'}</p>`).join('')}</div>`:''}${K('الإجمالي',f(c.sell)+' جنيه','t')}<p class="mu">العرض ساري لمدة ${S.vd} يوم من تاريخه.</p></div>`;return h}
  h+=`<div class="cd"><h3>تفصيل التكلفة</h3>${c.mats.map(x=>{const r=c.A[x.id],tot=r.s.length*r.UL*r.UW,us=r.s.reduce((s,y)=>s+y.pl.reduce((a,b)=>a+b.w*b.h,0),0),ut=tot?us/tot*100:0;return K(x.mt.n+' — '+x.n+' لوح كامل × '+f(x.mt.price),f(x.cost))+`<div class="mu" style="padding:0 0 4px">استغلال اللوح ${f1(ut)}% — الهالك ${f1(100-ut)}% (محسوب بالكامل)</div>`}).join('')}${K('التقطيع ('+c.nS+' × '+f(p.cut)+')',f(c.cc))}${K('شريط الحواف ('+f1(c.em)+' م × '+f(p.edge)+')',f(c.ce))}${K('التجميع والتصنيع',f(c.asm))}${c.fin>0?K('دهان (سادة حور فقط)',f(c.fin)):''}${c.accT.filter(x=>x.t>0).map(x=>K(x.n+(x.q!==''?' × '+x.q:''),f(x.t))).join('')}${K('الإكسسوارات',f(c.acc))}${(c.exA||[]).map(x=>K(x.key+' ('+fq(x.qty,x.unit)+' '+x.unit+')',f(x.cost))).join('')}${K('إجمالي التكلفة قبل الربح',f(c.cost),'t')}${K('الربح ('+p.mg+'%)',f(c.sell-c.cost))}${K('سعر البيع',f(c.sell)+' جنيه','t')}</div>
  <div class="cd"><h3>تكلفة كل وحدة</h3><div class="w"><table><tr><th>الوحدة</th><th>خامات</th><th>تقطيع</th><th>شريط</th><th>تصنيع</th><th>إكسسوار</th><th>عيدان/زجاج/خشب</th><th>التكلفة</th><th>البيع</th></tr>${c.rows.map(x=>`<tr><td>${x.u.n}</td><td>${f(x.mat)}</td><td>${f(x.cut)}</td><td>${f(x.eg)}</td><td>${f(x.asm)}</td><td>${f(x.acc)}</td><td>${f(x.ex?x.ex.t:0)}</td><td>${f(x.cost)}</td><td><b>${f(x.sell)}</b></td></tr>`).join('')}</table></div><p class="mu">الألواح بتتحسب كاملة في الإجمالي، وتكلفتها موزعة على الوحدات بنسبة مساحة قطعها (لا تُحسب مرتين). مساحة التصنيع = عرض × ارتفاع الوحدة، ومعامل الأدراج ${p.drw} عند وجود أدراج.</p></div>`;return h}
@@ -864,6 +872,7 @@ function rmSelect(k){rmSel=k;rmUpdatePlacement()}
 const WA_NO='201013495803';
 function ordAuto(){
  const c=calc(),L=['طلب خامات – HAMMIDI WOOD'];
+ if(c.unfitCount>0)return 'لا يمكن إنشاء طلب خامات تلقائي: توجد '+c.unfitCount+' قطعة غير موزعة على الألواح. راجع مقاسات القطع أو الخامة وطريقة التقسيم أولاً.';
  if(S.cl)L.push('العميل: '+S.cl);
  const mt=c.mats.filter(x=>x.n>0);
  if(mt.length){L.push('','الألواح:');mt.forEach(x=>L.push('• '+x.mt.n+' ('+x.mt.L+'×'+x.mt.W+(x.mt.t?'، سمك '+x.mt.t+' مم':'')+'): '+x.n+' لوح'))}
@@ -871,14 +880,15 @@ function ordAuto(){
  if(ac.length){L.push('','الإكسسوارات:');ac.forEach(x=>L.push('• '+x.n+': '+Math.round(x.q)))}
  if((c.exQ||[]).length){L.push('','عيدان وزجاج وخشب:');c.exQ.forEach(q=>L.push('• '+q))}if(c.em>0)L.push('','شريط حواف: '+Math.round(c.em)+' متر');
  L.push('','من فضلك أكد التوافر والسعر.');return L.join('\n')}
-const ordLink=()=>'https://wa.me/'+WA_NO+'?text='+encodeURIComponent(S.ord||ordAuto());
+const ordLink=()=>calc().unfitCount>0?'#':'https://wa.me/'+WA_NO+'?text='+encodeURIComponent(S.ord||ordAuto());
 function ordSet(v){S.ord=v;sv();const a=document.getElementById('ordA');if(a)a.href=ordLink()}
 function ordReset(){S.ord='';sv();r()}
-function tOrder(){const t=(S.ord||ordAuto()).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function tOrder(){const blocked=calc().unfitCount>0,t=(blocked?ordAuto():(S.ord||ordAuto())).replace(/&/g,'&amp;').replace(/</g,'&lt;');
  return `<div class="cd"><h3>طلب خامات من الحميدي</h3>
  <div class="mu" style="margin-bottom:8px">الطلب متكتب تلقائي من حسابات مشروعك الحالي. عدّل فيه زي ما تحب (زوّد أو شيل أي خامة) وبعدين اضغط الزرار.</div>
- <label>الرسالة<textarea rows="12" style="font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:#fff;color:var(--tx);width:100%" oninput="ordSet(this.value)">${t}</textarea></label>
- <div class="row np" style="margin-top:10px"><a id="ordA" style="text-decoration:none;padding:10px 16px;border-radius:8px;display:inline-block;font-weight:700;color:#111;border:1px solid #d4af37;background:linear-gradient(135deg,#f3dc8a,#b8902f 55%,#8a6a16)" href="${ordLink()}" target="_blank" rel="noopener">إرسال الطلب للحميدي على واتساب (01013495803)</a><button class="b" onclick="ordReset()">تعبئة تلقائية من جديد</button></div></div>`}
+ ${blocked?'<div class="cd wb"><b class="er">الإرسال متوقف</b><p>يوجد قطع غير موزعة على الألواح. لا يمكن إرسال طلب خامات تلقائي أو استخدام رسالة قديمة قبل اكتمال التقطيع.</p></div>':''}
+ <label>الرسالة<textarea rows="12" style="font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:#fff;color:var(--tx);width:100%" oninput="ordSet(this.value)" ${blocked?'readonly':''}>${t}</textarea></label>
+ <div class="row np" style="margin-top:10px">${blocked?'<span class="mu">حل القطع غير الموزعة أولاً لإتاحة الإرسال</span>':'<a id="ordA" style="text-decoration:none;padding:10px 16px;border-radius:8px;display:inline-block;font-weight:700;color:#111;border:1px solid #d4af37;background:linear-gradient(135deg,#f3dc8a,#b8902f 55%,#8a6a16)" href="${ordLink()}" target="_blank" rel="noopener">إرسال الطلب للحميدي على واتساب (01013495803)</a>'}<button class="b" onclick="ordReset()">تعبئة تلقائية من جديد</button></div></div>`}
 
 /* ===== خامات خاصة: عيدان + زجاج + خشب بالمتر المكعب + ألواح تجليد ===== */
 S.p={stk:10,sw:10,aw:5,wst:0,dl:0,...S.p};
@@ -1079,6 +1089,7 @@ Object.assign(TPL,{
  'وحدة ثلاجة':{w:75,h:200,d:65,pl:0,doors:0,shelves:0,drawers:0,ap:'fridge',apc:1,apy:0,aph:185,apw:70,acc:150}
 });
 CAT[0][1].push('وحدة ميكرويف (دولاب عالي)','وحدة فرن بلت إن','وحدة غسالة','وحدة ثلاجة');
+CAT[3][1].push('كومودينو ضلفة');
 /* إزالة التكرار والبطاقات غير المرتبطة بقالب بعد اكتمال كل تعريفات الوحدات. */
 (()=>{
  const seen=new Set();
@@ -1276,7 +1287,87 @@ const FRP=[
  ['مكتبة: زجاج فوق + ضلف تحت',100,200,35,300,fH(120,fV(48.2,fG(),fG()),f2())]
 ];
 FRP.forEach(a=>{TPL[a[0]]={...FRT0(a[1],a[2],a[3],a[4]),tree:a[5]}});
+Object.assign(TPL,{
+ 'دولاب ملابس ضلفتين وأدراج سفلية':{w:120,h:220,d:58,doors:2,divs:1,shelves:3,drawers:2,dh:20,acc:420},
+ 'دولاب ملابس 3 ضلف وأدراج وسطية':{w:180,h:230,d:60,doors:3,divs:2,shelves:4,drawers:3,dh:18,acc:520},
+ 'دولاب ملابس 4 ضلف مع رف علوي':{w:200,h:230,d:60,doors:4,divs:3,shelves:5,drawers:0,acc:500},
+ 'دولاب ملابس سحاب ضلفتين وأدراج':{w:220,h:240,d:60,doors:2,sd:1,divs:1,shelves:4,drawers:2,dh:20,acc:600},
+ 'دولاب ملابس سحاب 3 ضلف':{w:260,h:240,d:60,doors:3,sd:1,divs:2,shelves:5,acc:650},
+ 'وحدة تعليق ملابس طويلة مفتوحة':{w:80,h:220,d:55,doors:0,shelves:1,divs:0,acc:120},
+ 'وحدة تعليق ملابس مزدوجة مفتوحة':{w:100,h:220,d:55,doors:0,shelves:2,divs:1,acc:160},
+ 'وحدة رفوف ملابس مفتوحة 6':{w:80,h:200,d:45,doors:0,shelves:6,acc:130},
+ 'وحدة رفوف ملابس مفتوحة 8':{w:100,h:220,d:45,doors:0,shelves:8,acc:170},
+ 'وحدة أدراج ملابس 4':{w:60,h:90,d:50,doors:0,shelves:0,drawers:4,dh:22,acc:180},
+ 'وحدة أدراج ملابس 6':{w:60,h:120,d:50,doors:0,shelves:0,drawers:6,dh:18,acc:220},
+ 'وحدة أدراج ملابس عريضة 5':{w:90,h:110,d:50,doors:0,shelves:0,drawers:5,dh:22,acc:240},
+ 'وحدة أدراج ملابس داخلية 8':{w:80,h:140,d:50,doors:0,shelves:0,drawers:8,dh:17,acc:280},
+ 'وحدة تخزين شنط علوية':{w:100,h:70,d:45,doors:2,shelves:2,acc:180},
+ 'وحدة أحذية داخل غرفة الملابس':{w:90,h:120,d:35,doors:2,shelves:5,acc:220},
+ 'وحدة إكسسوارات زجاجية':{w:60,h:180,d:35,doors:1,dg:[1],shelves:5,acc:280},
+ 'وحدة إكسسوارات بأدراج':{w:60,h:100,d:40,doors:1,drawers:3,dh:20,shelves:1,acc:240},
+ 'وحدة شماعات مع درج سفلي':{w:80,h:200,d:55,doors:0,shelves:1,drawers:1,dh:22,acc:180},
+ 'دولاب ملابس أطفال ضلفتين':{w:90,h:180,d:50,doors:2,shelves:3,drawers:1,dh:20,acc:240},
+ 'دولاب ملابس أطفال 3 ضلف':{w:120,h:180,d:50,doors:3,divs:2,shelves:3,drawers:2,dh:18,acc:300},
+ 'وحدة تخزين ملابس موسمية علوية':{w:120,h:60,d:55,doors:2,shelves:1,acc:150},
+ 'وحدة تخزين مفروشات':{w:100,h:150,d:50,doors:2,shelves:4,acc:250},
+ 'وحدة أدراج جانبية للتسريحة':{w:45,h:75,d:45,doors:0,shelves:0,drawers:4,dh:17,acc:150},
+ 'وحدة رفوف جانبية للتسريحة':{w:45,h:100,d:35,doors:1,shelves:3,acc:140},
+ 'وحدة تعليق مع رفوف جانبية':{w:140,h:220,d:55,doors:0,divs:1,shelves:4,acc:260},
+ 'وحدة ملابس ركنية مفتوحة':{w:100,h:200,d:55,doors:0,divs:1,shelves:6,acc:220},
+ 'وحدة ملابس بأرفف جانبية وضلفتين':{w:160,h:220,d:55,doors:2,divs:2,shelves:5,acc:360},
+ 'دولاب ملابس ضلفة وأدراج':{w:70,h:200,d:55,doors:1,shelves:3,drawers:2,dh:20,acc:260},
+ 'دولاب ملابس ضلفتين ورفوف علوية':{w:120,h:220,d:55,doors:2,divs:1,shelves:6,acc:300},
+ 'وحدة تخزين ملابس تحتية':{w:120,h:70,d:55,doors:2,shelves:1,acc:170},
+ 'دولاب مكنسة رأسي':{w:60,h:220,d:55,doors:1,shelves:2,acc:170},
+ 'دولاب أدوات تنظيف':{w:80,h:200,d:45,doors:2,shelves:4,acc:230},
+ 'وحدة تخزين أدوات 3 باكيات':{w:150,h:180,d:45,doors:3,divs:2,shelves:4,acc:360},
+ 'وحدة مخزن مفتوحة 5 رفوف':{w:80,h:200,d:40,doors:0,shelves:5,acc:130},
+ 'وحدة مخزن مفتوحة 7 رفوف':{w:100,h:220,d:45,doors:0,shelves:7,acc:180},
+ 'وحدة تخزين صناديق':{w:120,h:180,d:60,doors:2,shelves:4,acc:300},
+ 'وحدة تخزين سلال':{w:80,h:180,d:45,doors:2,shelves:3,drawers:2,dh:24,acc:280},
+ 'وحدة تخزين تحت السلم':{w:100,h:100,d:60,doors:2,shelves:3,acc:220},
+ 'دولاب خدمات طويل':{w:90,h:220,d:55,doors:2,shelves:5,acc:320},
+ 'وحدة تخزين حائطية بضلف':{w:80,h:60,d:30,doors:2,shelves:1,acc:130},
+ 'وحدة تخزين حائطية مفتوحة':{w:120,h:60,d:30,doors:0,shelves:2,acc:110},
+ 'وحدة تخزين أرضية ضلفتين':{w:100,h:85,d:45,doors:2,shelves:1,acc:180},
+ 'وحدة تخزين أرضية أدراج':{w:80,h:85,d:45,doors:0,shelves:0,drawers:3,dh:25,acc:190},
+ 'وحدة تخزين أدوات كهربائية':{w:100,h:180,d:55,doors:2,divs:1,shelves:3,acc:300},
+ 'وحدة تخزين عدد يدوية':{w:120,h:90,d:40,doors:2,shelves:2,drawers:2,dh:20,acc:260},
+ 'وحدة تخزين ملفات أرشيف':{w:90,h:200,d:40,doors:2,shelves:6,acc:260},
+ 'وحدة رفوف أرشيف مفتوحة':{w:90,h:200,d:40,doors:0,shelves:7,acc:190},
+ 'دولاب مستلزمات مكتبية':{w:80,h:180,d:40,doors:2,shelves:4,drawers:1,dh:20,acc:250},
+ 'وحدة تخزين بطاطين':{w:120,h:150,d:55,doors:2,shelves:3,acc:260},
+ 'وحدة تخزين مناشف':{w:80,h:160,d:35,doors:1,shelves:5,acc:190},
+ 'وحدة تخزين مستلزمات مطبخ':{w:100,h:180,d:45,doors:2,shelves:5,acc:270},
+ 'وحدة تخزين مواد غذائية':{w:80,h:200,d:45,doors:2,shelves:6,acc:240},
+ 'وحدة مخزن أدوات رياضية':{w:120,h:180,d:50,doors:2,shelves:4,acc:280},
+ 'وحدة تخزين حقائب':{w:100,h:160,d:50,doors:2,shelves:4,acc:250},
+ 'وحدة تخزين ألعاب':{w:100,h:120,d:45,doors:2,shelves:2,drawers:2,dh:22,acc:250},
+ 'وحدة تخزين أحواض بلاستيك':{w:120,h:100,d:55,doors:2,shelves:2,acc:230},
+ 'وحدة تخزين أجهزة صغيرة':{w:80,h:100,d:45,doors:1,shelves:3,acc:180},
+ 'وحدة تخزين معدات':{w:150,h:200,d:60,doors:3,divs:2,shelves:4,acc:420},
+ 'وحدة تخزين سلال غسيل':{w:80,h:100,d:55,doors:1,shelves:1,drawers:1,dh:35,acc:210},
+ 'خزانة خدمة بضلفتين ودرجين':{w:100,h:200,d:55,doors:2,shelves:3,drawers:2,dh:20,acc:340}
+});
 CAT.push(['تصميم حر',FRP.map(a=>a[0])]);
+CAT.push(['غرف ملابس',[
+ 'دولاب ملابس ضلفتين وأدراج سفلية','دولاب ملابس 3 ضلف وأدراج وسطية','دولاب ملابس 4 ضلف مع رف علوي','دولاب ملابس سحاب ضلفتين وأدراج','دولاب ملابس سحاب 3 ضلف',
+ 'وحدة تعليق ملابس طويلة مفتوحة','وحدة تعليق ملابس مزدوجة مفتوحة','وحدة رفوف ملابس مفتوحة 6','وحدة رفوف ملابس مفتوحة 8',
+ 'وحدة أدراج ملابس 4','وحدة أدراج ملابس 6','وحدة أدراج ملابس عريضة 5','وحدة أدراج ملابس داخلية 8','وحدة تخزين شنط علوية',
+ 'وحدة أحذية داخل غرفة الملابس','وحدة إكسسوارات زجاجية','وحدة إكسسوارات بأدراج','وحدة شماعات مع درج سفلي',
+ 'دولاب ملابس أطفال ضلفتين','دولاب ملابس أطفال 3 ضلف','وحدة تخزين ملابس موسمية علوية','وحدة تخزين مفروشات',
+ 'وحدة أدراج جانبية للتسريحة','وحدة رفوف جانبية للتسريحة','وحدة تعليق مع رفوف جانبية','وحدة ملابس ركنية مفتوحة',
+ 'وحدة ملابس بأرفف جانبية وضلفتين','دولاب ملابس ضلفة وأدراج','دولاب ملابس ضلفتين ورفوف علوية','وحدة تخزين ملابس تحتية'
+]]);
+CAT.push(['مخازن وتنظيم',[
+ 'دولاب مكنسة رأسي','دولاب أدوات تنظيف','وحدة تخزين أدوات 3 باكيات','وحدة مخزن مفتوحة 5 رفوف','وحدة مخزن مفتوحة 7 رفوف',
+ 'وحدة تخزين صناديق','وحدة تخزين سلال','وحدة تخزين تحت السلم','دولاب خدمات طويل','وحدة تخزين حائطية بضلف',
+ 'وحدة تخزين حائطية مفتوحة','وحدة تخزين أرضية ضلفتين','وحدة تخزين أرضية أدراج','وحدة تخزين أدوات كهربائية',
+ 'وحدة تخزين عدد يدوية','وحدة تخزين ملفات أرشيف','وحدة رفوف أرشيف مفتوحة','دولاب مستلزمات مكتبية',
+ 'وحدة تخزين بطاطين','وحدة تخزين مناشف','وحدة تخزين مستلزمات مطبخ','وحدة تخزين مواد غذائية',
+ 'وحدة مخزن أدوات رياضية','وحدة تخزين حقائب','وحدة تخزين ألعاب','وحدة تخزين أحواض بلاستيك',
+ 'وحدة تخزين أجهزة صغيرة','وحدة تخزين معدات','وحدة تخزين سلال غسيل','خزانة خدمة بضلفتين ودرجين'
+]]);
 
 
 function hwArchiveClone(v){return JSON.parse(JSON.stringify(v))}
@@ -1314,7 +1405,7 @@ async function hwArchiveDelete(id){
  catch(e){localStorage.setItem('hw_project_archive_v1',JSON.stringify(hwArchiveFallbackRead().filter(x=>x.id!==id)))}
  if(hwArchiveCurrentId===id){hwArchiveCurrentId='';localStorage.removeItem('hw_archive_current_id')}
 }
-function hwArchiveSummary(){const c=calc();return{cost:c.cost,sell:c.sell,profit:c.sell-c.cost,boards:c.nS,materials:c.mats.map(x=>({name:x.mt.n,description:x.mt.desc||'',boards:x.n,boardPrice:x.mt.price,total:x.cost})),savedAt:new Date().toISOString()}}
+function hwArchiveSummary(){const c=calc();return{cost:c.cost,sell:c.sell,profit:c.sell-c.cost,estimateComplete:c.cutPlanComplete,unfitPieces:c.unfitCount,boards:c.nS,materials:c.mats.map(x=>({name:x.mt.n,description:x.mt.desc||'',boards:x.n,boardPrice:x.mt.price,total:x.cost})),savedAt:new Date().toISOString()}}
 
 async function hwArchivePersistCurrent(){
  const id=hwArchiveCurrentId;if(!id||!S||S._archiveId!==id)return false;
@@ -2059,6 +2150,15 @@ r();
    if(ix<0)return;
    const src=adjusted[ix],unitQty=Math.max(1,+u.q||1);
    if(src.q<unitQty)return;
+   if(part.id==='back'){
+    const bk=MT(src.mid,'k'),UL=Math.max(1,bk.L-2*S.p.trim),UW=Math.max(1,bk.W-2*S.p.trim);
+    const A=Math.max(+part.height||0,+part.width||0),B=Math.min(+part.height||0,+part.width||0);
+    if(!(A>0&&B>0))return;
+    const splitA=Math.max(1,Math.ceil(A/UL)),splitB=Math.max(1,Math.ceil(B/UW)),a=A/splitA,b=B/splitB,count=splitA*splitB;
+    adjusted.splice(ix,1);
+    adjusted.push({...src,n:count>1?'ظهر (مقسوم لأجزاء)':'ظهر',l:Math.max(a,b),w:Math.min(a,b),grainAlongL:a>=b,q:count*unitQty,E:0,hwPartId:part.id});
+    return;
+   }
    let a=part.width,b=part.depth;
    if(freeInfo){
     a=part[freeInfo.axis]-(freeInfo.offset||0);
@@ -2270,7 +2370,7 @@ function appContext(){
    accessories:(S.acc||[]).map(x=>({name:x.n,price:x.price})),
    settings:{cuttingPerBoard:S.p.cut,edgeBandPerMeter:S.p.edge,assemblyPerMeter:S.p.asm,drawerFactor:S.p.drw,profitMarginPercent:S.p.mg},
    pendingProposal:pendingAction||null,
-   estimate:{cost:c.cost,sellingPrice:c.sell,boardCount:c.nS,edgeBandMeters:c.em,warnings:c.warn||[],unitRows:(c.rows||[]).map(x=>({name:x.u.n,cost:x.cost,sellingPrice:x.sell}))},
+   estimate:{cost:c.cost,sellingPrice:c.sell,boardCount:c.nS,edgeBandMeters:c.em,complete:c.cutPlanComplete,unfitPieces:c.unfitCount,warnings:c.warn||[],unitRows:(c.rows||[]).map(x=>({name:x.u.n,cost:x.cost,sellingPrice:x.sell}))},
    templates:(typeof TPL!=='undefined'?Object.keys(TPL):[]).slice(0,100),availableFinishes:['solid-light','solid-dark','5085','W533','2710','2025','W477/1','W433']};
  }catch(e){return {connected:false,error:String(e?.message||e)}}
 }
