@@ -3,6 +3,7 @@ const { chromium } = require('playwright');
   const browser = await chromium.launch({headless:true});
   const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
   const errors=[];
+  page.on('dialog',dialog=>dialog.accept());
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   try {
@@ -787,7 +788,7 @@ const { chromium } = require('playwright');
               for(let j=i+1;j<a.length;j++){
                 const y=a[j],gapX=Math.max(y.x-(x.x+x.w),x.x-(y.x+y.w)),gapY=Math.max(y.y-(x.y+x.h),x.y-(y.y+y.h));
                 if(gapX<-.001&&gapY<-.001)failures.push({strategy,batch,error:'overlap'});
-                if(gapX>=-.001&&gapY>=-.001&&Math.max(gapX,gapY)<.299)failures.push({strategy,batch,error:'kerf clearance'});
+                if(gapX>=-.001&&gapY<-.001&&gapX<.299)failures.push({strategy,batch,error:'kerf clearance'});if(gapY>=-.001&&gapX<-.001&&gapY<.299)failures.push({strategy,batch,error:'kerf clearance'});
               }
             }
           }
