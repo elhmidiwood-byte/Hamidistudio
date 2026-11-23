@@ -748,7 +748,7 @@ async function hwUnitsCreateNew(){
 
 const HW_MY_UNITS_KEY='hw_my_units_v1';
 function hwMyUnitsRead(){
- try{const value=JSON.parse(localStorage.getItem(HW_MY_UNITS_KEY)||'[]');return Array.isArray(value)?value.filter(x=>x&&typeof x.id==='string'&&x.data&&typeof x.data==='object'):[]}
+ try{const value=JSON.parse(localStorage.getItem(HW_MY_UNITS_KEY)||'[]');return Array.isArray(value)?value.filter(x=>x&&typeof x.id==='string'&&/^mu-[a-z0-9-]{1,80}$/.test(x.id)&&x.data&&typeof x.data==='object'):[]}
  catch(e){return []}
 }
 function hwMyUnitsWrite(items){
@@ -759,8 +759,8 @@ function hwMyUnitsSaveCurrent(){
  const current=U();if(!current)return;
  const data=hwArchiveClone(current),name=String(current.n||'وحدة مخصصة').trim().slice(0,80)||'وحدة مخصصة';
  const items=hwMyUnitsRead();
+ if(items.length>=100){alert('مكتبة «وحداتي» وصلت إلى 100 وحدة. احذف وحدة قديمة قبل حفظ وحدة جديدة.');return}
  items.unshift({id:'mu-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),name,data,savedAt:new Date().toISOString()});
- if(items.length>100)items.length=100;
  if(hwMyUnitsWrite(items)){S.cat='my';S.catOpen=true;sv();r()}
 }
 function hwMyUnitsAdd(id){
@@ -776,7 +776,7 @@ function hwMyUnitsDelete(id){
 function hwMyUnitsCatalog(){
  const items=hwMyUnitsRead();
  if(!items.length)return '<div class="cd"><b>مكتبة «وحداتي» فارغة</b><p class="mu">عدّل أي وحدة في المشروع ثم اضغط «حفظ في وحداتي» لتحتفظ بها وتستخدمها في مشروعاتك القادمة.</p></div>';
- return '<div class="shg">'+items.map(item=>'<div class="hw-my-unit-card"><button class="shp" data-id="'+item.id+'" onclick="hwMyUnitsAdd(this.dataset.id)">'+qprev(item.data)+'<span>'+hwArchiveEsc(item.name)+'</span><small class="mu">اضغط لإضافة نسخة للمشروع</small></button><button class="b r" data-id="'+item.id+'" onclick="hwMyUnitsDelete(this.dataset.id)">حذف من وحداتي</button></div>').join('')+'</div>';
+ return '<div class="shg">'+items.map(item=>'<div class="hw-my-unit-card" style="display:flex;flex-direction:column;gap:6px;min-width:0"><button class="shp" style="width:100%" data-id="'+item.id+'" onclick="hwMyUnitsAdd(this.dataset.id)">'+qprev(item.data)+'<span>'+hwArchiveEsc(item.name)+'</span><small class="mu">اضغط لإضافة نسخة للمشروع</small></button><button class="b r" style="width:100%" data-id="'+item.id+'" onclick="hwMyUnitsDelete(this.dataset.id)">حذف من وحداتي</button></div>').join('')+'</div>';
 }
 function tUnits(){const u=U(),D=u.ty==='door',isMy=S.cat==='my',ci=Number.isInteger(S.cat)?S.cat:0;
  const grp=CAT.map(c=>`<optgroup label="${c[0]}">${c[1].map(n=>`<option ${u.tp===n?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('');
