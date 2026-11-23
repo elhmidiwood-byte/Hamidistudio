@@ -2556,7 +2556,18 @@ function mount(root){
  state.items.forEach(x=>makeUnit(x));
  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(240,host.clientHeight||360);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};resize();
  const ro=new ResizeObserver(resize);ro.observe(host);
- let dragging=null,lastPointer=null,dragWall='back',dragAlong=0,dragHeight=0;
+ let dragging=null,dragWall='back',dragAlong=0,dragHeight=0;
+ const updateRay=e=>{
+  const r=renderer.domElement.getBoundingClientRect();
+  pointer.set((e.clientX-r.left)/Math.max(1,r.width)*2-1,-((e.clientY-r.top)/Math.max(1,r.height))*2+1);
+  raycaster.setFromCamera(pointer,camera);
+ };
+ const pick=e=>{
+  updateRay(e);
+  const objects=[];
+  groups.forEach(g=>g.traverse(o=>{if(o.isMesh||o.isLineSegments)objects.push(o)}));
+  return raycaster.intersectObjects(objects,false);
+ };
  const wallHit=()=>{
   const st=window.hwRoom3dState?.();if(!st)return null;
   const W=st.W/100,L=st.L/100,H=st.H/100;
@@ -2567,42 +2578,44 @@ function mount(root){
    {wall:'right',n:new THREE.Vector3(-1,0,0),p:new THREE.Vector3(W,0,0),along:'z'}
   ];
   let best=null;
-  for(const c of candidates){
-   const pl=new THREE.Plane().setFromNormalAndCoplanarPoint(c.n,c.p),pt=new THREE.Vector3();
-   if(!raycaster.ray.intersectPlane(pl,pt))continue;
+  for(const q of candidates){
+   const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(q.n,q.p),pt=new THREE.Vector3();
+   if(!raycaster.ray.intersectPlane(plane,pt))continue;
    if(pt.y<0||pt.y>H)continue;
-   if(c.along==='x'?(pt.x<0||pt.x>W):(pt.z<0||pt.z>L))continue;
+   if(q.along==='x'?(pt.x<0||pt.x>W):(pt.z<0||pt.z>L))continue;
    const dist=raycaster.ray.origin.distanceTo(pt);
-   if(!best||dist<best.dist)best={...c,pt,dist};
+   if(!best||dist<best.dist)best={...q,pt,dist};
   }
   return best;
  };
  renderer.domElement.addEventListener('pointerdown',e=>{
-  const hits=pick(e),key=hits.map(h=>h.object.userData.key).find(Boolean);
-  if(!key)return;
-  const g=groups.get(key);dragging={key,g,moved:false,startX:e.clientX,startY:e.clientY};
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  const hits=pick(e),hit=hits.find(h=>h.object.userData.key);
+  if(!hit){controls.enabled=true;return}
+  const key=hit.object.userData.key,g=groups.get(key);if(!g)return;
+  e.preventDefault();e.stopPropagation();
+  controls.enabled=false;
+  dragging={key,g,moved:false,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId};
   window.hwRoom3dSelect?.(key);
-  renderer.domElement.setPointerCapture(e.pointerId);
- });
+  try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}
+ },{passive:false});
  renderer.domElement.addEventListener('pointermove',e=>{
-  if(!dragging)return;
-  if(!dragging.moved&&Math.hypot(e.clientX-dragging.startX,e.clientY-dragging.startY)<5)return;
-  dragging.moved=true;controls.enabled=false;
-  const r=renderer.domElement.getBoundingClientRect();
-  pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
-  raycaster.setFromCamera(pointer,camera);
+  if(!dragging||e.pointerId!==dragging.pointerId)return;
+  if(!dragging.moved&&Math.hypot(e.clientX-dragging.startX,e.clientY-dragging.startY)<4)return;
+  dragging.moved=true;
+  updateRay(e);
   const hit=wallHit(),st=window.hwRoom3dState?.();if(!hit||!st)return;
   const item=dragging.g.userData,w=item.w/100,h=item.h/100;
   dragWall=hit.wall;
-  const maxAlong=(hit.along==='x'?st.W:st.L)-item.w;
-  dragAlong=Math.max(0,Math.min(maxAlong,(hit.along==='x'?hit.pt.x:hit.pt.z)*100-item.w/2));
-  dragHeight=Math.max(0,Math.min(st.H-item.h,hit.pt.y*100-h*0.0-h/2));
-  const next={...item,wall:dragWall,x:dragAlong,y:dragHeight};
-  setPlacement(dragging.g,next,st);
+  const wallLength=hit.along==='x'?st.W:st.L;
+  dragAlong=Math.max(0,Math.min(Math.max(0,wallLength-item.w),(hit.along==='x'?hit.pt.x:hit.pt.z)*100-item.w/2));
+  dragHeight=Math.max(0,Math.min(Math.max(0,st.H-item.h),hit.pt.y*100-h/2));
+  setPlacement(dragging.g,{...item,wall:dragWall,x:dragAlong,y:dragHeight},st);
  });
  const end=e=>{
-  if(!dragging)return;
+  if(!dragging||e.pointerId!==dragging.pointerId)return;
   const d=dragging;dragging=null;controls.enabled=true;
+  try{if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId)}catch{}
   if(d.moved)window.hwRoom3dMove?.(d.key,dragWall,Math.round(dragAlong),Math.round(dragHeight));
  };
  renderer.domElement.addEventListener('pointerup',end);
