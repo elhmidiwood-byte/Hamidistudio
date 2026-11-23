@@ -2646,7 +2646,7 @@ function mount(root){
   else if(item.wall==='front'){x=along+w/2;z=s.L/100-d/2;rot=Math.PI}
   else if(item.wall==='right'){x=s.W/100-d/2;z=along+w/2;rot=-Math.PI/2}
   else{x=d/2;z=along+w/2;rot=Math.PI/2}
-  g.position.set(x,y+h/2,z);g.rotation.y=rot;g.userData={...item}; 
+  g.position.set(x,y+.001,z);g.rotation.y=rot;g.userData={...item}; 
  }
  state.items.forEach(x=>makeUnit(x));
  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(300,host.clientHeight||390);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};resize();
