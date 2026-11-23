@@ -714,11 +714,14 @@ const { chromium } = require('playwright');
           ?{id:p.id,expected,actual:[row.l,row.w]}:null;
       }).filter(Boolean);
       const orphanRows=rows.filter(x=>x.hwPartId&&!model.parts.some(p=>p.id===x.hwPartId)).map(x=>x.hwPartId);
-      return {type:u.ty,ids:model.parts.map(p=>p.id),bounds:model.geometry,cutRows:rows.length,mismatches,orphanRows};
+      const secondArmTopBase=['corner-top-b','corner-base-b'].map(id=>{const part=model.parts.find(p=>p.id===id),row=rows.find(x=>x.hwPartId===id);return {id,expectedWidth:u.d-model.geometry.t,modelWidth:part?.width??null,cutWidth:row?.w??null,modelDepth:part?.depth??null,cutLength:row?.l??null}});
+      return {type:u.ty,ids:model.parts.map(p=>p.id),bounds:model.geometry,cutRows:rows.length,mismatches,orphanRows,secondArmTopBase};
     });
     if(cornerAudit.type!=='corner'||!cornerAudit.ids.includes('corner-side-a')||!cornerAudit.ids.includes('corner-side-b')||!cornerAudit.ids.includes('corner-door-a')||!cornerAudit.ids.includes('corner-door-b'))
       throw new Error('L-corner kitchen did not render both arms and both front panels: '+JSON.stringify({type:cornerAudit.type,ids:cornerAudit.ids}));
     if(Number(cornerAudit.bounds.D)<=58)throw new Error('L-corner second arm length was not represented in the 3D footprint: '+JSON.stringify(cornerAudit.bounds));
+    if(cornerAudit.secondArmTopBase.some(x=>Math.abs(x.modelWidth-x.expectedWidth)>.01||Math.abs(x.cutWidth-x.expectedWidth)>.01))
+      throw new Error('L-corner second-arm top/base must follow the actual arm depth, not the first-arm length: '+JSON.stringify(cornerAudit.secondArmTopBase));
     if(cornerAudit.mismatches.length||cornerAudit.orphanRows.length)
       throw new Error('L-corner 3D parts and cut-list dimensions diverged: '+JSON.stringify({mismatches:cornerAudit.mismatches,orphanRows:cornerAudit.orphanRows}));
 
