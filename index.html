@@ -562,7 +562,12 @@ function gen(u,i){if(u&&typeof u==='object'){COUNT_FIELDS.forEach(k=>{const n=Nu
  const P=(n,a,b,q,m,ea,eb,mid,th)=>{if(q>0&&a>0&&b>0)o.push({u:i,n,l:Math.max(a,b),w:Math.min(a,b),grainAlongL:a>=b,q:q*u.q,m,mid:mid||MT(m==='b'?u.bm:u.km,m).id,E:ea*a+eb*b,th})};
  P.o=o;if(u.ty&&GX[u.ty])return GX[u.ty](u,P,t);
  const dv=Math.max(0,Math.round(+u.divs||0)),iw=u.w-2*t,pl=Math.max(0,+u.pl||0),hh=u.h-pl,fm=fmid(u),ap=apInfo(u),bw=(iw-dv*t)/(dv+1)-.2;
-  P('جنب',bodyH,u.d,2,'b',1,0);P('سقف/قاعدة',iw,u.d,(ap&&ap.floor&&dv==0)?1:2,'b',1,0);
+  P('جنب',bodyH,u.d,2,'b',1,0);
+  const topQty=(ap&&ap.floor&&dv==0)?1:2,bodyBoard=MT(u.bm,'b'),usableBoardLength=bodyBoard.L-2*S.p.trim;
+  if(iw>usableBoardLength+1e-6&&dv>0){
+   const bayWidth=(iw-dv*t)/(dv+1);
+   for(let bay=0;bay<=dv;bay++)P('سقف/قاعدة - خانة '+(bay+1),bayWidth,u.d,topQty,'b',1,0);
+  }else P('سقف/قاعدة',iw,u.d,topQty,'b',1,0);
   if(dv)P('قائم رأسي (فاصل)',hh-dz-2*t,u.d-1.5,dv,'b',1,0);
   P('رف',bw,u.d-1.5,u.shelves*(dv+1-(ap?1:0)),'b',1,0);
   if(ap&&ap.nb)P('رف جهاز ('+ap.n+')',bw,u.d-1.5,ap.nb,'b',1,0);
