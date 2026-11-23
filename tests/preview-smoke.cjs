@@ -848,6 +848,18 @@ const { chromium } = require('playwright');
       throw new Error('Fractional piece/accessory counts were not normalized to whole units: '+JSON.stringify(integerAndPositiveAudit));
     if([integerAndPositiveAudit.width,integerAndPositiveAudit.height,integerAndPositiveAudit.depth,integerAndPositiveAudit.boardLength,integerAndPositiveAudit.boardWidth,integerAndPositiveAudit.thickness].some(x=>!(x>0)))
       throw new Error('Zero/negative geometry reached the design or board model: '+JSON.stringify(integerAndPositiveAudit));
+    // Legacy saved projects and direct AI actions must obey the same integer-count rules.
+    const legacyStateNormalizationAudit=await page.evaluate(()=>{
+      const saved=JSON.parse(JSON.stringify(S));
+      try{
+        S.u=[nu('اختبار بيانات قديمة',{...TPL['وحدة أرضية ضلفتين']})];S.sel=0;
+        const u=U(),acc=S.acc.find(x=>x.rule==='m')||S.acc[0];u.q=2.8;u.doors=1.7;u.drawers=1.2;u.shelves=3.9;u.ao={[acc.id]:2.7};
+        gen(u,S.sel);const accessory=accL(u).find(x=>x.a.id===acc.id);
+        return {unitQty:u.q,doors:u.doors,drawers:u.drawers,shelves:u.shelves,accessoryQty:accessory?.q,finiteCost:Number.isFinite(calc().cost)};
+      }finally{S=saved;sv();r()}
+    });
+    if(legacyStateNormalizationAudit.unitQty!==2||legacyStateNormalizationAudit.doors!==1||legacyStateNormalizationAudit.drawers!==1||legacyStateNormalizationAudit.shelves!==3||legacyStateNormalizationAudit.accessoryQty!==2||!legacyStateNormalizationAudit.finiteCost)
+      throw new Error('Legacy or AI-supplied fractional counts were not normalized before calculation: '+JSON.stringify(legacyStateNormalizationAudit));
     // Independently recompute a controlled project's full cost from source quantities.
     const costReferenceAudit=await page.evaluate(()=>{
       const saved=JSON.parse(JSON.stringify(S)),pricebook=localStorage.getItem('hw_device_pricebook_v1');
