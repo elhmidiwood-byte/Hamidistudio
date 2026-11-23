@@ -979,7 +979,8 @@ const { chromium } = require('playwright');
         for(const [id,items] of Object.entries(groups)){
           pieceCount+=items.length;const choices=opt(items,MT(+id),false),result=choices?.[0];
           if(!result){failures.push({template:name,material:id,error:'optimizer returned no plan'});continue}
-          const errors=verify(result);unfitCount+=result.un.length;templateUnfit+=result.un.length;if(result.un.length)unfitDetails.push({template:name,material:id,parts:result.un.map(p=>({name:p.n,length:p.l,width:p.w,grainAlongL:p.grainAlongL,thickness:p.th}))});
+          const errors=verify(result);unfitCount+=result.un.length;templateUnfit+=result.un.length;
+          if(result.un.length){const board=MT(+id);unfitDetails.push({template:name,material:id,boardLength:board.L-2*S.p.trim,boardWidth:board.W-2*S.p.trim,parts:result.un.map(p=>({name:p.n,length:p.l,width:p.w,grainAlongL:p.grainAlongL,thickness:p.th}))});}
           if(errors)failures.push({template:name,material:id,error:'final grain/geometry verifier',errors});
           if(result.s.reduce((n,sh)=>n+sh.pl.length,0)+result.un.length!==items.length)failures.push({template:name,material:id,error:'piece count mismatch'});
         }
@@ -987,6 +988,17 @@ const { chromium } = require('playwright');
       }
       return {templateCount,pieceCount,unfitCount,failures,summary,unfitDetails};
     });
+    const impossibleUnfit=allTemplateGrainAudit.unfitDetails.flatMap(group=>group.parts.filter(part=>{
+      const requiredLength=part.grainAlongL===false?part.width:part.length;
+      const requiredWidth=part.grainAlongL===false?part.length:part.width;
+      return requiredLength<=group.boardLength+1e-6&&requiredWidth<=group.boardWidth+1e-6;
+    }).map(part=>({template:group.template,material:group.material,part:part.name,requiredLength:part.grainAlongL===false?part.width:part.length,requiredWidth:part.grainAlongL===false?part.length:part.width,boardLength:group.boardLength,boardWidth:group.boardWidth})));
+    if(impossibleUnfit.length)throw new Error('Optimizer left grain-compatible parts unplaced: '+JSON.stringify(impossibleUnfit));
+    const firstUnfitTemplate=allTemplateGrainAudit.summary.find(x=>x.unfit>0)?.name;
+    if(firstUnfitTemplate){
+      const warningAudit=await page.evaluate(name=>{const old={u:S.u,sel:S.sel,strategy:S.cutStrategy};try{S.u=[nu(name,TPL[name])];S.sel=0;S.cutStrategy='grain';const c=calc();return {hasUnfit:Object.values(c.A).some(x=>x.un.length>0),warned:c.warn.some(x=>x.includes('قطع أكبر من اللوح'))}}finally{S.u=old.u;S.sel=old.sel;S.cutStrategy=old.strategy}},firstUnfitTemplate);
+      if(!warningAudit.hasUnfit||!warningAudit.warned)throw new Error('Oversized pieces are not clearly surfaced to the user: '+JSON.stringify({firstUnfitTemplate,warningAudit}));
+    }
     if(allTemplateGrainAudit.failures.length)throw new Error('Built-in template grain audit failed: '+JSON.stringify(allTemplateGrainAudit));
     const grainOrientationRegression=await page.evaluate(()=>{
       const saved={mode:S.cutMode,strategy:S.cutStrategy,mat:S.cutMat,manual:S.cutManual,calculated:S.cutCalculated,output:S.cutOutput,trim:S.p.trim,kerf:S.p.kerf};
