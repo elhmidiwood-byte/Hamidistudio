@@ -836,7 +836,7 @@ window.hwRoom3dSelect=key=>{rmSel=key;const p=document.querySelector('#pv .hw-ro
 window.hwRoom3dMove=(key,wall,along,height)=>{const p=S.room?.p?.[key];if(!p)return;p.wall=wall;p.x=Math.max(0,along);if(Number.isFinite(+height))p.z=Math.max(0,+height);sv();const panel=document.querySelector('#pv .hw-room-panel');if(panel)panel.outerHTML=rmPanelHTML()};
 function rmPanelHTML(){const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),p=rmSel&&R.p[rmSel],it=I.find(x=>x.key===rmSel);
  const posBtns='';
- return '<div class="hw-room-panel"><details class="hw-room-dim-menu"><summary>مقاسات الغرفة</summary><div class="hw-room-dims"><label>عرض الغرفة<input type="number" min="100" value="'+R.W+'" data-rm-dim="W" onchange="rmSetDim(\'W\',this.value)"></label><label>طول الغرفة<input type="number" min="100" value="'+R.L+'" data-rm-dim="L" onchange="rmSetDim(\'L\',this.value)"></label><label>ارتفاع الغرفة<input type="number" min="200" value="'+R.H+'" data-rm-dim="H" onchange="rmSetDim(\'H\',this.value)"></label></div></details><b>1- اختار الوحدة</b><div class="hw-room-units">'+I.map(x=>'<button type="button" class="'+(x.key===rmSel?'on':'')+'" data-rm-select="'+rmSafe(x.key)+'">'+rmSafe(x.n)+'</button>').join('')+'</div>'+(p&&it?'<div class="hw-room-position"><b>مكان الوحدة</b><label>اختيار الحيطة<select data-rm-pos="wall"><option value="back" '+(p.wall==='back'?'selected':'')+'>الحيطة الخلفية</option><option value="right" '+(p.wall==='right'?'selected':'')+'>الحيطة اليمين</option><option value="left" '+(p.wall==='left'?'selected':'')+'>الحيطة الشمال</option><option value="front" '+(p.wall==='front'?'selected':'')+'>الحيطة الأمامية</option></select></label><label>المسافة على الحيطة (سم)<input type="number" min="0" value="'+(+p.x||0)+'" data-rm-pos="x" onchange="rmSetPos(\'x\',this.value)"></label><label>ارتفاع الوحدة من الأرض (سم)<input type="number" min="0" value="'+(+p.z||0)+'" data-rm-pos="z" onchange="rmSetPos(\'z\',this.value)"></label><small>المقاس: '+it.u.w+' × '+it.u.h+' × '+FD(it.u)+' سم</small></div>':'<div class="mu">اختار وحدة من القائمة علشان تحدد مكانها.</div>')+'<div class="hw-room-actions"><button type="button" data-rm-camera="home">إرجاع منظور الغرفة</button></div><small style="display:block;margin-top:7px;color:#76664f">اسحب الوحدة وحطّها على الحيطة المطلوبة، وعدّل مكانها بالأرقام عند الحاجة.</small></div>'}
+ return '<div class="hw-room-panel"><details class="hw-room-dim-menu"><summary>مقاسات الغرفة</summary><div class="hw-room-dims"><label>عرض الغرفة<input type="number" min="100" value="'+R.W+'" data-rm-dim="W" onchange="rmSetDim(\'W\',this.value)"></label><label>طول الغرفة<input type="number" min="100" value="'+R.L+'" data-rm-dim="L" onchange="rmSetDim(\'L\',this.value)"></label><label>ارتفاع الغرفة<input type="number" min="200" value="'+R.H+'" data-rm-dim="H" onchange="rmSetDim(\'H\',this.value)"></label></div></details><b>1- اختار الوحدة</b><div class="hw-room-units">'+I.map(x=>'<button type="button" class="'+(x.key===rmSel?'on':'')+'" data-rm-select="'+rmSafe(x.key)+'">'+rmSafe(x.n)+'</button>').join('')+'</div>'+(p&&it?'<div class="hw-room-position"><b>مكان الوحدة</b><label>المسافة على الحيطة (سم)<input type="number" min="0" value="'+(+p.x||0)+'" data-rm-pos="x" onchange="rmSetPos(\'x\',this.value)"></label><label>ارتفاع الوحدة من الأرض (سم)<input type="number" min="0" value="'+(+p.z||0)+'" data-rm-pos="z" onchange="rmSetPos(\'z\',this.value)"></label><small>المقاس: '+it.u.w+' × '+it.u.h+' × '+FD(it.u)+' سم</small></div>':'<div class="mu">اختار وحدة من القائمة علشان تحدد مكانها.</div>')+'<div class="hw-room-actions"><button type="button" data-rm-camera="home">إرجاع منظور الغرفة</button></div><small style="display:block;margin-top:7px;color:#76664f">اسحب الوحدة وحطّها على الحيطة المطلوبة، وعدّل مكانها بالأرقام عند الحاجة.</small></div>'}
 function rmUpdatePlacement(){sv();const panel=document.querySelector('#pv .hw-room-panel');if(panel)panel.outerHTML=rmPanelHTML();if(S.room?.view)requestAnimationFrame(()=>window.hwRoom3dRefresh?.())}
 function rmSetDim(k,v){S.room=S.room||{};const R=S.room;R[k]=Math.max(k==='H'?200:100,+v||(k==='H'?270:400));const I=rmInit();I.forEach(it=>{const p=R.p[it.key];if(!p)return;const d=rmDim(it),alongMax=Math.max(0,(['back','front'].includes(p.wall)?R.W:R.L)-d.w);p.x=Math.max(0,Math.min(alongMax,+p.x||0));p.z=Math.max(0,Math.min(Math.max(0,R.H-d.h),+p.z||0))});sv();rp()}
 function rmSetPos(k,v){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;if(k==='wall'){p.wall=v;p.x=0}else if(k==='x'||k==='z'){const max=k==='x'?Math.max(0,(['back','front'].includes(p.wall)?S.room.W:S.room.L)-rmDim(it).w):Math.max(0,S.room.H-rmDim(it).h);p[k]=Math.max(0,Math.min(max,+v||0))}rmUpdatePlacement()}
@@ -2682,14 +2682,18 @@ function mount(root){
   if(!q)return null;
   return {...q,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(q.n,q.p)};
  };
- const wallHit=(wall)=>{
-  const st=window.hwRoom3dState?.();if(!st)return null;
-  const q=wallPlaneFor(wall,st);if(!q)return null;
-  const pt=new THREE.Vector3();if(!raycaster.ray.intersectPlane(q.plane,pt))return null;
-  const W=st.W/100,L=st.L/100,H=st.H/100;
-  if(pt.y<-.08||pt.y>H+.08)return null;
-  if(q.along==='x'?(pt.x<-.08||pt.x>W+.08):(pt.z<-.08||pt.z>L+.08))return null;
-  return {...q,pt};
+ const wallHits=(st)=>{
+  const W=st.W/100,L=st.L/100,H=st.H/100,found=[];
+  for(const wall of ['back','right','left','front']){
+   const q=wallPlaneFor(wall,st);if(!q)continue;
+   const pt=new THREE.Vector3();if(!raycaster.ray.intersectPlane(q.plane,pt))continue;
+   if(pt.y<-.08||pt.y>H+.08)continue;
+   if(q.along==='x'?(pt.x<-.08||pt.x>W+.08):(pt.z<-.08||pt.z>L+.08))continue;
+   const distance=pt.distanceTo(raycaster.ray.origin);
+   if(distance>=0)found.push({...q,wall,pt,distance});
+  }
+  found.sort((a,b)=>a.distance-b.distance);
+  return found;
  };
  renderer.domElement.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
@@ -2714,9 +2718,13 @@ function mount(root){
   if(!dragging||e.pointerId!==dragging.pointerId)return;
   e.preventDefault();updateRay(e);
   const st=window.hwRoom3dState?.();if(!st)return;
-  const hit=wallHit(dragging.wall);if(!hit)return;
-  const item=dragging.g.userData,w=item.w/100,h=item.h/100,along=hit.along==='x'?hit.pt.x:hit.pt.z,off=dragging.grabOffset||{along:0,height:0};
-  dragWall=dragging.wall;const wallLength=hit.along==='x'?st.W:st.L;
+  const hit=wallHits(st)[0];if(!hit)return;
+  const item=dragging.g.userData,w=item.w/100,h=item.h/100,along=hit.along==='x'?hit.pt.x:hit.pt.z;
+  if(hit.wall!==dragWall){
+   dragging.grabOffset={along:item.x+item.w/2-along*100,height:item.y+item.h/2-hit.pt.y*100};
+   dragWall=hit.wall;
+  }
+  const off=dragging.grabOffset||{along:0,height:0},wallLength=hit.along==='x'?st.W:st.L;
   dragAlong=Math.max(0,Math.min(Math.max(0,wallLength-item.w),along*100-item.w/2+off.along));
   dragHeight=Math.max(0,Math.min(Math.max(0,st.H-item.h),hit.pt.y*100-h/2+off.height));
   if(dragHeight<8)dragHeight=0;
