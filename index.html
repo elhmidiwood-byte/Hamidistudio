@@ -2932,6 +2932,7 @@ function mount(root){
  };
  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(300,host.clientHeight||390);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};resize();
  const ro=new ResizeObserver(resize);ro.observe(host);
+ host.style.touchAction='none';host.style.userSelect='none';
  const touchPts=new Map();
  let touchMode='',touchOrbitLast=null,touchPinchStart=null;
  let dragCandidate=null,dragging=null,dragWall='back',dragAlong=0,dragHeight=0;
@@ -2990,23 +2991,23 @@ function mount(root){
  const handleTouchDown=e=>{
   e.preventDefault();e.stopImmediatePropagation();
   touchPts.set(e.pointerId,pointerPosition(e));
-  try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}
+  try{host.setPointerCapture(e.pointerId)}catch{}
   if(touchPts.size===1){
    updateRay(e);const hit=pick(e).find(h=>h.object.userData.key);
    if(hit){touchMode='unit';beginUnitDrag(e,hit);controls.enabled=false}
    else{window.hwRoom3dSelect?.(null);touchMode='orbit';controls.enabled=false;setOrbitFromPoint(pointerPosition(e))}
   }else if(touchPts.size===2){beginPinch()}
  };
- renderer.domElement.addEventListener('pointerdown',e=>{
+ host.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'){handleTouchDown(e);return}
   if(e.pointerType==='mouse'&&e.button!==0)return;
   const hit=pick(e).find(h=>h.object.userData.key);
   window.hwRoom3dDragDebug.lastDown={x:e.clientX,y:e.clientY,pointerType:e.pointerType,hit:!!hit,canvas:renderer.domElement.getBoundingClientRect().toJSON?.()||null};
   if(!hit){window.hwRoom3dSelect?.(null);return}
   e.preventDefault();e.stopImmediatePropagation();beginUnitDrag(e,hit);controls.enabled=false;
-  try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}
+  try{host.setPointerCapture(e.pointerId)}catch{}
  },{capture:true,passive:false});
- renderer.domElement.addEventListener('pointermove',e=>{
+ host.addEventListener('pointermove',e=>{
   if(e.pointerType==='touch'){
    if(!touchPts.has(e.pointerId))return;
    touchPts.set(e.pointerId,pointerPosition(e));
@@ -3040,8 +3041,8 @@ function mount(root){
   }
   moveUnitDrag(e);
  },{capture:true,passive:false});
- const clearPointerCapture=e=>{try{if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId)}catch{}};
- renderer.domElement.addEventListener('pointerup',e=>{
+ const clearPointerCapture=e=>{try{if(host.hasPointerCapture(e.pointerId))host.releasePointerCapture(e.pointerId)}catch{}};
+ host.addEventListener('pointerup',e=>{
   if(e.pointerType==='touch'){
    if(touchMode==='unit')finishUnitDrag(e,false);
    touchPts.delete(e.pointerId);clearPointerCapture(e);
@@ -3051,7 +3052,7 @@ function mount(root){
   }
   finishUnitDrag(e,false);clearPointerCapture(e);controls.enabled=true;controls.update();
  },{capture:true});
- renderer.domElement.addEventListener('pointercancel',e=>{
+ host.addEventListener('pointercancel',e=>{
   if(e.pointerType==='touch'){
    if(touchMode==='unit')finishUnitDrag(e,true);
    touchPts.delete(e.pointerId);clearPointerCapture(e);
