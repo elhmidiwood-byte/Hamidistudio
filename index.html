@@ -1363,7 +1363,7 @@ function frCard(u){const F=frLay(u);let l=F.lv.find(x=>x.p===frS);if(!l){l=F.lv[
  <b>إضافة فاصل بالمشاهدة المباشرة</b>
  <div class="row" style="align-items:end;margin-top:7px">
   <label style="flex:1">نوع الفاصل<select id="fr-drag-axis"><option value="v">سواس رأسي — يمين / شمال</option><option value="h">رف أفقي — فوق / تحت</option></select></label>
-  <button class="b g2" type="button" onclick="frDragBegin(document.getElementById('fr-drag-axis').value)">＋ حدد مكانه على الرسم</button>
+  <button class="b g2" type="button" onclick="frDragBegin(document.getElementById('fr-drag-axis').value)">＋ حدد مكانه على الرسم</button><label style="display:flex;align-items:center;gap:5px;font-size:12px"><input type="checkbox" checked onchange="frSnap=this.checked"> محاذاة كل 5 مم</label>
  </div>
  ${frDrag&&frDrag.path===frS?`<div class="mu" style="margin-top:8px">اسحب الخط الذهبي داخل الخانة حتى يصل للمكان المطلوب. <b id="fr-drag-distance">${f1(frDragDistance())} سم</b> ${frDrag.axis==='v'?'من الشمال':'من القاعدة'}.</div><div class="row" style="margin-top:8px"><button class="b g2" onclick="frDragCommit()">تثبيت الفاصل</button><button class="b" onclick="frDragCancel()">إلغاء</button></div>`:`<div class="mu" style="margin-top:7px">اختار الخانة من الرسم، وحدد نوع الفاصل، وبعدها اسحب الخط لمكانه وثبّته. كل فاصل يقسم الخانة فعليًا، وتقدر تكمل تقسيم أي باكية جديدة.</div>`}
  </div>`;
