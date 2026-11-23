@@ -2884,12 +2884,14 @@ function mount(root){
    item.wall==='right'?new THREE.Vector3(state.W/100-d-.002,y0+h/2,x+w/2):
    new THREE.Vector3(d+.002,y0+h/2,x+w/2);
   const y=Math.min(state.H/100-.1,Math.max(.5,state.H/100*.55));
+  // Offer several real points along each wall. A single midpoint can be
+  // visually occluded by the adjacent wall from some camera angles.
   const wallDropPoints=[
-   {wall:'back',point:new THREE.Vector3(state.W/200,y,0)},
-   {wall:'front',point:new THREE.Vector3(state.W/200,y,state.L/100)},
-   {wall:'left',point:new THREE.Vector3(0,y,state.L/200)},
-   {wall:'right',point:new THREE.Vector3(state.W/100,y,state.L/200)}
-  ].filter(x=>wallObjects[['back','front','left','right'].indexOf(x.wall)]?.visible).map(x=>({wall:x.wall,...toScreen(x.point)}));
+   ...[.2,.4,.6,.8].map(f=>({wall:'back',point:new THREE.Vector3(state.W/100*f,y,0)})),
+   ...[.2,.4,.6,.8].map(f=>({wall:'front',point:new THREE.Vector3(state.W/100*f,y,state.L/100)})),
+   ...[.2,.4,.6,.8].map(f=>({wall:'left',point:new THREE.Vector3(0,y,state.L/100*f)})),
+   ...[.2,.4,.6,.8].map(f=>({wall:'right',point:new THREE.Vector3(state.W/100,y,state.L/100*f)}))
+  ].filter(x=>wallObjects[['back','front','left','right'].indexOf(x.wall)]?.visible).map(x=>({wall:x.wall,...toScreen(x.point)})).filter(x=>x.visible);
   return {key,minY:box.min.y,maxY:box.max.y,requestedY:(Number(item.y)||0)/100,wall:item.wall,overflow:Math.max(0,-start,end-limit),screenCenter:toScreen(center),wallDropPoints,canvasRect:rect.toJSON()};
  });
  window.hwRoom3dPointerAudit=(screenX,screenY)=>{
