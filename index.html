@@ -1021,15 +1021,37 @@ function apChk(u){const I=apInfo(u),W=[];if(!I)return W;const a=APD[u.ap],t=I.t,
 function apForm(u){return `<label>جهاز داخل الوحدة<select onchange="apSet(this.value)"><option value="">بدون</option>${Object.keys(APD).map(k=>`<option value="${k}" ${u.ap===k?'selected':''}>${APD[k][0]}</option>`).join('')}</select></label>`+(APD[u.ap]?fl('apc','رقم العلبة (1 = أول علبة من يسار الرسم)')+fl('apy','ارتفاع الجهاز من الأرض سم (0 = على الأرض)')+fl('aph','ارتفاع فتحة الجهاز سم')+fl('apw','عرض الجهاز سم'):'')}
 function apSet(v){const u=U(),a=APD[v];if(!a){['ap','apc','apy','aph','apw'].forEach(k=>delete u[k])}else{u.ap=v;u.apc=1;u.apy=a[3];u.aph=a[2];u.apw=a[1]}sv();r()}
 TY.corner={lab:{w:'طول الذراع الأولى سم',h:'الارتفاع الكلي (بالوزرة) سم',d:'عمق الوحدة سم'},ex:[['w2','طول الذراع الثانية سم'],['shelves','عدد الأرفف'],['pl','ارتفاع الوزرة سم (0 = بدون)']]};
-GX.corner=(u,P,t)=>{const A=+u.w,B=+u.w2||A,d=Math.min(+u.d,A,B),h=+u.h,pl=Math.max(0,+u.pl||0),hh=h-pl,sv_=+u.shelves||0,fm=fmid(u);
- P('جنب خارجي',h,d,2,'b',1,0);
- P('قاعدة (ذراع 1)',A-t,d,1,'b',1,0);P('قاعدة (ذراع 2)',B-d,d,1,'b',1,0);
- P('سقف (ذراع 1)',A-t,d,1,'b',1,0);P('سقف (ذراع 2)',B-d,d,1,'b',1,0);
- P('رف (ذراع 1)',A-t-.2,d-1.5,sv_,'b',1,0);P('رف (ذراع 2)',B-d-.2,d-1.5,sv_,'b',1,0);
- P('ظهر ذراع 1',hh-.4,A-.4,1,'k',0,0);P('ظهر ذراع 2',hh-.4,B-.4,1,'k',0,0);
- P('ضلفة ذراع 1',hh-.3,A-d-.3,1,'b',2,2,fm);P('ضلفة ذراع 2',hh-.3,B-d-.3,1,'b',2,2,fm);
- if(pl){P('وزرة ذراع 1',A-d,pl,1,'b',0,0);P('وزرة ذراع 2',B-d,pl,1,'b',0,0)}
- return P.o};
+GX.corner=(u,P,t)=>{
+ const A=Math.max(30,+u.w||90),B=Math.max(30,+u.w2||A),d=Math.max(20,Math.min(+u.d||58,A-2*t,B-2*t));
+ const body=Math.max(10,+u.h-Math.max(0,+u.pl||0)),pl=Math.max(0,+u.pl||0),shelfN=Math.max(0,Math.floor(+u.shelves||0)),fm=fmid(u);
+ const add=(id,n,a,b,q,m,ea=0,eb=0,mid)=>{const before=P.o.length;P(n,a,b,q,m,ea,eb,mid);if(P.o.length>before)P.o[P.o.length-1].hwPartId=id};
+ const armA=Math.max(10,A-d-t),armB=Math.max(10,B-d-t),doorA=Math.max(0,armA-1.2),doorB=Math.max(0,armB-1.2);
+ add('corner-side-a','جنب خارجي الذراع الأول',body,d,1,'b',1,0);
+ add('corner-side-b','جنب خارجي الذراع الثاني',body,B-d,1,'b',1,0);
+ add('corner-end-a','جنب نهاية الذراع الأول',body,d,1,'b',1,0);
+ add('corner-end-b','جنب نهاية الذراع الثاني',body,d,1,'b',1,0);
+ add('corner-top-a','سقف الذراع الأول',A-2*t,d,1,'b',1,0);
+ add('corner-top-b','سقف الذراع الثاني',A-t,B-d-t,1,'b',1,0);
+ add('corner-base-a','قاعدة الذراع الأول',A-2*t,d,1,'b',1,0);
+ add('corner-base-b','قاعدة الذراع الثاني',A-t,B-d-t,1,'b',1,0);
+ if(u.back){
+  add('corner-back-a','ظهر الذراع الأول',A-2*t,body,1,'k');
+  add('corner-back-b','ظهر الذراع الثاني',body,B-d-t,1,'k');
+ }
+ if(+u.doors>0){
+  add('corner-door-a','ضلفة الذراع الأول',Math.max(1,body-t),doorA,1,'b',2,2,fm);
+  add('corner-door-b','ضلفة الذراع الثاني',Math.max(1,body-t),doorB,1,'b',2,2,fm);
+ }
+ for(let i=0;i<shelfN;i++){
+  add('corner-shelf-a-'+i,'رف الذراع الأول '+(i+1),armA,d-1.5,1,'b',1,0);
+  add('corner-shelf-b-'+i,'رف الذراع الثاني '+(i+1),d-t,B-d-t-1.5,1,'b',1,0);
+ }
+ if(pl){
+  add('corner-plinth-a','وزرة الذراع الأول',armA,pl,1,'b');
+  add('corner-plinth-b','وزرة الذراع الثاني',B-d-t,pl,1,'b');
+ }
+ return P.o
+};
 function pvC(u){const A=+u.w||90,B=+u.w2||A,d=Math.min(+u.d||58,A,B),h=+u.h||72,pl=Math.max(0,+u.pl||0),hh=h-pl,fs=Math.max(A,B,h)/26,m=fs*3.6,V='vector-effect="non-scaling-stroke"';
  const R=(x,y,w,ht,fl,sw,st)=>`<rect x="${x}" y="${y}" width="${Math.max(w,0)}" height="${Math.max(ht,0)}" fill="${fl}" stroke="${st||'#5b3f17'}" stroke-width="${sw||1.2}" ${V}/>`;
  const T=(x,y,s,r)=>`<text ${r?`transform="translate(${x} ${y}) rotate(-90)"`:`x="${x}" y="${y}"`} font-size="${fs}" text-anchor="middle" fill="#8a6d1f">${s}</text>`;
@@ -1810,7 +1832,7 @@ r();
    ca('corner-base-b','قاعدة الذراع الثاني',-A/2+t,0,dep,A-t,t,B-dep-t);
    if(u.back){ca('corner-back-a','ظهر الذراع الأول',-A/2+t,0,dep-kt,A-t*2,body,kt);ca('corner-back-b','ظهر الذراع الثاني',-A/2+dep-kt,0,dep,kt,body,B-dep-t)}
    const gap=1.2,doorA=Math.max(0,armA-gap),doorB=Math.max(0,armB-gap);
-   if(showDoors&&+u.doors>0){ca('corner-door-a','ضلفة الذراع الأول',-A/2+dep+gap/2,t,-t*.55,doorA,Math.max(1,body-pl-t),t,u.dg&&u.dg[0]?'glass':'door');ca('corner-door-b','ضلفة الذراع الثاني',-A/2-t*.55,t,dep+gap/2,t,Math.max(1,body-pl-t),doorB,u.dg&&u.dg[1]?'glass':'door')}
+   if(showDoors&&+u.doors>0){ca('corner-door-a','ضلفة الذراع الأول',-A/2+dep+gap/2,t,-t*.55,doorA,Math.max(1,body-t),t,u.dg&&u.dg[0]?'glass':'door');ca('corner-door-b','ضلفة الذراع الثاني',-A/2-t*.55,t,dep+gap/2,t,Math.max(1,body-t),doorB,u.dg&&u.dg[1]?'glass':'door')}
    const shelfN=Math.max(0,Math.round(+u.shelves||0));
    for(let i=0;i<shelfN;i++){const y=t+(i+1)*(Math.max(1,body-2*t)/(shelfN+1));ca('corner-shelf-a-'+i,'رف الذراع الأول '+(i+1),-A/2+t,y,0,armA,t,dep-1.5,'shelf');ca('corner-shelf-b-'+i,'رف الذراع الثاني '+(i+1),-A/2+t,y,dep,dep-t,t,B-dep-t-1.5,'shelf')}
    const czones=[{id:'zone-corner-a',x:-A/2+dep,y:t,w:armA,h:Math.max(0,body-2*t),col:0,row:0},{id:'zone-corner-b',x:-A/2+t,y:t,w:dep-t,h:Math.max(0,body-2*t),col:1,row:0}];
