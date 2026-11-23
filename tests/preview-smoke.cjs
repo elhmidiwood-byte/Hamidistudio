@@ -301,7 +301,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const dragTarget=dragStart.wallDropPoints.find(x=>x.wall!==dragStart.wall&&x.visible);
     if(!dragTarget)throw new Error('Room drag test has no alternate visible wall target: '+JSON.stringify(dragStart.wallDropPoints));
     await page.locator('[data-room-canvas]').evaluate((el,p)=>{
-      const send=(type,x,y)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:41,pointerType:'mouse',isPrimary:true,button:0,clientX:x,clientY:y}));
+      const canvas=el.querySelector('canvas');if(!canvas)throw new Error('Three.js room canvas is missing');
+      const send=(type,x,y)=>canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:41,pointerType:'mouse',isPrimary:true,button:0,clientX:x,clientY:y}));
       send('pointerdown',p.start.x,p.start.y);send('pointermove',p.target.x,p.target.y);send('pointerup',p.target.x,p.target.y);
     },{start:dragStart.screenCenter,target:dragTarget});
     await page.waitForTimeout(180);
