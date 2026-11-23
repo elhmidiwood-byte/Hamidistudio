@@ -22,6 +22,9 @@ const freeDesignFallback = parserSandbox.__testFallback;
 const kinds = node => !node || typeof node !== 'object'
   ? []
   : [node.kind, ...Object.keys(node).filter(k => ['top','bottom','left','right','middle','center'].includes(k)).flatMap(k => kinds(node[k]))].filter(Boolean);
+const findNodes = node => !node || typeof node !== 'object'
+  ? []
+  : [node, ...Object.keys(node).filter(k => ['top','bottom','left','right','middle','center'].includes(k)).flatMap(k => findNodes(node[k]))];
 
 const labelledDimensions = freeDesignFallback(
   'صمم مكتبة حائط عائمة غير متماثلة، عرض 180 سم وارتفاع 210 سم وعمق 30 سم، فيها رفوف مفتوحة وخزانة سفلية بأبواب.'
@@ -40,7 +43,7 @@ const countedShelves = freeDesignFallback(
   'اعمل مكتبة عرض 180 سم ارتفاع 210 سم عمق 30 سم فيها 6 رفوف وخزانة بأبواب'
 );
 assert.ok(countedShelves);
-assert.equal(countedShelves.action.layout.top.left.count + countedShelves.action.layout.top.right.count, 6,
+assert.equal(findNodes(countedShelves.action.layout).filter(n => n.kind === 'open_shelves').reduce((sum, n) => sum + Number(n.count || 0), 0), 6,
   'Explicit shelf count must be preserved');
 
 const doorsAndDrawers = freeDesignFallback(
