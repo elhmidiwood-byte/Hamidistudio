@@ -325,6 +325,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(roomTouchAudit.error||!roomTouchAudit.oneFingerChanged||!roomTouchAudit.twoFingerChanged)throw new Error('Room touch orbit/pan/zoom gestures did not move the camera: '+JSON.stringify(roomTouchAudit));
     if(roomTouchAudit.final.activeTouches!==0||!roomTouchAudit.final.controlsEnabled)throw new Error('Room touch gestures did not release pointer state cleanly: '+JSON.stringify(roomTouchAudit.final));
+    const cameraLimits=roomTouchAudit.final;
+    if(!(cameraLimits.minDistance>0&&cameraLimits.minDistance<cameraLimits.maxDistance&&cameraLimits.minDistance<2.0))
+      throw new Error('Room camera cannot approach furniture closely enough for detail inspection: '+JSON.stringify(cameraLimits));
     await page.evaluate(()=>window.hwRoom3dControl?.('home'));
     await page.waitForTimeout(450);
     const dragAfterCamera=await page.evaluate(()=>{
@@ -353,12 +356,18 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       if(!c||!unit)return {error:'canvas or unit missing'};
       const target=unit.wallDropPoints?.find(x=>x.wall!==unit.wall&&x.visible&&window.hwRoom3dWallHitAudit?.(x.x,x.y)?.chosen?.wall===x.wall);
       if(!target)return {error:'no visible alternate wall',unit};
-      const start=unit.screenCenter,send=(type,x,y)=>c.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:77,pointerType:'touch',isPrimary:true,clientX:x,clientY:y,button:0}));
+      const center=unit.screenCenter;let start=null,startHits=[];
+      for(const dx of [0,-12,12,-24,24,-36,36])for(const dy of [0,-12,12,-24,24,-36,36]){
+        const candidate={x:center.x+dx,y:center.y+dy},hits=window.hwRoom3dPointerAudit?.(candidate.x,candidate.y)||[];
+        if(hits[0]?.key===key){start=candidate;startHits=hits;break}
+      }
+      if(!start)return {error:'unit has no directly pickable visible face for touch drag',unit,centerHits:window.hwRoom3dPointerAudit?.(center.x,center.y)||[]};
+      const send=(type,x,y)=>c.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:77,pointerType:'touch',isPrimary:true,clientX:x,clientY:y,button:0}));
       send('pointerdown',start.x,start.y);
       for(let i=1;i<=8;i++)send('pointermove',start.x+(target.x-start.x)*i/8,start.y+(target.y-start.y)*i/8);
       send('pointerup',target.x,target.y);
       const moved=window.hwRoom3dState?.()?.items?.find(x=>x.key===key);
-      return {expectedWall:target.wall,actualWall:moved?.wall,x:moved?.x,y:moved?.y,gesture:window.hwRoom3dGestureAudit?.(),pointerHits:window.hwRoom3dPointerAudit?.(start.x,start.y)||[],dragDebug:window.hwRoom3dDragDebug,dragHistory:window.hwRoom3dDragHistory,wallHit:window.hwRoom3dWallHitAudit?.(target.x,target.y)};
+      return {expectedWall:target.wall,actualWall:moved?.wall,x:moved?.x,y:moved?.y,start, startHits,gesture:window.hwRoom3dGestureAudit?.(),pointerHits:window.hwRoom3dPointerAudit?.(start.x,start.y)||[],dragDebug:window.hwRoom3dDragDebug,dragHistory:window.hwRoom3dDragHistory,wallHit:window.hwRoom3dWallHitAudit?.(target.x,target.y)};
     },liveDragKey);
     if(touchUnitDrag.error||touchUnitDrag.actualWall!==touchUnitDrag.expectedWall||!Number.isFinite(touchUnitDrag.x)||!Number.isFinite(touchUnitDrag.y))
       throw new Error('One-finger touch dragging did not place the selected unit on the target wall: '+JSON.stringify({...touchUnitDrag,debug:await page.evaluate(()=>window.hwRoom3dDragDebug)}));
