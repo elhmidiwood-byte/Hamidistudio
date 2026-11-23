@@ -2573,41 +2573,38 @@ function mount(root){
  let state=window.hwRoom3dState?.();if(!state)return;
  const scene=new THREE.Scene();scene.background=new THREE.Color('#eee9df');
  const roomW=state.W/100,roomL=state.L/100,roomH=state.H/100,insideSpan=Math.min(roomW,roomL,roomH),maxRoom=Math.max(roomW,roomL,roomH);
- // Stable interior camera: orbit around the room centre without per-frame position snapping.
- const target=new THREE.Vector3(roomW*.5,roomH*.5,roomL*.5);
- const camera=new THREE.PerspectiveCamera(58,1,.025,Math.max(100,maxRoom*8));
- camera.position.set(target.x,target.y+insideSpan*.025,target.z+insideSpan*.32);
+ // Exterior elevated cutaway camera, like a SketchUp room view.
+ const target=new THREE.Vector3(roomW*.5,roomH*.42,roomL*.5);
+ const camera=new THREE.PerspectiveCamera(48,1,.025,Math.max(100,maxRoom*10));
+ camera.position.set(roomW+maxRoom*.92,roomH+maxRoom*1.08,roomL+maxRoom*.98);
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.domElement.style.touchAction='none';renderer.domElement.style.userSelect='none';renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
  const controls=new OrbitControls(camera,renderer.domElement);
- controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=false;controls.screenSpacePanning=false;
- controls.enableRotate=true;controls.enableZoom=true;controls.zoomSpeed=.48;controls.rotateSpeed=.42;
- controls.minDistance=Math.max(.16,insideSpan*.16);controls.maxDistance=insideSpan*.42;
- controls.minPolarAngle=.82;controls.maxPolarAngle=Math.PI-.82;controls.minAzimuthAngle=-1.05;controls.maxAzimuthAngle=1.05;
+ controls.enableDamping=true;controls.dampingFactor=.085;controls.enablePan=false;controls.screenSpacePanning=false;
+ controls.enableRotate=true;controls.enableZoom=true;controls.zoomSpeed=.62;controls.rotateSpeed=.48;
+ controls.minDistance=maxRoom*.88;controls.maxDistance=maxRoom*3.6;
+ controls.minPolarAngle=.28;controls.maxPolarAngle=1.38;
  controls.zoomToCursor=false;controls.target.copy(target);
  controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY;controls.update();
  scene.add(new THREE.HemisphereLight(0xffffff,0xb4a58d,2.1));
  const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-4,7,5);sun.castShadow=true;sun.shadow.mapSize.set(512,512);scene.add(sun);
  const mat=(color,rough=.82)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0});
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(state.W/100,state.L/100),mat('#c9c4bb'));floor.rotation.x=-Math.PI/2;floor.position.set(state.W/200,.001,state.L/200);floor.receiveShadow=true;scene.add(floor);
- const wallMat=new THREE.MeshStandardMaterial({color:'#e9e5dc',roughness:.9,side:THREE.DoubleSide,transparent:true,opacity:.48,depthWrite:false});
- const wallMat2=new THREE.MeshStandardMaterial({color:'#ddd8ce',roughness:.9,side:THREE.DoubleSide,transparent:true,opacity:.28,depthWrite:false});
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(state.W/100,state.L/100),mat('#98734f',.88));floor.rotation.x=-Math.PI/2;floor.position.set(state.W/200,.001,state.L/200);floor.receiveShadow=true;scene.add(floor);
+ const wallMat=new THREE.MeshStandardMaterial({color:'#e9e3d7',roughness:.92,side:THREE.DoubleSide});
+ const wallMat2=new THREE.MeshStandardMaterial({color:'#ded7c9',roughness:.92,side:THREE.DoubleSide});
  const wallObjects=[];
  const wall=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);wallObjects.push(o);return o};
  wall(state.W/100,state.H/100,.035,state.W/200,state.H/200,-.0175,wallMat);
  wall(state.W/100,state.H/100,.035,state.W/200,state.H/200,state.L/100+.0175,wallMat);
  wall(.035,state.H/100,state.L/100,-.0175,state.H/200,state.L/200,wallMat2);
  wall(.035,state.H/100,state.L/100,state.W/100+.0175,state.H/200,state.L/200,wallMat2);
- // Keep the room enclosed; hide only the wall directly facing the camera.
- wallObjects.forEach(o=>o.visible=true);
+ // Open the two camera-facing sides; keep the opposite perpendicular walls as an L-shaped room.
  const updateCameraSideWall=()=>{
   const dx=camera.position.x-state.W/200,dz=camera.position.z-state.L/200;
-  let facing;
-  if(Math.abs(dz)>=Math.abs(dx))facing=dz>=0?1:0; // front / back
-  else facing=dx>=0?3:2; // right / left
-  wallObjects.forEach((o,i)=>{o.visible=i!==facing});
+  const hideX=dx>=0?3:2; // right / left wall nearest the camera
+  const hideZ=dz>=0?1:0; // front / back wall nearest the camera
+  wallObjects.forEach((o,i)=>{o.visible=i!==hideX&&i!==hideZ});
  };
  updateCameraSideWall();
- const grid=new THREE.GridHelper(Math.max(state.W,state.L)/100,Math.max(2,Math.round(Math.max(state.W,state.L)/25)),0xb7ad9e,0xd8d1c6);grid.position.set(state.W/200,.003,state.L/200);scene.add(grid);
  const groups=new Map(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
  const finishTextures=new Map();
  const finishTexture=()=>{
@@ -2740,7 +2737,7 @@ function mount(root){
 }
 window.hwRoom3dMount=mount;
 window.hwRoom3dRefresh=()=>{const root=document.querySelector('#pv [data-room-scene]');if(!root)return;const mounted=mounts.get(root);if(mounted?.sync)mounted.sync();else mount(root)};
-window.hwRoom3dControl=(action,dir)=>{const root=document.querySelector('#pv [data-room-scene]'),m=root&&mounts.get(root);if(!m)return;if(action==='home'){const s=window.hwRoom3dState?.()||{W:400,L:300,H:270},w=s.W/100,l=s.L/100,h=s.H/100,span=Math.min(w,l,h),t=new THREE.Vector3(w*.5,h*.5,l*.5);m.controls.target.copy(t);m.camera.position.set(t.x,t.y+span*.025,t.z+span*.32);m.controls.update()}else if(action==='zoom-in'||action==='zoom-out'){const k=action==='zoom-in'?.72:1.38,o=m.camera.position.clone().sub(m.controls.target),d=THREE.MathUtils.clamp(o.length()*k,m.controls.minDistance,m.controls.maxDistance);o.setLength(d);m.camera.position.copy(m.controls.target).add(o);m.controls.update()}else if(action==='turn'){const o=m.controls.target,v=m.camera.position.clone().sub(o);v.applyAxisAngle(new THREE.Vector3(0,1,0),dir*Math.PI/2);m.camera.position.copy(o).add(v);m.controls.update()}};
+window.hwRoom3dControl=(action,dir)=>{const root=document.querySelector('#pv [data-room-scene]'),m=root&&mounts.get(root);if(!m)return;if(action==='home'){const s=window.hwRoom3dState?.()||{W:400,L:300,H:270},w=s.W/100,l=s.L/100,h=s.H/100,span=Math.min(w,l,h),t=new THREE.Vector3(w*.5,h*.5,l*.5);m.controls.target.copy(t);m.camera.position.set(w+Math.max(w,l,h)*.92,h+Math.max(w,l,h)*1.08,l+Math.max(w,l,h)*.98);m.controls.update()}else if(action==='zoom-in'||action==='zoom-out'){const k=action==='zoom-in'?.72:1.38,o=m.camera.position.clone().sub(m.controls.target),d=THREE.MathUtils.clamp(o.length()*k,m.controls.minDistance,m.controls.maxDistance);o.setLength(d);m.camera.position.copy(m.controls.target).add(o);m.controls.update()}else if(action==='turn'){const o=m.controls.target,v=m.camera.position.clone().sub(o);v.applyAxisAngle(new THREE.Vector3(0,1,0),dir*Math.PI/2);m.camera.position.copy(o).add(v);m.controls.update()}};
 const scan=()=>document.querySelectorAll('#pv [data-room-scene]').forEach(mount);
 new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});scan();
 </script>
