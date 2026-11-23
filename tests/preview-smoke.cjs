@@ -302,7 +302,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForTimeout(120);
     const dragAudit=await page.evaluate(()=>window.hwRoom3dAudit?.()||[]);
     const dragCandidates=await page.evaluate(()=> (window.hwRoom3dAudit?.()||[]).map(x=>({...x,pointerHits:window.hwRoom3dPointerAudit?.(x.screenCenter?.x,x.screenCenter?.y)||[]})));
-    const dragStart=dragCandidates.find(x=>x.screenCenter?.visible&&x.pointerHits?.length);
+    const dragStart=dragCandidates.find(x=>x.screenCenter?.visible&&x.pointerHits?.length&&x.pointerHits[0]?.key===x.key);
     if(!dragStart)throw new Error('Room drag test could not locate a rendered unit face: '+JSON.stringify(dragAudit));
     const pointerHits=dragStart.pointerHits;
     const dragKey=pointerHits[0]?.key;
