@@ -2588,7 +2588,7 @@ function mount(root){
  scene.add(new THREE.HemisphereLight(0xffffff,0xb4a58d,2.1));
  const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-4,7,5);sun.castShadow=true;sun.shadow.mapSize.set(512,512);scene.add(sun);
  const mat=(color,rough=.82)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0});
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(state.W/100,state.L/100),mat('#98734f',.88));floor.rotation.x=-Math.PI/2;floor.position.set(state.W/200,.001,state.L/200);floor.receiveShadow=true;scene.add(floor);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(state.W/100,state.L/100),mat('#98734f',.88));floor.rotation.x=-Math.PI/2;floor.position.set(state.W/200,0,state.L/200);floor.receiveShadow=true;scene.add(floor);
  const wallMat=new THREE.MeshStandardMaterial({color:'#e9e3d7',roughness:.92,side:THREE.DoubleSide});
  const wallMat2=new THREE.MeshStandardMaterial({color:'#ded7c9',roughness:.92,side:THREE.DoubleSide});
  const wallObjects=[];
@@ -2643,12 +2643,12 @@ function mount(root){
  function setPlacement(g,item,s){
   const w=item.w/100,d=item.d/100,h=item.h/100,along=item.x/100,y=item.y/100;
   let x,z,rot=0;
-  const wallGap=.02;
+  const wallGap=.001;
   if(item.wall==='back'){x=along+w/2;z=d/2+wallGap}
   else if(item.wall==='front'){x=along+w/2;z=s.L/100-d/2-wallGap;rot=Math.PI}
   else if(item.wall==='right'){x=s.W/100-d/2-wallGap;z=along+w/2;rot=-Math.PI/2}
   else{x=d/2+wallGap;z=along+w/2;rot=Math.PI/2}
-  g.position.set(x,y+.001,z);g.rotation.y=rot;g.userData={...item}; 
+  const lowestPartY=(item.parts||[]).reduce((min,part)=>Math.min(min,Number(part.y)||0),0);\n  g.position.set(x,y-lowestPartY/100+.001,z);g.rotation.y=rot;g.userData={...item}; 
  }
  state.items.forEach(x=>makeUnit(x));
  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(300,host.clientHeight||390);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};resize();
