@@ -2912,6 +2912,11 @@ function mount(root){
   groups.forEach(g=>g.traverse(o=>{if(o.isMesh||o.isLineSegments)objects.push(o)}));
   return raycaster.intersectObjects(objects,false);
  };
+ const pickUnit=e=>{
+  const hits=pick(e).filter(h=>h.object.userData.key);
+  const selected=window.hwRoom3dState?.()?.selected;
+  return hits.find(h=>h.object.userData.key===selected)||hits[0]||null;
+ };
  const wallPlaneFor=(name,st=state)=>{
   const specs={
    back:{normal:new THREE.Vector3(0,0,1),constant:0,along:'x',index:0},
@@ -3011,7 +3016,7 @@ function mount(root){
  host.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'){handleTouchDown(e);return}
   if(e.pointerType==='mouse'&&e.button!==0)return;
-  const hit=pick(e).find(h=>h.object.userData.key);
+  const hit=pickUnit(e);
   window.hwRoom3dDragDebug.lastDown={x:e.clientX,y:e.clientY,pointerType:e.pointerType,hit:!!hit,canvas:renderer.domElement.getBoundingClientRect().toJSON?.()||null};
   if(!hit){window.hwRoom3dSelect?.(null);return}
   e.preventDefault();e.stopImmediatePropagation();beginUnitDrag(e,hit);controls.enabled=false;
