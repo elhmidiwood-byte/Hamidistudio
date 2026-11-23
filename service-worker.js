@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "hamidi-studio-v14";
+const CACHE_NAME = "hamidi-studio-v15";
 const CACHE_PREFIX = "hamidi-studio-";
 
 const APP_SHELL = new URL(
@@ -43,6 +43,11 @@ self.addEventListener("activate", event => {
       );
 
       await self.clients.claim();
+
+      // Claim open tabs without forcing navigation. The page-level startup
+      // guard and fresh navigation fetch handle the new shell safely; forcing
+      // client.navigate here can interrupt the first render and destroy active
+      // browser execution contexts while the worker is activating.
     })()
   );
 });
