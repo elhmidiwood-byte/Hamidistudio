@@ -666,7 +666,7 @@ const { chromium } = require('playwright');
       throw new Error('Standard drawer-front cut dimensions do not match the 3D drawer face: '+JSON.stringify(standardPanelAudit));
     // L-shaped kitchen corner must have a true two-arm footprint in the canonical 3D model.
     const cornerAudit=await page.evaluate(()=>{
-      applyTpl('وحدة ركنية أرضية');const u=U();u.w=100;u.w2=120;u.d=58;u.h=82;u.pl=10;u.doors=2;u.shelves=1;sv();r();
+      applyTpl('وحدة ركنية أرضية');const u=U();u.w=100;u.w2=120;u.d=58;u.h=82;u.pl=10;u.doors=2;u.shelves=1;u.back=1;u.hw3dDims={'corner-top-a':{width:72,depth:45},'corner-door-b':{depth:48}};sv();r();
       u.back=1;
       const model=window.hwGetDesignModel(u),rows=gen(u,S.sel);
       const plane=p=>{
