@@ -856,6 +856,24 @@ const { chromium } = require('playwright');
     });
     if(Math.abs(costReferenceAudit.actual-costReferenceAudit.expected)>.02||Math.abs(costReferenceAudit.selling-costReferenceAudit.expectedSelling)>.02||Math.abs(costReferenceAudit.rowTotal-costReferenceAudit.expected)>.02)
       throw new Error('Project price calculation does not match the independent reference formula: '+JSON.stringify(costReferenceAudit));
+    // Desktop and tablet smoke coverage complements the mobile touch regression run.
+    const desktopPage=await browser.newPage({viewport:{width:1440,height:900}});
+    const desktopErrors=[];
+    desktopPage.on('pageerror',e=>desktopErrors.push(e.message));
+    desktopPage.on('console',m=>{if(m.type()==='error')desktopErrors.push(m.text())});
+    await desktopPage.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
+    await desktopPage.waitForSelector('#m',{timeout:15000});
+    await desktopPage.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
+    const responsiveAudits=[];
+    for(const viewport of [{width:768,height:1024},{width:1440,height:900}]){
+      await desktopPage.setViewportSize(viewport);await desktopPage.waitForTimeout(120);
+      const audit=await desktopPage.evaluate(()=>({width:innerWidth,documentWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth,mainWidth:document.querySelector('main')?.getBoundingClientRect().width||0,tabs:document.querySelectorAll('#nv button').length}));
+      responsiveAudits.push(audit);
+      if(audit.documentWidth>viewport.width+2||audit.bodyWidth>viewport.width+2||!audit.tabs||!audit.mainWidth)
+        throw new Error('Tablet/desktop layout overflow or missing app controls: '+JSON.stringify({viewport,audit}));
+    }
+    if(desktopErrors.length)throw new Error('Desktop browser errors: '+desktopErrors.join(' | '));
+    await desktopPage.close();
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
   } finally {
