@@ -280,7 +280,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     // Room mode must live in the same preview and retain the unit preview.
     await page.locator('[data-hw-room-toggle]').click();
     if(await page.locator('.hw-room-svg').count()!==1) throw new Error('3D room view did not replace the preview stage');
-    if(await page.locator('[data-room-svg-fallback]').count()!==1||await page.locator('[data-room-svg-fallback]').isVisible())throw new Error('SVG fallback must be retained but hidden when the interactive 3D canvas mounts');
+    await page.waitForSelector('[data-room-canvas] canvas',{timeout:15000});
+    await page.waitForFunction(()=>{const fallback=document.querySelector('[data-room-svg-fallback]');return !!fallback&&fallback.hidden},{timeout:5000});
+    if(await page.locator('[data-room-svg-fallback]').count()!==1||await page.locator('[data-room-svg-fallback]').isVisible())throw new Error('SVG fallback must be retained but hidden after the interactive 3D canvas mounts');
     const roomHead=await page.locator('.hw3d-real-head').innerText();
     if(!roomHead.includes('معاينة الغرفة ثلاثية الأبعاد')||roomHead.includes('المطبخ'))throw new Error('Room preview heading must be generic for all room types: '+roomHead);
     if((await page.locator('[data-hw-room-toggle]').innerText()).trim()!=='معاينة الوحدة')throw new Error('Room toggle should use the compact unit-preview label');
