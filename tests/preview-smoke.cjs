@@ -644,12 +644,35 @@ const { chromium } = require('playwright');
     // L-shaped kitchen corner must have a true two-arm footprint in the canonical 3D model.
     const cornerAudit=await page.evaluate(()=>{
       applyTpl('وحدة ركنية أرضية');const u=U();u.w=100;u.w2=120;u.d=58;u.h=82;u.pl=10;u.doors=2;u.shelves=1;sv();r();
-      const model=window.hwGetDesignModel(u);
-      return {type:u.ty,ids:model.parts.map(p=>p.id),bounds:model.geometry};
+      u.back=1;
+      const model=window.hwGetDesignModel(u),rows=gen(u,S.sel);
+      const plane=p=>{
+        if(/^corner-(side|end)-/.test(p.id))return [p.h,p.d];
+        if(/^corner-(top|base|shelf)-/.test(p.id))return [p.w,p.d];
+        if(p.id==='corner-back-a')return [p.w,p.h];
+        if(p.id==='corner-back-b')return [p.h,p.d];
+        if(p.id==='corner-door-a')return [p.h,p.w];
+        if(p.id==='corner-door-b')return [p.h,p.d];
+        if(p.id==='corner-plinth-a')return [p.w,p.h];
+        if(p.id==='corner-plinth-b')return [p.d,p.h];
+        return null;
+      };
+      const mismatches=model.parts.map(p=>{
+        const row=rows.find(x=>x.hwPartId===p.id),dims=plane(p);
+        if(!dims)return {id:p.id,reason:'unmapped 3D part'};
+        if(!row)return {id:p.id,reason:'missing cut row'};
+        const expected=[Math.max(...dims),Math.min(...dims)].sort((a,b)=>b-a);
+        return Math.abs(row.l-expected[0])>.01||Math.abs(row.w-expected[1])>.01
+          ?{id:p.id,expected,actual:[row.l,row.w]}:null;
+      }).filter(Boolean);
+      const orphanRows=rows.filter(x=>x.hwPartId&&!model.parts.some(p=>p.id===x.hwPartId)).map(x=>x.hwPartId);
+      return {type:u.ty,ids:model.parts.map(p=>p.id),bounds:model.geometry,cutRows:rows.length,mismatches,orphanRows};
     });
     if(cornerAudit.type!=='corner'||!cornerAudit.ids.includes('corner-side-a')||!cornerAudit.ids.includes('corner-side-b')||!cornerAudit.ids.includes('corner-door-a')||!cornerAudit.ids.includes('corner-door-b'))
       throw new Error('L-corner kitchen did not render both arms and both front panels: '+JSON.stringify({type:cornerAudit.type,ids:cornerAudit.ids}));
     if(Number(cornerAudit.bounds.D)<=58)throw new Error('L-corner second arm length was not represented in the 3D footprint: '+JSON.stringify(cornerAudit.bounds));
+    if(cornerAudit.mismatches.length||cornerAudit.orphanRows.length)
+      throw new Error('L-corner 3D parts and cut-list dimensions diverged: '+JSON.stringify({mismatches:cornerAudit.mismatches,orphanRows:cornerAudit.orphanRows}));
 
     await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
     let removedParts=0;
