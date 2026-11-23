@@ -2928,7 +2928,10 @@ function mount(root){
    const pt=new THREE.Vector3();if(!raycaster.ray.intersectPlane(wall.plane,pt))continue;
    const along=wall.along==='x'?pt.x:pt.z,limit=wall.along==='x'?st.W/100:st.L/100;
    if(along<-.02||along>limit+.02||pt.y<-.02||pt.y>st.H/100+.02)continue;
-   const distance=raycaster.ray.origin.distanceTo(pt);if(distance<0)continue;
+   // Ray-plane intersections behind the camera are mathematically valid but
+   // must never be considered drop targets. Use signed distance along the ray.
+   const distance=pt.clone().sub(raycaster.ray.origin).dot(raycaster.ray.direction);
+   if(!Number.isFinite(distance)||distance<0)continue;
    candidates.push({wall:name,along:wall.along,pt,distance});
   }
   candidates.sort((a,b)=>a.distance-b.distance);return candidates[0]||null;
