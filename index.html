@@ -2960,7 +2960,7 @@ function mount(root){
   e.preventDefault();updateRay(e);
   const st=window.hwRoom3dState?.();if(!st)return true;
   const hit=visibleWallHit(st);
-  window.hwRoom3dDragDebug.lastMove={x:e.clientX,y:e.clientY,candidate:!!dragCandidate,dragging:!!dragging,wallHit:hit?.wall||null};
+  window.hwRoom3dDragDebug.lastMove={x:e.clientX,y:e.clientY,candidate:!!dragCandidate,dragging:!!dragging,wallHit:hit?.wall||null};window.hwRoom3dDragHistory.push({phase:'move',x:e.clientX,y:e.clientY,wallHit:hit?.wall||null,point:hit?.pt?.toArray()||null});
   if(!hit)return true;
   const item=dragging.g.userData,w=item.w/100,h=item.h/100,along=hit.along==='x'?hit.pt.x:hit.pt.z;
   if(hit.wall!==dragWall){dragging.grabOffset={along:0,height:item.y+item.h/2-hit.pt.y*100};dragWall=hit.wall}
@@ -2977,7 +2977,7 @@ function mount(root){
   if(!dragging||e.pointerId!==dragging.pointerId)return;
   const d=dragging;dragging=null;
   if(cancelled||!d.validMove)setPlacement(d.g,d.original,window.hwRoom3dState?.()||state);
-  else window.hwRoom3dMove?.(d.key,dragWall,Math.round(dragAlong),Math.round(dragHeight));
+  else{window.hwRoom3dDragHistory.push({phase:'finish',key:d.key,wall:dragWall,x:dragAlong,y:dragHeight,valid:d.validMove});window.hwRoom3dMove?.(d.key,dragWall,Math.round(dragAlong),Math.round(dragHeight))}
  };
  const setOrbitFromPoint=(p)=>{touchOrbitLast={...p}};
  const beginPinch=()=>{
@@ -3062,6 +3062,8 @@ function mount(root){
   finishUnitDrag(e,true);clearPointerCapture(e);controls.enabled=true;controls.update();
  },{capture:true});
  window.hwRoom3dGestureAudit=()=>({camera:camera.position.toArray(),target:controls.target.toArray(),distance:camera.position.distanceTo(controls.target),touchMode,activeTouches:touchPts.size,controlsEnabled:controls.enabled});
+ window.hwRoom3dWallHitAudit=(x,y)=>{updateRay({clientX:x,clientY:y});const h=visibleWallHit(window.hwRoom3dState?.()||state);return h?{wall:h.wall,along:h.along,point:h.pt.toArray(),distance:h.distance}:null};
+ window.hwRoom3dDragHistory=window.hwRoom3dDragHistory||[];
 
   const sync=()=>{const fresh=window.hwRoom3dState?.();if(!fresh)return;state=fresh;for(const g of groups.values()){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(v=>v.dispose())}})}groups.clear();state.items.forEach(item=>makeUnit(item));};
  // Orbit limits keep the camera in the room; never clamp its coordinates per frame.
