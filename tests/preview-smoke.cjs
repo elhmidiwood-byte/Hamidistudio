@@ -1558,11 +1558,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(dragKey&&roomOpened.mount.activeMountCount===1&&roomOpened.mount.canvasCount===1){
       const point=await page.evaluate(key=>window.hwRoom3dObjectScreenPosition?.(key),dragKey);
       if(!point?.inside||!Number.isFinite(point.x)||!Number.isFinite(point.y))throw new Error('Could not locate a real visible mesh hit target for pointer drag: '+JSON.stringify(point));
-      {
-        await page.mouse.move(point.x,point.y);await page.mouse.down();await page.mouse.move(point.x+28,point.y+10,{steps:7});await page.mouse.up();
-        const dragAudit=await page.evaluate(()=>({down:window.hwRoom3dDragDebug?.lastDown,finish:window.hwRoom3dDragDebug?.lastFinish,placement:S.room.p[rmI().find(x=>!rmDim(x).floor)?.key]}));
-        if(!dragAudit.down?.hit||!dragAudit.finish||!Number.isFinite(dragAudit.placement?.x)||!Number.isFinite(dragAudit.placement?.z))throw new Error('3D pointer drag did not hit and finish safely: '+JSON.stringify(dragAudit));
-      }else console.log('ROOM_POINTER_DRAG_SKIPPED '+JSON.stringify({reason:'WebGL screen projection unavailable'}));
+      await page.mouse.move(point.x,point.y);await page.mouse.down();await page.mouse.move(point.x+28,point.y+10,{steps:7});await page.mouse.up();
+      const dragAudit=await page.evaluate(()=>({down:window.hwRoom3dDragDebug?.lastDown,finish:window.hwRoom3dDragDebug?.lastFinish,placement:S.room.p[rmI().find(x=>!rmDim(x).floor)?.key]}));
+      if(!dragAudit.down?.hit||!dragAudit.finish||!Number.isFinite(dragAudit.placement?.x)||!Number.isFinite(dragAudit.placement?.z))throw new Error('3D pointer drag did not hit and finish safely: '+JSON.stringify(dragAudit));
     }else console.log('ROOM_POINTER_DRAG_SKIPPED '+JSON.stringify({reason:'WebGL renderer unavailable; fallback and placement bounds still tested'}));
     await page.locator('#pv .hw3d-real-head [data-hw-room-toggle]').click();
     await page.waitForFunction(()=>{const a=window.hwRoom3dMountAudit?.();return !!a&&a.activeMountCount===0&&a.canvasCount===0},null,{timeout:10000});
