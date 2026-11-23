@@ -64,6 +64,13 @@ assert.ok(kinds(doorsAndDrawers.action.layout).includes('double_doors'),
 assert.ok(kinds(doorsAndDrawers.action.layout).includes('drawers'),
   'A requested drawer section must remain present');
 
+const explicitConsole = freeDesignFallback(
+  'ابتكر وحدة كونسول مدخل منزل بعرض 140 سم وارتفاع 95 سم وعمق 35 سم، بتقسيم غير متماثل: جزء مفتوح للمفاتيح والديكور وجزء مغلق للتخزين. التصميم جديد وليس من المكتبة.'
+);
+assert.ok(explicitConsole);
+assert.equal(explicitConsole.action.name, 'كونسول مدخل',
+  'An explicit console request must not be renamed as a library because the prompt says not from the library');
+
 assert.equal(
   freeDesignFallback('صمم مكتبة حائط فيها رفوف وأبواب'),
   null,
