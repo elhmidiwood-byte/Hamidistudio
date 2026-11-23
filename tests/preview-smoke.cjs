@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 assert(appSource.includes('id="hw-startup-splash"') && appSource.includes('الحميدي وود إختيارك المظبوط') && appSource.includes('كل حلول الأخشاب في مكان واحد'), 'Startup splash branding/copy is incomplete');
+assert(appSource.includes('hwLogoReveal') && appSource.includes('hwTextReveal') && appSource.includes("font-family:'El Messiri'"), 'Startup splash must animate the logo and use the premium Arabic display font');
 assert(appSource.includes('<img src="./icon.svg" alt="الحميدي وود">') && appSource.includes('background:#BEAB8F'), 'Startup splash must show the Hammidi logo on a plain solid background');
 assert(appSource.includes('data-room-svg-fallback') && appSource.includes('roomFallback.hidden=true'), 'Room preview must retain its SVG fallback when Three.js or WebGL is unavailable');
 assert(appSource.includes('controls.enablePan=true') && appSource.includes('THREE.TOUCH.DOLLY_PAN'), 'Room two-finger pan/zoom controls are missing');
@@ -280,7 +281,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     // Room mode must live in the same preview and retain the unit preview.
     await page.locator('[data-hw-room-toggle]').click();
     if(await page.locator('.hw-room-svg').count()!==1) throw new Error('3D room view did not replace the preview stage');
-    await page.waitForSelector('[data-room-canvas] canvas',{timeout:15000});
+    try{await page.waitForSelector('[data-room-canvas] canvas',{timeout:15000})}catch(e){throw new Error('3D room canvas did not mount. Browser errors: '+JSON.stringify(errors)+'; module state: '+JSON.stringify(await page.evaluate(()=>({THREE:typeof THREE,scene:!!document.querySelector('[data-room-canvas] canvas'),fallback:document.querySelector('[data-room-svg-fallback]')?.hidden}))))}
     await page.waitForFunction(()=>{const fallback=document.querySelector('[data-room-svg-fallback]');return !!fallback&&fallback.hidden},{timeout:5000});
     if(await page.locator('[data-room-svg-fallback]').count()!==1||await page.locator('[data-room-svg-fallback]').isVisible())throw new Error('SVG fallback must be retained but hidden after the interactive 3D canvas mounts');
     const roomHead=await page.locator('.hw3d-real-head').innerText();
@@ -872,6 +873,27 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!handlePriceAudit.builtDrawer.includes('stroke-width="1.8"')||!handlePriceAudit.builtDrawer.includes('stroke-width=".7"'))throw new Error('Built-in drawer groove is missing: '+handlePriceAudit.builtDrawer.slice(-500));
     // Beds must be built from bed-specific parts rather than cabinet side panels.
     const bedAudit=await page.evaluate(()=>{applyTpl('سرير مزدوج (راسية عالية)');return window.hwGetDesignModel(U()).parts.map(x=>x.id)});
+    // Beds are floor furniture, not wall cabinets. Check room footprint,
+    // placement state and collision-free quantity placement independently.
+    const bedRoomPlacementAudit=await page.evaluate(()=>{
+      const saved={units:S.u,room:S.room,sel:S.sel};
+      try{
+        applyTpl('سرير مزدوج (راسية عالية)');
+        const bed=U();bed.q=2;S.u=[bed];S.sel=0;S.room={W:500,L:450,H:270,p:{}};
+        const units=rmInit(),state=window.hwRoom3dState(),placements=units.map(it=>({key:it.key,...S.room.p[it.key]}));
+        const dims=rmDim(units[0]),collisions=[];
+        for(let i=0;i<placements.length;i++)for(let j=i+1;j<placements.length;j++){
+          const a=placements[i],b=placements[j];
+          if(!(a.x+dims.w+2<=b.x||b.x+dims.w+2<=a.x||a.z+dims.h+2<=b.z||b.z+dims.h+2<=a.z))collisions.push([a.key,b.key]);
+        }
+        return {type:bed.ty,floor:state.items.every(x=>x.floor),placements,dims,collisions,within:placements.every(p=>p.wall==='floor'&&p.x>=0&&p.z>=0&&p.x+dims.w<=S.room.W+.01&&p.z+dims.h<=S.room.L+.01)};
+      }finally{S.u=saved.units;S.room=saved.room;S.sel=saved.sel;rmInit()}
+    });
+    if(bedRoomPlacementAudit.type!=='bed'||!bedRoomPlacementAudit.floor||!bedRoomPlacementAudit.within||bedRoomPlacementAudit.collisions.length||bedRoomPlacementAudit.placements.length!==2)
+      throw new Error('Beds must rest on the room floor, stay within its footprint and avoid other beds: '+JSON.stringify(bedRoomPlacementAudit));
+    if(!appSource.includes('if(item.floor)')||!appSource.includes('intersectPlane(floorPlane')||!appSource.includes('wall:\'floor\''))
+      throw new Error('3D room renderer is missing floor placement or direct floor dragging for beds');
+
     for(const id of ['bed-headboard','bed-side-left','bed-side-right','bed-footboard'])
       if(!bedAudit.includes(id))throw new Error('Bed geometry is missing '+id+': '+bedAudit.join(','));
     // Sweep every visible library category and validate every template's canonical 3D parts.
