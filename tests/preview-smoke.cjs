@@ -357,7 +357,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       for(let i=1;i<=8;i++)send('pointermove',start.x+(target.x-start.x)*i/8,start.y+(target.y-start.y)*i/8);
       send('pointerup',target.x,target.y);
       const moved=window.hwRoom3dState?.()?.items?.find(x=>x.key===key);
-      return {expectedWall:target.wall,actualWall:moved?.wall,x:moved?.x,y:moved?.y,gesture:window.hwRoom3dGestureAudit?.()};
+      return {expectedWall:target.wall,actualWall:moved?.wall,x:moved?.x,y:moved?.y,gesture:window.hwRoom3dGestureAudit?.(),pointerHits:window.hwRoom3dPointerAudit?.(start.x,start.y)||[],dragDebug:window.hwRoom3dDragDebug,dragHistory:window.hwRoom3dDragHistory,wallHit:window.hwRoom3dWallHitAudit?.(target.x,target.y)};
     },liveDragKey);
     if(touchUnitDrag.error||touchUnitDrag.actualWall!==touchUnitDrag.expectedWall||!Number.isFinite(touchUnitDrag.x)||!Number.isFinite(touchUnitDrag.y))
       throw new Error('One-finger touch dragging did not place the selected unit on the target wall: '+JSON.stringify({...touchUnitDrag,debug:await page.evaluate(()=>window.hwRoom3dDragDebug)}));
