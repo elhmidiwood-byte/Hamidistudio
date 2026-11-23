@@ -1009,22 +1009,23 @@ const { chromium } = require('playwright');
       if(!warningAudit.hasUnfit||!warningAudit.warned)throw new Error('Oversized pieces are not clearly surfaced to the user: '+JSON.stringify({firstUnfitTemplate,warningAudit}));
     }
     const incompleteQuoteGuardAudit=await page.evaluate(()=>{
-      const old={u:S.u,sel:S.sel,cust:S.cust,strategy:S.cutStrategy};
+      const old={u:S.u,sel:S.sel,cust:S.cust,strategy:S.cutStrategy,ord:S.ord};
       try{
         const name='سرير مزدوج (راسية عالية)';
-        S.u=[nu(name,TPL[name])];S.sel=0;S.cutStrategy='grain';S.cust=1;
-        const c=calc(),html=tCost(),order=ordAuto(),archive=hwArchiveSummary();
+        S.u=[nu(name,TPL[name])];S.sel=0;S.cutStrategy='grain';S.cust=1;S.ord='';
+        const c=calc(),html=tCost(),order=ordAuto(),archive=hwArchiveSummary(),orderHtml=tOrder();
         return {
           unfitCount:c.unfitCount,
           cutPlanComplete:c.cutPlanComplete,
           quoteBlocked:html.includes('لا يمكن إصدار عرض سعر نهائي')&&!html.includes('<h3>عرض سعر</h3>'),
           printDisabled:html.includes('disabled title="التقطيع غير مكتمل؛ لا يمكن طباعة عرض سعر"'),
           orderBlocked:order.includes('لا يمكن إنشاء طلب خامات تلقائي'),
+          staleOrderLinkBlocked:ordLink()==='#'&&!orderHtml.includes('id="ordA"'),
           archiveMarkedIncomplete:archive.estimateComplete===false&&archive.unfitPieces===c.unfitCount
         };
-      }finally{S.u=old.u;S.sel=old.sel;S.cust=old.cust;S.cutStrategy=old.strategy}
+      }finally{S.u=old.u;S.sel=old.sel;S.cust=old.cust;S.cutStrategy=old.strategy;S.ord=old.ord}
     });
-    if(!(incompleteQuoteGuardAudit.unfitCount>0&&!incompleteQuoteGuardAudit.cutPlanComplete&&incompleteQuoteGuardAudit.quoteBlocked&&incompleteQuoteGuardAudit.printDisabled&&incompleteQuoteGuardAudit.orderBlocked&&incompleteQuoteGuardAudit.archiveMarkedIncomplete))
+    if(!(incompleteQuoteGuardAudit.unfitCount>0&&!incompleteQuoteGuardAudit.cutPlanComplete&&incompleteQuoteGuardAudit.quoteBlocked&&incompleteQuoteGuardAudit.printDisabled&&incompleteQuoteGuardAudit.orderBlocked&&incompleteQuoteGuardAudit.staleOrderLinkBlocked&&incompleteQuoteGuardAudit.archiveMarkedIncomplete))
       throw new Error('Incomplete cutting plan was allowed to produce a final quote/order: '+JSON.stringify(incompleteQuoteGuardAudit));
     if(allTemplateGrainAudit.failures.length)throw new Error('Built-in template grain audit failed: '+JSON.stringify(allTemplateGrainAudit));
     const backEditQuantityAudit=await page.evaluate(()=>{
