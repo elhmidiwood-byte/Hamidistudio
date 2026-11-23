@@ -3063,7 +3063,11 @@ function mount(root){
   finishUnitDrag(e,true);clearPointerCapture(e);controls.enabled=true;controls.update();
  },{capture:true});
  window.hwRoom3dGestureAudit=()=>({camera:camera.position.toArray(),target:controls.target.toArray(),distance:camera.position.distanceTo(controls.target),touchMode,activeTouches:touchPts.size,controlsEnabled:controls.enabled});
- window.hwRoom3dWallHitAudit=(x,y)=>{updateRay({clientX:x,clientY:y});const h=visibleWallHit(window.hwRoom3dState?.()||state);return h?{wall:h.wall,along:h.along,point:h.pt.toArray(),distance:h.distance}:null};
+ window.hwRoom3dWallHitAudit=(x,y)=>{
+  updateRay({clientX:x,clientY:y});const st=window.hwRoom3dState?.()||state;
+  const hits=['back','front','left','right'].map(name=>{const w=wallPlaneFor(name),pt=new THREE.Vector3(),visible=!!wallObjects[w.index]?.visible,ok=!!raycaster.ray.intersectPlane(w.plane,pt),along=w.along==='x'?pt.x:pt.z,limit=w.along==='x'?st.W/100:st.L/100;return{name,visible,ok,point:ok?pt.toArray():null,inside:ok&&along>=-.02&&along<=limit+.02&&pt.y>=-.02&&pt.y<=st.H/100+.02,distance:ok?raycaster.ray.origin.distanceTo(pt):null}});
+  const h=visibleWallHit(st);return {chosen:h?{wall:h.wall,along:h.along,point:h.pt.toArray(),distance:h.distance}:null,hits,camera:camera.position.toArray(),target:controls.target.toArray()};
+ };
  window.hwRoom3dDragHistory=window.hwRoom3dDragHistory||[];
 
   const sync=()=>{const fresh=window.hwRoom3dState?.();if(!fresh)return;state=fresh;for(const g of groups.values()){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(v=>v.dispose())}})}groups.clear();state.items.forEach(item=>makeUnit(item));};
