@@ -504,6 +504,17 @@ const { chromium } = require('playwright');
     });
     if(cuttingAudit.error||cuttingAudit.boards!==2||cuttingAudit.count!==4||cuttingAudit.errors!==0||cuttingAudit.kerfErrors!==0||cuttingAudit.unfit!==1||cuttingAudit.placedOversized!==0)
       throw new Error('Cutting optimizer validation failed: '+JSON.stringify(cuttingAudit));
+    const autoFreshness=await page.evaluate(()=>{
+      const saved={u:S.u,sel:S.sel,mode:S.cutMode,strategy:S.cutStrategy,calculated:S.cutCalculated,output:S.cutOutput,tab:S.tab};
+      try{
+        S.u=[nu('اختبار تحديث المقاس',TPL['وحدة أرضية ضلفتين'])];S.sel=0;S.cutMode='auto';S.cutStrategy='waste';S.cutCalculated=true;S.tab='c';
+        S.cutOutput=cutBuildResults();
+        const area=()=>S.cutOutput.reduce((sum,g)=>sum+g.result.s.reduce((a,sh)=>a+sh.pl.reduce((b,p)=>b+p.w*p.h,0),0),0);
+        const before=area();S.u[0].w+=20;r();const after=area();
+        return {before,after};
+      }finally{S.u=saved.u;S.sel=saved.sel;S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.tab=saved.tab;r()}
+    });
+    if(!(autoFreshness.after>autoFreshness.before))throw new Error('Automatic cutting did not refresh after a unit dimension edit: '+JSON.stringify(autoFreshness));
     await page.locator('#nv button').filter({hasText:'الأسعار'}).evaluate(el=>el.click());
     await page.waitForTimeout(120);
     if(await page.locator('#nv button').filter({hasText:'الخامات'}).count()) throw new Error('Legacy separate materials tab is still visible');
