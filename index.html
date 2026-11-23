@@ -922,7 +922,7 @@ calc=function(){const c=calc0(),p=S.p,G={};
  const dq=x=>x.unit==='م³'?Math.ceil(x.qty*1000)/1000:Math.ceil(x.qty*10)/10;
  c.exQ=ex.filter(x=>x.ord).map(x=>x.key+': '+dq(x)+' '+x.unit);
  const W=[];
- c.mats.forEach(x=>{if(!(+x.mt.price>0))W.push('سعر لوح «'+x.mt.n+'» غير مكتوب (تبويب الخامات)')});
+ c.mats.forEach(x=>{if(!(+x.mt.price>0))W.push('سعر لوح «'+x.mt.n+'» غير مكتوب (تبويب الخامات)');if(!(+x.mt.L>2*S.p.trim&&+x.mt.W>2*S.p.trim&&+x.mt.t>0))W.push('مقاسات أو سمك لوح «'+x.mt.n+'» غير صالحة — راجع تبويب الخامات')});
  c.accT.forEach(x=>{if(x.q!==''&&x.q>0&&!(x.t>0))W.push('سعر «'+x.n+'» غير مكتوب (تبويب الخامات)')});
  ex.forEach(x=>{if(x.ord&&x.qty>0&&!(x.cost>0))W.push('سعر «'+x.key+'» غير مكتوب (تبويب الخامات)')});
  Object.keys(c.A).forEach(id=>{const rr=c.A[id],nm=MT(id).n;if(rr.un.length)W.push('قطع أكبر من اللوح في «'+nm+'»: '+rr.un.map(x=>x.n+' '+f1(x.l)+'×'+f1(x.w)).join('، '));if(verify(rr))W.push('خطأ في توزيع قطع «'+nm+'» — غيّر الخطة من تبويب التقطيع')});
