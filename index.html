@@ -2047,10 +2047,15 @@ r();
  });
  /* Select parts directly from all three orthographic drawings as well as the 3D model. */
  document.addEventListener('click',ev=>{
+  const preview=ev.target.closest?.('.hw3d-canonical-preview');
+  if(!preview)return;
   const part=ev.target.closest?.('.hw3d-canonical-preview [data-hw-model-part]');
-  if(!part)return;
   ev.preventDefault();ev.stopImmediatePropagation();
-  selected=part.dataset.hwModelPart;selectedOwner=selectedUnit();selectedZone=null;partsOpen=true;
+  if(part){
+   selected=part.dataset.hwModelPart;selectedOwner=selectedUnit();selectedZone=null;partsOpen=true;
+  }else{
+   selected=null;selectedOwner=null;selectedZone=null;
+  }
   r();
  },true);
  /* Select 3D faces during capture so the app's other delegated handlers cannot swallow the click. */
@@ -2061,8 +2066,12 @@ r();
   if(!face&&stage){
    face=document.elementsFromPoint(ev.clientX,ev.clientY).map(el=>el.closest?.('.hw3d-real-stage .hw-part[data-hw-part]')).find(Boolean)||null;
   }
-  if(!face)return;
+  if(!stage||ev.target.closest?.('button,input,select,textarea,[contenteditable="true"]'))return;
   ev.preventDefault();ev.stopImmediatePropagation();
+  if(!face){
+   selected=null;selectedOwner=null;selectedZone=null;
+   r();return;
+  }
   selected=face.dataset.hwPart;selectedOwner=selectedUnit();selectedZone=null;partsOpen=true;
   const note=face.closest('.hw3d-real')?.querySelector('[data-hw-note]');
   if(note)note.textContent='تم تحديد '+(face.dataset.hwLabel||selected)+' — يمكنك تعديل المقاس أو حذف الجزء';
