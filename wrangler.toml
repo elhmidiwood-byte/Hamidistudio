@@ -6,6 +6,9 @@ workers_dev = true
 [ai]
 binding = "AI"
 
+[previews.ai]
+binding = "AI"
+
 [[durable_objects.bindings]]
 name = "LEARNING"
 class_name = "LearningStore"
