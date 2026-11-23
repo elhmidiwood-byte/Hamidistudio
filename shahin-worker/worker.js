@@ -2,6 +2,18 @@ const MODEL = "@cf/zai-org/glm-4.7-flash";
 const BUILD = "shahin-free-design-engine-2026-11-22-r12";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
+async function runWithTimeout(promise,timeoutMs){
+ let timer;
+ try{
+  return await Promise.race([
+   Promise.resolve(promise),
+   new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("AI inference timed out after "+timeoutMs+"ms")),timeoutMs)})
+  ]);
+ }finally{
+  if(timer)clearTimeout(timer);
+ }
+}
+
 function extractModelText(result){
   const candidates=[
     result?.choices?.[0]?.message?.content,
@@ -403,12 +415,14 @@ ${JSON.stringify(learningNotes)}
   try{
    const startedAt=Date.now();
    let result=null,lastInferenceError=null;
-   for(let attempt=0;attempt<2;attempt++){
+   const maxAttempts=freeDesignFallback?1:2;
+   for(let attempt=0;attempt<maxAttempts;attempt++){
     try{
-     result=await env.AI.run(MODEL,{messages:[{role:"system",content:system},...history,{role:"user",content:message}]});
+     const inference=env.AI.run(MODEL,{messages:[{role:"system",content:system},...history,{role:"user",content:message}]});
+     result=await runWithTimeout(inference,freeDesignFallback?30000:45000);
      if(extractModelText(result))break;
      lastInferenceError=new Error("AI returned no text");
-    }catch(error){lastInferenceError=error;console.warn("Shahin inference attempt failed",JSON.stringify({attempt:attempt+1,error:String(error?.message||error)}))}
+    }catch(error){lastInferenceError=error;console.warn("Shahin inference attempt failed",JSON.stringify({attempt:attempt+1,has_deterministic_fallback:!!freeDesignFallback,error:String(error?.message||error)}))}
    }
    if(!result||!extractModelText(result))throw lastInferenceError||new Error("AI returned no usable result");
    console.log("Shahin inference completed",JSON.stringify({build:BUILD,elapsed_ms:Date.now()-startedAt,input_history:history.length,context_chars:context.length}));
