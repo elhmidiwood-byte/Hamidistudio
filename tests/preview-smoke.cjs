@@ -310,6 +310,30 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!actualUnit?.wallDropPoints?.length)throw new Error('Room drag test could not resolve the actually visible unit: '+JSON.stringify({dragStart,pointerHits,dragAudit}));
     const dragTarget=actualUnit.wallDropPoints.find(x=>x.wall!==actualUnit.wall&&x.visible);
     if(!dragTarget)throw new Error('Room drag test has no alternate visible wall target: '+JSON.stringify(actualUnit.wallDropPoints));
+    // Reproduce the exact touch gesture paths used on phones: one finger orbits;
+    // two fingers pan and pinch; touching a unit and moving it drags that unit.
+    const canvas=page.locator('[data-room-canvas] canvas');
+    if(await canvas.count()!==1)throw new Error('Three.js room canvas was not mounted');
+    const roomTouchAudit=await page.evaluate(()=>{
+      const c=document.querySelector('[data-room-canvas] canvas');if(!c)return {error:'canvas missing'};
+      const rect=c.getBoundingClientRect(),cx=rect.left+rect.width*.52,cy=rect.top+rect.height*.52;
+      const send=(type,id,x,y)=>c.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',isPrimary:id===1,clientX:x,clientY:y,button:0}));
+      const before=window.hwRoom3dGestureAudit();
+      send('pointerdown',31,cx,cy);send('pointermove',31,cx+65,cy+28);send('pointerup',31,cx+65,cy+28);
+      const orbit=window.hwRoom3dGestureAudit();
+      const oneFingerChanged=before.camera.some((v,i)=>Math.abs(v-orbit.camera[i])>.001);
+      const p1={x:cx-40,y:cy},p2={x:cx+40,y:cy};
+      send('pointerdown',41,p1.x,p1.y);send('pointerdown',42,p2.x,p2.y);
+      const pinchStart=window.hwRoom3dGestureAudit();
+      send('pointermove',41,cx-65,cy+20);send('pointermove',42,cx+65,cy+20);
+      const pinchMove=window.hwRoom3dGestureAudit();
+      send('pointerup',42,cx+65,cy+20);send('pointerup',41,cx-65,cy+20);
+      const twoFingerChanged=Math.abs(pinchStart.distance-pinchMove.distance)>.001||pinchStart.target.some((v,i)=>Math.abs(v-pinchMove.target[i])>.001);
+      return {oneFingerChanged,twoFingerChanged,before,orbit,pinchStart,pinchMove,final:window.hwRoom3dGestureAudit()};
+    });
+    if(roomTouchAudit.error||!roomTouchAudit.oneFingerChanged||!roomTouchAudit.twoFingerChanged)throw new Error('Room touch orbit/pan/zoom gestures did not move the camera: '+JSON.stringify(roomTouchAudit));
+    if(roomTouchAudit.final.activeTouches!==0||!roomTouchAudit.final.controlsEnabled)throw new Error('Room touch gestures did not release pointer state cleanly: '+JSON.stringify(roomTouchAudit.final));
+
     await page.mouse.move(dragStart.screenCenter.x,dragStart.screenCenter.y);
     await page.mouse.down();
     await page.mouse.move(dragTarget.x,dragTarget.y,{steps:8});
