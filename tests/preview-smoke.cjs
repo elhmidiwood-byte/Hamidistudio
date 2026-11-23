@@ -634,6 +634,27 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       return {part:edited,row,expectedL:Math.max(edited.width-.2,edited.depth),expectedW:Math.min(edited.width-.2,edited.depth)};
     });
     if(freeShelfSync.error||!freeShelfSync.row||Math.abs(freeShelfSync.row.l-freeShelfSync.expectedL)>.01||Math.abs(freeShelfSync.row.w-freeShelfSync.expectedW)>.01)throw new Error('Free-design shelf edit did not synchronize with cutting dimensions: '+JSON.stringify(freeShelfSync));
+    // Free designer: adding a shelf inside an already open bay must retain both the existing divider and the new shelf.
+    const freeShelfPlacementAudit=await page.evaluate(()=>{
+      const u=U();u.ty='free';u.w=100;u.h=200;u.d=50;u.tree={k:'c',c:'open',n:1};frS='';sv();r();
+      const applied=window.hwStudioApply('',0,'shelf'),F=frLay(U()),model=window.hwGetDesignModel(U());
+      const shelves=model.parts.filter(p=>String(p.id).includes('shelf')||String(p.id).includes('free-sep-'));
+      return {applied,tree:U().tree,leaves:F.lv.map(l=>({path:l.p,kind:l.n.k,content:l.n.c,shelves:l.n.n||0})),parts:shelves.map(p=>({id:p.id,label:p.label})),shelfParts:model.parts.filter(p=>/^free-\\d+-shelf-\\d+$/.test(p.id)).length};
+    });
+    if(!freeShelfPlacementAudit.applied||freeShelfPlacementAudit.leaves.length!==3||freeShelfPlacementAudit.shelfParts!==1||freeShelfPlacementAudit.parts.length<2)
+      throw new Error('Adding a shelf inside an existing open bay did not preserve the original shelf and create the new shelf: '+JSON.stringify(freeShelfPlacementAudit));
+
+    // Adding a door in the open bay above an existing drawer bay must preserve the drawer bay and all partitions.
+    const doorAboveDrawerAudit=await page.evaluate(()=>{
+      const u=U();u.ty='free';u.w=100;u.h=200;u.d=50;
+      u.tree={k:'s',d:'h',a:90,A:{k:'c',c:'open',n:1},B:{k:'c',c:'drawers',n:2}};
+      frS='A';sv();r();
+      const applied=window.hwStudioApply('A',0,'door'),F=frLay(U()),leaves=F.lv.map(l=>({path:l.p,content:l.n.c,count:l.n.n||0}));
+      return {applied,tree:U().tree,leaves,drawerLeaves:leaves.filter(l=>l.content==='drawers').length,doorLeaves:leaves.filter(l=>l.content==='door').length};
+    });
+    if(!doorAboveDrawerAudit.applied||doorAboveDrawerAudit.drawerLeaves!==1||doorAboveDrawerAudit.doorLeaves!==1||doorAboveDrawerAudit.leaves.length!==3)
+      throw new Error('Adding a door above an existing drawer bay removed the drawer or a compartment: '+JSON.stringify(doorAboveDrawerAudit));
+
     // Drag-to-split regression: vertical sawas from the right, then horizontal shelf from the base.
     await page.evaluate(()=>{
       const u=U();u.tree={k:'c',c:'empty'};frS='';sv();r();window.hwStudioDragBegin('v');
