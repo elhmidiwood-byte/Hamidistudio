@@ -346,6 +346,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!dragged||dragged.wall!==liveDragTarget.wall)throw new Error('Dragging a room unit to another visible wall did not change its wall: '+JSON.stringify({liveDragKey,liveDragStart,liveDragTarget,dragged,debug:await page.evaluate(()=>window.hwRoom3dDragDebug),history:await page.evaluate(()=>window.hwRoom3dDragHistory)}));
     if(!Number.isFinite(dragged.x)||!Number.isFinite(dragged.y)||dragged.x<0||dragged.y<0)throw new Error('Room drag produced invalid unit coordinates: '+JSON.stringify(dragged));
     await page.evaluate(key=>window.hwRoom3dMove?.(key,'back',0,0),liveDragKey);
+    await page.waitForTimeout(180); // Let the room renderer sync the reset placement before the next pointer sequence.
     // Exercise the same one-finger unit-drag path used by touch devices.
     const touchUnitDrag=await page.evaluate(key=>{
       const c=document.querySelector('[data-room-canvas] canvas'),audit=window.hwRoom3dAudit?.()||[],unit=audit.find(x=>x.key===key);
