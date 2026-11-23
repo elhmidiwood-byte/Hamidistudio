@@ -5,6 +5,8 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 assert(appSource.includes('id="hw-startup-splash"') && appSource.includes('الحميدي وود اختيارك المظبوط') && appSource.includes('كل حلول الأخشاب في مكان واحد'), 'Startup splash branding/copy is incomplete');
+assert(appSource.includes('<img src="./icon.svg" alt="الحميدي وود">') && appSource.includes('background:#BEAB8F'), 'Startup splash must show the Hammidi logo on a plain solid background');
+assert(appSource.includes('data-room-svg-fallback') && appSource.includes('roomFallback.hidden=true'), 'Room preview must retain its SVG fallback when Three.js or WebGL is unavailable');
 assert(appSource.includes('controls.enablePan=true') && appSource.includes('THREE.TOUCH.DOLLY_PAN'), 'Room two-finger pan/zoom controls are missing');
 assert(!appSource.includes('اتجاه عروق القطعة') && !appSource.includes('grainAxis'), 'Manual cutting must not ask the user to choose grain direction');
 
@@ -278,6 +280,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     // Room mode must live in the same preview and retain the unit preview.
     await page.locator('[data-hw-room-toggle]').click();
     if(await page.locator('.hw-room-svg').count()!==1) throw new Error('3D room view did not replace the preview stage');
+    if(await page.locator('[data-room-svg-fallback]').count()!==1||await page.locator('[data-room-svg-fallback]').isVisible())throw new Error('SVG fallback must be retained but hidden when the interactive 3D canvas mounts');
     const roomHead=await page.locator('.hw3d-real-head').innerText();
     if(!roomHead.includes('معاينة الغرفة ثلاثية الأبعاد')||roomHead.includes('المطبخ'))throw new Error('Room preview heading must be generic for all room types: '+roomHead);
     if((await page.locator('[data-hw-room-toggle]').innerText()).trim()!=='معاينة الوحدة')throw new Error('Room toggle should use the compact unit-preview label');
