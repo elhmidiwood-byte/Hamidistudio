@@ -715,11 +715,22 @@ const { chromium } = require('playwright');
       }).filter(Boolean);
       const orphanRows=rows.filter(x=>x.hwPartId&&!model.parts.some(p=>p.id===x.hwPartId)).map(x=>x.hwPartId);
       const secondArmTopBase=['corner-top-b','corner-base-b'].map(id=>{const part=model.parts.find(p=>p.id===id),row=rows.find(x=>x.hwPartId===id);return {id,expectedWidth:u.d-model.geometry.t,modelWidth:part?.width??null,cutWidth:row?.w??null,modelDepth:part?.depth??null,cutLength:row?.l??null}});
-      return {type:u.ty,ids:model.parts.map(p=>p.id),bounds:model.geometry,cutRows:rows.length,mismatches,orphanRows,secondArmTopBase};
+      const dimensionSweep=[];
+      for(const dims of [{w:90,w2:120,d:58},{w:120,w2:90,d:55},{w:160,w2:140,d:60},{w:80,w2:150,d:45}]){
+        u.w=dims.w;u.w2=dims.w2;u.d=dims.d;
+        const m=window.hwGetDesignModel(u),cut=gen(u,S.sel);
+        for(const id of ['corner-top-b','corner-base-b']){
+          const part=m.parts.find(p=>p.id===id),row=cut.find(x=>x.hwPartId===id),expected=dims.d-m.geometry.t;
+          dimensionSweep.push({dims,id,expected,modelWidth:part?.width??null,cutWidth:row?.w??null,pass:!!part&&!!row&&Math.abs(part.width-expected)<.01&&Math.abs(row.w-expected)<.01});
+        }
+      }
+      u.w=100;u.w2=120;u.d=58;
+      return {type:u.ty,ids:model.parts.map(p=>p.id),bounds:model.geometry,cutRows:rows.length,mismatches,orphanRows,secondArmTopBase,dimensionSweep};
     });
     if(cornerAudit.type!=='corner'||!cornerAudit.ids.includes('corner-side-a')||!cornerAudit.ids.includes('corner-side-b')||!cornerAudit.ids.includes('corner-door-a')||!cornerAudit.ids.includes('corner-door-b'))
       throw new Error('L-corner kitchen did not render both arms and both front panels: '+JSON.stringify({type:cornerAudit.type,ids:cornerAudit.ids}));
     if(Number(cornerAudit.bounds.D)<=58)throw new Error('L-corner second arm length was not represented in the 3D footprint: '+JSON.stringify(cornerAudit.bounds));
+    if(cornerAudit.dimensionSweep.some(x=>!x.pass))throw new Error('L-corner arm-depth dimensional sweep failed: '+JSON.stringify(cornerAudit.dimensionSweep));
     if(cornerAudit.secondArmTopBase.some(x=>Math.abs(x.modelWidth-x.expectedWidth)>.01||Math.abs(x.cutWidth-x.expectedWidth)>.01))
       throw new Error('L-corner second-arm top/base must follow the actual arm depth, not the first-arm length: '+JSON.stringify(cornerAudit.secondArmTopBase));
     if(cornerAudit.mismatches.length||cornerAudit.orphanRows.length)
