@@ -782,7 +782,7 @@ const { chromium } = require('playwright');
         S.cutMode='manual';S.cutMat=S.mats.find(x=>x.k==='b')?.id;S.p.trim=0;S.p.kerf=.3;
         for(const strategy of ['waste','grain'])for(let batch=0;batch<18;batch++){
           S.cutStrategy=strategy;
-          const rows=Array.from({length:1+(batch%7)},(_,i)=>({width:12+((batch*17+i*23)%96),height:10+((batch*31+i*19)%72),qty:1+((batch+i)%3)}));
+          const rows=Array.from({length:1+(batch%7)},(_,i)=>({width:12+((batch*17+i*23)%96),height:10+((batch*31+i*19)%72),qty:1+((batch+i)%3),grainAxis:(i+batch)%2?'height':'width'}));
           S.cutManual=rows;
           const expected=rows.reduce((n,x)=>n+x.qty,0),groups=cutBuildResults(),g=groups[0],placed=g?.result.s.flatMap(sh=>sh.pl)||[],unfit=g?.result.un||[];
           if(!g){failures.push({strategy,batch,error:'missing material group'});continue}
@@ -800,7 +800,7 @@ const { chromium } = require('playwright');
               }
             }
           }
-          if(strategy==='grain'&&placed.some(x=>x.w+.001<x.h))failures.push({strategy,batch,error:'grain-locked piece rotated'});
+          if(strategy==='grain'&&placed.some(x=>Math.abs(x.w-(x.p.grainAlongL===false?x.p.w:x.p.l))>.001||Math.abs(x.h-(x.p.grainAlongL===false?x.p.l:x.p.w))>.001))failures.push({strategy,batch,error:'piece grain axis not parallel to board grain'});
           cases++;
         }
       }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.cutManual=saved.manual;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.p.trim=saved.trim;S.p.kerf=saved.kerf}
@@ -808,6 +808,20 @@ const { chromium } = require('playwright');
     });
     if(cuttingPropertyAudit.cases!==36||cuttingPropertyAudit.failures.length)
       throw new Error('Cutting property tests failed: '+JSON.stringify(cuttingPropertyAudit));
+    const grainOrientationRegression=await page.evaluate(()=>{
+      const saved={mode:S.cutMode,strategy:S.cutStrategy,mat:S.cutMat,manual:S.cutManual,calculated:S.cutCalculated,output:S.cutOutput,trim:S.p.trim,kerf:S.p.kerf};
+      try{
+        S.cutMode='manual';S.cutMat=S.mats.find(x=>x.k==='b')?.id;S.p.trim=0;S.p.kerf=.3;
+        const run=(grainAxis,strategy='grain')=>{S.cutStrategy=strategy;S.cutManual=[{width:100,height:200,qty:1,grainAxis}];const g=cutBuildResults()[0];return {placed:g?.result.s.flatMap(sh=>sh.pl)||[],unfit:g?.result.un||[],errors:g?verify(g.result):null,locked:g?.result.grainLocked}};
+        return {widthGrain:run('width'),heightGrain:run('height'),freeRotation:run('width','waste')};
+      }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.cutManual=saved.manual;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.p.trim=saved.trim;S.p.kerf=saved.kerf}
+    });
+    if(grainOrientationRegression.widthGrain.placed.length!==0||grainOrientationRegression.widthGrain.unfit.length!==1||!grainOrientationRegression.widthGrain.locked)
+      throw new Error('Grain lock allowed a 100×200 part to rotate against its width-grain direction: '+JSON.stringify(grainOrientationRegression));
+    if(grainOrientationRegression.heightGrain.placed.length!==1||grainOrientationRegression.heightGrain.unfit.length!==0||grainOrientationRegression.heightGrain.errors!==0)
+      throw new Error('Height-grain part was not placed with its selected grain axis: '+JSON.stringify(grainOrientationRegression));
+    if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
+      throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
   } finally {
