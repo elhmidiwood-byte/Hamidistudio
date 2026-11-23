@@ -301,6 +301,17 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(floorPlacement!==0) throw new Error('Default room unit must be placed on the floor: '+floorPlacement);
     const floorMeshAudit=await page.evaluate(()=>typeof window.hwRoom3dAudit==='function'?window.hwRoom3dAudit():null);
     if(!Array.isArray(floorMeshAudit)||!floorMeshAudit.length||floorMeshAudit.some(x=>!Number.isFinite(x.minY)||Math.abs(x.minY-x.requestedY)>.0015))throw new Error('Every rendered unit must physically meet its requested floor/height plane: '+JSON.stringify(floorMeshAudit));
+    const roomCollisionCheck=await page.evaluate(()=>{
+      const items=window.hwRoom3dState?.()?.items||[],collisions=[];
+      for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
+        const a=items[i],b=items[j];if(a.wall!==b.wall)continue;
+        const x=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x);
+        const y=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);
+        if(x>.01&&y>.01)collisions.push({a:a.key,b:b.key,wall:a.wall,x,y});
+      }
+      return {items:items.map(x=>({key:x.key,wall:x.wall,x:x.x,y:x.y,w:x.w,h:x.h})),collisions};
+    });
+    if(roomCollisionCheck.collisions.length)throw new Error('Room units overlap and cannot be selected independently: '+JSON.stringify(roomCollisionCheck));
     const wallBoundsAudit=await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(!item)return[];return ['back','front','left','right'].map(wall=>{window.hwRoom3dMove(item.key,wall,99999,99999);const state=window.hwRoom3dState(),current=state.items.find(x=>x.key===item.key),limit=(wall==='back'||wall==='front'?state.W:state.L);return {wall,x:current.x,maxX:Math.max(0,limit-current.w),y:current.y,maxY:Math.max(0,state.H-current.h)}})});
     if(wallBoundsAudit.some(x=>x.x>x.maxX+0.01||x.y>x.maxY+0.01))throw new Error('Room units must be clamped inside all four wall ends and below the ceiling: '+JSON.stringify(wallBoundsAudit));
     await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove?.(item.key,'back',0,0)});
