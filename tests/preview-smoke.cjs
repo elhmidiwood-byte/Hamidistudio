@@ -119,6 +119,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
           ?{reply:'مقترح حذف الرف المضاف.',action:{type:'remove_part',part_id:'hwadd-1'}}
         :message==='اختبار أمر غير صالح'
           ?{reply:'تم تنفيذ التعديل بنجاح.',action:{type:'remove_part',part_id:'part-does-not-exist'}}
+        :message==='اختبار تصميم أثناء النوم'
+          ?{reply:'اقتراح احتياطي جاهز حتى مع توقف الذكاء الاصطناعي.',ai_available:false,fallback:true}
+        :message==='اكتب كلمة حاضر فقط.'
+          ?{reply:'حاضر',ai_available:true}
         :message==='اختبار إنشاء مطبخ كامل'
           ?{reply:'دي معاينة المطبخ كاملة.',action:{type:'create_batch',project_name:'مطبخ تجريبي',wall_limits:{'A|lower':100,'A|upper':100},units:[{level:'lower',wall:'A',template:'وحدة أرضية ضلفتين',name:'سفلية 1',width:100,height:72,depth:58,doors:2,shelves:1,drawers:0},{level:'upper',wall:'A',template:'وحدة علوية ضلفتين',name:'علوية 1',width:100,height:70,depth:32,doors:2,shelves:1,drawers:0}]}}
           :{reply:'رد تجريبي من شاهين — الاتصال يعمل.'};
@@ -135,6 +139,15 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('#shahin-preview-input').fill('اختبار اتصال شاهين');
     await page.locator('#shahin-preview-form button').click();
     await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('رد تجريبي من شاهين'),null,{timeout:10000});
+    await page.evaluate(()=>localStorage.setItem('hammidi_shahin_sleeping_v1','1'));
+    await page.reload({waitUntil:'networkidle',timeout:60000});
+    await page.locator('#shahin-preview-fab').evaluate(el=>el.click());
+    await page.locator('#shahin-preview-input').fill('اختبار تصميم أثناء النوم');
+    await page.locator('#shahin-preview-form button').click();
+    await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('اقتراح احتياطي جاهز'),null,{timeout:10000});
+    if(!(await page.locator('#shahin-preview-fab').evaluate(el=>el.classList.contains('sh-sleeping'))))throw new Error('A deterministic fallback response must not wake Shahin while AI quota is exhausted');
+    await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+    await page.waitForFunction(()=>!document.querySelector('#shahin-preview-fab')?.classList.contains('sh-sleeping'),null,{timeout:10000});
     await page.locator('#shahin-preview-panel .sh-close').evaluate(el=>el.click());
     await page.waitForSelector('#m', {timeout:15000});
     const catalogParityAudit=await page.evaluate(()=>{const names=CAT.flatMap(group=>group[1]),all=Object.keys(TPL),missing=all.filter(name=>!names.includes(name)),duplicates=names.filter((name,i)=>names.indexOf(name)!==i);return {categories:CAT.length,templateCount:all.length,visibleCount:names.length,missing,duplicates,categoryNames:CAT.map(group=>group[0])}});
@@ -259,6 +272,11 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!(await page.locator('[data-rm-pos="x"], [data-rm-pos="z"]').count())) throw new Error('Selected room unit has no position controls');
     const floorPlacement=await page.evaluate(()=>{const item=window.hwRoom3dState?.()?.items?.[0];return item?item.y:null});
     if(floorPlacement!==0) throw new Error('Default room unit must be placed on the floor: '+floorPlacement);
+    const floorMeshAudit=await page.evaluate(()=>typeof window.hwRoom3dAudit==='function'?window.hwRoom3dAudit()[0]?.minY:null);
+    if(floorMeshAudit!==null&&Math.abs(floorMeshAudit)>0.002)throw new Error('Rendered unit geometry must physically rest on the floor: '+floorMeshAudit);
+    const wallBoundsAudit=await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(!item)return[];return ['back','front','left','right'].map(wall=>{window.hwRoom3dMove(item.key,wall,99999,99999);const state=window.hwRoom3dState(),current=state.items.find(x=>x.key===item.key),limit=(wall==='back'||wall==='front'?state.W:state.L);return {wall,x:current.x,maxX:Math.max(0,limit-current.w),y:current.y,maxY:Math.max(0,state.H-current.h)}})});
+    if(wallBoundsAudit.some(x=>x.x>x.maxX+0.01||x.y>x.maxY+0.01))throw new Error('Room units must be clamped inside all four wall ends and below the ceiling: '+JSON.stringify(wallBoundsAudit));
+    await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove(item.key,'back',0,0)});
     const roomModel=await page.evaluate(()=>{const state=window.hwRoom3dState?.(),item=state?.items?.[0];return {parts:item?.parts?.length||0,finish:state?.finish?.key,expectedFinish:window.hwGetRoomFinishData?.().key}});
     if(!roomModel.parts) throw new Error('Room unit is missing canonical design parts');
     if(roomModel.finish!==roomModel.expectedFinish) throw new Error('Room finish does not match the active unit finish');
