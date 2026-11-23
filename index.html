@@ -3007,7 +3007,7 @@ function mount(root){
   touchPts.set(e.pointerId,pointerPosition(e));
   try{host.setPointerCapture(e.pointerId)}catch{}
   if(touchPts.size===1){
-   updateRay(e);const hits=pick(e),hit=hits.find(h=>h.object.userData.key);
+   updateRay(e);const hits=pick(e),hit=pickUnit(e);
    window.hwRoom3dDragDebug.touchDown={x:e.clientX,y:e.clientY,pointerId:e.pointerId,hits:hits.slice(0,4).map(h=>({key:h.object.userData.key,partId:h.object.userData.partId,distance:h.distance})),hit:hit?.object.userData.key||null};
    if(hit){touchMode='unit';beginUnitDrag(e,hit);controls.enabled=false}
    else{window.hwRoom3dSelect?.(null);touchMode='orbit';controls.enabled=false;setOrbitFromPoint(pointerPosition(e))}
