@@ -469,6 +469,7 @@ const { chromium } = require('playwright');
     for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='الوحدات'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='الوحدات'){if(!(await page.locator('#m .hw3d-real-stage svg').count()))throw new Error('3D preview missing from units')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing');el.click()});
     await page.waitForTimeout(250);
+    await page.locator('#uf').evaluate(el=>{el.open=true});
     const handleSelect=page.locator('#uf label').filter({hasText:'نوع المقابض'}).locator('select');
     if(!(await handleSelect.count())) throw new Error('Handle type selector missing from unit editor');
     await handleSelect.selectOption('builtin');
@@ -483,6 +484,26 @@ const { chromium } = require('playwright');
     await page.locator('#nv button').filter({hasText:'التقطيع'}).evaluate(el=>el.click());
     await page.waitForTimeout(120);
     if(!(await page.locator('#m').innerText()).includes('إعداد التقطيع')) throw new Error('Cutting settings are missing from the cutting page');
+    const cuttingAudit=await page.evaluate(()=>{
+      const saved={mode:S.cutMode,strategy:S.cutStrategy,mat:S.cutMat,kerf:S.p.kerf,trim:S.p.trim,manual:S.cutManual,calculated:S.cutCalculated,output:S.cutOutput,tab:S.tab};
+      try{
+        S.cutMode='manual';S.cutStrategy='waste';S.cutMat=1;S.p.kerf=.3;S.p.trim=1;
+        S.cutManual=[{width:120,height:60,qty:4}];
+        const good=cutBuildResults()[0]?.result;
+        if(!good)return {error:'No cutting result for valid pieces'};
+        const placed=good.s.flatMap(sh=>sh.pl),count=placed.length;
+        let kerfErrors=0;
+        good.s.forEach(sh=>sh.pl.forEach((a,i)=>sh.pl.slice(i+1).forEach(b=>{
+          const separated=a.x+a.w+.3<=b.x+1e-6||b.x+b.w+.3<=a.x+1e-6||a.y+a.h+.3<=b.y+1e-6||b.y+b.h+.3<=a.y+1e-6;
+          if(!separated)kerfErrors++;
+        })));
+        S.cutManual=[{width:243,height:60,qty:1}];
+        const oversized=cutBuildResults()[0]?.result;
+        return {boards:good.s.length,count,errors:verify(good),kerfErrors,unfit:oversized?.un.length??-1,placedOversized:oversized?.s.reduce((n,sh)=>n+sh.pl.length,0)??-1};
+      }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.p.kerf=saved.kerf;S.p.trim=saved.trim;S.cutManual=saved.manual;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.tab=saved.tab}
+    });
+    if(cuttingAudit.error||cuttingAudit.boards!==2||cuttingAudit.count!==4||cuttingAudit.errors!==0||cuttingAudit.kerfErrors!==0||cuttingAudit.unfit!==1||cuttingAudit.placedOversized!==0)
+      throw new Error('Cutting optimizer validation failed: '+JSON.stringify(cuttingAudit));
     await page.locator('#nv button').filter({hasText:'الأسعار'}).evaluate(el=>el.click());
     await page.waitForTimeout(120);
     if(await page.locator('#nv button').filter({hasText:'الخامات'}).count()) throw new Error('Legacy separate materials tab is still visible');
