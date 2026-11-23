@@ -330,6 +330,17 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(roomTouchAudit.error||!roomTouchAudit.oneFingerChanged||!roomTouchAudit.twoFingerChanged)throw new Error('Room touch orbit/pan/zoom gestures did not move the camera: '+JSON.stringify(roomTouchAudit));
     if(roomTouchAudit.final.activeTouches!==0||!roomTouchAudit.final.controlsEnabled)throw new Error('Room touch gestures did not release pointer state cleanly: '+JSON.stringify(roomTouchAudit.final));
+    const cameraPresetAudit=await page.evaluate(()=>{
+      const views={};
+      for(const name of ['front','side','top','home']){
+        window.hwRoom3dControl?.(name);
+        views[name]=window.hwRoom3dGestureAudit?.().camera||[];
+      }
+      return views;
+    });
+    const cameraSignatures=Object.values(cameraPresetAudit).map(v=>v.map(n=>n.toFixed(3)).join(','));
+    if(await page.locator('[data-rm-camera]').count()!==4||new Set(cameraSignatures).size!==4)
+      throw new Error('Room front/side/top/free camera presets are missing or do not produce distinct views: '+JSON.stringify(cameraPresetAudit));
     const cameraLimits=roomTouchAudit.final;
     if(!(cameraLimits.minDistance>0&&cameraLimits.minDistance<cameraLimits.maxDistance&&cameraLimits.minDistance<2.0))
       throw new Error('Room camera cannot approach furniture closely enough for detail inspection: '+JSON.stringify(cameraLimits));
