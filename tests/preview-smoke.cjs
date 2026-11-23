@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
       const payload=message==='اختبار تنفيذ إنشاء وحدة'
         ?{reply:'مقترح إنشاء وحدة اختبار.',action:{type:'create_unit',template:'وحدة أرضية ضلفتين',name:'وحدة اختبار شاهين',width:91,height:72,depth:58,doors:2.5,shelves:2.5,drawers:1.7}}
         :message==='اختبار تنفيذ تعديل وحدة'
-          ?{reply:'مقترح تعديل الوحدة الحالية.',action:{type:'update_unit',changes:{width:105,drawers:2.7}}}
+          ?{reply:'مقترح تعديل الوحدة الحالية.',action:{type:'update_unit',changes:{width:105,drawers:2.7,depth:0}}}
         :message==='اختبار إضافة رف'
           ?{reply:'مقترح إضافة رف.',action:{type:'add_part',part_type:'shelf',zone_id:'zone-0-0'}}
         :message==='اختبار تعديل جزء'
@@ -692,9 +692,9 @@ const { chromium } = require('playwright');
     await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000});
     await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
     await page.waitForFunction(()=>U().w===105&&U().drawers===2);
-    const updated=await page.evaluate(()=>({width:U().w,drawers:U().drawers,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.w,
+    const updated=await page.evaluate(()=>({width:U().w,drawers:U().drawers,depth:U().d,modelDepth:designModel(U()).D,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.w,
       cut:gen(U(),S.sel).length,cost:calc().cost,preview:!!document.querySelector('#pv .hw3d-real-stage svg')}));
-    if(updated.width!==105||updated.drawers!==2||updated.stored!==105||!updated.cut||!Number.isFinite(updated.cost)||!updated.preview)
+    if(updated.width!==105||updated.drawers!==2||updated.depth!==10||updated.modelDepth!==10||updated.stored!==105||!updated.cut||!Number.isFinite(updated.cost)||!updated.preview)
       throw new Error('Shahin update-unit approval did not synchronize model, preview, cut list, cost and persistence: '+JSON.stringify(updated));
     await page.waitForTimeout(100);
     // AI-added parts must become real model parts and feed the cutting/cost engine.
