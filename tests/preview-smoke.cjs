@@ -11,9 +11,9 @@ const { chromium } = require('playwright');
     await page.route('https://mock-shahin.test/chat',route=>{
       const message=route.request().postDataJSON()?.message||'';
       const payload=message==='اختبار تنفيذ إنشاء وحدة'
-        ?{reply:'مقترح إنشاء وحدة اختبار.',action:{type:'create_unit',template:'وحدة أرضية ضلفتين',name:'وحدة اختبار شاهين',width:91,height:72,depth:58,doors:2,shelves:2,drawers:1}}
+        ?{reply:'مقترح إنشاء وحدة اختبار.',action:{type:'create_unit',template:'وحدة أرضية ضلفتين',name:'وحدة اختبار شاهين',width:91,height:72,depth:58,doors:2.5,shelves:2.5,drawers:1.7}}
         :message==='اختبار تنفيذ تعديل وحدة'
-          ?{reply:'مقترح تعديل الوحدة الحالية.',action:{type:'update_unit',changes:{width:105,drawers:2}}}
+          ?{reply:'مقترح تعديل الوحدة الحالية.',action:{type:'update_unit',changes:{width:105,drawers:2.7}}}
         :message==='اختبار إضافة رف'
           ?{reply:'مقترح إضافة رف.',action:{type:'add_part',part_type:'shelf',zone_id:'zone-0-0'}}
         :message==='اختبار تعديل جزء'
@@ -683,7 +683,7 @@ const { chromium } = require('playwright');
         has3D:!!model.parts.length,hasCut:!!cut.length,hasCost:Number.isFinite(cost.cost)&&cost.cost>0,
         selectedIndex:S.sel,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.length};
     });
-    if(beforeCreate!==1||created.count!==2||created.name!=='وحدة اختبار شاهين'||created.width!==91||created.height!==72||created.depth!==58||created.drawers!==1||!created.has3D||!created.hasCut||!created.hasCost||created.stored!==2)
+    if(beforeCreate!==1||created.count!==2||created.name!=='وحدة اختبار شاهين'||created.width!==91||created.height!==72||created.depth!==58||created.doors!==2||created.shelves!==2||created.drawers!==1||!created.has3D||!created.hasCut||!created.hasCost||created.stored!==2)
       throw new Error('Shahin create-unit approval did not update model, preview, cut list, cost and persistence: '+JSON.stringify(created));
     await page.locator('#shahin-preview-input').fill('اختبار تنفيذ تعديل وحدة');
     const shahinLayout=await page.evaluate(()=>{const get=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return {rect:{x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom},display:cs.display,position:cs.position,top:cs.top,bottom:cs.bottom,height:cs.height,zIndex:cs.zIndex,pointerEvents:cs.pointerEvents,gridRow:cs.gridRow,flex:cs.flex}};const b=document.querySelector('#shahin-preview-form button'),r=b.getBoundingClientRect(),vv=window.visualViewport;return {innerHeight:window.innerHeight,visualViewport:vv?{height:vv.height,offsetTop:vv.offsetTop,scale:vv.scale}:null,scrollY:window.scrollY,panel:get('#shahin-preview-panel'),messages:get('#shahin-preview-messages'),quick:get('#shahin-preview-panel .sh-quick'),form:get('#shahin-preview-form'),button:get('#shahin-preview-form button'),hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML?.slice(0,250),grid:getComputedStyle(document.querySelector('#shahin-preview-panel')).gridTemplateRows}});
