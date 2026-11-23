@@ -2557,14 +2557,14 @@ function mount(root){
  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(240,host.clientHeight||360);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};resize();
  const ro=new ResizeObserver(resize);ro.observe(host);
  let dragging=null,dragWall='back',dragAlong=0,dragHeight=0;
+ const cameraPointers=new Map();let lastGesture=null;
  const updateRay=e=>{
   const r=renderer.domElement.getBoundingClientRect();
   pointer.set((e.clientX-r.left)/Math.max(1,r.width)*2-1,-((e.clientY-r.top)/Math.max(1,r.height))*2+1);
   raycaster.setFromCamera(pointer,camera);
  };
  const pick=e=>{
-  updateRay(e);
-  const objects=[];
+  updateRay(e);const objects=[];
   groups.forEach(g=>g.traverse(o=>{if(o.isMesh||o.isLineSegments)objects.push(o)}));
   return raycaster.intersectObjects(objects,false);
  };
@@ -2580,43 +2580,72 @@ function mount(root){
   let best=null;
   for(const q of candidates){
    const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(q.n,q.p),pt=new THREE.Vector3();
-   if(!raycaster.ray.intersectPlane(plane,pt))continue;
-   if(pt.y<0||pt.y>H)continue;
+   if(!raycaster.ray.intersectPlane(plane,pt)||pt.y<0||pt.y>H)continue;
    if(q.along==='x'?(pt.x<0||pt.x>W):(pt.z<0||pt.z>L))continue;
    const dist=raycaster.ray.origin.distanceTo(pt);
    if(!best||dist<best.dist)best={...q,pt,dist};
-  }
-  return best;
+  }return best;
+ };
+ const gestureSnapshot=()=>{
+  const pts=[...cameraPointers.values()];
+  if(pts.length===1)return {kind:'rotate',x:pts[0].x,y:pts[0].y};
+  if(pts.length>=2)return {kind:'pinch',distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),midX:(pts[0].x+pts[1].x)/2,midY:(pts[0].y+pts[1].y)/2};
+  return null;
  };
  renderer.domElement.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
-  const hits=pick(e),hit=hits.find(h=>h.object.userData.key);
-  if(!hit){controls.enabled=true;return}
-  const key=hit.object.userData.key,g=groups.get(key);if(!g)return;
-  e.preventDefault();e.stopPropagation();
-  controls.enabled=false;
-  dragging={key,g,moved:false,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId};
-  window.hwRoom3dSelect?.(key);
+  const hit=pick(e).find(h=>h.object.userData.key);
+  if(hit){
+   const key=hit.object.userData.key,g=groups.get(key);if(!g)return;
+   e.preventDefault();e.stopPropagation();controls.enabled=false;
+   dragging={key,g,moved:false,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId};
+   window.hwRoom3dSelect?.(key);
+  }else{
+   e.preventDefault();controls.enabled=false;
+   cameraPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   lastGesture=gestureSnapshot();
+  }
   try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}
  },{passive:false});
  renderer.domElement.addEventListener('pointermove',e=>{
-  if(!dragging||e.pointerId!==dragging.pointerId)return;
-  if(!dragging.moved&&Math.hypot(e.clientX-dragging.startX,e.clientY-dragging.startY)<4)return;
-  dragging.moved=true;
-  updateRay(e);
-  const hit=wallHit(),st=window.hwRoom3dState?.();if(!hit||!st)return;
-  const item=dragging.g.userData,w=item.w/100,h=item.h/100;
-  dragWall=hit.wall;
-  const wallLength=hit.along==='x'?st.W:st.L;
-  dragAlong=Math.max(0,Math.min(Math.max(0,wallLength-item.w),(hit.along==='x'?hit.pt.x:hit.pt.z)*100-item.w/2));
-  dragHeight=Math.max(0,Math.min(Math.max(0,st.H-item.h),hit.pt.y*100-h/2));
-  setPlacement(dragging.g,{...item,wall:dragWall,x:dragAlong,y:dragHeight},st);
- });
+  if(dragging&&e.pointerId===dragging.pointerId){
+   if(!dragging.moved&&Math.hypot(e.clientX-dragging.startX,e.clientY-dragging.startY)<4)return;
+   dragging.moved=true;updateRay(e);
+   const hit=wallHit(),st=window.hwRoom3dState?.();if(!hit||!st)return;
+   const item=dragging.g.userData,w=item.w/100,h=item.h/100;
+   dragWall=hit.wall;const wallLength=hit.along==='x'?st.W:st.L;
+   dragAlong=Math.max(0,Math.min(Math.max(0,wallLength-item.w),(hit.along==='x'?hit.pt.x:hit.pt.z)*100-item.w/2));
+   dragHeight=Math.max(0,Math.min(Math.max(0,st.H-item.h),hit.pt.y*100-h/2));
+   setPlacement(dragging.g,{...item,wall:dragWall,x:dragAlong,y:dragHeight},st);
+   return;
+  }
+  if(!cameraPointers.has(e.pointerId))return;
+  e.preventDefault();cameraPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const now=gestureSnapshot(),old=lastGesture;if(!now||!old){lastGesture=now;return}
+  const offset=camera.position.clone().sub(controls.target),spherical=new THREE.Spherical().setFromVector3(offset);
+  if(now.kind==='rotate'&&old.kind==='rotate'){
+   spherical.theta-=(now.x-old.x)*.008;
+   spherical.phi-=(now.y-old.y)*.008;
+   spherical.phi=Math.max(.08,Math.min(Math.PI*.49,spherical.phi));
+   offset.setFromSpherical(spherical);camera.position.copy(controls.target).add(offset);camera.lookAt(controls.target);
+  }else if(now.kind==='pinch'&&old.kind==='pinch'&&old.distance>1){
+   const factor=Math.max(.85,Math.min(1.18,old.distance/Math.max(1,now.distance)));
+   offset.multiplyScalar(factor);
+   const min=Math.max(.18,maxRoom*.035),max=Math.max(30,maxRoom*8);
+   offset.setLength(Math.max(min,Math.min(max,offset.length())));
+   camera.position.copy(controls.target).add(offset);camera.lookAt(controls.target);
+  }
+  lastGesture=now;
+ },{passive:false});
  const end=e=>{
-  if(!dragging||e.pointerId!==dragging.pointerId)return;
-  const d=dragging;dragging=null;controls.enabled=true;
+  if(dragging&&e.pointerId===dragging.pointerId){
+   const d=dragging;dragging=null;
+   if(d.moved)window.hwRoom3dMove?.(d.key,dragWall,Math.round(dragAlong),Math.round(dragHeight));
+  }
+  cameraPointers.delete(e.pointerId);
+  if(cameraPointers.size===0){lastGesture=null;controls.enabled=true}
+  else {controls.enabled=false;lastGesture=gestureSnapshot()}
   try{if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId)}catch{}
-  if(d.moved)window.hwRoom3dMove?.(d.key,dragWall,Math.round(dragAlong),Math.round(dragHeight));
  };
  renderer.domElement.addEventListener('pointerup',end);
  renderer.domElement.addEventListener('pointercancel',end);
