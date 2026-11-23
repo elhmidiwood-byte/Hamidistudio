@@ -2,10 +2,10 @@ const { chromium } = require('playwright');
 (async () => {
   const browser = await chromium.launch({headless:true});
   const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
-  const errors=[];
+  const errors=[],pageErrors=[],consoleErrors=[];
   page.on('dialog',dialog=>dialog.accept());
-  page.on('pageerror',e=>errors.push(e.message));
-  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  page.on('pageerror',e=>{pageErrors.push(e.message);errors.push(e.message)});
+  page.on('console',m=>{if(m.type()==='error'){consoleErrors.push(m.text());errors.push(m.text())}});
   try {
     await page.addInitScript(()=>{window.SHAHIN_API_URL='https://mock-shahin.test/chat'});
     await page.route('https://mock-shahin.test/chat',route=>{
@@ -1000,7 +1000,41 @@ const { chromium } = require('playwright');
     if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
       throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,browserErrors:errors.length}));
+    // Offline room regression: the app shell must load from the service-worker cache,
+    // and the room must retain its SVG fallback when the external Three.js CDN is unreachable.
+    await page.evaluate(async()=>{await navigator.serviceWorker.ready;S.tab='u';S.room=S.room||{};S.room.view=false;sv();r()});
+    await page.reload({waitUntil:'networkidle',timeout:60000});
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:15000});
+    await page.evaluate(()=>{S.tab='u';S.room=S.room||{};S.room.view=false;sv();r()});
+    const pageErrorsBeforeOffline=pageErrors.length,consoleErrorsBeforeOffline=consoleErrors.length;
+    const offlineContext=page.context();
+    await offlineContext.setOffline(true);
+    try{
+      await page.reload({waitUntil:'domcontentloaded',timeout:30000});
+      await page.waitForSelector('#m',{timeout:15000});
+      await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:15000});
+      await page.locator('[data-hw-room-toggle]').click();
+      await page.waitForSelector('#pv [data-room-fallback] svg',{timeout:15000});
+      const offlineRoomAudit=await page.evaluate(()=>({
+        serviceWorker:!!navigator.serviceWorker.controller,
+        fallback:!!document.querySelector('#pv [data-room-fallback] svg'),
+        room:!!document.querySelector('#pv [data-room-scene]'),
+        units:document.querySelectorAll('#pv .hw-room-units button').length
+      }));
+      if(!offlineRoomAudit.serviceWorker||!offlineRoomAudit.fallback||!offlineRoomAudit.room||!offlineRoomAudit.units)
+        throw new Error('Offline room fallback or cached app shell failed: '+JSON.stringify(offlineRoomAudit));
+    }finally{
+      await offlineContext.setOffline(false);
+    }
+    const offlinePageErrors=pageErrors.slice(pageErrorsBeforeOffline);
+    const offlineConsoleErrors=consoleErrors.slice(consoleErrorsBeforeOffline);
+    // Only the browser's expected disconnected-network message is tolerated offline.
+    // Never mask JavaScript/page errors or unrelated console errors during this phase.
+    const unexpectedOfflineConsoleErrors=offlineConsoleErrors.filter(message=>!/net::ERR_INTERNET_DISCONNECTED/i.test(message));
+    if(offlinePageErrors.length||unexpectedOfflineConsoleErrors.length)
+      throw new Error('Unexpected offline browser errors: '+JSON.stringify({pageErrors:offlinePageErrors,consoleErrors:unexpectedOfflineConsoleErrors,allOfflineConsoleErrors:offlineConsoleErrors}));
+    console.log('OFFLINE_ROOM_ERRORS '+JSON.stringify({pageErrors:offlinePageErrors,expectedNetworkErrors:offlineConsoleErrors}));
+    console.log(JSON.stringify({ok:true,offlineRoomFallback:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,browserErrors:errors.length-offlinePageErrors.length-offlineConsoleErrors.length,offlineNetworkErrors:offlineConsoleErrors.length}));
   } finally {
     await browser.close();
   }
