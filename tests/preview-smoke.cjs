@@ -720,8 +720,8 @@ const { chromium } = require('playwright');
         u.w=dims.w;u.w2=dims.w2;u.d=dims.d;
         const m=window.hwGetDesignModel(u),cut=gen(u,S.sel);
         for(const id of ['corner-top-b','corner-base-b']){
-          const part=m.parts.find(p=>p.id===id),row=cut.find(x=>x.hwPartId===id),expected=dims.d-m.geometry.t;
-          dimensionSweep.push({dims,id,expected,modelWidth:part?.width??null,cutWidth:row?.w??null,pass:!!part&&!!row&&Math.abs(part.width-expected)<.01&&Math.abs(row.w-expected)<.01});
+          const part=m.parts.find(p=>p.id===id),row=cut.find(x=>x.hwPartId===id),expectedWidth=dims.d-m.geometry.t,expectedDepth=dims.w2-dims.d-m.geometry.t,expectedCut=[Math.max(expectedWidth,expectedDepth),Math.min(expectedWidth,expectedDepth)];
+          dimensionSweep.push({dims,id,expectedWidth,expectedCut,modelWidth:part?.width??null,modelDepth:part?.depth??null,cut:[row?.l??null,row?.w??null],pass:!!part&&!!row&&Math.abs(part.width-expectedWidth)<.01&&Math.abs(part.depth-expectedDepth)<.01&&Math.abs(row.l-expectedCut[0])<.01&&Math.abs(row.w-expectedCut[1])<.01});
         }
       }
       u.w=100;u.w2=120;u.d=58;
