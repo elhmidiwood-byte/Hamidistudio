@@ -792,7 +792,7 @@ const { chromium } = require('playwright');
               }
             }
           }
-          if(strategy==='grain'&&placed.some(x=>x.w>x.h+.001))failures.push({strategy,batch,error:'grain-locked piece rotated'});
+          if(strategy==='grain'&&placed.some(x=>x.w+.001<x.h))failures.push({strategy,batch,error:'grain-locked piece rotated'});
           cases++;
         }
       }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.cutManual=saved.manual;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.p.trim=saved.trim;S.p.kerf=saved.kerf}
