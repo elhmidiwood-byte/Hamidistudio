@@ -19,6 +19,15 @@ vm.runInNewContext(
   parserSandbox
 );
 const freeDesignFallback = parserSandbox.__testFallback;
+const timeoutStart = workerSource.indexOf('async function runWithTimeout(');
+const timeoutEnd = workerSource.indexOf('\nfunction extractModelText(', timeoutStart);
+if (timeoutStart < 0 || timeoutEnd < 0) throw new Error('Could not locate bounded AI timeout helper');
+const timeoutSandbox = { setTimeout, clearTimeout };
+vm.runInNewContext(
+  workerSource.slice(timeoutStart, timeoutEnd) +
+  '\nglobalThis.__testRunWithTimeout = runWithTimeout;',
+  timeoutSandbox
+);
 const kinds = node => !node || typeof node !== 'object'
   ? []
   : [node.kind, ...Object.keys(node).filter(k => ['top','bottom','left','right','middle','center'].includes(k)).flatMap(k => kinds(node[k]))].filter(Boolean);
@@ -67,6 +76,8 @@ assert.equal(
 );
 console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shelf count, doors/drawers semantics, missing dimensions, question-only intent');
 (async () => {
+  await assert.rejects(timeoutSandbox.__testRunWithTimeout(new Promise(() => {}), 5), /AI inference timed out after 5ms/);
+  console.log('SHAHIN_AI_TIMEOUT_TEST passed: stalled inference rejects on schedule');
   const browser = await chromium.launch({headless:true});
   const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
   const errors=[];
