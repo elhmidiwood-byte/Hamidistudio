@@ -361,6 +361,15 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(rotationAudit.error||rotationAudit.after!==rotationAudit.expected||rotationAudit.stored!==rotationAudit.expected)
       throw new Error('Room rotation must update and persist the selected unit orientation: '+JSON.stringify(rotationAudit));
+    const collisionGuardAudit=await page.evaluate(()=>{
+      const state=window.hwRoom3dState?.(),items=state?.items||[],a=items.find(x=>!x.floor),b=items.find(x=>!x.floor&&x.key!==a?.key&&x.wall===a?.wall);
+      if(!a||!b)return {skipped:true};
+      const before=window.hwRoom3dState().items.find(x=>x.key===a.key),attemptX=b.x+Math.max(0,Math.min(b.w,a.w))/2;
+      window.hwRoom3dMove(a.key,b.wall,attemptX,b.y);
+      const after=window.hwRoom3dState().items.find(x=>x.key===a.key);
+      return {before:{x:before.x,y:before.y},after:{x:after.x,y:after.y},rejected:Math.abs(after.x-before.x)<.001&&Math.abs(after.y-before.y)<.001};
+    });
+    if(!collisionGuardAudit.skipped&&!collisionGuardAudit.rejected)throw new Error('Room editor accepted an overlapping placement: '+JSON.stringify(collisionGuardAudit));
     const cornerClearanceAudit=await page.evaluate(()=>{
       const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor);
       if(!item)return {skipped:true};
@@ -491,7 +500,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const rect=c.getBoundingClientRect();let choice=null,checks=[];
       for(const unit of audit){
         const points=(unit.wallDropPoints||[]).map(x=>({...x,hit:window.hwRoom3dWallHitAudit?.(x.x,x.y)||null}));
-        const target=points.find(x=>x.wall!==unit.wall&&x.visible&&x.hit?.chosen?.wall===x.wall);
+        const placed=window.hwRoom3dState?.()?.items?.find(x=>x.key===unit.key);const target=points.find(x=>{if(!placed||x.wall===unit.wall||!x.visible||x.hit?.chosen?.wall!==x.wall)return false;const st=window.hwRoom3dState?.(),wallLength=(x.wall==='back'||x.wall==='front'?st?.W:st?.L)||0,edge=Math.min(5,Math.max(0,(wallLength-placed.w)/2)),along=(x.wall==='back'||x.wall==='front'?x.hit.chosen.point[0]:x.hit.chosen.point[2])*100,placeX=Math.max(edge,Math.min(Math.max(edge,wallLength-placed.w-edge),along-placed.w/2));return window.hwRoom3dCanPlace?.(placed.key,x.wall,placeX,placed.y,placed.rotation)!==false;});
         if(!target)continue;
         // Keep the intended item draggable when another unit shares its ray.
         window.hwRoom3dSelect?.(unit.key);
