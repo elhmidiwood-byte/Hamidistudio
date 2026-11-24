@@ -37,6 +37,11 @@ assert(appSource.includes('controls.enablePan=true') && appSource.includes('THRE
 assert(appSource.includes('HW_ROOM_WORKSPACE_EXPANSION_V1') && appSource.includes('grid-column:1/-1') && appSource.includes('height:clamp(620px,78vh,960px)'), 'Desktop room workspace must expand across the available layout and use a larger viewport');
 assert(appSource.includes('data-room-control="zoom-in"') && appSource.includes('data-room-control="zoom-out"') && appSource.includes('data-room-control="home"') && appSource.includes('data-room-control="fullscreen"'), 'Room preview must expose accessible zoom, reset, and fullscreen controls on mobile');
 assert(appSource.includes('height:clamp(420px,66svh,680px)') && appSource.includes('root.requestFullscreen'), 'Mobile room preview must have a larger responsive canvas and fullscreen support');
+assert(appSource.includes('HW_ROOM_VISUAL_FIT_V2') && appSource.includes('height:clamp(700px,84vh,1100px)') && appSource.includes('height:clamp(520px,72svh,760px)'), 'Room preview must use a genuinely larger responsive canvas on desktop and mobile');
+assert(appSource.includes('maxRoom*.84,maxRoom*.60,maxRoom*.70') && appSource.includes('insideSpan*.16'), 'Room camera must start closer to the room and allow a useful zoom range');
+assert(appSource.includes('hwOrthoWood') && appSource.includes('vector-effect="non-scaling-stroke"') && appSource.includes("isShelf?'#d0a574'"), 'Three-angle design views must show wood grain and visible board/shelf edges instead of flat brown blocks');
+assert(appSource.includes(String.raw`!/^door\d+$/.test(p.id)`), 'Interior orthographic preview must correctly filter numeric door part IDs');
+assert(appSource.includes('Canonical unit thumbnail refresh skipped') && appSource.includes("if(S.tab==='u')r()"), 'Unit catalog must repaint after the canonical thumbnail renderer becomes available');
 assert(!appSource.includes('اتجاه عروق القطعة') && !appSource.includes('grainAxis'), 'Manual cutting must not ask the user to choose grain direction');
 
 // Exercise the exact production fallback parser, not a copied test implementation.
@@ -395,6 +400,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(floorPlacement!==0) throw new Error('Default room unit must be placed on the floor: '+floorPlacement);
     const floorMeshAudit=await page.evaluate(()=>typeof window.hwRoom3dAudit==='function'?window.hwRoom3dAudit():null);
     if(!Array.isArray(floorMeshAudit)||!floorMeshAudit.length||floorMeshAudit.some(x=>!Number.isFinite(x.minY)||Math.abs(x.minY-x.requestedY)>.0015))throw new Error('Every rendered unit must physically meet its requested floor/height plane: '+JSON.stringify(floorMeshAudit));
+    // Keep pointer coordinates inside the viewport after the larger room canvas changes the page scroll position.
+    await page.locator('[data-room-scene]').evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));
+    await page.waitForTimeout(120);
     // Exercise a real browser pointer gesture on the room canvas, not only the placement API.
     const realDragSetup=await page.evaluate(()=>{
       const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor),audit=item&&window.hwRoom3dAudit?.().find(x=>x.key===item.key);
