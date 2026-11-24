@@ -1023,6 +1023,31 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(catalogDimensionSweep.cases<540||catalogDimensionSweep.failures.length)
       throw new Error('Catalog dimension stress sweep failed: '+JSON.stringify(catalogDimensionSweep));
     console.log('CATALOG_DIMENSION_STRESS_AUDIT '+JSON.stringify(catalogDimensionSweep));
+    // A real mixed-furniture project must calculate ten different units together,
+    // preserve every unit's geometry/cut rows, and keep one consistent total cost.
+    const tenUnitProjectAudit=await page.evaluate(()=>{
+      const saved={units:S.u,sel:S.sel,strategy:S.cutStrategy,mode:S.cutMode};
+      const names=['مكتب بدرجين','سرير 140 (راسية عالية)','دولاب 4 ضلف','جزامة (أحذية)','مكتبة بأدراج سفلية','كونسول بدرجين','بوفيه بأدراج','وحدة تلفزيون معلقة','كاونتر كاشير','نيش ضلف زجاج'];
+      try{
+        const missing=names.filter(name=>!Object.prototype.hasOwnProperty.call(TPL,name));
+        if(missing.length)return {missing,units:0,failures:[]};
+        S.u=names.map(name=>{const u=nu(name,TPL[name]);u.q=1;u.hw3dDims={};u.hw3dAdds=[];u.hwRemoved={};return u});
+        S.sel=0;S.cutMode='auto';S.cutStrategy='grain';
+        const failures=[],models=S.u.map((u,i)=>({name:u.n,parts:window.hwGetDesignModel(u)?.parts||[],cuts:gen(u,i)}));
+        models.forEach(m=>{
+          if(!m.parts.length)failures.push({name:m.name,error:'missing 3D parts'});
+          if(!m.cuts.length||m.cuts.some(p=>![p.l,p.w,p.q].every(Number.isFinite)||p.l<=0||p.w<=0||p.q<=0))failures.push({name:m.name,error:'invalid cut rows'});
+        });
+        const result=calc(),verified=Object.entries(result.A).map(([id,plan])=>({material:id,boards:plan?.s?.length||0,unfit:plan?.un?.length||0,errors:plan?verify(plan):-1}));
+        if(result.rows.length!==10||!Number.isFinite(result.cost)||result.cost<=0||!Number.isFinite(result.sell)||result.unfitCount!==0||result.rows.some(x=>!Number.isFinite(x.cost))||Math.abs(result.rows.reduce((sum,x)=>sum+x.cost,0)-result.cost)>.02)
+          failures.push({error:'mixed project costing/cut totals mismatch',rows:result.rows.length,cost:result.cost,sell:result.sell,unfit:result.unfitCount,rowTotal:result.rows.reduce((sum,x)=>sum+x.cost,0)});
+        if(verified.some(x=>x.unfit||x.errors))failures.push({error:'mixed project cut plan invalid',verified});
+        return {units:S.u.length,uniqueNames:new Set(S.u.map(u=>u.n)).size,parts:models.reduce((n,m)=>n+m.parts.length,0),cutRows:models.reduce((n,m)=>n+m.cuts.length,0),boards:result.nS,cost:result.cost,sell:result.sell,unfit:result.unfitCount,verified,failures};
+      }finally{S.u=saved.units;S.sel=saved.sel;S.cutStrategy=saved.strategy;S.cutMode=saved.mode;sv();r()}
+    });
+    if(tenUnitProjectAudit.units!==10||tenUnitProjectAudit.uniqueNames!==10||tenUnitProjectAudit.failures.length)
+      throw new Error('Ten-unit mixed furniture project audit failed: '+JSON.stringify(tenUnitProjectAudit));
+    console.log('TEN_UNIT_PROJECT_AUDIT '+JSON.stringify(tenUnitProjectAudit));
     // Audit every office/library catalog entry: all must resolve to a real template,
     // and desks/tables must use dedicated, furniture-appropriate geometry.
     const officeAudit=await page.evaluate(()=>{
