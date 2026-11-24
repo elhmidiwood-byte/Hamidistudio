@@ -391,6 +391,36 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(floorPlacement!==0) throw new Error('Default room unit must be placed on the floor: '+floorPlacement);
     const floorMeshAudit=await page.evaluate(()=>typeof window.hwRoom3dAudit==='function'?window.hwRoom3dAudit():null);
     if(!Array.isArray(floorMeshAudit)||!floorMeshAudit.length||floorMeshAudit.some(x=>!Number.isFinite(x.minY)||Math.abs(x.minY-x.requestedY)>.0015))throw new Error('Every rendered unit must physically meet its requested floor/height plane: '+JSON.stringify(floorMeshAudit));
+    // Exercise a real browser pointer gesture on the room canvas, not only the placement API.
+    const realDragSetup=await page.evaluate(()=>{
+      const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor),audit=item&&window.hwRoom3dAudit?.().find(x=>x.key===item.key);
+      if(!item||!audit?.screenCenter?.visible)return {error:'no visible wall-mounted unit'};
+      const source=audit.screenCenter,sourceHits=window.hwRoom3dPointerAudit?.(source.x,source.y)||[];
+      if(!sourceHits.some(x=>x.key===item.key))return {error:'unit front face is not pickable',source,sourceHits};
+      const sourceWall=window.hwRoom3dWallHitAudit?.(source.x,source.y)?.chosen;
+      if(!sourceWall)return {error:'source wall ray did not resolve',source};
+      const sign=w=>w==='front'||w==='left'?-1:1;
+      const targets=(audit.wallDropPoints||[]).filter(p=>p.wall!==item.wall).map(p=>({point:p,hit:window.hwRoom3dWallHitAudit?.(p.x,p.y)?.chosen})).filter(x=>x.hit?.wall===x.point.wall).map(x=>{
+        const a=x.hit.along==='x'?x.hit.point[0]:x.hit.point[2],b=sourceWall.along==='x'?sourceWall.point[0]:sourceWall.point[2];
+        const off=(item.x+item.w/2-b*100)*sign(item.wall)*sign(x.point.wall),along=a*100-item.w/2+off;
+        return {...x,along,valid:window.hwRoom3dCanPlace?.(item.key,x.point.wall,along,item.y,item.rotation)!==false};
+      }).filter(x=>x.valid);
+      const target=targets[0];if(!target)return {error:'no visible collision-free target wall',source,sourceWall,targets:targets.length};
+      return {key:item.key,original:{wall:item.wall,x:item.x,y:item.y,rotation:item.rotation},source:{x:source.x,y:source.y},target:{x:target.point.x,y:target.point.y,wall:target.point.wall}};
+    });
+    if(realDragSetup.error)throw new Error('Real room drag setup failed: '+JSON.stringify(realDragSetup));
+    await page.mouse.move(realDragSetup.source.x,realDragSetup.source.y);
+    await page.mouse.down();
+    await page.mouse.move(realDragSetup.target.x,realDragSetup.target.y,{steps:14});
+    await page.mouse.up();
+    await page.waitForTimeout(180);
+    const realDragResult=await page.evaluate(key=>{
+      const item=window.hwRoom3dState?.()?.items?.find(x=>x.key===key),finish=window.hwRoom3dDragDebug?.lastFinish;
+      return {item:item?{wall:item.wall,x:item.x,y:item.y}:null,finish,history:(window.hwRoom3dDragHistory||[]).slice(-4)};
+    },realDragSetup.key);
+    if(!realDragResult.finish||realDragResult.finish.cancelled||!realDragResult.finish.validMove||realDragResult.item?.wall!==realDragSetup.target.wall)
+      throw new Error('A real mouse drag must move a selected cabinet to the visible target wall: '+JSON.stringify({setup:realDragSetup,result:realDragResult}));
+    await page.evaluate(({key,original})=>window.hwRoom3dMove?.(key,original.wall,original.x,original.y,original.rotation),realDragSetup);
     const wallFaceAudit=floorMeshAudit.filter(x=>!x.floor);
     if(wallFaceAudit.some(x=>!Number.isFinite(x.wallClearance)||Math.abs(x.wallClearance-.002)>.0015))throw new Error('Every wall-mounted unit must remain flush to the interior wall face after rotation: '+JSON.stringify(wallFaceAudit));
     const longDoorGeometryAudit=await page.evaluate(()=>{
