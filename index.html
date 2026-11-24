@@ -878,20 +878,20 @@ function rmInit(){
  let changed=false;
  Object.keys(R.p).forEach(k=>{if(!keys.has(k)){delete R.p[k];changed=true}});
  const occupied={back:[],right:[],front:[],left:[],floor:[]},gap=2;
- const dims=it=>({w:Math.max(1,+it.u.w||60),h:Math.max(1,it.u.ty==='bed'?(+FD(it.u)||+it.u.d||200):(+it.u.h||80)),floor:it.u.ty==='bed'});
+ const dims=it=>{const p=R.p[it.key]||{},floor=it.u.ty==='bed';let w=Math.max(1,+it.u.w||60),h=Math.max(1,floor?(+FD(it.u)||+it.u.d||200):(+it.u.h||80));if(floor&&Math.abs((+p.rot||0)%180)===90)[w,h]=[h,w];return {w,h,floor}};
  const fits=(wall,x,z,w,h,floor=false,current=null)=>{
   const clearance=o=>current?.u?.hwKitchenLayout?.projectId&&o.projectId===current.u.hwKitchenLayout.projectId?0:gap;
   if(floor){if(x<-.001||z<-.001||x+w>R.W+.001||z+h>R.L+.001)return false;return !occupied.floor.some(o=>{const g=clearance(o);return !(x+w+g<=o.x||o.x+o.w+g<=x||z+h+g<=o.z||o.z+o.h+g<=z)})}
-  const limit=(wall==='back'||wall==='front')?R.W:R.L;
-  if(x<-.001||z<-.001||x+w>limit+.001||z+h>R.H+.001)return false;
+  const limit=(wall==='back'||wall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-w)/2));
+  if(x<edge-.001||z<-.001||x+w>limit-edge+.001||z+h>R.H+.001)return false;
   return !occupied[wall].some(o=>{const g=clearance(o);return !(x+w+g<=o.x||o.x+o.w+g<=x||z+h+g<=o.z||o.z+o.h+g<=z)});
  };
  const findFree=(w,h,preferred,floor=false,current=null)=>{
   if(floor){const used=occupied.floor,xs=[...new Set([0,...used.map(o=>o.x+o.w+gap)])].sort((a,b)=>a-b),zs=[...new Set([0,...used.map(o=>o.z+o.h+gap)])].sort((a,b)=>a-b);for(const z of zs)for(const x of xs)if(fits('floor',x,z,w,h,true,current))return {wall:'floor',x,z};return null}
   const order=preferred?[preferred,...walls.filter(x=>x!==preferred)]:walls;
   for(const wall of order){
-   const used=occupied[wall],limit=(wall==='back'||wall==='front')?R.W:R.L;
-   const xs=[...new Set([0,...used.map(o=>o.x+o.w+gap)])].sort((a,b)=>a-b);
+   const used=occupied[wall],limit=(wall==='back'||wall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-w)/2));
+   const xs=[...new Set([edge,...used.map(o=>o.x+o.w+gap)])].sort((a,b)=>a-b);
    const zs=[...new Set([0,...used.map(o=>o.z+o.h+gap)])].sort((a,b)=>a-b);
    for(const z of zs)for(const x of xs)if(fits(wall,x,z,w,h,false,current))return {wall,x,z};
   }
@@ -904,8 +904,11 @@ function rmInit(){
   const p=R.p[it.key];if(!p)return;
   const {w,h,floor}=dims(it),wall=floor?'floor':(walls.includes(p.wall)?p.wall:'back');
   p.wall=wall;
-  const limit=floor?R.W:((wall==='back'||wall==='front')?R.W:R.L);
-  p.x=rmClamp(p.x,limit-w);p.z=rmClamp(p.z,(floor?R.L:R.H)-h);
+  const allowedRot=floor?[0,90,180,270]:[0,180],rot=((Number(p.rot)||0)%360+360)%360;
+  if(!allowedRot.includes(rot)){p.rot=0;changed=true}else if(p.rot!==rot){p.rot=rot;changed=true}
+  const limit=floor?R.W:((wall==='back'||wall==='front')?R.W:R.L),edge=floor?0:Math.min(5,Math.max(0,(limit-w)/2));
+  p.x=Math.max(edge,Math.min(Math.max(edge,limit-w-edge),+p.x||0));p.z=rmClamp(p.z,(floor?R.L:R.H)-h);
+  if(!floor&&p.z<8)p.z=0;
   if(!fits(wall,p.x,p.z,w,h,floor,it)){
    const next=findFree(w,h,wall,floor,it);
    if(next){R.p[it.key]=next;changed=true}
@@ -925,7 +928,7 @@ function rmInit(){
  if(changed&&typeof sv==='function')sv();
  return I;
 }
-const rmDim=x=>({w:Math.max(1,+x.u.w||60),h:Math.max(1,x.u.ty==='bed'?(+FD(x.u)||+x.u.d||200):(+x.u.h||80)),d:Math.max(1,+FD(x.u)||55),floor:x.u.ty==='bed'});
+const rmDim=x=>{let w=Math.max(1,+x.u.w||60),h=Math.max(1,x.u.ty==='bed'?(+FD(x.u)||+x.u.d||200):(+x.u.h||80));const floor=x.u.ty==='bed';if(floor&&Math.abs((+S.room?.p?.[x.key]?.rot||0)%180)===90)[w,h]=[h,w];return {w,h,d:Math.max(1,+FD(x.u)||55),floor}};
 const rmSafe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rmRoomSvgMarkup(){
  const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),W=R.W,L=R.L,H=R.H,scale=Math.min(690/((W+L)*.72),390/(H*.86+(W+L)*.35)),angle=((rmCamera%4)+4)%4*Math.PI/2,cx=W/2,cy=L/2;
@@ -964,12 +967,12 @@ function rm3dMarkup(){
  const R=S.room||{W:400,L:300,H:270};
  return '<div class="hw-room-svg" data-room-scene style="position:relative;height:clamp(300px,58vh,520px);min-height:300px;overflow:hidden;background:#eee9df"><div data-room-canvas style="position:absolute;inset:0"></div>'+rmRoomSvgMarkup()+'<div style="position:absolute;left:8px;top:8px;padding:5px 8px;border-radius:7px;background:#ffffffd9;color:#51432f;font-size:11px;pointer-events:none">'+R.W+' × '+R.L+' × '+R.H+' سم</div><span style="display:none">'+R.W+' × '+R.L+' × '+R.H+' سم</span></div>';
 }
-window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),finish=window.hwGetRoomFinishData?.()||{key:'5085',texture:null,colors:['#a77b50','#735034','#d0a574']};return {W:R.W,L:R.L,H:R.H,selected:rmSel,finish,items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0},model=window.hwGetDesignModel?.(it.u),dims=model?.dimensions||{width:+it.u.w||60,height:+it.u.h||80,depth:+FD(it.u)||55};return {key:it.key,name:it.n,w:dims.width,h:dims.height,d:dims.depth,parts:model?.parts||[],floor:it.u.ty==='bed',wall:p.wall||'back',x:+p.x||0,y:+p.z||0}})}};
+window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),finish=window.hwGetRoomFinishData?.()||{key:'5085',texture:null,colors:['#a77b50','#735034','#d0a574']};return {W:R.W,L:R.L,H:R.H,selected:rmSel,finish,items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0},model=window.hwGetDesignModel?.(it.u),dims=model?.dimensions||{width:+it.u.w||60,height:+it.u.h||80,depth:+FD(it.u)||55};return {key:it.key,name:it.n,w:dims.width,h:dims.height,d:dims.depth,parts:model?.parts||[],floor:it.u.ty==='bed',wall:p.wall||'back',x:+p.x||0,y:+p.z||0,rotation:+p.rot||0,projectId:it.u.hwKitchenLayout?.projectId||null}})}};
 window.hwRoom3dSelect=key=>{rmSel=key;const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()};
-window.hwRoom3dMove=(key,wall,along,height)=>{const R=S.room||{},p=R.p?.[key],it=rmI().find(x=>x.key===key);if(!p||!it)return;const dims=rmDim(it);if(dims.floor){p.wall='floor';p.x=rmClamp(along,R.W-dims.w);if(Number.isFinite(+height))p.z=rmClamp(height,R.L-dims.h)}else{p.wall=['back','front','left','right'].includes(wall)?wall:'back';const wallLength=(p.wall==='back'||p.wall==='front')?R.W:R.L;p.x=rmClamp(along,wallLength-dims.w);if(Number.isFinite(+height))p.z=rmClamp(height,R.H-dims.h)}p.manual=true;rmUpdatePlacement()};
+window.hwRoom3dMove=(key,wall,along,height,rotation)=>{const R=S.room||{},p=R.p?.[key],it=rmI().find(x=>x.key===key);if(!p||!it)return;if(Number.isFinite(+rotation))p.rot=((+rotation%360)+360)%360;const dims=rmDim(it);if(dims.floor){p.wall='floor';p.x=rmClamp(along,R.W-dims.w);if(Number.isFinite(+height))p.z=rmClamp(height,R.L-dims.h)}else{p.wall=['back','front','left','right'].includes(wall)?wall:'back';const wallLength=(p.wall==='back'||p.wall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(wallLength-dims.w)/2));p.x=Math.max(edge,Math.min(Math.max(edge,wallLength-dims.w-edge),+along||0));if(Number.isFinite(+height))p.z=rmClamp(height,R.H-dims.h);if(p.z<8)p.z=0}p.manual=true;rmUpdatePlacement()};
 function rmPanelHTML(){const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),p=rmSel&&R.p[rmSel],it=I.find(x=>x.key===rmSel);
  const posBtns='',floorBed=it?.u?.ty==='bed';
- return '<div class="hw-room-panel"><details class="hw-room-dim-menu"><summary>مقاسات الغرفة</summary><div class="hw-room-dims"><label>عرض الغرفة<input type="number" min="100" value="'+R.W+'" data-rm-dim="W" onchange="rmSetDim(\'W\',this.value)"></label><label>طول الغرفة<input type="number" min="100" value="'+R.L+'" data-rm-dim="L" onchange="rmSetDim(\'L\',this.value)"></label><label>ارتفاع الغرفة<input type="number" min="200" value="'+R.H+'" data-rm-dim="H" onchange="rmSetDim(\'H\',this.value)"></label></div></details><b>1- اختار الوحدة</b><div class="hw-room-units">'+I.map(x=>'<button type="button" class="'+(x.key===rmSel?'on':'')+'" data-rm-select="'+rmSafe(x.key)+'">'+rmSafe(x.n)+'</button>').join('')+'</div>'+(p&&it?'<div class="hw-room-position"><b>مكان الوحدة</b><label>المسافة '+(floorBed?'من جانب الغرفة':'على الحيطة')+' (سم)<input type="number" min="0" value="'+(+p.x||0)+'" data-rm-pos="x" onchange="rmSetPos(\'x\',this.value)"></label><label>'+(floorBed?'المسافة من مقدمة الغرفة (سم)':'ارتفاع الوحدة من الأرض (سم)')+'<input type="number" min="0" value="'+(+p.z||0)+'" data-rm-pos="z" onchange="rmSetPos(\'z\',this.value)"></label><small>المقاس: '+it.u.w+' × '+it.u.h+' × '+FD(it.u)+' سم</small></div>':'<div class="mu">اختار وحدة من القائمة علشان تحدد مكانها.</div>')+'<div class="hw-room-actions" aria-label="زوايا الكاميرا"><button type="button" data-rm-camera="home">منظور حر</button><button type="button" data-rm-camera="front">أمامي</button><button type="button" data-rm-camera="side">جانبي</button><button type="button" data-rm-camera="top">علوي</button></div><small style="display:block;margin-top:7px;color:#76664f">بإصبع واحد لفّ الغرفة، وبإصبعين قرّب أو بعّد وحرّك المنظور. اسحب الوحدة لنقلها بين الحيطان، وعدّل مكانها بالأرقام عند الحاجة.</small></div>'}
+ return '<div class="hw-room-panel"><details class="hw-room-dim-menu"><summary>مقاسات الغرفة</summary><div class="hw-room-dims"><label>عرض الغرفة<input type="number" min="100" value="'+R.W+'" data-rm-dim="W" onchange="rmSetDim(\'W\',this.value)"></label><label>طول الغرفة<input type="number" min="100" value="'+R.L+'" data-rm-dim="L" onchange="rmSetDim(\'L\',this.value)"></label><label>ارتفاع الغرفة<input type="number" min="200" value="'+R.H+'" data-rm-dim="H" onchange="rmSetDim(\'H\',this.value)"></label></div></details><b>1- اختار الوحدة</b><div class="hw-room-units">'+I.map(x=>'<button type="button" class="'+(x.key===rmSel?'on':'')+'" data-rm-select="'+rmSafe(x.key)+'">'+rmSafe(x.n)+'</button>').join('')+'</div>'+(p&&it?'<div class="hw-room-position"><b>مكان الوحدة</b><label>المسافة '+(floorBed?'من جانب الغرفة':'على الحيطة')+' (سم)<input type="number" min="0" value="'+(+p.x||0)+'" data-rm-pos="x" onchange="rmSetPos(\'x\',this.value)"></label><label>'+(floorBed?'المسافة من مقدمة الغرفة (سم)':'ارتفاع الوحدة من الأرض (سم)')+'<input type="number" min="0" value="'+(+p.z||0)+'" data-rm-pos="z" onchange="rmSetPos(\'z\',this.value)"></label><small>المقاس: '+it.u.w+' × '+it.u.h+' × '+FD(it.u)+' سم</small><button type="button" data-rm-rotate style="margin-top:8px">↻ '+(floorBed?'تدوير 90°':'عكس الاتجاه 180°')+'</button></div>':'<div class="mu">اختار وحدة من القائمة علشان تحدد مكانها.</div>')+'<div class="hw-room-actions" aria-label="زوايا الكاميرا"><button type="button" data-rm-camera="home">منظور حر</button><button type="button" data-rm-camera="front">أمامي</button><button type="button" data-rm-camera="side">جانبي</button><button type="button" data-rm-camera="top">علوي</button></div><small style="display:block;margin-top:7px;color:#76664f">بإصبع واحد لفّ الغرفة، وبإصبعين قرّب أو بعّد وحرّك المنظور. اسحب الوحدة لنقلها بين الحيطان، وعدّل مكانها بالأرقام عند الحاجة.</small></div>'}
 function rmUpdatePlacement(){sv();const panel=document.querySelector('#pv .hw-room-panel');if(panel)panel.outerHTML=rmPanelHTML();if(S.room?.view)requestAnimationFrame(()=>window.hwRoom3dRefresh?.())}
 function rmSetDim(k,v){S.room=S.room||{};const R=S.room;R[k]=Math.max(k==='H'?200:100,+v||(k==='H'?270:400));const I=rmInit();I.forEach(it=>{const p=R.p[it.key];if(!p)return;const d=rmDim(it),floor=d.floor,alongMax=Math.max(0,(floor?R.W:(['back','front'].includes(p.wall)?R.W:R.L))-d.w);p.x=Math.max(0,Math.min(alongMax,+p.x||0));p.z=Math.max(0,Math.min(Math.max(0,(floor?R.L:R.H)-d.h),+p.z||0))});sv();rp()}
 function rmSetPos(k,v){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;if(k==='wall'&&it.u.ty!=='bed'){p.wall=v;p.x=0}else if(k==='x'||k==='z'){const d=rmDim(it),floor=d.floor,max=k==='x'?Math.max(0,(floor?S.room.W:(['back','front'].includes(p.wall)?S.room.W:S.room.L))-d.w):Math.max(0,(floor?S.room.L:S.room.H)-d.h);p[k]=Math.max(0,Math.min(max,+v||0));p.manual=true}rmUpdatePlacement()}
@@ -977,6 +980,7 @@ function rmStep(delta){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel
 function rmSetWall(wall){rmSetPos('wall',wall)}
 function rmAutoBtn(){const R=S.room,I=rmInit(),walls=['back','right','front','left'],used={back:0,right:0,front:0,left:0},floorUsed=[];R.p={};let wi=0;I.forEach(it=>{const d=rmDim(it),w=d.w;if(d.floor){let placed=null;for(let z=0;z<=R.L-d.h&&!placed;z+=5)for(let x=0;x<=R.W-w&&!placed;x+=5)if(!floorUsed.some(o=>!(x+w+2<=o.x||o.x+o.w+2<=x||z+d.h+2<=o.z||o.z+o.h+2<=z)))placed={wall:'floor',x,z};R.p[it.key]=placed||{wall:'floor',x:0,z:0,overlap:true};floorUsed.push({x:R.p[it.key].x,z:R.p[it.key].z,w,h:d.h});return}let tries=0;while(tries<4){const wall=walls[wi%4],limit=(wall==='back'||wall==='front'?R.W:R.L);if(used[wall]+w<=limit){R.p[it.key]={wall,x:used[wall],z:0};used[wall]+=w+2;break}wi++;tries++}if(!R.p[it.key])R.p[it.key]={wall:walls[wi%4],x:0,z:0};});rmSel=I[0]?.key||null;rmUpdatePlacement()}
 function rmSelect(k){rmSel=k;rmUpdatePlacement()}
+function rmRotateSelected(){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;const step=it.u.ty==='bed'?90:180;p.rot=(((+p.rot||0)+step)%360);p.manual=true;rmUpdatePlacement()}
 /* ===== طلب خامات من الحميدي (واتساب) ===== */
 const WA_NO='201013495803';
 function ordAuto(){
@@ -2304,6 +2308,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   const auto=ev.target.closest('[data-rm-auto]');if(auto){ev.preventDefault();ev.stopImmediatePropagation();rmAutoBtn();return}
   const wall=ev.target.closest('[data-rm-wall]');if(wall){ev.preventDefault();ev.stopImmediatePropagation();rmSetWall(wall.dataset.rmWall);return}
   const step=ev.target.closest('[data-rm-step]');if(step){ev.preventDefault();ev.stopImmediatePropagation();rmStep(+step.dataset.rmStep||0);return}
+  const rotate=ev.target.closest('[data-rm-rotate]');if(rotate){ev.preventDefault();ev.stopImmediatePropagation();rmRotateSelected();return}
  },true);
  document.addEventListener('change',ev=>{
   const dim=ev.target.closest('[data-rm-dim]');if(dim){rmSetDim(dim.dataset.rmDim,dim.value);return}
@@ -2929,10 +2934,10 @@ function mount(root){
  };
  function setPlacement(g,item,s){
   const w=item.w/100,d=item.d/100,h=item.h/100;
-  if(item.floor){const along=THREE.MathUtils.clamp((Number(item.x)||0)/100,0,Math.max(0,s.W/100-w)),depth=THREE.MathUtils.clamp((Number(item.y)||0)/100,0,Math.max(0,s.L/100-d));g.position.set(along+w/2,0,depth+d/2);g.rotation.y=0;g.updateMatrixWorld(true);const floorBounds=new THREE.Box3().setFromObject(g);if(Number.isFinite(floorBounds.min.y))g.position.y+=-floorBounds.min.y+.0005;g.updateMatrixWorld(true);g.userData={...item,wall:'floor',x:along*100,y:depth*100};return}
+  if(item.floor){const angle=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360),swap=Math.abs(Math.sin(angle))>.5,fw=swap?d:w,fd=swap?w:d,along=THREE.MathUtils.clamp((Number(item.x)||0)/100,0,Math.max(0,s.W/100-fw)),depth=THREE.MathUtils.clamp((Number(item.y)||0)/100,0,Math.max(0,s.L/100-fd));g.position.set(along+fw/2,0,depth+fd/2);g.rotation.y=angle;g.updateMatrixWorld(true);const floorBounds=new THREE.Box3().setFromObject(g);if(Number.isFinite(floorBounds.min.y))g.position.y+=-floorBounds.min.y+.0005;g.updateMatrixWorld(true);g.userData={...item,wall:'floor',x:along*100,y:depth*100};return}
   const wall=['back','front','left','right'].includes(item.wall)?item.wall:'back';
-  const wallLength=(wall==='back'||wall==='front'?s.W:s.L)/100;
-  const along=THREE.MathUtils.clamp((Number(item.x)||0)/100,0,Math.max(0,wallLength-w));
+  const wallLength=(wall==='back'||wall==='front'?s.W:s.L)/100,edge=Math.min(.05,Math.max(0,(wallLength-w)/2));
+  const along=THREE.MathUtils.clamp((Number(item.x)||0)/100,edge,Math.max(edge,wallLength-w-edge));
   const height=THREE.MathUtils.clamp((Number(item.y)||0)/100,0,Math.max(0,s.H/100-h));
   let x,z,rot=0;
   const wallGap=.001;
@@ -2940,6 +2945,7 @@ function mount(root){
   else if(wall==='front'){x=along+w/2;z=s.L/100-d/2-wallGap;rot=Math.PI}
   else if(wall==='right'){x=s.W/100-d/2-wallGap;z=along+w/2;rot=-Math.PI/2}
   else{x=d/2+wallGap;z=along+w/2;rot=Math.PI/2}
+  rot+=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360);
   /* Align the complete world-space model bounds to the requested floor/height. This includes nested parts, handles and transformed geometry. */
   g.position.set(x,height,z);g.rotation.y=rot;g.updateMatrixWorld(true);
   const worldBounds=new THREE.Box3().setFromObject(g);
@@ -3032,7 +3038,7 @@ function mount(root){
   const key=hit.object.userData.key,g=groups.get(key);if(!g)return false;
   const original={...g.userData};window.hwRoom3dSelect?.(key);updateRay(e);
   const st=window.hwRoom3dState?.()||state,item=original,grabPoint=new THREE.Vector3();
-  if(item.floor){const gotFloor=raycaster.ray.intersectPlane(floorPlane,grabPoint),grabOffset=gotFloor?{along:item.x+item.w/2-grabPoint.x*100,height:item.y+item.d/2-grabPoint.z*100}:{along:0,height:0};dragWall='floor';dragAlong=Number(item.x)||0;dragHeight=Number(item.y)||0;dragCandidate={key,g,original,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,wall:'floor',grabOffset};return true}
+  if(item.floor){const angle=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360),swap=Math.abs(Math.sin(angle))>.5,fw=swap?item.d:item.w,fd=swap?item.w:item.d,gotFloor=raycaster.ray.intersectPlane(floorPlane,grabPoint),grabOffset=gotFloor?{along:item.x+fw/2-grabPoint.x*100,height:item.y+fd/2-grabPoint.z*100}:{along:0,height:0};dragWall='floor';dragAlong=Number(item.x)||0;dragHeight=Number(item.y)||0;dragCandidate={key,g,original,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,wall:'floor',grabOffset};return true}
   const wall=wallPlaneFor(item.wall||'back',st),gotWall=wall&&raycaster.ray.intersectPlane(wall.plane,grabPoint),along=wall?.along==='x'?grabPoint.x:grabPoint.z;
   const grabOffset=gotWall?{along:item.x+item.w/2-along*100,height:item.y+item.h/2-grabPoint.y*100}:{along:0,height:0};
   dragWall=item.wall||'back';dragAlong=Number(item.x)||0;dragHeight=Number(item.y)||0;
@@ -3047,14 +3053,14 @@ function mount(root){
   e.preventDefault();updateRay(e);
   const st=window.hwRoom3dState?.();if(!st)return true;
   const item=dragging.g.userData;
-  if(item.floor){const floorHit=new THREE.Vector3();if(!raycaster.ray.intersectPlane(floorPlane,floorHit))return true;const off=dragging.grabOffset||{along:0,height:0};dragWall='floor';dragAlong=Math.max(0,Math.min(Math.max(0,st.W-item.w),floorHit.x*100-item.w/2+off.along));dragHeight=Math.max(0,Math.min(Math.max(0,st.L-item.d),floorHit.z*100-item.d/2+off.height));setPlacement(dragging.g,{...item,wall:'floor',x:dragAlong,y:dragHeight},st);dragging.validMove=true;window.hwRoom3dDragDebug.lastPlacement={wall:'floor',x:dragAlong,y:dragHeight};return true}
+  if(item.floor){const floorHit=new THREE.Vector3();if(!raycaster.ray.intersectPlane(floorPlane,floorHit))return true;const off=dragging.grabOffset||{along:0,height:0},angle=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360),swap=Math.abs(Math.sin(angle))>.5,fw=swap?item.d:item.w,fd=swap?item.w:item.d;dragWall='floor';dragAlong=Math.max(0,Math.min(Math.max(0,st.W-fw),floorHit.x*100-fw/2+off.along));dragHeight=Math.max(0,Math.min(Math.max(0,st.L-fd),floorHit.z*100-fd/2+off.height));setPlacement(dragging.g,{...item,wall:'floor',x:dragAlong,y:dragHeight},st);dragging.validMove=true;window.hwRoom3dDragDebug.lastPlacement={wall:'floor',x:dragAlong,y:dragHeight};return true}
   const hit=visibleWallHit(st);
   window.hwRoom3dDragDebug.lastMove={x:e.clientX,y:e.clientY,candidate:!!dragCandidate,dragging:!!dragging,wallHit:hit?.wall||null};window.hwRoom3dDragHistory.push({phase:'move',x:e.clientX,y:e.clientY,wallHit:hit?.wall||null,point:hit?.pt?.toArray()||null});
   if(!hit)return true;
   const wallItem=dragging.g.userData,w=wallItem.w/100,h=wallItem.h/100,along=hit.along==='x'?hit.pt.x:hit.pt.z;
   if(hit.wall!==dragWall){dragging.grabOffset={along:0,height:wallItem.y+wallItem.h/2-hit.pt.y*100};dragWall=hit.wall}
-  const off=dragging.grabOffset||{along:0,height:0},wallLength=hit.along==='x'?st.W:st.L;
-  dragAlong=Math.max(0,Math.min(Math.max(0,wallLength-wallItem.w),along*100-wallItem.w/2+off.along));
+  const off=dragging.grabOffset||{along:0,height:0},wallLength=hit.along==='x'?st.W:st.L,edge=Math.min(5,Math.max(0,(wallLength-wallItem.w)/2));
+  dragAlong=Math.max(edge,Math.min(Math.max(edge,wallLength-wallItem.w-edge),along*100-wallItem.w/2+off.along));
   dragHeight=Math.max(0,Math.min(Math.max(0,st.H-wallItem.h),hit.pt.y*100-h/2+off.height));
   if(dragHeight<8)dragHeight=0;
   setPlacement(dragging.g,{...item,wall:dragWall,x:dragAlong,y:dragHeight},st);
@@ -3068,7 +3074,7 @@ function mount(root){
   const d=dragging;dragging=null;
   window.hwRoom3dDragDebug.lastFinish={cancelled,validMove:d.validMove,key:d.key,wall:dragWall,x:dragAlong,y:dragHeight};
   if(cancelled||!d.validMove)setPlacement(d.g,d.original,window.hwRoom3dState?.()||state);
-  else{window.hwRoom3dDragHistory.push({phase:'finish',key:d.key,wall:dragWall,x:dragAlong,y:dragHeight,valid:d.validMove});window.hwRoom3dMove?.(d.key,dragWall,Math.round(dragAlong),Math.round(dragHeight))}
+  else{window.hwRoom3dDragHistory.push({phase:'finish',key:d.key,wall:dragWall,x:dragAlong,y:dragHeight,valid:d.validMove});window.hwRoom3dMove?.(d.key,dragWall,Math.round(dragAlong),Math.round(dragHeight),d.g.userData.rotation)}
  };
  const setOrbitFromPoint=(p)=>{touchOrbitLast={...p}};
  const beginPinch=()=>{
