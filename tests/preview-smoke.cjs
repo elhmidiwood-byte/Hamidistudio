@@ -4,6 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+assert(appSource.includes('<html lang="ar" dir="rtl" data-theme="light">'), 'Hammidi Studio must keep its approved light interface even when the device uses dark mode');
 assert(!appSource.includes('new THREE.EdgesGeometry(geo)'), 'Room furniture should not draw a wireframe outline around every board');
 assert(appSource.includes('function rmStep(delta){') && appSource.includes('const d=rmDim(it),floor=d.floor,rot=+p.rot||0,limit='), 'Room placement step controls must preserve the selected unit rotation without an undefined variable');
 assert(appSource.includes('map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span))') && appSource.includes('map.offset.set((part.x+item.w/2)/span,part.y/span)'), 'Wood grain must use stable unit-space coordinates across adjacent boards');
