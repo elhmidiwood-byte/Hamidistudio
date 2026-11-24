@@ -1152,6 +1152,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(normalizedTemplate.count!==beforePersianTemplate+1||normalizedTemplate.width!==140||normalizedTemplate.height!==120||normalizedTemplate.depth!==200)
       throw new Error('Arabic/Persian template spelling normalization did not create the expected bed: '+JSON.stringify(normalizedTemplate));
     console.log('SHAHIN_TEMPLATE_NORMALIZATION_TEST '+JSON.stringify(normalizedTemplate));
+    await page.evaluate(()=>{S.sel=0;S.tab='u';r();});
     await sendShahin('اختبار إضافة رف');
     await page.waitForFunction(()=>!!window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1'));
     const addedPart=await page.evaluate(()=>{
