@@ -425,8 +425,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.mouse.up();
     await page.waitForTimeout(180);
     const realDragResult=await page.evaluate(key=>{
-      const item=window.hwRoom3dState?.()?.items?.find(x=>x.key===key),finish=window.hwRoom3dDragDebug?.lastFinish;
-      return {item:item?{wall:item.wall,x:item.x,y:item.y}:null,finish,history:(window.hwRoom3dDragHistory||[]).slice(-4)};
+      const item=window.hwRoom3dState?.()?.items?.find(x=>x.key===key),history=(window.hwRoom3dDragHistory||[]).slice(-8),finish=[...history].reverse().find(x=>x.phase==='finish'&&x.key===key);
+      return {item:item?{wall:item.wall,x:item.x,y:item.y}:null,finish,history};
     },realDragSetup.key);
     const realDragChecks={finished:!!realDragResult.finish,cancelled:realDragResult.finish?.cancelled,validMove:realDragResult.finish?.validMove,finishWall:realDragResult.finish?.wall,targetWall:realDragSetup.target.wall,itemWall:realDragResult.item?.wall};
     if(realDragChecks.finished!==true||realDragChecks.cancelled!==false||realDragChecks.validMove!==true||realDragChecks.finishWall!==realDragChecks.targetWall||realDragChecks.itemWall!==realDragChecks.targetWall)
