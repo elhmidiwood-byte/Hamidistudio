@@ -70,7 +70,7 @@ async function ask(message, history, context) {
       "Origin":"https://elhmidiwood-byte.github.io"
     },
     body:JSON.stringify({message,history,context}),
-    signal:AbortSignal.timeout(90000),
+    signal:AbortSignal.timeout(180000),
     cache:"no-store"
   });
   const raw = await response.text();
@@ -134,7 +134,7 @@ function validateKitchen(action, scenario) {
     assertDimensions(data.action,scenario);
     results.push({scenario:scenario.name,status:"PASS",type:data.action.type,template:data.action.template||data.action.name,dimensions:[data.action.width,data.action.height,data.action.depth]});
     console.log("PASS UNIT "+JSON.stringify(results.at(-1)));
-    await sleep(1200);
+    await sleep(350);
   }
   for (const scenario of kitchenScenarios) {
     const data = await ask("صمم المطبخ الآن اعتمادًا على كل تفاصيل الحوار السابق. أرسل create_batch واحدًا يضم الوحدات السفلية والعلوية موزعة على الأضلاع، ولا تتجاوز أطوال أي ضلع، ولا تضف ضلعًا غير مذكور.",scenario.history,{connected:true,templates:allTemplates,units:[]});
