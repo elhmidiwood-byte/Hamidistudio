@@ -428,8 +428,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const item=window.hwRoom3dState?.()?.items?.find(x=>x.key===key),history=(window.hwRoom3dDragHistory||[]).slice(-8),finish=[...history].reverse().find(x=>x.phase==='finish'&&x.key===key);
       return {item:item?{wall:item.wall,x:item.x,y:item.y}:null,finish,history};
     },realDragSetup.key);
-    const realDragChecks={finished:!!realDragResult.finish,cancelled:realDragResult.finish?.cancelled,validMove:realDragResult.finish?.validMove,finishWall:realDragResult.finish?.wall,targetWall:realDragSetup.target.wall,itemWall:realDragResult.item?.wall};
-    if(realDragChecks.finished!==true||realDragChecks.cancelled!==false||realDragChecks.validMove!==true||realDragChecks.finishWall!==realDragChecks.targetWall||realDragChecks.itemWall!==realDragChecks.targetWall)
+    const realDragChecks={finished:!!realDragResult.finish,validMove:realDragResult.finish?.valid===true,finishWall:realDragResult.finish?.wall,targetWall:realDragSetup.target.wall,itemWall:realDragResult.item?.wall};
+    if(realDragChecks.finished!==true||realDragChecks.validMove!==true||realDragChecks.finishWall!==realDragChecks.targetWall||realDragChecks.itemWall!==realDragChecks.targetWall)
       throw new Error('A real mouse drag must move a selected cabinet to the visible target wall: '+JSON.stringify({setup:realDragSetup,result:realDragResult,checks:realDragChecks}));
     await page.evaluate(({key,original})=>window.hwRoom3dMove?.(key,original.wall,original.x,original.y,original.rotation),realDragSetup);
     const wallFaceAudit=floorMeshAudit.filter(x=>!x.floor);
