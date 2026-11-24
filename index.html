@@ -3130,7 +3130,7 @@ function mount(root){
   const d=dragging;dragging=null;setDragFeedback(d.g,null);
   window.hwRoom3dDragDebug.lastFinish={cancelled,validMove:d.validMove,key:d.key,wall:dragWall,x:dragAlong,y:dragHeight};
   if(cancelled||!d.validMove)setPlacement(d.g,d.original,window.hwRoom3dState?.()||state);
-  else{const final=d.g.userData;window.hwRoom3dDragHistory.push({phase:'finish',key:d.key,wall:final.wall,x:final.x,y:final.y,valid:d.validMove});window.hwRoom3dMove?.(d.key,final.wall,Math.round(final.x),Math.round(final.y),final.rotation)}
+  else{const final=d.g.userData;window.hwRoom3dDragHistory.push({phase:'finish',key:d.key,wall:final.wall,x:final.x,y:final.y,valid:d.validMove,queuedMoves:window.hwRoom3dDragDebug.queuedMoves||0,frameUpdates:window.hwRoom3dDragDebug.frameUpdates||0,flushUpdates:window.hwRoom3dDragDebug.flushUpdates||0});window.hwRoom3dMove?.(d.key,final.wall,Math.round(final.x),Math.round(final.y),final.rotation)}
  };
  const setOrbitFromPoint=(p)=>{touchOrbitLast={...p}};
  const beginPinch=()=>{
