@@ -13,7 +13,7 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -161,3 +161,16 @@ jobs:
           echo "$response" | jq -e '.action.type == "create_free_unit" and .action.width == 140 and .action.height == 95 and .action.depth == 35 and (.action.layout.kind == "horizontal" or .action.layout.kind == "vertical") and ([.action.layout | .. | objects | select(.kind == "open_shelves")] | length) > 0 and ([.action.layout | .. | objects | select(.kind == "double_doors" or .kind == "single_door")] | length) > 0'
 
 
+
+      - name: Validate ten furniture unit templates on the production Worker
+        run: node tests/shahin-ten-units-live.cjs
+        env:
+          SHAHIN_TEST_ENDPOINT: https://hammidi-shahin.elhmidiwood.workers.dev/chat
+      - name: Validate freeform furniture designs on the production Worker
+        run: node tests/shahin-freeform-live.cjs
+        env:
+          SHAHIN_TEST_ENDPOINT: https://hammidi-shahin.elhmidiwood.workers.dev/chat
+      - name: Validate straight, L and U kitchens on the production Worker
+        run: node tests/shahin-kitchen-live.cjs
+        env:
+          SHAHIN_TEST_ENDPOINT: https://hammidi-shahin.elhmidiwood.workers.dev/chat
