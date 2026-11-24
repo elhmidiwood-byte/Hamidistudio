@@ -500,7 +500,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const rect=c.getBoundingClientRect();let choice=null,checks=[];
       for(const unit of audit){
         const points=(unit.wallDropPoints||[]).map(x=>({...x,hit:window.hwRoom3dWallHitAudit?.(x.x,x.y)||null}));
-        const target=points.find(x=>{if(x.wall===unit.wall||!x.visible||x.hit?.chosen?.wall!==x.wall)return false;const st=window.hwRoom3dState?.(),wallLength=(x.wall==='back'||x.wall==='front'?st?.W:st?.L)||0,edge=Math.min(5,Math.max(0,(wallLength-unit.w)/2)),along=(x.wall==='back'||x.wall==='front'?x.hit.chosen.point[0]:x.hit.chosen.point[2])*100,placeX=Math.max(edge,Math.min(Math.max(edge,wallLength-unit.w-edge),along-unit.w/2));return window.hwRoom3dCanPlace?.(unit.key,x.wall,placeX,unit.y,unit.rotation)!==false;});
+        const placed=window.hwRoom3dState?.()?.items?.find(x=>x.key===unit.key);const target=points.find(x=>{if(!placed||x.wall===unit.wall||!x.visible||x.hit?.chosen?.wall!==x.wall)return false;const st=window.hwRoom3dState?.(),wallLength=(x.wall==='back'||x.wall==='front'?st?.W:st?.L)||0,edge=Math.min(5,Math.max(0,(wallLength-placed.w)/2)),along=(x.wall==='back'||x.wall==='front'?x.hit.chosen.point[0]:x.hit.chosen.point[2])*100,placeX=Math.max(edge,Math.min(Math.max(edge,wallLength-placed.w-edge),along-placed.w/2));return window.hwRoom3dCanPlace?.(placed.key,x.wall,placeX,placed.y,placed.rotation)!==false;});
         if(!target)continue;
         // Keep the intended item draggable when another unit shares its ray.
         window.hwRoom3dSelect?.(unit.key);
