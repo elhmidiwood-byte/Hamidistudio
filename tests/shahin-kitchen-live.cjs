@@ -1,4 +1,4 @@
-const endpoint="https://hammidi-shahin.elhmidiwood.workers.dev/chat";
+const endpoint=process.env.SHAHIN_TEST_ENDPOINT||"https://hammidi-shahin.elhmidiwood.workers.dev/chat";
 const templates=[
 "وحدة أرضية ضلفتين","وحدة أرضية ضلفة","وحدة أرضية 3 ضلف","وحدة أرضية ضلفتين + درج",
 "وحدة أرضية أدراج","وحدة أرضية درجين","وحدة حوض","وحدة بوتاجاز","وحدة علوية ضلفتين",
