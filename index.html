@@ -906,7 +906,7 @@ function rmInit(){
   p.wall=wall;
   const limit=floor?R.W:((wall==='back'||wall==='front')?R.W:R.L);
   p.x=rmClamp(p.x,limit-w);p.z=rmClamp(p.z,(floor?R.L:R.H)-h);
-  if(!fits(wall,p.x,p.z,w,h,floor)){
+  if(!fits(wall,p.x,p.z,w,h,floor,it)){
    const next=findFree(w,h,wall,floor,it);
    if(next){R.p[it.key]=next;changed=true}
    else{p.overlap=true;changed=true}
@@ -917,7 +917,7 @@ function rmInit(){
  // Place new quantity instances in the first available wall space.
  I.forEach(it=>{
   if(R.p[it.key])return;
-  const {w,h,floor}=dims(it),chosen=findFree(w,h,undefined,floor);
+  const {w,h,floor}=dims(it),chosen=findFree(w,h,undefined,floor,it);
   R.p[it.key]=chosen||{wall:floor?'floor':'back',x:0,z:0,overlap:true};
   (occupied[R.p[it.key].wall]||occupied.back).push({x:R.p[it.key].x,z:R.p[it.key].z,w,h,key:it.key,projectId:it.u.hwKitchenLayout?.projectId||null});
   changed=true;
