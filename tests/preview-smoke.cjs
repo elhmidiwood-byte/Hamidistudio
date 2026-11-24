@@ -995,6 +995,34 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(fullCatalogAudit.missing.length||fullCatalogAudit.invalid.length||fullCatalogAudit.cutFailures.length)
       throw new Error('Full catalog geometry/cutting/cost audit failed: '+JSON.stringify(fullCatalogAudit));
+    // Dimension stress sweep: every catalog design must keep valid 3D geometry and cut rows
+    // across compact, standard and wide/tall real-world sizes, not only its default dimensions.
+    const catalogDimensionSweep=await page.evaluate(()=>{
+      const saved={units:S.u,sel:S.sel},failures=[];let cases=0,partsChecked=0,cutRowsChecked=0;
+      const sizes=[{w:60,h:70,d:35},{w:122,h:200,d:58},{w:240,h:240,d:60}];
+      try{
+        for(const [name,definition] of Object.entries(TPL)){
+          if(!definition||typeof definition!=='object')continue;
+          for(const size of sizes){
+            const u=nu(name,definition);
+            u.w=size.w;u.h=size.h;u.d=size.d;
+            if(u.ty==='corner')u.w2=Math.max(90,size.w+20);
+            u.q=1;u.hw3dDims={};u.hw3dAdds=[];u.hwRemoved={};
+            S.u=[u];S.sel=0;
+            const model=window.hwGetDesignModel(u),rows=gen(u,0);
+            const invalidParts=(model?.parts||[]).filter(p=>![p.x,p.y,p.z,p.width,p.height,p.depth].every(Number.isFinite)||p.width<=0||p.height<=0||p.depth<=0);
+            const invalidRows=rows.filter(p=>![p.l,p.w,p.q].every(Number.isFinite)||p.l<=0||p.w<=0||p.q<=0||typeof p.grainAlongL!=='boolean');
+            if(!model?.parts?.length||invalidParts.length||invalidRows.length)
+              failures.push({template:name,size,partCount:model?.parts?.length||0,invalidParts:invalidParts.map(p=>p.id),invalidRows:invalidRows.map(p=>({name:p.n,l:p.l,w:p.w,q:p.q,grainAlongL:p.grainAlongL}))});
+            partsChecked+=(model?.parts||[]).length;cutRowsChecked+=rows.length;cases++;
+          }
+        }
+      }finally{S.u=saved.units;S.sel=saved.sel;sv();r()}
+      return {cases,partsChecked,cutRowsChecked,failures};
+    });
+    if(catalogDimensionSweep.cases<540||catalogDimensionSweep.failures.length)
+      throw new Error('Catalog dimension stress sweep failed: '+JSON.stringify(catalogDimensionSweep));
+    console.log('CATALOG_DIMENSION_STRESS_AUDIT '+JSON.stringify(catalogDimensionSweep));
     // Audit every office/library catalog entry: all must resolve to a real template,
     // and desks/tables must use dedicated, furniture-appropriate geometry.
     const officeAudit=await page.evaluate(()=>{
