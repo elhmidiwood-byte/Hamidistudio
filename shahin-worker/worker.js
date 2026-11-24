@@ -432,7 +432,8 @@ ${JSON.stringify(learningNotes)}
     const dimensionedDesignAsk=/(عايز|محتاج|مطلوب)/.test(currentRequestText)&&furnitureTarget&&/\d{2,}/.test(currentRequestText);
     const shortExecutionReply=/^(نفذ|نفذلي|ابدأ|يلا|تمام|موافق|موافقه|اه|ايوه|أيوه)$/i.test(currentRequestText)&&furnitureTarget&&/(صمم|اعمل|نفذ|جهز|ارسم|ابتكر|انشئ)/.test(normalizeArabicDigits(recentUserRequest).toLowerCase());
     const kitchenLayoutAsk=/مطبخ/.test(currentRequestText)&&/(كامل|مستقيم|حرف|ضلع|اضلاع)/.test(currentRequestText)&&/(عايز|محتاج|صمم|اعمل|نفذ|جهز)/.test(currentRequestText);
-    const nonDesignAsk=/(احسب|حساب|تكلفه|سعر|اسعار|مقارنه|فرق|ايه|ماهو|ليه|ازاي|كيف)/.test(currentRequestText);\n    const fastDesignAction=!nonDesignAsk&&(!!deterministicFallback||!!freeDesignFallback||(furnitureTarget&&(directDesignVerb||dimensionedDesignAsk||shortExecutionReply))||kitchenLayoutAsk);
+    const nonDesignAsk=/(احسب|حساب|تكلفه|سعر|اسعار|مقارنه|فرق|ايه|ماهو|ليه|ازاي|كيف)/.test(currentRequestText);
+    const fastDesignAction=!nonDesignAsk&&(!!deterministicFallback||!!freeDesignFallback||(furnitureTarget&&(directDesignVerb||dimensionedDesignAsk||shortExecutionReply))||kitchenLayoutAsk);
     const aiMessages=[{role:"system",content:system},...history,{role:"user",content:message}];
     const aiOptions={messages:aiMessages};
     if(fastDesignAction)aiOptions.chat_template_kwargs={enable_thinking:false};
