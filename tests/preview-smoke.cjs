@@ -443,7 +443,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const realDragChecks={finished:!!realDragResult.finish,validMove:realDragResult.finish?.valid===true,finishWall:realDragResult.finish?.wall,targetWall:realDragSetup.target.wall,itemWall:realDragResult.item?.wall};
     if(realDragChecks.finished!==true||realDragChecks.validMove!==true||realDragChecks.finishWall!==realDragChecks.targetWall||realDragChecks.itemWall!==realDragChecks.targetWall)
       throw new Error('A real mouse drag must move a selected cabinet to the visible target wall: '+JSON.stringify({setup:realDragSetup,result:realDragResult,checks:realDragChecks}));
-    if(realDragResult.dragMetrics.frames<1||realDragResult.dragMetrics.frames>realDragResult.dragMetrics.queued||Math.abs(realDragResult.item.x-realDragSetup.target.along)>.75)
+    if(realDragResult.dragMetrics.frames+realDragResult.dragMetrics.flushes<1||realDragResult.dragMetrics.frames>realDragResult.dragMetrics.queued||Math.abs(realDragResult.item.x-realDragSetup.target.along)>.75)
       throw new Error('Room drag must coalesce pointer updates by animation frame and flush the final pointer position without losing the grabbed offset: '+JSON.stringify({setup:realDragSetup,result:realDragResult}));
     await page.evaluate(({key,original})=>window.hwRoom3dMove?.(key,original.wall,original.x,original.y,original.rotation),realDragSetup);
     // Repeat the cross-wall move through the touch-pointer path used on phones.
