@@ -350,6 +350,26 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!(await page.locator('[data-rm-select]').count())) throw new Error('Room unit selector is missing');
     await page.locator('[data-rm-select]').first().click();
     if(!(await page.locator('[data-rm-pos="x"], [data-rm-pos="z"]').count())) throw new Error('Selected room unit has no position controls');
+    if(await page.locator('[data-rm-rotate]').count()!==1) throw new Error('Selected room unit must expose a real rotation control');
+    const rotationAudit=await page.evaluate(()=>{
+      const before=window.hwRoom3dState?.()?.items?.find(x=>x.key===S.room?.selected)||window.hwRoom3dState?.()?.items?.[0];
+      if(!before)return {error:'no selected unit'};
+      const expected=(before.rotation||0)+(before.floor?90:180);
+      rmRotateSelected();
+      const after=window.hwRoom3dState?.()?.items?.find(x=>x.key===before.key);
+      return {floor:before.floor,before:before.rotation||0,after:after?.rotation,expected:expected%360,stored:S.room?.p?.[before.key]?.rot};
+    });
+    if(rotationAudit.error||rotationAudit.after!==rotationAudit.expected||rotationAudit.stored!==rotationAudit.expected)
+      throw new Error('Room rotation must update and persist the selected unit orientation: '+JSON.stringify(rotationAudit));
+    const cornerClearanceAudit=await page.evaluate(()=>{
+      const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor);
+      if(!item)return {skipped:true};
+      window.hwRoom3dMove(item.key,'back',0,0);
+      const after=window.hwRoom3dState().items.find(x=>x.key===item.key),limit=state.W,edge=Math.min(5,Math.max(0,(limit-after.w)/2));
+      return {x:after.x,edge,wall:after.wall,limit,width:after.w};
+    });
+    if(!cornerClearanceAudit.skipped&&cornerClearanceAudit.x<cornerClearanceAudit.edge-.01)
+      throw new Error('Wall-mounted unit must keep a 5 cm corner clearance when the wall allows it: '+JSON.stringify(cornerClearanceAudit));
     const floorPlacement=await page.evaluate(()=>{const item=window.hwRoom3dState?.()?.items?.[0];return item?item.y:null});
     if(floorPlacement!==0) throw new Error('Default room unit must be placed on the floor: '+floorPlacement);
     const floorMeshAudit=await page.evaluate(()=>typeof window.hwRoom3dAudit==='function'?window.hwRoom3dAudit():null);
