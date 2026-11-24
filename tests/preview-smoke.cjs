@@ -40,6 +40,7 @@ assert(appSource.includes('height:clamp(420px,66svh,680px)') && appSource.includ
 assert(appSource.includes('HW_ROOM_VISUAL_FIT_V2') && appSource.includes('height:clamp(700px,84vh,1100px)') && appSource.includes('height:clamp(520px,72svh,760px)'), 'Room preview must use a genuinely larger responsive canvas on desktop and mobile');
 assert(appSource.includes('maxRoom*.84,maxRoom*.60,maxRoom*.70') && appSource.includes('insideSpan*.16'), 'Room camera must start closer to the room and allow a useful zoom range');
 assert(appSource.includes('hwOrthoWood') && appSource.includes('vector-effect="non-scaling-stroke"') && appSource.includes("isShelf?'#d0a574'"), 'Three-angle design views must show wood grain and visible board/shelf edges instead of flat brown blocks');
+assert(appSource.includes(String.raw`!/^door\d+$/.test(p.id)`), 'Interior orthographic preview must correctly filter numeric door part IDs');
 assert(appSource.includes('Canonical unit thumbnail refresh skipped') && appSource.includes("if(S.tab==='u')r()"), 'Unit catalog must repaint after the canonical thumbnail renderer becomes available');
 assert(!appSource.includes('اتجاه عروق القطعة') && !appSource.includes('grainAxis'), 'Manual cutting must not ask the user to choose grain direction');
 
