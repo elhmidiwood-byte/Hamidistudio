@@ -17,7 +17,7 @@ async function run(c){
  const raw=await response.text();let data;try{data=JSON.parse(raw)}catch{throw Error("non-JSON response "+raw.slice(0,600))}
  if(!response.ok)throw Error("HTTP "+response.status+" "+JSON.stringify(data).slice(0,1000));
  if(!data.reply||data.fallback===true||data.ai_available===false)throw Error("AI fallback/unavailable: "+JSON.stringify(data).slice(0,1000));
- const a=data.action;if(!a||a.type!=="create_batch"||!Array.isArray(a.units)||a.units.length<c.min)throw Error("Invalid create_batch: "+JSON.stringify(a).slice(0,1600));
+ const a=data.action;console.log("KITCHEN_ACTION "+JSON.stringify(a));if(!a||a.type!=="create_batch"||!Array.isArray(a.units)||a.units.length<c.min)throw Error("Invalid create_batch: "+JSON.stringify(a).slice(0,1600));
  const sums={};const seen=new Set();
  for(const u of a.units){
   if(!c.required.includes(u.wall))throw Error("Unexpected wall "+u.wall);
