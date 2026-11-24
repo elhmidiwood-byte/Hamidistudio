@@ -2195,22 +2195,27 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
  };
  const canonicalOrthographic=u=>{
   const model=designModel(u),g=model.geometry,parts=model.parts;
-  const signature=parts.map(p=>p.id).join(','),[base,shadow]=mat();
+  const signature=parts.map(p=>p.id).join(','),[base,shadow,light]=mat(),photo=TEX[S.hwFinish||'5085'],solid=String(S.hwFinish||'5085').startsWith('solid-');
+  const orthoDefs=photo?'<defs><pattern id="hwOrthoWood" patternUnits="userSpaceOnUse" width="90" height="180"><image href="data:image/jpeg;base64,'+photo+'" x="0" y="0" width="90" height="180" preserveAspectRatio="xMidYMid slice"/></pattern></defs>':'<defs><pattern id="hwOrthoWood" patternUnits="userSpaceOnUse" width="90" height="180"><rect width="90" height="180" fill="'+base+'"/><path d="M8 0 C18 35 2 70 13 110 S18 150 8 180 M31 0 C24 45 43 78 30 120 S40 160 29 180 M58 0 C68 32 49 67 62 100 S56 150 66 180" fill="none" stroke="'+shadow+'" stroke-width="2" opacity=".3"/></pattern></defs>';
   const panel=(name,axis,inside=false)=>{
    const w=axis==='side'?g.D:g.W,h=g.H;
-   const visible=inside?parts.filter(p=>p.kind!=='door'&&p.kind!=='glass'&&!/^door\d+$/.test(p.id)):parts;
+   const visible=inside?parts.filter(p=>p.kind!=='door'&&p.kind!=='glass'&&!/^door\\d+$/.test(p.id)):parts;
    const shapes=visible.map(p=>{
     let x,y,rw,rh;
     if(axis==='front'){x=p.x+g.W/2;y=g.H-p.y-p.height;rw=p.width;rh=p.height}
     else{x=p.z;y=g.H-p.y-p.height;rw=p.depth;rh=p.height}
-    const fill=p.kind==='glass'?'#c9e3ed':base,opacity=p.kind==='glass'?'.58':'1';
-    return '<rect data-hw-model-part="'+esc(p.id)+'" class="'+(selectedOwner===u&&selected===p.id?'selected':'')+'" x="'+x+'" y="'+y+'" width="'+Math.max(.1,rw)+'" height="'+Math.max(.1,rh)+'" fill="'+(selectedOwner===u&&selected===p.id?'#e6c77f':fill)+'" fill-opacity="'+opacity+'" stroke="none" stroke-width="0" style="cursor:pointer"/>';
+    const glass=p.kind==='glass',isShelf=p.kind==='shelf'||p.kind==='separator',fill=glass?'#c9e3ed':isShelf?'#d0a574':solid?base:'url(#hwOrthoWood)',stroke=glass?'#7895a0':isShelf?'#735034':'#806448',opacity=glass?'.72':'1',selectedPart=selectedOwner===u&&selected===p.id;
+    return '<rect data-hw-model-part="'+esc(p.id)+'" class="'+(selectedPart?'selected':'')+'" x="'+x+'" y="'+y+'" width="'+Math.max(.1,rw)+'" height="'+Math.max(.1,rh)+'" fill="'+(selectedPart?'#e6c77f':fill)+'" fill-opacity="'+opacity+'" stroke="'+stroke+'" stroke-width="'+(isShelf?'.9':'.55')+'" vector-effect="non-scaling-stroke" style="cursor:pointer"/>';
    }).join('');
-   return '<div class="hw3d-ortho-view"><b>'+name+'</b><svg data-hw-model-version="1" data-hw-part-count="'+visible.length+'" data-hw-model-signature="'+esc(signature)+'" viewBox="0 0 '+Math.max(1,w)+' '+Math.max(1,h)+'" role="img" aria-label="'+name+' مطابق للمجسم"><rect x="0" y="0" width="'+w+'" height="'+h+'" fill="#fbf8f1" stroke="#c7b99f" stroke-width=".8"/>'+shapes+'</svg><small>'+Math.round(w*10)/10+' × '+Math.round(h*10)/10+' سم</small></div>';
+   return '<div class="hw3d-ortho-view"><b>'+name+'</b><svg data-hw-model-version="1" data-hw-part-count="'+visible.length+'" data-hw-model-signature="'+esc(signature)+'" viewBox="0 0 '+Math.max(1,w)+' '+Math.max(1,h)+'" role="img" aria-label="'+name+' مطابق للمجسم">'+orthoDefs+'<rect x="0" y="0" width="'+w+'" height="'+h+'" fill="#fbf8f1" stroke="#c7b99f" stroke-width=".8"/>'+shapes+'</svg><small>'+Math.round(w*10)/10+' × '+Math.round(h*10)/10+' سم</small></div>';
   };
   return '<section class="hw3d-canonical-preview" data-hw-model-version="1" data-hw-model-signature="'+esc(signature)+'"><div class="hw3d-ortho-head">معاينة التصميم من 3 زوايا</div><div class="hw3d-ortho-grid">'+panel('الضلف','front')+panel('الجنب','side')+panel('الداخل','front',true)+'</div></section>';
  };
  window.hwUnifiedThumbnailRenderer=u=>makeSvg(u,-28,.82,null);
+ // Repaint the initial catalog after the canonical thumbnail renderer is loaded.
+ if(typeof r==='function'&&typeof S!=='undefined'&&S.tab==='u'){
+  requestAnimationFrame(()=>{try{if(S.tab==='u')r()}catch(e){console.warn('Canonical unit thumbnail refresh skipped',e)}});
+ }
  const oldPrev=prev;
  let selected=null,selectedOwner=null,selectedZone=null,angle=-28,zoom=1,partsOpen=false,additionsOpen=false,pendingAdd=null,braceCount=2;
  const selectedFor=u=>selectedOwner===u?selected:null;
@@ -2880,12 +2885,12 @@ function mount(root){
  // Exterior elevated cutaway camera, like a SketchUp room view.
  const target=new THREE.Vector3(roomW*.5,roomH*.42,roomL*.5);
  const camera=new THREE.PerspectiveCamera(54,1,.025,Math.max(100,maxRoom*10));
- camera.position.copy(target).add(new THREE.Vector3(maxRoom*1.1,maxRoom*.78,maxRoom*.9));
+ camera.position.copy(target).add(new THREE.Vector3(maxRoom*.84,maxRoom*.60,maxRoom*.70));
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.domElement.style.touchAction='none';renderer.domElement.style.userSelect='none';renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);const roomFallback=root.querySelector('[data-room-svg-fallback]');if(roomFallback){roomFallback.hidden=true;roomFallback.style.display='none';}
  const controls=new OrbitControls(camera,renderer.domElement);
  controls.enableDamping=true;controls.dampingFactor=.085;controls.enablePan=true;controls.screenSpacePanning=true;controls.panSpeed=.72;
  controls.enableRotate=true;controls.enableZoom=true;controls.zoomSpeed=.78;controls.rotateSpeed=.56;
- controls.minDistance=Math.max(.55,insideSpan*.25);controls.maxDistance=maxRoom*4.2;
+ controls.minDistance=Math.max(.35,insideSpan*.16);controls.maxDistance=maxRoom*5.2;
  controls.minPolarAngle=.12;controls.maxPolarAngle=1.52;
  controls.zoomToCursor=true;controls.target.copy(target);
  controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;controls.update();
@@ -3285,6 +3290,18 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  #pv .hw-room-size-label{top:10px;left:10px;font-size:11px;padding:6px 8px}
 }
 @media(max-width:380px){#pv [data-room-scene]{height:clamp(400px,64svh,580px)!important;min-height:400px}#pv .hw-room-view-controls button{width:33px;height:33px;min-width:33px}}
+</style>
+
+<style id="HW_ROOM_VISUAL_FIT_V2">
+#pv .hw3d-real:has([data-room-scene]){width:100%;max-width:none;min-width:0}
+#pv .hw3d-real:has([data-room-scene]) .hw3d-real-stage{width:100%;max-width:none;min-width:0;height:auto;max-height:none;padding:0}
+#pv [data-room-scene]{width:100%;height:clamp(520px,82vh,980px)!important;min-height:520px;max-height:none;overflow:hidden}
+#pv [data-room-canvas],#pv [data-room-canvas] canvas{width:100%;height:100%;display:block}
+@media(min-width:1000px){#pv [data-room-scene]{height:clamp(700px,84vh,1100px)!important;min-height:700px}}
+@media(max-width:799px){#pv [data-room-scene]{height:clamp(520px,72svh,760px)!important;min-height:520px}}
+@media(max-width:380px){#pv [data-room-scene]{height:clamp(480px,70svh,680px)!important;min-height:480px}}
+.hw3d-ortho-view svg{overflow:visible}
+.hw3d-ortho-view [data-hw-model-part]{paint-order:stroke fill}
 </style>
 </body>
 </html>
