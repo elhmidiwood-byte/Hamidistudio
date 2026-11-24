@@ -3101,7 +3101,28 @@ function mount(root){
   dragging.validMove=true;window.hwRoom3dDragDebug.lastPlacement={wall:dragWall,x:dragAlong,y:dragHeight,valid:true};
   return true;
  };
+ let pendingDragEvent=null,dragMoveFrame=0;
+ const queueUnitDragMove=e=>{
+  if(!dragCandidate&&!dragging)return false;
+  e.preventDefault?.();
+  pendingDragEvent={clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,preventDefault(){}};
+  if(!dragMoveFrame)dragMoveFrame=requestAnimationFrame(()=>{
+   dragMoveFrame=0;const next=pendingDragEvent;pendingDragEvent=null;
+   if(next)moveUnitDrag(next);
+  });
+  return true;
+ };
+ const flushUnitDragMove=e=>{
+  if(dragMoveFrame){cancelAnimationFrame(dragMoveFrame);dragMoveFrame=0}
+  const next=pendingDragEvent;pendingDragEvent=null;
+  if(next)moveUnitDrag(next);
+  if(e&&dragging&&e.pointerId===dragging.pointerId&&
+     (e.clientX!==next?.clientX||e.clientY!==next?.clientY)){
+   moveUnitDrag({clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,preventDefault(){}});
+  }
+ };
  const finishUnitDrag=(e,cancelled=false)=>{
+  flushUnitDragMove(e);
   window.hwRoom3dDragDebug.finish={id:e.pointerId,cancelled,mode:touchMode,candidate:!!dragCandidate,dragging:!!dragging,validMove:!!dragging?.validMove};
   if(dragCandidate&&e.pointerId===dragCandidate.pointerId){dragCandidate=null;return}
   if(!dragging||e.pointerId!==dragging.pointerId)return;
@@ -3169,10 +3190,10 @@ function mount(root){
     offset.setFromSpherical(spherical);camera.position.copy(controls.target).add(offset);camera.lookAt(controls.target);updateCameraSideWall();
     return;
    }
-   if(touchMode==='unit'&&touchPts.size===1){moveUnitDrag(e);return}
+   if(touchMode==='unit'&&touchPts.size===1){queueUnitDragMove(e);return}
    return;
   }
-  moveUnitDrag(e);
+  queueUnitDragMove(e);
  },{capture:true,passive:false});
  const clearPointerCapture=e=>{try{if(host.hasPointerCapture(e.pointerId))host.releasePointerCapture(e.pointerId)}catch{}};
  host.addEventListener('pointerup',e=>{
