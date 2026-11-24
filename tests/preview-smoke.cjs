@@ -1529,6 +1529,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Swapping manual width/height must not change the automatic grain orientation: '+JSON.stringify(grainOrientationRegression));
     if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
       throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
+    await page.locator('#shahin-preview-fab').evaluate(el=>el.click());
+    await page.waitForFunction(()=>document.querySelector('#shahin-preview-panel')?.classList.contains('open'));
     const beforePersianTemplate=await page.evaluate(()=>S.u.length);
     await sendShahin('اختبار قالب بحروف فارسية');
     await page.waitForFunction(expected=>S.u.length===expected+1&&U().w===140&&U().h===120&&U().d===200,beforePersianTemplate);
