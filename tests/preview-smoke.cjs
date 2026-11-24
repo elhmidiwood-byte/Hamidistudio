@@ -432,6 +432,44 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(realDragChecks.finished!==true||realDragChecks.validMove!==true||realDragChecks.finishWall!==realDragChecks.targetWall||realDragChecks.itemWall!==realDragChecks.targetWall)
       throw new Error('A real mouse drag must move a selected cabinet to the visible target wall: '+JSON.stringify({setup:realDragSetup,result:realDragResult,checks:realDragChecks}));
     await page.evaluate(({key,original})=>window.hwRoom3dMove?.(key,original.wall,original.x,original.y,original.rotation),realDragSetup);
+    // Repeat the cross-wall move through the touch-pointer path used on phones.
+    const realTouchSetup=await page.evaluate(()=>{
+      const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor),audit=item&&window.hwRoom3dAudit?.().find(x=>x.key===item.key);
+      if(!item||!audit?.screenCenter?.visible)return {error:'no visible touch-drag unit'};
+      const center=audit.screenCenter,rect=audit.canvasRect;let source=null;
+      for(let radius=0;radius<=120&&!source;radius+=8)for(let dy=-radius;dy<=radius&&!source;dy+=8)for(let dx=-radius;dx<=radius&&!source;dx+=8){
+        if(radius&&Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
+        const x=center.x+dx,y=center.y+dy;if(x<rect.left||x>rect.right||y<rect.top||y>rect.bottom)continue;
+        if((window.hwRoom3dPointerAudit?.(x,y)||[]).some(h=>h.key===item.key))source={x,y};
+      }
+      if(!source)return {error:'no touch-pickable cabinet surface'};
+      const sourceWall=window.hwRoom3dWallHitAudit?.(source.x,source.y)?.chosen;if(!sourceWall)return {error:'touch source wall unavailable'};
+      const sign=w=>w==='front'||w==='left'?-1:1;
+      const targets=(audit.wallDropPoints||[]).filter(p=>p.wall!==item.wall).map(p=>({point:p,hit:window.hwRoom3dWallHitAudit?.(p.x,p.y)?.chosen})).filter(x=>x.hit?.wall===x.point.wall).map(x=>{
+        const a=x.hit.along==='x'?x.hit.point[0]:x.hit.point[2],b=sourceWall.along==='x'?sourceWall.point[0]:sourceWall.point[2];
+        const along=a*100-item.w/2+(item.x+item.w/2-b*100)*sign(item.wall)*sign(x.point.wall);
+        return {...x,valid:window.hwRoom3dCanPlace?.(item.key,x.point.wall,along,item.y,item.rotation)!==false};
+      }).filter(x=>x.valid);
+      const target=targets[0];if(!target)return {error:'no collision-free visible touch target'};
+      return {key:item.key,original:{wall:item.wall,x:item.x,y:item.y,rotation:item.rotation},source,target:{x:target.point.x,y:target.point.y,wall:target.point.wall}};
+    });
+    if(realTouchSetup.error)throw new Error('Real touch drag setup failed: '+JSON.stringify(realTouchSetup));
+    const touchHistoryStart=await page.evaluate(()=>window.hwRoom3dDragHistory?.length||0);
+    await page.evaluate(({source,target})=>{
+      const host=document.querySelector('[data-room-canvas]');if(!host)throw new Error('Room canvas host missing for touch drag');
+      const send=(type,x,y)=>host.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:29,pointerType:'touch',isPrimary:true,clientX:x,clientY:y,button:0}));
+      send('pointerdown',source.x,source.y);
+      for(let i=1;i<=14;i++){const t=i/14;send('pointermove',source.x+(target.x-source.x)*t,source.y+(target.y-source.y)*t)}
+      send('pointerup',target.x,target.y);
+    },realTouchSetup);
+    await page.waitForTimeout(180);
+    const realTouchResult=await page.evaluate(({key,historyStart})=>{
+      const item=window.hwRoom3dState?.()?.items?.find(x=>x.key===key),history=(window.hwRoom3dDragHistory||[]).slice(historyStart),finish=history.find(x=>x.phase==='finish'&&x.key===key);
+      return {item:item?{wall:item.wall,x:item.x,y:item.y}:null,finish,history};
+    },{key:realTouchSetup.key,historyStart:touchHistoryStart});
+    if(realTouchResult.finish?.valid!==true||realTouchResult.finish?.wall!==realTouchSetup.target.wall||realTouchResult.item?.wall!==realTouchSetup.target.wall)
+      throw new Error('A real touch drag must move a selected cabinet to the visible target wall: '+JSON.stringify({setup:realTouchSetup,result:realTouchResult}));
+    await page.evaluate(({key,original})=>window.hwRoom3dMove?.(key,original.wall,original.x,original.y,original.rotation),realTouchSetup);
     const wallFaceAudit=floorMeshAudit.filter(x=>!x.floor);
     if(wallFaceAudit.some(x=>!Number.isFinite(x.wallClearance)||Math.abs(x.wallClearance-.002)>.0015))throw new Error('Every wall-mounted unit must remain flush to the interior wall face after rotation: '+JSON.stringify(wallFaceAudit));
     const longDoorGeometryAudit=await page.evaluate(()=>{
