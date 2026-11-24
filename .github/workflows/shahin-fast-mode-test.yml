@@ -7,6 +7,7 @@ on:
       - "wrangler.shahin-test.toml"
       - "tests/shahin-kitchen-live.cjs"
       - "tests/shahin-ten-units-live.cjs"
+      - "tests/shahin-freeform-live.cjs"
       - ".github/workflows/shahin-fast-mode-test.yml"
   workflow_dispatch:
 permissions:
@@ -34,6 +35,10 @@ jobs:
           curl --fail --silent --show-error --max-time 20 https://hammidi-shahin-speed-test.elhmidiwood.workers.dev/health
       - name: Test ten distinct furniture units and exact dimensions
         run: node tests/shahin-ten-units-live.cjs
+        env:
+          SHAHIN_TEST_ENDPOINT: https://hammidi-shahin-speed-test.elhmidiwood.workers.dev/chat
+      - name: Test freeform furniture concepts and layout semantics
+        run: node tests/shahin-freeform-live.cjs
         env:
           SHAHIN_TEST_ENDPOINT: https://hammidi-shahin-speed-test.elhmidiwood.workers.dev/chat
       - name: Test kitchen layouts with live model in fast mode
