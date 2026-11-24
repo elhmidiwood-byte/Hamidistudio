@@ -7,9 +7,9 @@ const templates=[
 "وحدة غسالة أطباق","وحدة تخزين سحب"
 ];
 const cases=[
-{name:"مستقيم",walls:{A:300},required:["A"],min:4,message:"صمم مطبخ مستقيم على ضلع واحد A طوله 300 سم. أريد وحدات سفلية مجموع عرضها 300 سم بالضبط: وحدة حوض 80 سم، وحدة بوتاجاز 60 سم، ووحدات تخزين تكمل المساحة. وأريد وحدات علوية مجموع عرضها 300 سم بالضبط موزعة فوقها. أرسل create_batch صالحًا بوحدات مستقلة."},
-{name:"L",walls:{A:240,B:180},required:["A","B"],min:8,message:"صمم مطبخ حرف L على ضلعين متصلين: A طوله 240 سم للحوض والتخزين، وB طوله 180 سم للبوتاجاز والتخزين. أريد وحدة ركنية أرضية وعلوية عند الزاوية، وباقي الوحدات موزعة على الضلعين. مجموع عروض الوحدات السفلية على كل ضلع لا يتجاوز طوله، وكذلك العلوية. لا تضف ضلعًا ثالثًا. أرسل create_batch صالحًا."},
-{name:"U",walls:{A:240,B:180,C:240},required:["A","B","C"],min:12,message:"صمم مطبخ حرف U بثلاثة أضلاع فقط: A طوله 240 سم للحوض، B طوله 180 سم للبوتاجاز، C طوله 240 سم للتخزين والميكروويف. أريد وحدات ركنية عند الزاويتين، ووحدات علوية وسفلية على الأضلاع الثلاثة. لا تضف ضلعًا رابعًا. مجموع عروض كل مستوى على كل ضلع لا يتجاوز طول الضلع. أرسل create_batch صالحًا."}
+{name:"مستقيم",walls:{A:300},required:["A"],min:4,exact:{"A|lower":300,"A|upper":300},mustHave:[{template:"وحدة حوض",width:80,level:"lower"},{template:"وحدة بوتاجاز",width:60,level:"lower"}],message:"صمم مطبخ مستقيم على ضلع واحد A طوله 300 سم. يجب أن تكون هناك وحدة حوض بقالب وحدة حوض وعرض 80 سم، ووحدة بوتاجاز بقالب وحدة بوتاجاز وعرض 60 سم. أكمل الوحدات السفلية حتى يصبح مجموعها 300 سم بالضبط، وأكمل الوحدات العلوية حتى يصبح مجموعها 300 سم بالضبط. ممنوع حذف وحدة البوتاجاز أو ترك مساحة غير موزعة. أرسل create_batch صالحًا بوحدات مستقلة."},
+{name:"L",walls:{A:240,B:180},required:["A","B"],min:8,exact:{"A|lower":240,"A|upper":240,"B|lower":180,"B|upper":180},mustHave:[{template:"وحدة حوض",level:"lower"},{template:"وحدة بوتاجاز",level:"lower"},{template:"وحدة ركنية أرضية",level:"lower"},{template:"وحدة ركنية علوية",level:"upper"}],message:"صمم مطبخ حرف L على ضلعين متصلين: A طوله 240 سم للحوض والتخزين، وB طوله 180 سم للبوتاجاز والتخزين. أريد وحدة حوض على A ووحدة بوتاجاز على B، ووحدة ركنية أرضية وعلوية عند الزاوية. أكمل توزيع الوحدات بحيث مجموع عروض كل مستوى على A يساوي 240 سم بالضبط، ومجموع عروض كل مستوى على B يساوي 180 سم بالضبط. wall_limits يجب أن تكون A|lower=240 وA|upper=240 وB|lower=180 وB|upper=180. لا تخصم عرض الركن من wall_limits ولا تضف ضلعًا ثالثًا. أرسل create_batch صالحًا."},
+{name:"U",walls:{A:240,B:180,C:240},required:["A","B","C"],min:12,exact:{"A|lower":240,"A|upper":240,"B|lower":180,"B|upper":180,"C|lower":240,"C|upper":240},mustHave:[{template:"وحدة حوض",level:"lower"},{template:"وحدة بوتاجاز",level:"lower"},{template:"وحدة ركنية أرضية",level:"lower"},{template:"وحدة ركنية علوية",level:"upper"}],message:"صمم مطبخ حرف U بثلاثة أضلاع فقط: A طوله 240 سم للحوض، B طوله 180 سم للبوتاجاز، C طوله 240 سم للتخزين والميكروويف. أريد وحدة حوض على A ووحدة بوتاجاز على B ووحدات تخزين على C، ووحدات ركنية عند الزاويتين، ووحدات علوية وسفلية على الأضلاع الثلاثة. اجعل مجموع عروض كل مستوى على A يساوي 240، وعلى B يساوي 180، وعلى C يساوي 240 سم بالضبط. wall_limits يجب أن تكون A|lower=240 وA|upper=240 وB|lower=180 وB|upper=180 وC|lower=240 وC|upper=240. لا تخصم عرض الركن من wall_limits ولا تضف ضلعًا رابعًا. أرسل create_batch صالحًا."}
 ];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function run(c){
@@ -23,7 +23,7 @@ async function run(c){
  for(const u of a.units){
   if(!c.required.includes(u.wall))throw Error("Unexpected wall "+u.wall);
   if(!["lower","upper","tall"].includes(u.level))throw Error("Bad level "+u.level);
-  if(!templates.includes(u.template))throw Error("Bad template "+u.template);
+  if(!templates.includes(u.template))throw Error("Bad template "+u.template);\n  const upperAllowed=["وحدة علوية ضلفتين","وحدة علوية ضلفة","وحدة علوية 3 ضلف","وحدة علوية ضلف زجاج","وحدة علوية مفتوحة","وحدة ركنية علوية","وحدة فوق الثلاجة"];\n  const lowerAllowed=["وحدة أرضية ضلفتين","وحدة أرضية ضلفة","وحدة أرضية 3 ضلف","وحدة أرضية ضلفتين + درج","وحدة أرضية أدراج","وحدة أرضية درجين","وحدة حوض","وحدة بوتاجاز","وحدة ركنية أرضية","وحدة غسالة أطباق","وحدة تخزين سحب"];\n  if(u.level==="upper"&&!upperAllowed.includes(u.template))throw Error("Invalid upper template "+u.template);\n  if(u.level==="lower"&&!lowerAllowed.includes(u.template))throw Error("Invalid lower template "+u.template);
   for(const k of ["width","height","depth"])if(!(Number(u[k])>0&&Number(u[k])<=1000))throw Error("Bad "+k+" "+JSON.stringify(u));
   const key=u.wall+"|"+u.level;sums[key]=(sums[key]||0)+Number(u.width);seen.add(u.wall+"|"+u.level);
  }
@@ -32,9 +32,9 @@ async function run(c){
   if(!seen.has(key))throw Error("Missing "+key);
   if(!(Number(a.wall_limits?.[key])>0))throw Error("Missing wall limit "+key);
   if(Number(a.wall_limits[key])!==c.walls[wall])throw Error("Wrong wall limit "+key);
-  if(sums[key]>c.walls[wall]+0.5)throw Error("Overrun "+key+": "+sums[key]+" > "+c.walls[wall]);
+  if(sums[key]>c.walls[wall]+0.5)throw Error("Overrun "+key+": "+sums[key]+" > "+c.walls[wall]);\n  if(c.exact&&Math.abs(sums[key]-c.exact[key])>0.5)throw Error("Incomplete wall "+key+": "+sums[key]+" != "+c.exact[key]);
  }
- return {units:a.units.length,wall_limits:a.wall_limits,sums};
+ for(const required of (c.mustHave||[])){if(!a.units.some(u=>u.template===required.template&&u.level===required.level&&(required.width===undefined||Number(u.width)===required.width)))throw Error("Missing required unit "+JSON.stringify(required));}\n return {units:a.units.length,wall_limits:a.wall_limits,sums};
 }
 (async()=>{
  const out=[];
