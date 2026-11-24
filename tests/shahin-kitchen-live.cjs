@@ -14,10 +14,26 @@ const cases=[
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function run(c){
  const message=c.message+"\nالتزم حرفيًا بهذه القوالب المتاحة فقط ولا تخترع أي اسم قالب: "+templates.join("، ")+". استخدم قالب وحدة حوض للحوض ووحدة بوتاجاز للبوتاجاز. لا تستخدم أي قالب علوي غير موجود بالقائمة، ولا تنشئ أدراجًا علوية لأن قالبها غير متاح. كل وحدة علوية يجب أن تستخدم قالبًا يبدأ بكلمة وحدة علوية أو وحدة ركنية علوية أو وحدة فوق الثلاجة. كل وحدة سفلية يجب أن تستخدم قالبًا أرضيًا أو وحدة حوض أو وحدة بوتاجاز أو وحدة ركنية أرضية أو وحدة غسالة أطباق أو وحدة تخزين سحب.\n";
- const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Origin":"https://elhmidiwood-byte.github.io"},body:JSON.stringify({message,history:[],context:{connected:true,templates,units:[]}}),signal:AbortSignal.timeout(180000),cache:"no-store"});
- const raw=await response.text();let data;try{data=JSON.parse(raw)}catch{throw Error("non-JSON response "+raw.slice(0,600))}
- if(!response.ok)throw Error("HTTP "+response.status+" "+JSON.stringify(data).slice(0,1000));
- if(!data.reply||data.fallback===true||data.ai_available===false)throw Error("AI fallback/unavailable: "+JSON.stringify(data).slice(0,1000));
+ let data=null,lastError=null;
+ for(let attempt=0;attempt<2;attempt++){
+  try{
+   const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Origin":"https://elhmidiwood-byte.github.io"},body:JSON.stringify({message,history:[],context:{connected:true,templates,units:[]}}),signal:AbortSignal.timeout(180000),cache:"no-store"});
+   const raw=await response.text();try{data=JSON.parse(raw)}catch{throw Error("non-JSON response "+raw.slice(0,600))}
+   if(!response.ok){
+    const error=Error("HTTP "+response.status+" "+JSON.stringify(data).slice(0,1000));
+    error.retryable=response.status===502&&String(data.detail||"").includes("timed out");
+    throw error;
+   }
+   if(!data.reply||data.fallback===true||data.ai_available===false)throw Error("AI fallback/unavailable: "+JSON.stringify(data).slice(0,1000));
+   lastError=null;break;
+  }catch(error){
+   lastError=error;
+   if(!error.retryable||attempt===1)throw error;
+   console.log("KITCHEN_RETRY "+c.name+" after transient model timeout");
+   await wait(20000);
+  }
+ }
+ if(lastError)throw lastError;
  const a=data.action;console.log("KITCHEN_ACTION "+JSON.stringify(a));if(!a||a.type!=="create_batch"||!Array.isArray(a.units)||a.units.length<c.min)throw Error("Invalid create_batch: "+JSON.stringify(a).slice(0,1600));
  const sums={};const seen=new Set();
  for(const u of a.units){
