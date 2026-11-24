@@ -3105,17 +3105,18 @@ function mount(root){
  const queueUnitDragMove=e=>{
   if(!dragCandidate&&!dragging)return false;
   e.preventDefault?.();
+  window.hwRoom3dDragDebug.queuedMoves=(window.hwRoom3dDragDebug.queuedMoves||0)+1;
   pendingDragEvent={clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,preventDefault(){}};
   if(!dragMoveFrame)dragMoveFrame=requestAnimationFrame(()=>{
    dragMoveFrame=0;const next=pendingDragEvent;pendingDragEvent=null;
-   if(next)moveUnitDrag(next);
+   if(next){window.hwRoom3dDragDebug.frameUpdates=(window.hwRoom3dDragDebug.frameUpdates||0)+1;moveUnitDrag(next)}
   });
   return true;
  };
  const flushUnitDragMove=e=>{
   if(dragMoveFrame){cancelAnimationFrame(dragMoveFrame);dragMoveFrame=0}
   const next=pendingDragEvent;pendingDragEvent=null;
-  if(next)moveUnitDrag(next);
+  if(next){window.hwRoom3dDragDebug.flushUpdates=(window.hwRoom3dDragDebug.flushUpdates||0)+1;moveUnitDrag(next)}
   if(e&&dragging&&e.pointerId===dragging.pointerId&&
      (e.clientX!==next?.clientX||e.clientY!==next?.clientY)){
    moveUnitDrag({clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,preventDefault(){}});
