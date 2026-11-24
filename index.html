@@ -3348,7 +3348,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 #hw-announcement-admin .status{font-size:12px;color:#6b5733;margin-top:9px;min-height:20px}
 </style>
 <div id="hw-announcement-overlay" aria-hidden="true"><section id="hw-announcement-card" role="dialog" aria-modal="true" aria-labelledby="hw-announcement-title"><h2 id="hw-announcement-title"></h2><p id="hw-announcement-message"></p><div class="hw-ann-actions"><a id="hw-announcement-cta" target="_blank" rel="noopener"></a><button id="hw-announcement-close" type="button">إغلاق</button></div></section></div>
-<div id="hw-announcement-admin" aria-hidden="true"><section class="panel" role="dialog" aria-modal="true"><h3>إدارة إعلانات Hammidi Studio</h3><label>مفتاح الإدارة<input id="hw-ann-token" type="password" autocomplete="off" placeholder="مفتاح الإدارة من إعدادات الخادم"></label><label>عنوان الإعلان<input id="hw-ann-title" maxlength="100"></label><label>نص الإعلان<textarea id="hw-ann-message" maxlength="1000"></textarea></label><label>نص الزر<input id="hw-ann-label" maxlength="40" value="تواصل معنا عبر واتساب"></label><label>رابط الزر<input id="hw-ann-url" value="https://wa.me/201013495803"></label><div class="actions"><button id="hw-ann-publish" type="button">نشر الإعلان</button><button id="hw-ann-cancel" type="button">إغلاق</button></div><div class="status" id="hw-ann-status"></div></section></div>
+<div id="hw-announcement-admin" aria-hidden="true"><section class="panel" role="dialog" aria-modal="true"><h3>إدارة إعلانات Hammidi Studio</h3><label>نوع الإعلان<select id="hw-ann-template"><option value="updates">تحديثات البرنامج</option><option value="cutting">التقطيع المجاني</option></select></label><label>مفتاح الإدارة<input id="hw-ann-token" type="password" autocomplete="off" placeholder="مفتاح الإدارة من إعدادات الخادم"></label><label>عنوان الإعلان<input id="hw-ann-title" maxlength="100" value="بنطوّر Hammidi Studio من أجلكم ❤️"></label><label>نص الإعلان<textarea id="hw-ann-message" maxlength="1000">نعمل حالياً على تحديثات وتطويرات جديدة لبرنامج Hammidi Studio، هدفنا إننا نوفرلك كل اللي ممكن تحتاجه في مكان واحد، ونخلي تجربة التصميم وحساب التكلفة وطلب الخامات أسهل وأفضل. تابعونا، التحديثات الجديدة قريباً بإذن الله.</textarea></label><label>نص الزر<input id="hw-ann-label" maxlength="40" value="تواصل معنا عبر واتساب"></label><label>رابط الزر<input id="hw-ann-url" value="https://wa.me/201013495803"></label><div class="actions"><button id="hw-ann-publish" type="button">نشر الإعلان</button><button id="hw-ann-cancel" type="button">إغلاق</button></div><div class="status" id="hw-ann-status"></div></section></div>
 <script id="HW_ANNOUNCEMENTS_SCRIPT_V1">
 (()=>{
  const API='https://hammidi-shahin.elhmidiwood.workers.dev';
@@ -3383,6 +3383,12 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   }catch(error){console.warn('Hammidi announcements unavailable',error)}
  };
  const adminOpen=()=>{admin.classList.add('open');admin.setAttribute('aria-hidden','false');document.getElementById('hw-ann-token').value=localStorage.getItem('hw_announcement_admin_token')||''};
+
+ const templates={
+  updates:{title:'بنطوّر Hammidi Studio من أجلكم ❤️',message:'نعمل حالياً على تحديثات وتطويرات جديدة لبرنامج Hammidi Studio، هدفنا إننا نوفرلك كل اللي ممكن تحتاجه في مكان واحد، ونخلي تجربة التصميم وحساب التكلفة وطلب الخامات أسهل وأفضل. تابعونا، التحديثات الجديدة قريباً بإذن الله.'},
+  cutting:{title:'التقطيع مجاناً من الحميدي 🎁',message:'اطلب أكثر من 15 لوح كونتر كبس جديد من الحميدي، واستمتع بخدمة التقطيع مجاناً! الحميدي دايماً بيقدم لك حلول أكتر وقيمة أفضل.'}
+ };
+ document.getElementById('hw-ann-template').addEventListener('change',e=>{const t=templates[e.target.value];document.getElementById('hw-ann-title').value=t.title;document.getElementById('hw-ann-message').value=t.message});
  const adminClose=()=>{admin.classList.remove('open');admin.setAttribute('aria-hidden','true')};
  document.getElementById('hw-ann-cancel').addEventListener('click',adminClose);
  document.getElementById('hw-ann-publish').addEventListener('click',async()=>{
