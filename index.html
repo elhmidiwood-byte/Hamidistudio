@@ -3368,7 +3368,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   const cta=document.getElementById('hw-announcement-cta');
   cta.textContent=active.button_label||'تواصل معنا';
   cta.href=active.button_url;
-  cta.onclick=()=>markSeen(active.id);
+  cta.onclick=()=>{markSeen(active.id);close()};
   overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');
  }
  document.getElementById('hw-announcement-close').addEventListener('click',close);
