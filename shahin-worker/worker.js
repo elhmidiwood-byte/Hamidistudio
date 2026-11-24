@@ -1,5 +1,5 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
-const BUILD = "shahin-free-design-engine-2026-11-22-r12";
+const BUILD = "shahin-free-design-engine-2026-11-24-r13-fast-design-actions";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
 function isWorkersAIQuotaError(error){
@@ -432,7 +432,7 @@ ${JSON.stringify(learningNotes)}
     const dimensionedDesignAsk=/(عايز|محتاج|مطلوب)/.test(currentRequestText)&&furnitureTarget&&/\d{2,}/.test(currentRequestText);
     const shortExecutionReply=/^(نفذ|نفذلي|ابدأ|يلا|تمام|موافق|موافقه|اه|ايوه|أيوه)$/i.test(currentRequestText)&&furnitureTarget&&/(صمم|اعمل|نفذ|جهز|ارسم|ابتكر|انشئ)/.test(normalizeArabicDigits(recentUserRequest).toLowerCase());
     const kitchenLayoutAsk=/مطبخ/.test(currentRequestText)&&/(كامل|مستقيم|حرف|ضلع|اضلاع)/.test(currentRequestText)&&/(عايز|محتاج|صمم|اعمل|نفذ|جهز)/.test(currentRequestText);
-    const fastDesignAction=!!deterministicFallback||!!freeDesignFallback||(furnitureTarget&&(directDesignVerb||dimensionedDesignAsk||shortExecutionReply))||kitchenLayoutAsk;
+    const nonDesignAsk=/(احسب|حساب|تكلفه|سعر|اسعار|مقارنه|فرق|ايه|ماهو|ليه|ازاي|كيف)/.test(currentRequestText);\n    const fastDesignAction=!nonDesignAsk&&(!!deterministicFallback||!!freeDesignFallback||(furnitureTarget&&(directDesignVerb||dimensionedDesignAsk||shortExecutionReply))||kitchenLayoutAsk);
     const aiMessages=[{role:"system",content:system},...history,{role:"user",content:message}];
     const aiOptions={messages:aiMessages};
     if(fastDesignAction)aiOptions.chat_template_kwargs={enable_thinking:false};
