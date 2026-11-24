@@ -1,7 +1,7 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
 const BUILD = "shahin-free-design-engine-2026-11-24-r13-fast-design-actions";
 const ALLOWED_ORIGINS = new Set(["https://elhmidiwood-byte.github.io","https://raw.githack.com"]);
-function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}}
+function cors(origin){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, X-Admin-Token","Vary":"Origin"}}
 function isWorkersAIQuotaError(error){
  const message=String(error?.message||error||"");
  return /4006|used up your daily free allocation|daily free allocation/i.test(message);
@@ -308,6 +308,31 @@ export default {
     return Response.json({ok:true,message:"شكرًا، وصل تقييمك."},{headers});
    }catch(error){console.error("Shahin feedback storage failed",error);return Response.json({error:"لم نتمكن من حفظ التقييم الآن."},{status:503,headers})}
   }
+  if(url.pathname==="/announcements"&&request.method==="GET"){
+   if(!env.LEARNING)return Response.json({announcements:[]},{headers});
+   try{
+    const id=env.LEARNING.idFromName("hammidi-shahin-shared-learning");
+    const store=env.LEARNING.get(id);
+    const response=await store.fetch("https://learning/announcements");
+    if(!response.ok)throw new Error("announcement store unavailable");
+    return Response.json(await response.json(),{headers});
+   }catch(error){console.error("Announcement read failed",error);return Response.json({error:"تعذر تحميل الإعلانات."},{status:503,headers})}
+  }
+  if(url.pathname==="/announcements"&&request.method==="POST"){
+   const expected=String(env.ANNOUNCEMENT_ADMIN_TOKEN||"");
+   const supplied=String(request.headers.get("X-Admin-Token")||"");
+   if(!expected||supplied.length!==expected.length||supplied!==expected)return Response.json({error:"غير مصرح بإرسال الإعلانات."},{status:401,headers});
+   if(!env.LEARNING)return Response.json({error:"تخزين الإعلانات غير مفعّل."},{status:503,headers});
+   let announcement;try{announcement=await request.json()}catch{return Response.json({error:"بيانات الإعلان غير صحيحة."},{status:400,headers})}
+   try{
+    const id=env.LEARNING.idFromName("hammidi-shahin-shared-learning");
+    const store=env.LEARNING.get(id);
+    const saved=await store.fetch("https://learning/announcements",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(announcement)});
+    const data=await saved.json();
+    if(!saved.ok)return Response.json(data,{status:saved.status,headers});
+    return Response.json(data,{headers});
+   }catch(error){console.error("Announcement publish failed",error);return Response.json({error:"تعذر نشر الإعلان الآن."},{status:503,headers})}
+  }
   if(url.pathname!=="/chat"||request.method!=="POST")return Response.json({error:"Not found"},{status:404,headers});
   const length=Number(request.headers.get("Content-Length")||0);
   if(length>36000)return Response.json({error:"الطلب طويل جدًا. اختصره وجرب تاني."},{status:413,headers});
@@ -488,6 +513,7 @@ export class LearningStore {
   this.ready=this.ctx.blockConcurrencyWhile(async()=>{
    this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, rating TEXT NOT NULL, correction TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)");
    this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS feedback_created_at_idx ON feedback(created_at)");
+   this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS announcements (id TEXT PRIMARY KEY, title TEXT NOT NULL, message TEXT NOT NULL, button_label TEXT NOT NULL, button_url TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)");
   });
  }
  async fetch(request){
@@ -501,6 +527,21 @@ export class LearningStore {
    this.ctx.storage.sql.exec("INSERT INTO feedback (rating, correction, created_at) VALUES (?, ?, ?)",rating,correction,Date.now());
    this.ctx.storage.sql.exec("DELETE FROM feedback WHERE id NOT IN (SELECT id FROM feedback ORDER BY created_at DESC LIMIT 600)");
    return Response.json({ok:true});
+  }
+  if(url.pathname==="/announcements"&&request.method==="GET"){
+   const rows=this.ctx.storage.sql.exec("SELECT id,title,message,button_label,button_url,created_at FROM announcements WHERE active=1 ORDER BY created_at DESC LIMIT 20").toArray();
+   return Response.json({announcements:rows});
+  }
+  if(url.pathname==="/announcements"&&request.method==="POST"){
+   let body;try{body=await request.json()}catch{return Response.json({error:"invalid_json"},{status:400})}
+   const id=String(body.id||"").trim().slice(0,80);
+   const title=String(body.title||"").trim().slice(0,100);
+   const message=String(body.message||"").trim().slice(0,1000);
+   const buttonLabel=String(body.button_label||"").trim().slice(0,40);
+   const buttonUrl=String(body.button_url||"").trim().slice(0,500);
+   if(!/^[a-zA-Z0-9_-]{6,80}$/.test(id)||!title||!message||!buttonLabel||!/^https:\/\//i.test(buttonUrl))return Response.json({error:"invalid_announcement"},{status:400});
+   this.ctx.storage.sql.exec("INSERT INTO announcements (id,title,message,button_label,button_url,active,created_at) VALUES (?,?,?,?,?,1,?)",id,title,message,buttonLabel,buttonUrl,Date.now());
+   return Response.json({ok:true,id});
   }
   if(url.pathname==="/notes"&&request.method==="GET"){
    const notes=this.ctx.storage.sql.exec("SELECT correction, COUNT(*) AS reports FROM feedback WHERE rating='needs_correction' AND correction<>'' AND created_at>? GROUP BY correction HAVING COUNT(*)>=2 ORDER BY reports DESC LIMIT 8",Date.now()-90*24*60*60*1000).toArray();

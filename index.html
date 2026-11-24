@@ -3325,6 +3325,98 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 .hw3d-ortho-view svg{overflow:visible}
 .hw3d-ortho-view [data-hw-model-part]{paint-order:stroke fill}
 </style>
+
+<style id="HW_ANNOUNCEMENTS_V1">
+#hw-announcement-overlay{position:fixed;inset:0;z-index:100500;background:#090909a8;display:none;align-items:center;justify-content:center;padding:18px}
+#hw-announcement-overlay.open{display:flex}
+#hw-announcement-card{width:min(100%,440px);background:#fffdf8;color:#211b11;border:1px solid #d7bd79;border-radius:22px;box-shadow:0 24px 70px #0006;padding:22px;direction:rtl;text-align:right;font-family:'Tajawal',Tahoma,sans-serif}
+#hw-announcement-card h2{font-family:'El Messiri','Tajawal',serif;color:#8a6a16;font-size:23px;margin:0 0 10px}
+#hw-announcement-card p{white-space:pre-wrap;line-height:1.9;margin:0 0 18px;font-size:16px}
+#hw-announcement-card .hw-ann-actions{display:flex;gap:9px;flex-wrap:wrap}
+#hw-announcement-card button,#hw-announcement-card a{border:0;border-radius:12px;padding:12px 16px;font:700 14px 'Tajawal',sans-serif;text-decoration:none;text-align:center;cursor:pointer;flex:1}
+#hw-announcement-cta{background:#25a95a;color:white}
+#hw-announcement-close{background:#eee6d8;color:#45351b}
+#hw-announcement-admin{position:fixed;inset:0;z-index:100510;background:#090909b8;display:none;align-items:center;justify-content:center;padding:14px}
+#hw-announcement-admin.open{display:flex}
+#hw-announcement-admin .panel{width:min(100%,520px);max-height:90vh;overflow:auto;background:#fffdf8;color:#211b11;border-radius:18px;padding:18px;direction:rtl;font-family:'Tajawal',sans-serif}
+#hw-announcement-admin h3{margin:0 0 12px;color:#8a6a16}
+#hw-announcement-admin label{display:block;margin:9px 0;color:#6b5733;font-weight:700}
+#hw-announcement-admin input,#hw-announcement-admin textarea{width:100%;padding:10px;border:1px solid #d8c8a5;border-radius:9px;background:#fff;color:#211b11;font:14px 'Tajawal',sans-serif}
+#hw-announcement-admin textarea{min-height:90px;resize:vertical}
+#hw-announcement-admin .actions{display:flex;gap:8px;margin-top:12px}
+#hw-announcement-admin button{padding:11px 14px;border:0;border-radius:10px;background:#17130d;color:#f4e2ac;font:700 14px 'Tajawal',sans-serif;cursor:pointer;flex:1}
+#hw-announcement-admin .status{font-size:12px;color:#6b5733;margin-top:9px;min-height:20px}
+</style>
+<div id="hw-announcement-overlay" aria-hidden="true"><section id="hw-announcement-card" role="dialog" aria-modal="true" aria-labelledby="hw-announcement-title"><h2 id="hw-announcement-title"></h2><p id="hw-announcement-message"></p><div class="hw-ann-actions"><a id="hw-announcement-cta" target="_blank" rel="noopener"></a><button id="hw-announcement-close" type="button">إغلاق</button></div></section></div>
+<div id="hw-announcement-admin" aria-hidden="true"><section class="panel" role="dialog" aria-modal="true"><h3>إدارة إعلانات Hammidi Studio</h3><label>نوع الإعلان<select id="hw-ann-template"><option value="updates">تحديثات البرنامج</option><option value="cutting">التقطيع المجاني</option></select></label><label>مفتاح الإدارة<input id="hw-ann-token" type="password" autocomplete="off" placeholder="مفتاح الإدارة من إعدادات الخادم"></label><label>عنوان الإعلان<input id="hw-ann-title" maxlength="100" value="بنطوّر Hammidi Studio من أجلكم ❤️"></label><label>نص الإعلان<textarea id="hw-ann-message" maxlength="1000">نعمل حالياً على تحديثات وتطويرات جديدة لبرنامج Hammidi Studio، هدفنا إننا نوفرلك كل اللي ممكن تحتاجه في مكان واحد، ونخلي تجربة التصميم وحساب التكلفة وطلب الخامات أسهل وأفضل. تابعونا، التحديثات الجديدة قريباً بإذن الله.</textarea></label><label>نص الزر<input id="hw-ann-label" maxlength="40" value="تواصل معنا عبر واتساب"></label><label>رابط الزر<input id="hw-ann-url" value="https://wa.me/201013495803"></label><div class="actions"><button id="hw-ann-publish" type="button">نشر الإعلان</button><button id="hw-ann-cancel" type="button">إغلاق</button></div><div class="status" id="hw-ann-status"></div></section></div>
+<script id="HW_ANNOUNCEMENTS_SCRIPT_V1">
+(()=>{
+ const API='https://hammidi-shahin.elhmidiwood.workers.dev';
+ const seenKey=id=>'hw_announcement_seen_'+id;
+ const overlay=document.getElementById('hw-announcement-overlay');
+ const admin=document.getElementById('hw-announcement-admin');
+ if(!overlay||!admin)return;
+ let queue=[],active=null;
+ const seen=id=>{try{return localStorage.getItem(seenKey(id))==='1'}catch{return false}};
+ const markSeen=id=>{try{localStorage.setItem(seenKey(id),'1')}catch{}};
+ const close=()=>{if(active)markSeen(active.id);active=null;overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');setTimeout(showNext,120)};
+ function showNext(){
+  if(active||!queue.length)return;
+  active=queue.shift();
+  document.getElementById('hw-announcement-title').textContent=active.title;
+  document.getElementById('hw-announcement-message').textContent=active.message;
+  const cta=document.getElementById('hw-announcement-cta');
+  cta.textContent=active.button_label||'تواصل معنا';
+  cta.href=active.button_url;
+  cta.onclick=()=>{markSeen(active.id);close()};
+  overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');
+ }
+ document.getElementById('hw-announcement-close').addEventListener('click',close);
+ overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
+ const load=async()=>{
+  try{
+   const response=await fetch(API+'/announcements',{method:'GET',cache:'no-store'});
+   if(!response.ok)return;
+   const data=await response.json();
+   queue=(Array.isArray(data.announcements)?data.announcements:[]).filter(a=>a&&a.id&&!seen(a.id));
+   showNext();
+  }catch(error){console.warn('Hammidi announcements unavailable',error)}
+ };
+ const adminOpen=()=>{admin.classList.add('open');admin.setAttribute('aria-hidden','false');document.getElementById('hw-ann-token').value=localStorage.getItem('hw_announcement_admin_token')||''};
+
+ const templates={
+  updates:{title:'بنطوّر Hammidi Studio من أجلكم ❤️',message:'نعمل حالياً على تحديثات وتطويرات جديدة لبرنامج Hammidi Studio، هدفنا إننا نوفرلك كل اللي ممكن تحتاجه في مكان واحد، ونخلي تجربة التصميم وحساب التكلفة وطلب الخامات أسهل وأفضل. تابعونا، التحديثات الجديدة قريباً بإذن الله.'},
+  cutting:{title:'التقطيع مجاناً من الحميدي 🎁',message:'اطلب أكثر من 15 لوح كونتر كبس جديد من الحميدي، واستمتع بخدمة التقطيع مجاناً! الحميدي دايماً بيقدم لك حلول أكتر وقيمة أفضل.'}
+ };
+ document.getElementById('hw-ann-template').addEventListener('change',e=>{const t=templates[e.target.value];document.getElementById('hw-ann-title').value=t.title;document.getElementById('hw-ann-message').value=t.message});
+ const adminClose=()=>{admin.classList.remove('open');admin.setAttribute('aria-hidden','true')};
+ document.getElementById('hw-ann-cancel').addEventListener('click',adminClose);
+ document.getElementById('hw-ann-publish').addEventListener('click',async()=>{
+  const token=document.getElementById('hw-ann-token').value.trim();
+  const title=document.getElementById('hw-ann-title').value.trim();
+  const message=document.getElementById('hw-ann-message').value.trim();
+  const button_label=document.getElementById('hw-ann-label').value.trim();
+  const button_url=document.getElementById('hw-ann-url').value.trim();
+  const status=document.getElementById('hw-ann-status');
+  if(!token||!title||!message||!button_label||!/^https:\/\//i.test(button_url)){status.textContent='راجع مفتاح الإدارة وبيانات الإعلان والرابط.';return}
+  status.textContent='جارٍ نشر الإعلان...';
+  try{
+   const id='hw'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+   const response=await fetch(API+'/announcements',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':token},body:JSON.stringify({id,title,message,button_label,button_url})});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'فشل النشر');
+   localStorage.setItem('hw_announcement_admin_token',token);
+   status.textContent='تم نشر الإعلان بنجاح. سيظهر للعملاء عند فتح البرنامج مرة واحدة.';
+   document.getElementById('hw-ann-title').value='';document.getElementById('hw-ann-message').value='';
+  }catch(error){status.textContent=String(error.message||error)}
+ });
+ let logoClicks=0,logoTimer;
+ const logo=document.querySelector('header img.logo');
+ if(logo){logo.style.cursor='pointer';logo.title='';logo.addEventListener('click',()=>{logoClicks++;clearTimeout(logoTimer);logoTimer=setTimeout(()=>logoClicks=0,1800);if(logoClicks>=5){logoClicks=0;adminOpen()}})}
+ window.HammidiAnnouncements={refresh:load,openAdmin:adminOpen};
+ load();
+})();
+</script>
 </body>
 </html>
 
