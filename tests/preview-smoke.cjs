@@ -387,6 +387,13 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(floorPlacement!==0) throw new Error('Default room unit must be placed on the floor: '+floorPlacement);
     const floorMeshAudit=await page.evaluate(()=>typeof window.hwRoom3dAudit==='function'?window.hwRoom3dAudit():null);
     if(!Array.isArray(floorMeshAudit)||!floorMeshAudit.length||floorMeshAudit.some(x=>!Number.isFinite(x.minY)||Math.abs(x.minY-x.requestedY)>.0015))throw new Error('Every rendered unit must physically meet its requested floor/height plane: '+JSON.stringify(floorMeshAudit));
+    const wallFaceAudit=floorMeshAudit.filter(x=>!x.floor);
+    if(wallFaceAudit.some(x=>!Number.isFinite(x.wallClearance)||Math.abs(x.wallClearance-.002)>.0015))throw new Error('Every wall-mounted unit must remain flush to the interior wall face after rotation: '+JSON.stringify(wallFaceAudit));
+    const longDoorGeometryAudit=await page.evaluate(()=>{
+      const old=showDoors,checked=[],failures=[];
+      try{showDoors=true;for(const [name,t] of Object.entries(TPL)){if(!t||t.ty==='door'||(+t.h||0)<180||(+t.doors||0)<1)continue;const u=nu(name,t),m=window.hwGetDesignModel(u),doors=m.parts.filter(p=>p.kind==='door'||p.kind==='glass'||p.id==='sliding');if(!doors.length)continue;const W=m.dimensions.width,H=m.dimensions.height;const bad=doors.filter(p=>!(p.width>0&&p.height>0&&p.width<=W+.01&&p.height<=H+.01&&p.x>=-W/2-.01&&p.x+p.width<=W/2+.01&&p.y>=-.01&&p.y+p.height<=H+.01));checked.push({name,width:W,height:H,doors:doors.length,bad:bad.map(p=>({id:p.id,x:p.x,y:p.y,w:p.width,h:p.height}))});if(bad.length)failures.push(checked[checked.length-1])}}finally{showDoors=old}return {checked:checked.length,failures};
+    });
+    if(longDoorGeometryAudit.checked<5||longDoorGeometryAudit.failures.length)throw new Error('Long door leaves must keep correct dimensions and stay inside their unit in every library design: '+JSON.stringify(longDoorGeometryAudit));
     const roomCollisionCheck=await page.evaluate(()=>{
       const items=window.hwRoom3dState?.()?.items||[],collisions=[];
       for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
