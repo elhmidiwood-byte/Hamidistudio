@@ -424,11 +424,24 @@ ${JSON.stringify(learningNotes)}
    const startedAt=Date.now();
    let result=null,lastInferenceError=null;
    const maxAttempts=freeDesignFallback?1:2;
-   for(let attempt=0;attempt<maxAttempts;attempt++){
-    try{
-     const inference=env.AI.run(MODEL,{messages:[{role:"system",content:system},...history,{role:"user",content:message}]});
-     result=await runWithTimeout(inference,freeDesignFallback?30000:45000);
-     if(extractModelText(result))break;
+    const currentRequestText=normalizeArabicDigits(message).toLowerCase();
+    const recentUserRequest=history.filter(item=>item.role==="user").slice(-4).map(item=>item.content||"").join(" ");
+    const combinedRequestText=currentRequestText+" "+normalizeArabicDigits(recentUserRequest).toLowerCase();
+    const furnitureTarget=/(مطبخ|وحده|دولاب|مكتب|سرير|كومودينو|مكتبه|كونسول|بوفيه|جزامه|نيش|كاونتر|تلفزيون)/.test(combinedRequestText);
+    const directDesignVerb=/(صمم|صمملي|صمملى|اعمل|اعملي|اعمللي|نفذ|نفذلي|جهز|ارسم|ارسملي|ابتكر|انشئ|ابدأ)/.test(currentRequestText);
+    const dimensionedDesignAsk=/(عايز|محتاج|مطلوب)/.test(currentRequestText)&&furnitureTarget&&/\d{2,}/.test(currentRequestText);
+    const shortExecutionReply=/^(نفذ|نفذلي|ابدأ|يلا|تمام|موافق|موافقه|اه|ايوه|أيوه)$/i.test(currentRequestText)&&furnitureTarget&&/(صمم|اعمل|نفذ|جهز|ارسم|ابتكر|انشئ)/.test(normalizeArabicDigits(recentUserRequest).toLowerCase());
+    const kitchenLayoutAsk=/مطبخ/.test(currentRequestText)&&/(كامل|مستقيم|حرف|ضلع|اضلاع)/.test(currentRequestText)&&/(عايز|محتاج|صمم|اعمل|نفذ|جهز)/.test(currentRequestText);
+    const fastDesignAction=!!deterministicFallback||!!freeDesignFallback||(furnitureTarget&&(directDesignVerb||dimensionedDesignAsk||shortExecutionReply))||kitchenLayoutAsk;
+    const aiMessages=[{role:"system",content:system},...history,{role:"user",content:message}];
+    const aiOptions={messages:aiMessages};
+    if(fastDesignAction)aiOptions.chat_template_kwargs={enable_thinking:false};
+    console.log("Shahin inference mode",JSON.stringify({build:BUILD,fast_design_action:fastDesignAction}));
+    for(let attempt=0;attempt<maxAttempts;attempt++){
+     try{
+      const inference=env.AI.run(MODEL,aiOptions);
+      result=await runWithTimeout(inference,freeDesignFallback?30000:45000);
+      if(extractModelText(result))break;
      lastInferenceError=new Error("AI returned no text");
     }catch(error){lastInferenceError=error;console.warn("Shahin inference attempt failed",JSON.stringify({attempt:attempt+1,has_deterministic_fallback:!!freeDesignFallback,quota_exhausted:isWorkersAIQuotaError(error),error:String(error?.message||error)}));if(isWorkersAIQuotaError(error))break}
    }
