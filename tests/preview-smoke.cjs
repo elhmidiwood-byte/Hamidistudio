@@ -135,6 +135,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const message=route.request().postDataJSON()?.message||'';
       const payload=message==='اختبار تنفيذ إنشاء وحدة'
         ?{reply:'مقترح إنشاء وحدة اختبار.',action:{type:'create_unit',template:'وحدة أرضية ضلفتين',name:'وحدة اختبار شاهين',width:91,height:72,depth:58,doors:2.5,shelves:2.5,drawers:1.7}}
+        :message==='اختبار قالب بحروف فارسية'
+          ?{reply:'معاينة سرير اختبار.',action:{type:'create_unit',template:'سرير 140 (راسیة عالية)',name:'سرير اختبار اختلاف الحروف',width:140,height:120,depth:200,doors:0,shelves:0,drawers:0}}
         :message==='اختبار تنفيذ تعديل وحدة'
           ?{reply:'مقترح تعديل الوحدة الحالية.',action:{type:'update_unit',changes:{width:105,drawers:2.7,depth:0}}}
         :message==='اختبار إضافة رف'
@@ -1143,6 +1145,13 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       catch(e){const debug=await page.evaluate(()=>({messages:document.querySelector('#shahin-preview-messages')?.innerText,context:window.__shahinGetAppContext?.(),zones:window.hwGetDesignModel?.(U())?.zones}));console.log('SHAHIN_ACTION_DEBUG '+JSON.stringify(debug));throw e}
       await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
     };
+    const beforePersianTemplate=await page.evaluate(()=>S.u.length);
+    await sendShahin('اختبار قالب بحروف فارسية');
+    await page.waitForFunction(expected=>S.u.length===expected+1&&U().w===140&&U().h===120&&U().d===200,beforePersianTemplate);
+    const normalizedTemplate=await page.evaluate(()=>({count:S.u.length,width:U().w,height:U().h,depth:U().d}));
+    if(normalizedTemplate.count!==beforePersianTemplate+1||normalizedTemplate.width!==140||normalizedTemplate.height!==120||normalizedTemplate.depth!==200)
+      throw new Error('Arabic/Persian template spelling normalization did not create the expected bed: '+JSON.stringify(normalizedTemplate));
+    console.log('SHAHIN_TEMPLATE_NORMALIZATION_TEST '+JSON.stringify(normalizedTemplate));
     await sendShahin('اختبار إضافة رف');
     await page.waitForFunction(()=>!!window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1'));
     const addedPart=await page.evaluate(()=>{
