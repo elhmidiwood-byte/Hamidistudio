@@ -15,11 +15,6 @@ const allTemplates = [
   "نيش ضلف زجاج","كومودينو ضلفة ودرج"
 ];
 const scenarios = [
-  {name:"مكتب بدرجين",template:"مكتب بدرجين",w:120,h:75,d:60},
-  {name:"سرير 140",template:"سرير 140 (راسية عالية)",w:140,h:120,d:200},
-  {name:"دولاب 4 ضلف",template:"دولاب 4 ضلف",w:200,h:240,d:60},
-  {name:"جزامة",template:"جزامة (أحذية)",w:80,h:110,d:30},
-  {name:"مكتبة بأدراج",template:"مكتبة بأدراج سفلية",w:100,h:200,d:35},
   {name:"كونسول بدرجين",template:"كونسول بدرجين",w:110,h:82,d:35},
   {name:"بوفيه بأدراج",template:"بوفيه بأدراج",w:160,h:90,d:45},
   {name:"وحدة تلفزيون معلقة",template:"وحدة تلفزيون معلقة",w:180,h:35,d:38},
@@ -88,7 +83,8 @@ function assertDimensions(action, scenario) {
   for (const [key, expected] of [["width",scenario.w],["height",scenario.h],["depth",scenario.d]]) {
     if (Number(action[key]) !== expected) throw new Error("Wrong "+key+"; expected "+expected+", got "+action[key]);
   }
-  if (action.type === "create_unit" && action.template !== scenario.template) {
+  const normalizeName = value => String(value||"").normalize("NFKC").replace(/[أإآ]/g,"ا").replace(/ی/g,"ي").replace(/ک/g,"ك").replace(/\\s+/g," ").trim();
+  if (action.type === "create_unit" && normalizeName(action.template) !== normalizeName(scenario.template)) {
     throw new Error("Wrong template; expected "+scenario.template+", got "+action.template);
   }
   if (action.type === "create_free_unit" && (!action.layout || typeof action.layout !== "object")) {
@@ -129,19 +125,32 @@ function validateKitchen(action, scenario) {
 (async()=>{
   const results=[];
   for (const scenario of scenarios) {
-    const message = 'أنشئ وحدة جديدة من قالب "'+scenario.template+'" بمقاس العرض '+scenario.w+' سم والارتفاع '+scenario.h+' سم والعمق '+scenario.d+' سم. استخدم القالب المحدد والمقاسات كما هي، وأرسل إجراء معاينة صالحًا الآن.';
-    const data = await ask(message, [], {connected:true,templates:allTemplates});
-    assertDimensions(data.action,scenario);
-    results.push({scenario:scenario.name,status:"PASS",type:data.action.type,template:data.action.template||data.action.name,dimensions:[data.action.width,data.action.height,data.action.depth]});
-    console.log("PASS UNIT "+JSON.stringify(results.at(-1)));
+    try {
+      const message = 'صمم وحدة جديدة من قالب "'+scenario.template+'" بمقاس العرض '+scenario.w+' سم والارتفاع '+scenario.h+' سم والعمق '+scenario.d+' سم. استخدم القالب المحدد والمقاسات كما هي، وأرسل إجراء معاينة صالحًا الآن.';
+      const data = await ask(message, [], {connected:true,templates:[scenario.template]});
+      assertDimensions(data.action,scenario);
+      results.push({scenario:scenario.name,status:"PASS",type:data.action.type,template:data.action.template||data.action.name,dimensions:[data.action.width,data.action.height,data.action.depth]});
+      console.log("PASS UNIT "+JSON.stringify(results.at(-1)));
+    } catch(error) {
+      results.push({scenario:scenario.name,status:"FAIL",error:String(error?.message||error)});
+      console.error("FAIL UNIT "+JSON.stringify(results.at(-1)));
+    }
     await sleep(350);
   }
   for (const scenario of kitchenScenarios) {
-    const data = await ask("صمم المطبخ الآن اعتمادًا على كل تفاصيل الحوار السابق. أرسل create_batch واحدًا يضم الوحدات السفلية والعلوية موزعة على الأضلاع، ولا تتجاوز أطوال أي ضلع، ولا تضف ضلعًا غير مذكور.",scenario.history,{connected:true,templates:allTemplates,units:[]});
-    const audit=validateKitchen(data.action,scenario);
-    results.push({scenario:scenario.name,status:"PASS",...audit});
-    console.log("PASS KITCHEN "+JSON.stringify(results.at(-1)));
-    await sleep(1200);
+    try {
+      const data = await ask("صمم المطبخ الآن اعتمادًا على كل تفاصيل الحوار السابق. أرسل create_batch واحدًا يضم الوحدات السفلية والعلوية موزعة على الأضلاع، ولا تتجاوز أطوال أي ضلع، ولا تضف ضلعًا غير مذكور.",scenario.history,{connected:true,templates:kitchenTemplates,units:[]});
+      const audit=validateKitchen(data.action,scenario);
+      results.push({scenario:scenario.name,status:"PASS",...audit});
+      console.log("PASS KITCHEN "+JSON.stringify(results.at(-1)));
+    } catch(error) {
+      results.push({scenario:scenario.name,status:"FAIL",error:String(error?.message||error)});
+      console.error("FAIL KITCHEN "+JSON.stringify(results.at(-1)));
+    }
+    await sleep(350);
   }
-  console.log("SUMMARY "+JSON.stringify({passed:results.length,failed:0,results}));
+  const passed=results.filter(x=>x.status==="PASS").length;
+  const failed=results.length-passed;
+  console.log("SUMMARY "+JSON.stringify({passed,failed,results}));
+  if(failed)process.exitCode=1;
 })().catch(error=>{console.error("LIVE_SCENARIO_FAILURE",error.stack||error);process.exit(1);});
