@@ -1145,14 +1145,6 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       catch(e){const debug=await page.evaluate(()=>({messages:document.querySelector('#shahin-preview-messages')?.innerText,context:window.__shahinGetAppContext?.(),zones:window.hwGetDesignModel?.(U())?.zones}));console.log('SHAHIN_ACTION_DEBUG '+JSON.stringify(debug));throw e}
       await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
     };
-    const beforePersianTemplate=await page.evaluate(()=>S.u.length);
-    await sendShahin('اختبار قالب بحروف فارسية');
-    await page.waitForFunction(expected=>S.u.length===expected+1&&U().w===140&&U().h===120&&U().d===200,beforePersianTemplate);
-    const normalizedTemplate=await page.evaluate(()=>({count:S.u.length,width:U().w,height:U().h,depth:U().d}));
-    if(normalizedTemplate.count!==beforePersianTemplate+1||normalizedTemplate.width!==140||normalizedTemplate.height!==120||normalizedTemplate.depth!==200)
-      throw new Error('Arabic/Persian template spelling normalization did not create the expected bed: '+JSON.stringify(normalizedTemplate));
-    console.log('SHAHIN_TEMPLATE_NORMALIZATION_TEST '+JSON.stringify(normalizedTemplate));
-    await page.evaluate(()=>{S.sel=0;S.tab='u';r();});
     await sendShahin('اختبار إضافة رف');
     await page.waitForFunction(()=>!!window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1'));
     const addedPart=await page.evaluate(()=>{
@@ -1537,6 +1529,13 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Swapping manual width/height must not change the automatic grain orientation: '+JSON.stringify(grainOrientationRegression));
     if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
       throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
+    const beforePersianTemplate=await page.evaluate(()=>S.u.length);
+    await sendShahin('اختبار قالب بحروف فارسية');
+    await page.waitForFunction(expected=>S.u.length===expected+1&&U().w===140&&U().h===120&&U().d===200,beforePersianTemplate);
+    const normalizedTemplate=await page.evaluate(()=>({count:S.u.length,width:U().w,height:U().h,depth:U().d}));
+    if(normalizedTemplate.count!==beforePersianTemplate+1||normalizedTemplate.width!==140||normalizedTemplate.height!==120||normalizedTemplate.depth!==200)
+      throw new Error('Arabic/Persian template spelling normalization did not create the expected bed: '+JSON.stringify(normalizedTemplate));
+    console.log('SHAHIN_TEMPLATE_NORMALIZATION_TEST '+JSON.stringify(normalizedTemplate));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
