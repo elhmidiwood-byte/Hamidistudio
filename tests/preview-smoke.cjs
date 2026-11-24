@@ -395,8 +395,18 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const realDragSetup=await page.evaluate(()=>{
       const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor),audit=item&&window.hwRoom3dAudit?.().find(x=>x.key===item.key);
       if(!item||!audit?.screenCenter?.visible)return {error:'no visible wall-mounted unit'};
-      const source=audit.screenCenter,sourceHits=window.hwRoom3dPointerAudit?.(source.x,source.y)||[];
-      if(!sourceHits.some(x=>x.key===item.key))return {error:'unit front face is not pickable',source,sourceHits};
+      const center=audit.screenCenter,rect=audit.canvasRect;
+      let source=null,sourceHits=[];
+      // Search the rendered cabinet surface because an open-shelf unit's geometric center can be empty.
+      for(let radius=0;radius<=120&&!source;radius+=8){
+        for(let dy=-radius;dy<=radius&&!source;dy+=8)for(let dx=-radius;dx<=radius&&!source;dx+=8){
+          if(radius&&Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
+          const x=center.x+dx,y=center.y+dy;if(x<rect.left||x>rect.right||y<rect.top||y>rect.bottom)continue;
+          const hits=window.hwRoom3dPointerAudit?.(x,y)||[];
+          if(hits.some(h=>h.key===item.key)){source={x,y};sourceHits=hits}
+        }
+      }
+      if(!source)return {error:'no rendered cabinet surface could be picked',center,rect};
       const sourceWall=window.hwRoom3dWallHitAudit?.(source.x,source.y)?.chosen;
       if(!sourceWall)return {error:'source wall ray did not resolve',source};
       const sign=w=>w==='front'||w==='left'?-1:1;
