@@ -1,0 +1,21 @@
+name: Shahin kitchen live layouts
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tests/shahin-kitchen-live.cjs"
+      - ".github/workflows/shahin-kitchen-live.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-kitchens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate straight, L and U kitchens with live Shahin AI
+        run: node tests/shahin-kitchen-live.cjs
