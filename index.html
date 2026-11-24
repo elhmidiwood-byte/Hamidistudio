@@ -879,20 +879,21 @@ function rmInit(){
  Object.keys(R.p).forEach(k=>{if(!keys.has(k)){delete R.p[k];changed=true}});
  const occupied={back:[],right:[],front:[],left:[],floor:[]},gap=2;
  const dims=it=>({w:Math.max(1,+it.u.w||60),h:Math.max(1,it.u.ty==='bed'?(+FD(it.u)||+it.u.d||200):(+it.u.h||80)),floor:it.u.ty==='bed'});
- const fits=(wall,x,z,w,h,floor=false)=>{
-  if(floor){if(x<-.001||z<-.001||x+w>R.W+.001||z+h>R.L+.001)return false;return !occupied.floor.some(o=>!(x+w+gap<=o.x||o.x+o.w+gap<=x||z+h+gap<=o.z||o.z+o.h+gap<=z))}
+ const fits=(wall,x,z,w,h,floor=false,current=null)=>{
+  const clearance=o=>current?.u?.hwKitchenLayout?.projectId&&o.projectId===current.u.hwKitchenLayout.projectId?0:gap;
+  if(floor){if(x<-.001||z<-.001||x+w>R.W+.001||z+h>R.L+.001)return false;return !occupied.floor.some(o=>{const g=clearance(o);return !(x+w+g<=o.x||o.x+o.w+g<=x||z+h+g<=o.z||o.z+o.h+g<=z)})}
   const limit=(wall==='back'||wall==='front')?R.W:R.L;
   if(x<-.001||z<-.001||x+w>limit+.001||z+h>R.H+.001)return false;
-  return !occupied[wall].some(o=>!(x+w+gap<=o.x||o.x+o.w+gap<=x||z+h+gap<=o.z||o.z+o.h+gap<=z));
+  return !occupied[wall].some(o=>{const g=clearance(o);return !(x+w+g<=o.x||o.x+o.w+g<=x||z+h+g<=o.z||o.z+o.h+g<=z)});
  };
- const findFree=(w,h,preferred,floor=false)=>{
-  if(floor){const used=occupied.floor,xs=[...new Set([0,...used.map(o=>o.x+o.w+gap)])].sort((a,b)=>a-b),zs=[...new Set([0,...used.map(o=>o.z+o.h+gap)])].sort((a,b)=>a-b);for(const z of zs)for(const x of xs)if(fits('floor',x,z,w,h,true))return {wall:'floor',x,z};return null}
+ const findFree=(w,h,preferred,floor=false,current=null)=>{
+  if(floor){const used=occupied.floor,xs=[...new Set([0,...used.map(o=>o.x+o.w+gap)])].sort((a,b)=>a-b),zs=[...new Set([0,...used.map(o=>o.z+o.h+gap)])].sort((a,b)=>a-b);for(const z of zs)for(const x of xs)if(fits('floor',x,z,w,h,true,current))return {wall:'floor',x,z};return null}
   const order=preferred?[preferred,...walls.filter(x=>x!==preferred)]:walls;
   for(const wall of order){
    const used=occupied[wall],limit=(wall==='back'||wall==='front')?R.W:R.L;
    const xs=[...new Set([0,...used.map(o=>o.x+o.w+gap)])].sort((a,b)=>a-b);
    const zs=[...new Set([0,...used.map(o=>o.z+o.h+gap)])].sort((a,b)=>a-b);
-   for(const z of zs)for(const x of xs)if(fits(wall,x,z,w,h))return {wall,x,z};
+   for(const z of zs)for(const x of xs)if(fits(wall,x,z,w,h,false,current))return {wall,x,z};
   }
   return null;
  };
@@ -906,19 +907,19 @@ function rmInit(){
   const limit=floor?R.W:((wall==='back'||wall==='front')?R.W:R.L);
   p.x=rmClamp(p.x,limit-w);p.z=rmClamp(p.z,(floor?R.L:R.H)-h);
   if(!fits(wall,p.x,p.z,w,h,floor)){
-   const next=findFree(w,h,wall,floor);
+   const next=findFree(w,h,wall,floor,it);
    if(next){R.p[it.key]=next;changed=true}
    else{p.overlap=true;changed=true}
   }else if(p.overlap){delete p.overlap;changed=true}
   const final=R.p[it.key];
-  (occupied[final.wall]||occupied.back).push({x:final.x,z:final.z,w,h,key:it.key});
+  (occupied[final.wall]||occupied.back).push({x:final.x,z:final.z,w,h,key:it.key,projectId:it.u.hwKitchenLayout?.projectId||null});
  });
  // Place new quantity instances in the first available wall space.
  I.forEach(it=>{
   if(R.p[it.key])return;
   const {w,h,floor}=dims(it),chosen=findFree(w,h,undefined,floor);
   R.p[it.key]=chosen||{wall:floor?'floor':'back',x:0,z:0,overlap:true};
-  (occupied[R.p[it.key].wall]||occupied.back).push({x:R.p[it.key].x,z:R.p[it.key].z,w,h,key:it.key});
+  (occupied[R.p[it.key].wall]||occupied.back).push({x:R.p[it.key].x,z:R.p[it.key].z,w,h,key:it.key,projectId:it.u.hwKitchenLayout?.projectId||null});
   changed=true;
  });
  if(changed&&typeof sv==='function')sv();
@@ -2650,7 +2651,19 @@ function showAction(action,replyEl){
   if(pendingAction!==a)return;
   try{
    if(a.type==='create_batch'){
-    a.units.forEach(item=>{const u=nu(item.template,TPL[item.template]);u.n=item.name;u.w=item.width;u.h=item.height;u.d=item.depth;u.doors=item.doors;u.shelves=item.shelves;u.drawers=item.drawers;if(item.bodyMaterialId!=null)u.bm=item.bodyMaterialId;if(item.doorMaterialId!=null)u.fm=item.doorMaterialId;if(item.handle)u.handle=item.handle;if(item.finish)u.finish=item.finish;if(item.glassDoors!=null)u.dg=Array.from({length:u.doors},(_,i)=>i<item.glassDoors?1:0);S.u.push(u)});S.sel=S.u.length-1;
+    const room=S.room=S.room||{W:400,L:300,H:270,p:{}};room.p=room.p||{};
+    const wallMap={A:'back',B:'right',C:'front',D:'left',back:'back',right:'right',front:'front',left:'left'},offsets={},projectId='kitchen-'+S.u.length+'-'+Date.now();
+    a.units.forEach(item=>{
+     const u=nu(item.template,TPL[item.template]);u.n=item.name;u.w=item.width;u.h=item.height;u.d=item.depth;u.doors=item.doors;u.shelves=item.shelves;u.drawers=item.drawers;
+     if(item.bodyMaterialId!=null)u.bm=item.bodyMaterialId;if(item.doorMaterialId!=null)u.fm=item.doorMaterialId;if(item.handle)u.handle=item.handle;if(item.finish)u.finish=item.finish;if(item.glassDoors!=null)u.dg=Array.from({length:u.doors},(_,i)=>i<item.glassDoors?1:0);
+     const wallLabel=String(item.wall||'A').slice(0,12),level=['upper','lower','tall'].includes(item.level)?item.level:(u.h>100?'tall':'lower'),physicalWall=wallMap[wallLabel]||'back',group=wallLabel+'|'+level,offset=offsets[group]||0;
+     u.hwKitchenLayout={projectId,wall:wallLabel,level,physicalWall,offset,wallWidth:Number(a.wallLimits?.[group])||null};
+     const index=S.u.length;S.u.push(u);
+     if(u.ty!=='bed'&&u.ty!=='door')room.p[index+':0']={wall:physicalWall,x:offset,z:level==='upper'?140:0};
+     offsets[group]=offset+Math.max(1,Number(u.w)||item.width);
+     if(level==='tall')offsets[group]=Math.max(offsets[group],Number(a.wallLimits?.[wallLabel+'|lower'])||0,Number(a.wallLimits?.[wallLabel+'|upper'])||0);
+    });
+    S.sel=S.u.length-1;
    }else if(a.type==='create_free_unit'){
     const u=FRT0(a.width,a.height,a.depth,300);u.n=a.name;u.tree=a.tree;const body=(S.mats||[]).find(m=>m.k==='b');if(body)u.bm=body.id;S.u.push(u);S.sel=S.u.length-1;
    }else if(a.type==='create_unit'){
