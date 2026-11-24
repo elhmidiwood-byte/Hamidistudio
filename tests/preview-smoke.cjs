@@ -1263,7 +1263,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const batchApplied=await page.evaluate(()=>({count:S.u.length,lower:S.u.find(u=>u.n==='سفلية 1')?.w,upper:S.u.find(u=>u.n==='علوية 1')?.w,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.length,history:JSON.parse(localStorage.getItem('hammidi_shahin_conversation_v2')||'[]').length}));
     if(batchApplied.count!==beforeBatch+2||batchApplied.lower!==100||batchApplied.upper!==100||batchApplied.stored!==batchApplied.count||batchApplied.history<2)throw new Error('Kitchen batch approval or Shahin memory did not persist: '+JSON.stringify(batchApplied));
     const auditKitchenLayout=async(message,units,expectedWalls)=>{
-      const start=await page.evaluate(()=>S.u.length);
+      const baseState=await page.evaluate(()=>({units:JSON.parse(JSON.stringify(S.u)),sel:S.sel,room:JSON.parse(JSON.stringify(S.room||{W:400,L:300,H:270,p:{}}))}));
+      await page.evaluate(()=>{S.u=[];S.sel=0;S.room={W:400,L:300,H:270,p:{}};sv();r()});
+      const start=0;
       await page.locator('#shahin-preview-input').fill(message);
       await page.locator('#shahin-preview-form button').click();
       await page.waitForFunction(expected=>document.querySelectorAll('.sh-batch-unit').length===expected,units.length,{timeout:10000});
@@ -1288,7 +1290,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       },{start,count:units.length,expectedWalls});
       if(audit.count!==units.length||audit.placements.some(x=>!x.wall||!x.level||x.storedWall!==mapWall(x.wall)||x.renderedWall!==mapWall(x.wall)||!Number.isFinite(x.x)||!Number.isFinite(x.y))||audit.collisions.length||!Number.isFinite(audit.cost)||audit.cost<=0||!Number.isFinite(audit.sell)||audit.unfit>0||audit.rows!==start+units.length)
         throw new Error('Kitchen '+message+' lost wall/level placement or broke project calculations: '+JSON.stringify(audit));
-      await page.evaluate(start=>{S.u=S.u.slice(0,start);S.room=S.room||{};S.room.p={};sv();r()},start);
+      await page.evaluate(base=>{S.u=base.units;S.sel=Math.min(base.sel,Math.max(0,S.u.length-1));S.room=base.room;sv();r()},baseState);
       return audit;
     };
     const mapWall=wall=>({A:'back',B:'right',C:'front',D:'left'})[wall]||'back';
