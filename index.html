@@ -3165,7 +3165,38 @@ function mount(root){
 
   const sync=()=>{const fresh=window.hwRoom3dState?.();if(!fresh)return;state=fresh;for(const g of groups.values()){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(v=>v.dispose())}})}groups.clear();state.items.forEach(item=>makeUnit(item));};
  // Orbit limits keep the camera in the room; never clamp its coordinates per frame.
- const tick=()=>{if(!mounts.has(root))return;controls.update();updateCameraSideWall();renderer.render(scene,camera);requestAnimationFrame(tick)};mounts.set(root,{scene,camera,controls,renderer,ro,host,sync});tick();
+ let rafId=0,disposed=false;
+ const dispose=()=>{
+  if(disposed)return;disposed=true;
+  if(rafId)cancelAnimationFrame(rafId);
+  ro.disconnect();
+  controls.dispose();
+  for(const g of groups.values()){
+   scene.remove(g);
+   g.traverse(o=>{
+    if(o.geometry)o.geometry.dispose();
+    if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(v=>v.dispose())}
+   });
+  }
+  groups.clear();
+  scene.traverse(o=>{
+   if(o.geometry)o.geometry.dispose();
+   if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(v=>v.dispose())}
+  });
+  renderer.dispose();
+  renderer.forceContextLoss();
+  renderer.domElement.remove();
+  mounts.delete(root);
+ };
+ const tick=()=>{
+  if(disposed)return;
+  // Preview panels are frequently rebuilt when dimensions or selected units change.
+  // Stop the old render loop and release its WebGL context as soon as its root is detached.
+  if(!root.isConnected||!host.isConnected){dispose();return}
+  controls.update();updateCameraSideWall();renderer.render(scene,camera);
+  rafId=requestAnimationFrame(tick);
+ };
+ mounts.set(root,{scene,camera,controls,renderer,ro,host,sync,dispose});tick();
 }
 window.hwRoom3dMount=mount;
 window.hwRoom3dRefresh=()=>{const root=document.querySelector('#pv [data-room-scene]');if(!root)return;const mounted=mounts.get(root);if(mounted?.sync)mounted.sync();else mount(root)};
