@@ -1019,7 +1019,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       return {built,normal,builtDrawer,doorModes};
     });
     if(!handlePriceAudit.doorModes.length||handlePriceAudit.doorModes.some(x=>x!=='builtin')||!handlePriceAudit.built.includes(' Q')||!handlePriceAudit.normal.includes('<line'))throw new Error('Built-in door handle does not visibly differ from normal handle: '+JSON.stringify({modes:handlePriceAudit.doorModes,built:handlePriceAudit.built.slice(-500),normal:handlePriceAudit.normal.slice(-500)}));
-    if(!handlePriceAudit.builtDrawer.includes('stroke-width="1.8"')||!handlePriceAudit.builtDrawer.includes('stroke-width=".7"'))throw new Error('Built-in drawer groove is missing: '+handlePriceAudit.builtDrawer.slice(-500));
+    if(!handlePriceAudit.builtDrawer.includes('stroke-width="1.8"')||handlePriceAudit.builtDrawer.includes('stroke="#e7d4b3"'))throw new Error('Built-in drawer groove must retain its dark shape without the unwanted pale highlight: '+handlePriceAudit.builtDrawer.slice(-500));
     // Beds must be built from bed-specific parts rather than cabinet side panels.
     const bedAudit=await page.evaluate(()=>{applyTpl('سرير مزدوج (راسية عالية)');return window.hwGetDesignModel(U()).parts.map(x=>x.id)});
     // Beds are floor furniture, not wall cabinets. Check room footprint,
