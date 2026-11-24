@@ -8,6 +8,9 @@ assert(!appSource.includes('new THREE.EdgesGeometry(geo)'), 'Room furniture shou
 assert(appSource.includes('function rmStep(delta){') && appSource.includes('const d=rmDim(it),floor=d.floor,rot=+p.rot||0,limit='), 'Room placement step controls must preserve the selected unit rotation without an undefined variable');
 assert(appSource.includes('map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span))') && appSource.includes('map.offset.set((part.x+item.w/2)/span,part.y/span)'), 'Wood grain must use stable unit-space coordinates across adjacent boards');
 assert(appSource.includes('wallClearance') && appSource.includes('faceQ'), 'Wall placement must anchor transformed bounds to the wall plane without rotating through it');
+assert(!appSource.includes('stroke="#e7d4b3"') && !appSource.includes('stroke="#d9e8ed"') && !appSource.includes('stroke="#f5e7ce"'), 'Preview and library must not render the unwanted pale/white door lines');
+assert(appSource.includes('stroke="none" stroke-width="0"') && appSource.includes('shape-rendering:crispEdges'), 'Furniture faces must render without board-outline strokes or antialias seams');
+assert(appSource.includes('alongSign(dragWall)*alongSign(hit.wall)'), 'Dragging between walls must preserve the grabbed point and avoid snapping the unit center to the pointer');
 assert(!appSource.includes('stroke="#ffffff" stroke-opacity=".42"'), 'Door thumbnails must not draw the unwanted white glass highlight');
 assert(appSource.includes('id="hw-startup-splash"') && appSource.includes('<strong>الحميدي وود</strong>') && appSource.includes('<span>اختيارك المظبوط</span>'), 'Startup splash branding/copy is incomplete');
 assert(appSource.includes('hwLogoReveal') && appSource.includes('hwTextReveal') && appSource.includes('3000-(performance.now()-started)') && appSource.includes("font-family:'El Messiri'"), 'Startup splash must animate the logo and use the premium Arabic display font');
@@ -1016,7 +1019,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       return {built,normal,builtDrawer,doorModes};
     });
     if(!handlePriceAudit.doorModes.length||handlePriceAudit.doorModes.some(x=>x!=='builtin')||!handlePriceAudit.built.includes(' Q')||!handlePriceAudit.normal.includes('<line'))throw new Error('Built-in door handle does not visibly differ from normal handle: '+JSON.stringify({modes:handlePriceAudit.doorModes,built:handlePriceAudit.built.slice(-500),normal:handlePriceAudit.normal.slice(-500)}));
-    if(!handlePriceAudit.builtDrawer.includes('stroke-width="1.8"')||!handlePriceAudit.builtDrawer.includes('stroke-width=".7"'))throw new Error('Built-in drawer groove is missing: '+handlePriceAudit.builtDrawer.slice(-500));
+    if(!handlePriceAudit.builtDrawer.includes('stroke-width="1.8"')||handlePriceAudit.builtDrawer.includes('stroke="#e7d4b3"'))throw new Error('Built-in drawer groove must retain its dark shape without the unwanted pale highlight: '+handlePriceAudit.builtDrawer.slice(-500));
     // Beds must be built from bed-specific parts rather than cabinet side panels.
     const bedAudit=await page.evaluate(()=>{applyTpl('سرير مزدوج (راسية عالية)');return window.hwGetDesignModel(U()).parts.map(x=>x.id)});
     // Beds are floor furniture, not wall cabinets. Check room footprint,
