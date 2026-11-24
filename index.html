@@ -975,7 +975,7 @@ function rmRoomSvgMarkup(){
 /* Interactive perspective room renderer (Three.js). The original SVG remains the offline fallback. */
 function rm3dMarkup(){
  const R=S.room||{W:400,L:300,H:270};
- return '<div class="hw-room-svg" data-room-scene style="position:relative;height:clamp(300px,58vh,520px);min-height:300px;overflow:hidden;background:#eee9df"><div data-room-canvas style="position:absolute;inset:0"></div>'+rmRoomSvgMarkup()+'<div style="position:absolute;left:8px;top:8px;padding:5px 8px;border-radius:7px;background:#ffffffd9;color:#51432f;font-size:11px;pointer-events:none">'+R.W+' × '+R.L+' × '+R.H+' سم</div><span style="display:none">'+R.W+' × '+R.L+' × '+R.H+' سم</span></div>';
+ return '<div class="hw-room-svg" data-room-scene style="position:relative;height:clamp(420px,76vh,900px);min-height:420px;overflow:hidden;background:#eee9df"><div data-room-canvas style="position:absolute;inset:0"></div>'+rmRoomSvgMarkup()+'<div class="hw-room-size-label">'+R.W+' × '+R.L+' × '+R.H+' سم</div><div class="hw-room-view-controls" role="group" aria-label="التحكم في معاينة الغرفة"><button type="button" data-room-control="zoom-out" aria-label="تصغير المعاينة" title="تصغير">−</button><button type="button" data-room-control="zoom-in" aria-label="تكبير المعاينة" title="تكبير">+</button><button type="button" data-room-control="home" aria-label="إعادة ضبط زاوية وحجم المعاينة" title="إعادة ضبط">↺</button><button type="button" data-room-control="fullscreen" aria-label="تكبير مساحة المعاينة" title="ملء الشاشة">⛶</button></div><span style="display:none">'+R.W+' × '+R.L+' × '+R.H+' سم</span></div>';
 }
 window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),finish=window.hwGetRoomFinishData?.()||{key:'5085',texture:null,colors:['#a77b50','#735034','#d0a574']};return {W:R.W,L:R.L,H:R.H,selected:rmSel,finish,items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0},model=window.hwGetDesignModel?.(it.u),dims=model?.dimensions||{width:+it.u.w||60,height:+it.u.h||80,depth:+FD(it.u)||55};return {key:it.key,name:it.n,w:dims.width,h:dims.height,d:dims.depth,parts:model?.parts||[],floor:it.u.ty==='bed',wall:p.wall||'back',x:+p.x||0,y:+p.z||0,rotation:+p.rot||0,projectId:it.u.hwKitchenLayout?.projectId||null}})}};
 window.hwRoom3dSelect=key=>{rmSel=key;const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()};
@@ -2874,6 +2874,7 @@ function mount(root){
  if(!root||mounts.has(root))return;
  const host=root.querySelector('[data-room-canvas]');if(!host)return;
  let state=window.hwRoom3dState?.();if(!state)return;
+ if(!root.dataset.roomControlsBound){root.dataset.roomControlsBound='1';root.addEventListener('click',e=>{const button=e.target.closest('[data-room-control]');if(!button)return;e.preventDefault();const action=button.dataset.roomControl;if(action==='fullscreen'){if(document.fullscreenElement)document.exitFullscreen?.();else root.requestFullscreen?.().catch?.(()=>{});return}window.hwRoom3dControl?.(action)});}
  const scene=new THREE.Scene();scene.background=new THREE.Color('#eee9df');
  const roomW=state.W/100,roomL=state.L/100,roomH=state.H/100,insideSpan=Math.min(roomW,roomL,roomH),maxRoom=Math.max(roomW,roomL,roomH);
  // Exterior elevated cutaway camera, like a SketchUp room view.
@@ -3257,6 +3258,34 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 </script>
 
 <style id="HW_ROOM_SIMPLIFIED_CONTROLS_V1">#pv .hw-room-dim-menu{margin-bottom:7px;border:1px solid #d8c8aa;border-radius:8px;background:#fffaf1;padding:7px 9px}#pv .hw-room-dim-menu summary{cursor:pointer;font-size:12px;font-weight:700;color:#76542e;list-style:none}#pv .hw-room-dim-menu summary::-webkit-details-marker{display:none}#pv .hw-room-dim-menu summary:after{content:" ▾";float:left}#pv .hw-room-dim-menu[open] summary{margin-bottom:8px}</style>
+
+<style id="HW_ROOM_WORKSPACE_EXPANSION_V1">
+/* Give the room designer the full available row instead of squeezing it beside settings. */
+#pv:has([data-room-scene]){grid-column:1/-1!important;grid-row:auto;width:100%;max-width:none;min-width:0}
+#pv .hw3d-real:has([data-room-scene]){width:100%;max-width:none;min-width:0}
+#pv .hw3d-real:has([data-room-scene]) .hw3d-real-stage{width:100%;max-width:none;min-width:0;overflow:hidden;border-radius:14px}
+#pv [data-room-scene]{display:block;width:100%;height:clamp(420px,76vh,900px)!important;min-height:420px;max-height:none;background:#eee9df;position:relative;isolation:isolate}
+#pv [data-room-canvas],#pv [data-room-canvas] canvas{width:100%;height:100%;display:block}
+#pv .hw-room-size-label{position:absolute;top:12px;left:12px;z-index:3;padding:7px 11px;border:1px solid #ddcfb5;border-radius:9px;background:#fffaf0eF;color:#59452c;font-size:12px;font-weight:700;pointer-events:none;box-shadow:0 2px 8px #47351b18}
+#pv .hw-room-view-controls{position:absolute;z-index:4;top:12px;right:12px;display:flex;gap:7px;direction:ltr;padding:6px;border:1px solid #d9c7a7;border-radius:13px;background:#fffaf0ed;box-shadow:0 3px 12px #47351b20}
+#pv .hw-room-view-controls button{width:38px;height:38px;min-width:38px;border:1px solid #d8c7a8;border-radius:10px;background:#fffdf8;color:#684c2b;font-size:21px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
+#pv .hw-room-view-controls button:active{transform:scale(.96);background:#f0e4ce}
+#pv [data-room-scene]:fullscreen{width:100vw!important;height:100dvh!important;min-height:100dvh;max-height:none;border-radius:0;background:#eee9df}
+#pv [data-room-scene]:fullscreen [data-room-canvas]{height:100%}
+@media(min-width:1000px){
+ #pv:has([data-room-scene]){padding:0!important}
+ #pv .hw3d-real:has([data-room-scene]) .hw3d-real-stage{padding:0!important}
+ #pv [data-room-scene]{height:clamp(620px,78vh,960px)!important;min-height:620px}
+}
+@media(max-width:799px){
+ #pv:has([data-room-scene]){padding:0!important}
+ #pv [data-room-scene]{height:clamp(420px,66svh,680px)!important;min-height:420px}
+ #pv .hw-room-view-controls{top:9px;right:9px;gap:5px;padding:5px}
+ #pv .hw-room-view-controls button{width:36px;height:36px;min-width:36px}
+ #pv .hw-room-size-label{top:10px;left:10px;font-size:11px;padding:6px 8px}
+}
+@media(max-width:380px){#pv [data-room-scene]{height:clamp(400px,64svh,580px)!important;min-height:400px}#pv .hw-room-view-controls button{width:33px;height:33px;min-width:33px}}
+</style>
 </body>
 </html>
 

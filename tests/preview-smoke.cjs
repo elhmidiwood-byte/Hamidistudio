@@ -34,6 +34,9 @@ const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-wor
 assert(serviceWorkerSource.includes('hamidi-studio-v22') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
 assert(appSource.includes('data-room-svg-fallback') && appSource.includes('roomFallback.hidden=true'), 'Room preview must retain its SVG fallback when Three.js or WebGL is unavailable');
 assert(appSource.includes('controls.enablePan=true') && appSource.includes('THREE.TOUCH.DOLLY_PAN'), 'Room two-finger pan/zoom controls are missing');
+assert(appSource.includes('HW_ROOM_WORKSPACE_EXPANSION_V1') && appSource.includes('grid-column:1/-1') && appSource.includes('height:clamp(620px,78vh,960px)'), 'Desktop room workspace must expand across the available layout and use a larger viewport');
+assert(appSource.includes('data-room-control="zoom-in"') && appSource.includes('data-room-control="zoom-out"') && appSource.includes('data-room-control="home"') && appSource.includes('data-room-control="fullscreen"'), 'Room preview must expose accessible zoom, reset, and fullscreen controls on mobile');
+assert(appSource.includes('height:clamp(420px,66svh,680px)') && appSource.includes('root.requestFullscreen'), 'Mobile room preview must have a larger responsive canvas and fullscreen support');
 assert(!appSource.includes('اتجاه عروق القطعة') && !appSource.includes('grainAxis'), 'Manual cutting must not ask the user to choose grain direction');
 
 // Exercise the exact production fallback parser, not a copied test implementation.
