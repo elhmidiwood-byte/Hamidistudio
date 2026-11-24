@@ -2513,6 +2513,9 @@ function safeAction(action){
  if(action.type==='create_unit'){
   let template=String(action.template||'').trim();
   if(typeof TPL==='undefined')return null;
+  const normalizeTemplateKey=value=>String(value||'').normalize('NFKC').replace(/[أإآ]/g,'ا').replace(/ی/g,'ي').replace(/ک/g,'ك').replace(/\s+/g,' ').trim();
+  const canonicalTemplate=Object.keys(TPL).find(key=>normalizeTemplateKey(key)===normalizeTemplateKey(template));
+  if(canonicalTemplate)template=canonicalTemplate;
   if(!Object.prototype.hasOwnProperty.call(TPL,template)){
    const hint=(template+' '+String(action.name||'')).replace(/[أإآ]/g,'ا').replace(/\\s+/g,' ').trim();
    if(/كومودينو/.test(hint))template=/3|ثلاث/.test(hint)?'كومودينو 3 أدراج':'كومودينو';
