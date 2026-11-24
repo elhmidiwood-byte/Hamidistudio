@@ -131,6 +131,32 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
   page.on('console',m=>{if(m.type()==='error'&&!(expectedShahin503&&/503 \(Service Unavailable\)/.test(m.text())))errors.push(m.text())});
   try {
     await page.addInitScript(()=>{window.SHAHIN_API_URL='https://mock-shahin.test/chat'});
+    const kitchenLUnits=[
+      {wall:'A',level:'lower',template:'وحدة ركنية أرضية',name:'ركنية A سفلية',width:60,height:72,depth:58,doors:2,shelves:1,drawers:0},
+      {wall:'A',level:'lower',template:'وحدة حوض',name:'حوض A',width:80,height:72,depth:58,doors:2,shelves:1,drawers:0},
+      {wall:'A',level:'lower',template:'وحدة أرضية ضلفتين',name:'سفلية A',width:100,height:72,depth:58,doors:2,shelves:1,drawers:0},
+      {wall:'A',level:'upper',template:'وحدة ركنية علوية',name:'ركنية A علوية',width:60,height:70,depth:32,doors:2,shelves:1,drawers:0},
+      {wall:'A',level:'upper',template:'وحدة علوية ضلفتين',name:'علوية A1',width:90,height:70,depth:32,doors:2,shelves:1,drawers:0},
+      {wall:'A',level:'upper',template:'وحدة علوية ضلفتين',name:'علوية A2',width:90,height:70,depth:32,doors:2,shelves:1,drawers:0},
+      {wall:'B',level:'lower',template:'وحدة بوتاجاز',name:'بوتاجاز B',width:60,height:72,depth:58,doors:2,shelves:1,drawers:0},
+      {wall:'B',level:'lower',template:'وحدة أرضية ضلفتين',name:'سفلية B',width:120,height:72,depth:58,doors:2,shelves:1,drawers:0},
+      {wall:'B',level:'upper',template:'وحدة علوية ضلفتين',name:'علوية B1',width:60,height:70,depth:32,doors:2,shelves:1,drawers:0},
+      {wall:'B',level:'upper',template:'وحدة علوية 3 ضلف',name:'علوية B2',width:120,height:70,depth:32,doors:3,shelves:1,drawers:0}
+    ];
+    const kitchenUUnits=[
+      ...kitchenLUnits.slice(0,6),
+      {wall:'B',level:'lower',template:'وحدة بوتاجاز',name:'بوتاجاز B',width:60,height:72,depth:58,doors:2,shelves:1,drawers:0},
+      {wall:'B',level:'lower',template:'وحدة أرضية ضلفتين',name:'سفلية B1',width:60,height:72,depth:58,doors:2,shelves:1,drawers:0},
+      {wall:'B',level:'lower',template:'وحدة أرضية ضلفتين',name:'سفلية B2',width:60,height:72,depth:58,doors:2,shelves:1,drawers:0},
+      {wall:'B',level:'upper',template:'وحدة علوية ضلفتين',name:'علوية B1',width:60,height:70,depth:32,doors:2,shelves:1,drawers:0},
+      {wall:'B',level:'upper',template:'وحدة علوية 3 ضلف',name:'علوية B2',width:120,height:70,depth:32,doors:3,shelves:1,drawers:0},
+      {wall:'C',level:'lower',template:'وحدة ركنية أرضية',name:'ركنية C سفلية',width:60,height:72,depth:58,doors:2,shelves:1,drawers:0},
+      {wall:'C',level:'lower',template:'وحدة أرضية ضلفتين',name:'سفلية C1',width:100,height:72,depth:58,doors:2,shelves:1,drawers:0},
+      {wall:'C',level:'lower',template:'وحدة أرضية ضلفتين',name:'سفلية C2',width:80,height:72,depth:58,doors:2,shelves:1,drawers:0},
+      {wall:'C',level:'upper',template:'وحدة ركنية علوية',name:'ركنية C علوية',width:60,height:70,depth:32,doors:2,shelves:1,drawers:0},
+      {wall:'C',level:'upper',template:'وحدة علوية 3 ضلف',name:'علوية C1',width:100,height:70,depth:32,doors:3,shelves:1,drawers:0},
+      {wall:'C',level:'upper',template:'وحدة علوية ضلفتين',name:'علوية C2',width:80,height:70,depth:32,doors:2,shelves:1,drawers:0}
+    ];
     await page.route('https://mock-shahin.test/chat',route=>{
       const message=route.request().postDataJSON()?.message||'';
       const payload=message==='اختبار تنفيذ إنشاء وحدة'
@@ -155,6 +181,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
           ?{error:'محرك الذكاء الاصطناعي غير مفعّل على الخادم.',code:'ai_unavailable',ai_available:false}
         :message==='اختبار إنشاء مطبخ كامل'
           ?{reply:'دي معاينة المطبخ كاملة.',action:{type:'create_batch',project_name:'مطبخ تجريبي',wall_limits:{'A|lower':100,'A|upper':100},units:[{level:'lower',wall:'A',template:'وحدة أرضية ضلفتين',name:'سفلية 1',width:100,height:72,depth:58,doors:2,shelves:1,drawers:0},{level:'upper',wall:'A',template:'وحدة علوية ضلفتين',name:'علوية 1',width:100,height:70,depth:32,doors:2,shelves:1,drawers:0}]}}
+        :message==='اختبار اعتماد مطبخ L'
+          ?{reply:'معاينة مطبخ L.',action:{type:'create_batch',project_name:'مطبخ L',wall_limits:{'A|lower':240,'A|upper':240,'B|lower':180,'B|upper':180},units:kitchenLUnits}}
+        :message==='اختبار اعتماد مطبخ U'
+          ?{reply:'معاينة مطبخ U.',action:{type:'create_batch',project_name:'مطبخ U',wall_limits:{'A|lower':240,'A|upper':240,'B|lower':180,'B|upper':180,'C|lower':240,'C|upper':240},units:kitchenUUnits}}
           :{reply:'رد تجريبي من شاهين — الاتصال يعمل.'};
       return route.fulfill({status:message==='اختبار محرك غير متاح'?503:200,contentType:'application/json',body:JSON.stringify(payload)});
     });
@@ -1232,6 +1262,40 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForFunction(expected=>S.u.length===expected&&S.u.some(u=>u.n==='سفلية 1')&&S.u.some(u=>u.n==='علوية 1'),beforeBatch+2);
     const batchApplied=await page.evaluate(()=>({count:S.u.length,lower:S.u.find(u=>u.n==='سفلية 1')?.w,upper:S.u.find(u=>u.n==='علوية 1')?.w,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.length,history:JSON.parse(localStorage.getItem('hammidi_shahin_conversation_v2')||'[]').length}));
     if(batchApplied.count!==beforeBatch+2||batchApplied.lower!==100||batchApplied.upper!==100||batchApplied.stored!==batchApplied.count||batchApplied.history<2)throw new Error('Kitchen batch approval or Shahin memory did not persist: '+JSON.stringify(batchApplied));
+    const auditKitchenLayout=async(message,units,expectedWalls)=>{
+      const start=await page.evaluate(()=>S.u.length);
+      await page.locator('#shahin-preview-input').fill(message);
+      await page.locator('#shahin-preview-form button').click();
+      await page.waitForFunction(expected=>document.querySelectorAll('.sh-batch-unit').length===expected,units.length,{timeout:10000});
+      const preview=await page.evaluate(()=>({cards:document.querySelectorAll('.sh-batch-unit').length,sketches:document.querySelectorAll('.sh-batch-unit svg[data-hw-thumbnail="true"]').length}));
+      if(preview.cards!==units.length||preview.sketches!==units.length)throw new Error('Kitchen wall batch preview lost unit sketches: '+JSON.stringify(preview));
+      await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
+      await page.waitForFunction(expected=>S.u.length===expected,start+units.length);
+      const audit=await page.evaluate(({start,count,expectedWalls})=>{
+        const added=S.u.slice(start,start+count),state=window.hwRoom3dState(),map={A:'back',B:'right',C:'front',D:'left'},placements=added.map((u,i)=>{
+          const key=(start+i)+':0',p=S.room?.p?.[key],roomItem=state.items.find(x=>x.key===key);
+          return {name:u.n,wall:u.hwKitchenLayout?.wall,level:u.hwKitchenLayout?.level,physicalWall:u.hwKitchenLayout?.physicalWall,storedWall:p?.wall,renderedWall:roomItem?.wall,x:p?.x,y:p?.z,width:u.w,height:u.h};
+        });
+        const collisions=[];
+        for(let i=0;i<placements.length;i++)for(let j=i+1;j<placements.length;j++){
+          const a=placements[i],b=placements[j];if(a.storedWall!==b.storedWall)continue;
+          const overlapX=Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x),overlapY=Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y);
+          if(overlapX>.01&&overlapY>.01)collisions.push([a.name,b.name,overlapX,overlapY]);
+        }
+        const totals={};added.forEach(u=>{const key=u.hwKitchenLayout?.wall+'|'+u.hwKitchenLayout?.level;totals[key]=(totals[key]||0)+u.w});
+        const calcResult=calc();
+        return {count:added.length,placements,totals,collisions,cost:calcResult.cost,sell:calcResult.sell,unfit:calcResult.unfitCount,rows:calcResult.rows.length,expectedWalls};
+      },{start,count:units.length,expectedWalls});
+      if(audit.count!==units.length||audit.placements.some(x=>!x.wall||!x.level||x.storedWall!==mapWall(x.wall)||x.renderedWall!==mapWall(x.wall)||!Number.isFinite(x.x)||!Number.isFinite(x.y))||audit.collisions.length||!Number.isFinite(audit.cost)||audit.cost<=0||!Number.isFinite(audit.sell)||audit.unfit>0||audit.rows!==start+units.length)
+        throw new Error('Kitchen '+message+' lost wall/level placement or broke project calculations: '+JSON.stringify(audit));
+      await page.evaluate(start=>{S.u=S.u.slice(0,start);S.room=S.room||{};S.room.p={};sv();r()},start);
+      return audit;
+    };
+    const mapWall=wall=>({A:'back',B:'right',C:'front',D:'left'})[wall]||'back';
+    const kitchenLAudit=await auditKitchenLayout('اختبار اعتماد مطبخ L',kitchenLUnits,['A','B']);
+    if(kitchenLAudit.totals['A|lower']!==240||kitchenLAudit.totals['A|upper']!==240||kitchenLAudit.totals['B|lower']!==180||kitchenLAudit.totals['B|upper']!==180)throw new Error('L kitchen wall totals changed: '+JSON.stringify(kitchenLAudit.totals));
+    const kitchenUAudit=await auditKitchenLayout('اختبار اعتماد مطبخ U',kitchenUUnits,['A','B','C']);
+    if(kitchenUAudit.totals['A|lower']!==240||kitchenUAudit.totals['A|upper']!==240||kitchenUAudit.totals['B|lower']!==180||kitchenUAudit.totals['B|upper']!==180||kitchenUAudit.totals['C|lower']!==240||kitchenUAudit.totals['C|upper']!==240)throw new Error('U kitchen wall totals changed: '+JSON.stringify(kitchenUAudit.totals));
     await page.reload({waitUntil:'networkidle'});
     await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('اختبار إنشاء مطبخ كامل'));
     const restored=await page.evaluate(()=>({units:S.u.length,conversation:document.querySelector('#shahin-preview-messages')?.innerText.includes('اختبار إنشاء مطبخ كامل')}));
