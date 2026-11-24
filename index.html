@@ -991,7 +991,7 @@ function rmStep(delta){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel
 function rmSetWall(wall){rmSetPos('wall',wall)}
 function rmAutoBtn(){const R=S.room,I=rmInit(),walls=['back','right','front','left'],used={back:0,right:0,front:0,left:0},floorUsed=[];R.p={};let wi=0;I.forEach(it=>{const d=rmDim(it),w=d.w;if(d.floor){let placed=null;for(let z=0;z<=R.L-d.h&&!placed;z+=5)for(let x=0;x<=R.W-w&&!placed;x+=5)if(!floorUsed.some(o=>!(x+w+2<=o.x||o.x+o.w+2<=x||z+d.h+2<=o.z||o.z+o.h+2<=z)))placed={wall:'floor',x,z};R.p[it.key]=placed||{wall:'floor',x:0,z:0,overlap:true};floorUsed.push({x:R.p[it.key].x,z:R.p[it.key].z,w,h:d.h});return}let tries=0;while(tries<4){const wall=walls[wi%4],limit=(wall==='back'||wall==='front'?R.W:R.L);if(used[wall]+w<=limit){R.p[it.key]={wall,x:used[wall],z:0};used[wall]+=w+2;break}wi++;tries++}if(!R.p[it.key])R.p[it.key]={wall:walls[wi%4],x:0,z:0};});rmSel=I[0]?.key||null;rmUpdatePlacement()}
 function rmSelect(k){rmSel=k;rmUpdatePlacement()}
-function rmRotateSelected(){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;const step=it.u.ty==='bed'?90:180;p.rot=(((+p.rot||0)+step)%360);p.manual=true;rmUpdatePlacement()}
+function rmRotateSelected(){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;const step=it.u.ty==='bed'?90:180,rot=(((+p.rot||0)+step)%360);if(!rmCanPlace(rmSel,p.wall,+p.x||0,+p.z||0,rot))return;p.rot=rot;p.manual=true;rmUpdatePlacement()}
 /* ===== طلب خامات من الحميدي (واتساب) ===== */
 const WA_NO='201013495803';
 function ordAuto(){
@@ -3088,7 +3088,7 @@ function mount(root){
   const d=dragging;dragging=null;setDragFeedback(d.g,true);
   window.hwRoom3dDragDebug.lastFinish={cancelled,validMove:d.validMove,key:d.key,wall:dragWall,x:dragAlong,y:dragHeight};
   if(cancelled||!d.validMove)setPlacement(d.g,d.original,window.hwRoom3dState?.()||state);
-  else{window.hwRoom3dDragHistory.push({phase:'finish',key:d.key,wall:dragWall,x:dragAlong,y:dragHeight,valid:d.validMove});window.hwRoom3dMove?.(d.key,dragWall,Math.round(dragAlong),Math.round(dragHeight),d.g.userData.rotation)}
+  else{const final=d.g.userData;window.hwRoom3dDragHistory.push({phase:'finish',key:d.key,wall:final.wall,x:final.x,y:final.y,valid:d.validMove});window.hwRoom3dMove?.(d.key,final.wall,Math.round(final.x),Math.round(final.y),final.rotation)}
  };
  const setOrbitFromPoint=(p)=>{touchOrbitLast={...p}};
  const beginPinch=()=>{
