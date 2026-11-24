@@ -23,7 +23,11 @@ async function run(c){
  for(const u of a.units){
   if(!c.required.includes(u.wall))throw Error("Unexpected wall "+u.wall);
   if(!["lower","upper","tall"].includes(u.level))throw Error("Bad level "+u.level);
-  if(!templates.includes(u.template))throw Error("Bad template "+u.template);\n  const upperAllowed=["وحدة علوية ضلفتين","وحدة علوية ضلفة","وحدة علوية 3 ضلف","وحدة علوية ضلف زجاج","وحدة علوية مفتوحة","وحدة ركنية علوية","وحدة فوق الثلاجة"];\n  const lowerAllowed=["وحدة أرضية ضلفتين","وحدة أرضية ضلفة","وحدة أرضية 3 ضلف","وحدة أرضية ضلفتين + درج","وحدة أرضية أدراج","وحدة أرضية درجين","وحدة حوض","وحدة بوتاجاز","وحدة ركنية أرضية","وحدة غسالة أطباق","وحدة تخزين سحب"];\n  if(u.level==="upper"&&!upperAllowed.includes(u.template))throw Error("Invalid upper template "+u.template);\n  if(u.level==="lower"&&!lowerAllowed.includes(u.template))throw Error("Invalid lower template "+u.template);
+  if(!templates.includes(u.template))throw Error("Bad template "+u.template);
+  const upperAllowed=["وحدة علوية ضلفتين","وحدة علوية ضلفة","وحدة علوية 3 ضلف","وحدة علوية ضلف زجاج","وحدة علوية مفتوحة","وحدة ركنية علوية","وحدة فوق الثلاجة"];
+  const lowerAllowed=["وحدة أرضية ضلفتين","وحدة أرضية ضلفة","وحدة أرضية 3 ضلف","وحدة أرضية ضلفتين + درج","وحدة أرضية أدراج","وحدة أرضية درجين","وحدة حوض","وحدة بوتاجاز","وحدة ركنية أرضية","وحدة غسالة أطباق","وحدة تخزين سحب"];
+  if(u.level==="upper"&&!upperAllowed.includes(u.template))throw Error("Invalid upper template "+u.template);
+  if(u.level==="lower"&&!lowerAllowed.includes(u.template))throw Error("Invalid lower template "+u.template);
   for(const k of ["width","height","depth"])if(!(Number(u[k])>0&&Number(u[k])<=1000))throw Error("Bad "+k+" "+JSON.stringify(u));
   const key=u.wall+"|"+u.level;sums[key]=(sums[key]||0)+Number(u.width);seen.add(u.wall+"|"+u.level);
  }
@@ -32,9 +36,11 @@ async function run(c){
   if(!seen.has(key))throw Error("Missing "+key);
   if(!(Number(a.wall_limits?.[key])>0))throw Error("Missing wall limit "+key);
   if(Number(a.wall_limits[key])!==c.walls[wall])throw Error("Wrong wall limit "+key);
-  if(sums[key]>c.walls[wall]+0.5)throw Error("Overrun "+key+": "+sums[key]+" > "+c.walls[wall]);\n  if(c.exact&&Math.abs(sums[key]-c.exact[key])>0.5)throw Error("Incomplete wall "+key+": "+sums[key]+" != "+c.exact[key]);
+  if(sums[key]>c.walls[wall]+0.5)throw Error("Overrun "+key+": "+sums[key]+" > "+c.walls[wall]);
+  if(c.exact&&Math.abs(sums[key]-c.exact[key])>0.5)throw Error("Incomplete wall "+key+": "+sums[key]+" != "+c.exact[key]);
  }
- for(const required of (c.mustHave||[])){if(!a.units.some(u=>u.template===required.template&&u.level===required.level&&(required.width===undefined||Number(u.width)===required.width)))throw Error("Missing required unit "+JSON.stringify(required));}\n return {units:a.units.length,wall_limits:a.wall_limits,sums};
+ for(const required of (c.mustHave||[])){if(!a.units.some(u=>u.template===required.template&&u.level===required.level&&(required.width===undefined||Number(u.width)===required.width)))throw Error("Missing required unit "+JSON.stringify(required));}
+ return {units:a.units.length,wall_limits:a.wall_limits,sums};
 }
 (async()=>{
  const out=[];
