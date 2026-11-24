@@ -1,11 +1,5 @@
 name: Shahin live user scenarios
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "tests/shahin-live-scenarios.cjs"
-      - ".github/workflows/shahin-live-user-scenarios.yml"
   workflow_dispatch:
 permissions:
   contents: read
