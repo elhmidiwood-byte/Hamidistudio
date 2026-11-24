@@ -2003,7 +2003,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
  const geometry=u=>{
   const W=Math.max(10,+u.w||120),H=Math.max(10,+u.h||200),D=Math.max(10,+u.d||55);
   const t=Math.max(.8,Math.min(3.2,(+MT(u.bm,'b').t||18)/10)),kt=Math.max(.5,Math.min(2,(+MT(u.km,'k').t||6)/10));
-  const dr=Math.max(0,+u.drawers||0),dh=dr?Math.min(H*.3,+DH(u)||20):0,pl=Math.max(0,+u.pl||0),bodyH=Math.max(10,H-pl),doorH=Math.max(0,bodyH-dr*dh);
+  const dr=Math.max(0,+u.drawers||0),dh=dr?Math.min(H*.3,+DH(u)||20):0,pl=Math.max(0,+u.pl||0),bodyH=Math.max(10,H-pl),doorH=Math.max(0,bodyH-2*t-dr*dh);
   const dv=Math.max(0,Math.round(+u.divs||0)),shelves=Math.max(0,Math.round(+u.shelves||0)),rm=removed(u),boards=[],free=u.ty==='free'?frLay(u):null,zones=[];if(!free){const zx=-W/2+t,zy=t+dr*dh,zw=Math.max(0,W-2*t),zh=Math.max(0,bodyH-2*t-dr*dh),cols=dv+1,cw=Math.max(0,(zw-dv*t)/cols),rows=shelves+1,rh=zh/rows;for(let c=0;c<cols;c++)for(let r=0;r<rows;r++)zones.push({id:'zone-'+c+'-'+r,x:zx+c*(cw+t),y:zy+r*rh,w:cw,h:rh,col:c,row:r})}
   const add=(id,label,x,y,z,w,h,d,kind,handle)=>{const edit=u.hw3dDims&&u.hw3dDims[id];if(edit){const nw=Number.isFinite(+edit.width)&&+edit.width>0?Math.min(W,+edit.width):w,nh=Number.isFinite(+edit.height)&&+edit.height>0?Math.min(H,+edit.height):h,nd=Number.isFinite(+edit.depth)&&+edit.depth>0?Math.min(D,+edit.depth):d;w=nw;h=nh;d=nd;x=Math.max(-W/2+t,Math.min(W/2-t-w,x));y=Math.max(0,Math.min(bodyH-h,y));z=Math.max(-t,Math.min(D-d,z))}if(w>0.1&&h>0.1&&d>0.1&&!rm[id])boards.push({id,label,x,y,z,w,h,d,kind,handle})};
   if(u.ty==='desk'){
