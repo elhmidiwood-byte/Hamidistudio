@@ -414,7 +414,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const mobileRoomAudit=await page.evaluate(()=>{
       const root=document.querySelector('.hw3d-real:has(.hw-room-panel)'),stage=root?.querySelector(':scope > .hw3d-real-stage'),panel=root?.querySelector(':scope > .hw-room-panel'),grid=panel?.querySelector('.hw-room-library-grid');
       const a=stage?.getBoundingClientRect(),b=panel?.getBoundingClientRect();
-      return {stageTop:a?.top,panelTop:b?.top,stacked:!!a&&!!b&&a.top<b.top,columns:grid?getComputedStyle(grid).gridTemplateColumns.trim().split(/\\s+/).length:0,viewportWidth:innerWidth,documentWidth:document.documentElement.scrollWidth};
+      return {stageTop:a?.top,panelTop:b?.top,stacked:!!a&&!!b&&a.top<b.top,columns:grid?getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length:0,viewportWidth:innerWidth,documentWidth:document.documentElement.scrollWidth};
     });
     await page.setViewportSize(previousViewport);
     await page.waitForTimeout(180);
