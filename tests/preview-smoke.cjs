@@ -1022,6 +1022,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         const good=cutBuildResults()[0]?.result;
         if(!good)return {error:'No cutting result for valid pieces'};
         const placed=good.s.flatMap(sh=>sh.pl),count=placed.length;
+        const boardSvg=sheetSvg(good.s[0],0,good);
+        const boardLabels={size:boardSvg.includes('مقاس اللوح'),remnant:boardSvg.includes('متبقي')};
         let kerfErrors=0;
         good.s.forEach(sh=>sh.pl.forEach((a,i)=>sh.pl.slice(i+1).forEach(b=>{
           const separated=a.x+a.w+.3<=b.x+1e-6||b.x+b.w+.3<=a.x+1e-6||a.y+a.h+.3<=b.y+1e-6||b.y+b.h+.3<=a.y+1e-6;
@@ -1029,10 +1031,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         })));
         S.cutManual=[{width:243,height:60,qty:1}];
         const oversized=cutBuildResults()[0]?.result;
-        return {boards:good.s.length,count,errors:verify(good),kerfErrors,unfit:oversized?.un.length??-1,placedOversized:oversized?.s.reduce((n,sh)=>n+sh.pl.length,0)??-1};
+        return {boards:good.s.length,count,errors:verify(good),kerfErrors,boardLabels,unfit:oversized?.un.length??-1,placedOversized:oversized?.s.reduce((n,sh)=>n+sh.pl.length,0)??-1};
       }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.p.kerf=saved.kerf;S.p.trim=saved.trim;S.cutManual=saved.manual;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.tab=saved.tab}
     });
-    if(cuttingAudit.error||cuttingAudit.boards!==1||cuttingAudit.count!==4||cuttingAudit.errors!==0||cuttingAudit.kerfErrors!==0||cuttingAudit.unfit!==1||cuttingAudit.placedOversized!==0)
+    if(cuttingAudit.error||cuttingAudit.boards!==1||cuttingAudit.count!==4||cuttingAudit.errors!==0||cuttingAudit.kerfErrors!==0||!cuttingAudit.boardLabels?.size||!cuttingAudit.boardLabels?.remnant||cuttingAudit.unfit!==1||cuttingAudit.placedOversized!==0)
       throw new Error('Cutting optimizer validation failed: '+JSON.stringify(cuttingAudit));
     const autoFreshness=await page.evaluate(()=>{
       const saved={u:S.u,sel:S.sel,mode:S.cutMode,strategy:S.cutStrategy,calculated:S.cutCalculated,output:S.cutOutput,tab:S.tab};
