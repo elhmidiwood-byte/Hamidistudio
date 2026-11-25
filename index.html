@@ -391,6 +391,48 @@ body:not(.hw-app-ready)>header,body:not(.hw-app-ready)>nav,body:not(.hw-app-read
 }
 @media(max-width:430px){.hw-room-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+<style id="HW_ROOM_WORKSPACE_SIMPLIFIED_V2">
+/* Clear hierarchy: room controls first, unit library second, with restrained cards. */
+.hw3d-real:has(.hw-room-panel)>.hw-room-panel{display:flex;flex-direction:column;gap:10px;padding:14px;background:#fff;border:1px solid #e7e0d5;border-radius:12px;box-shadow:0 2px 10px rgba(49,39,25,.045);color:#40372c}
+.hw3d-real:has(.hw-room-panel) .hw-room-dim-menu{order:0;margin:0;border:1px solid #eee8de;border-radius:9px;background:#fbfaf7}
+.hw3d-real:has(.hw-room-panel) .hw-room-dim-menu>summary{padding:10px 12px;font-size:13px;font-weight:700;color:#51432f;cursor:pointer}
+.hw3d-real:has(.hw-room-panel) .hw-room-dims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:0 10px 10px}
+.hw3d-real:has(.hw-room-panel) .hw-room-dims label,.hw3d-real:has(.hw-room-panel) .hw-room-position label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:11px;color:#766b5c}
+.hw3d-real:has(.hw-room-panel) .hw-room-dims input,.hw3d-real:has(.hw-room-panel) .hw-room-position input{width:100%;min-width:0;min-height:36px;padding:6px 8px;border:1px solid #e4ddd2;border-radius:7px;background:#fff;color:#342d24;font:inherit;font-size:13px}
+.hw3d-real:has(.hw-room-panel)>.hw-room-panel>b{font-size:13px;color:#51432f;margin:0}
+.hw3d-real:has(.hw-room-panel) .hw-room-units{display:flex;flex-wrap:wrap;gap:6px;max-height:112px;overflow:auto;padding:1px 0 5px}
+.hw3d-real:has(.hw-room-panel) .hw-room-units button{border:1px solid #e7dfd3;border-radius:7px;background:#faf8f4;color:#554936;font-size:11px;min-height:32px;padding:6px 9px}
+.hw3d-real:has(.hw-room-panel) .hw-room-units button.on{border-color:#a9824a;background:#f4ecdf;color:#49371e;font-weight:700;box-shadow:inset 0 0 0 1px #a9824a}
+.hw3d-real:has(.hw-room-panel) .hw-room-position{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border:1px solid #eee7dc;border-radius:9px;background:#fcfbf8}
+.hw3d-real:has(.hw-room-panel) .hw-room-position>b,.hw3d-real:has(.hw-room-panel) .hw-room-position>small{grid-column:1/-1}
+.hw3d-real:has(.hw-room-panel) .hw-room-position>b{font-size:12px;color:#51432f}
+.hw3d-real:has(.hw-room-panel) .hw-room-position>small{font-size:11px;color:#827664}
+.hw3d-real:has(.hw-room-panel) .hw-room-position [data-rm-rotate]{grid-column:1/-1;min-height:34px;border:1px solid #e2d8c8;border-radius:7px;background:#f6f1e8;color:#5a472d;font-size:12px}
+.hw3d-real:has(.hw-room-panel) .hw-room-actions{display:flex;flex-wrap:wrap;gap:5px}
+.hw3d-real:has(.hw-room-panel) .hw-room-actions button{flex:1;min-width:0;min-height:32px;border:1px solid #e7dfd3;border-radius:7px;background:#fff;color:#62533d;font-size:11px;padding:5px 7px}
+.hw3d-real:has(.hw-room-panel) .hw-room-library{margin:2px 0 0;padding:12px 0 0;border-top:1px solid #eee8de}
+.hw3d-real:has(.hw-room-panel) .hw-room-library-head{gap:3px;margin-bottom:9px}
+.hw3d-real:has(.hw-room-panel) .hw-room-library-head b{font-size:14px;color:#443824}
+.hw3d-real:has(.hw-room-panel) .hw-room-library-head span{font-size:11px;color:#887d6d}
+.hw3d-real:has(.hw-room-panel) .hw-room-library select{min-height:38px;margin:0 0 9px;padding:7px 10px;border:1px solid #e4ddd2;border-radius:8px;background:#fff;color:#463a29;font:inherit;font-size:12px}
+.hw3d-real:has(.hw-room-panel) .hw-room-library-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hw3d-real:has(.hw-room-panel) .hw-room-library-card{min-height:112px;padding:7px;border:1px solid #eee8df;border-radius:8px;background:#fff;color:#463a29;box-shadow:none}
+.hw3d-real:has(.hw-room-panel) .hw-room-library-card:hover,.hw3d-real:has(.hw-room-panel) .hw-room-library-card:focus-visible{border-color:#b99a65;background:#fcfaf6;box-shadow:0 2px 7px rgba(75,55,25,.07)}
+.hw3d-real:has(.hw-room-panel) .hw-room-library-card svg{height:68px;max-height:68px;background:#f8f6f2;border-radius:5px}
+.hw3d-real:has(.hw-room-panel) .hw-room-library-card span{font-size:11px;line-height:1.35}
+@media(max-width:850px){
+ .hw3d-real:has(.hw-room-panel)>.hw-room-panel{padding:11px;gap:9px}
+ .hw3d-real:has(.hw-room-panel) .hw-room-units{max-height:96px}
+ .hw3d-real:has(.hw-room-panel) .hw-room-library-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .hw3d-real:has(.hw-room-panel) .hw-room-library-card{min-height:100px}
+ .hw3d-real:has(.hw-room-panel) .hw-room-library-card svg{height:58px;max-height:58px}
+}
+@media(max-width:430px){
+ .hw3d-real:has(.hw-room-panel) .hw-room-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hw3d-real:has(.hw-room-panel) .hw-room-dims{gap:5px}
+ .hw3d-real:has(.hw-room-panel) .hw-room-dims input,.hw3d-real:has(.hw-room-panel) .hw-room-position input{font-size:12px}
+}
+</style>
 </head><body>
 <div id="hw-startup-splash" role="status" aria-live="polite"><img src="./pwa-icon.svg?v=22" alt="شعار الحميدي وود"><div id="hw-startup-message"><strong>الحميدي وود</strong><span>اختيارك المظبوط</span></div></div>
 <script>

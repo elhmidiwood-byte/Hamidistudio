@@ -411,6 +411,13 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.desktopOrder||roomStudioAudit.panelDirection!=='rtl'||roomStudioAudit.categoryCount<1||roomStudioAudit.cardCount<1||roomStudioAudit.cardImages!==roomStudioAudit.cardCount||roomStudioAudit.addActions!==roomStudioAudit.cardCount)
       throw new Error('Room studio library must render on the right with RTL labels, visual unit cards and working add actions: '+JSON.stringify(roomStudioAudit));
+    const desktopControlsAudit=await page.evaluate(()=>{
+      const panel=document.querySelector('.hw3d-real:has(.hw-room-panel)>.hw-room-panel'),card=panel?.querySelector('.hw-room-library-card'),dims=panel?.querySelector('.hw-room-dims'),position=panel?.querySelector('.hw-room-position');
+      const style=el=>el?getComputedStyle(el):null;
+      return {panelGap:parseFloat(style(panel)?.rowGap||0),cardHeight:card?.getBoundingClientRect().height||0,cardColumns:style(panel?.querySelector('.hw-room-library-grid'))?.gridTemplateColumns||'',dimensionInputs:dims?.querySelectorAll('input').length||0,positionInputs:position?.querySelectorAll('input').length||0,categoryVisible:!!panel?.querySelector('[data-rm-library-category]')};
+    });
+    if(desktopControlsAudit.panelGap<6||desktopControlsAudit.cardHeight>135||desktopControlsAudit.dimensionInputs!==3||!desktopControlsAudit.categoryVisible)
+      throw new Error('Room controls should be compact, grouped and readable: '+JSON.stringify(desktopControlsAudit));
     await page.setViewportSize({width:390,height:844});
     await page.waitForTimeout(180);
     const mobileRoomAudit=await page.evaluate(()=>{
