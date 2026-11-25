@@ -363,10 +363,10 @@ body:not(.hw-app-ready)>header,body:not(.hw-app-ready)>nav,body:not(.hw-app-read
 @media(max-width:799px){.hw-unit-dimensions>summary{padding:12px}.hw-unit-dimensions>.g{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hw-unit-dimensions label{min-width:0}.hw-unit-dimensions input,.hw-unit-dimensions select{min-width:0;width:100%}}
 </style><style id="HW_ROOM_STUDIO_LAYOUT_V1">
 /* Room preview: large uninterrupted canvas with a dedicated right-side unit library. */
-.hw3d-real:has(.hw-room-panel){display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,340px);grid-template-rows:auto minmax(560px,76vh);gap:10px;align-items:stretch}
-.hw3d-real:has(.hw-room-panel)>.hw3d-real-head{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:10px;min-height:44px}
+.hw3d-real:has(.hw-room-panel){direction:ltr;display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,340px);grid-template-rows:auto minmax(560px,76vh);gap:10px;align-items:stretch}
+.hw3d-real:has(.hw-room-panel)>.hw3d-real-head{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:10px;min-height:44px};direction:rtl
 .hw3d-real:has(.hw-room-panel)>.hw3d-real-stage{grid-column:1;grid-row:2;min-width:0;min-height:560px;height:76vh;max-height:900px;border:1px solid #e6dfd3;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#fff 0%,#f5f3f0 72%,#ece8e2 100%)}
-.hw3d-real:has(.hw-room-panel)>.hw-room-panel{grid-column:2;grid-row:2;min-width:0;max-height:76vh;overflow:auto;overscroll-behavior:contain;padding:12px;border:1px solid #e8e0d3;border-radius:12px;background:#fff;box-shadow:0 3px 14px rgba(46,35,20,.06)}
+.hw3d-real:has(.hw-room-panel)>.hw-room-panel{grid-column:2;grid-row:2;min-width:0;max-height:76vh;overflow:auto;overscroll-behavior:contain;padding:12px;border:1px solid #e8e0d3;border-radius:12px;background:#fff;box-shadow:0 3px 14px rgba(46,35,20,.06);direction:rtl}
 .hw3d-real:has(.hw-room-panel) [data-room-scene]{height:100%!important;min-height:560px!important;background:transparent!important}
 .hw3d-real:has(.hw-room-panel) [data-room-canvas],.hw3d-real:has(.hw-room-panel) [data-room-canvas] canvas{width:100%;height:100%;display:block}
 .hw-room-library{margin-top:14px;padding-top:12px;border-top:1px solid #eee6da}
