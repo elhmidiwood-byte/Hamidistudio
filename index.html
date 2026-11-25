@@ -814,6 +814,7 @@ function sheetSvg(sh,i,r){const UL=r.UL,UW=r.UW,rot=!!S.cutViewRotate,boardL=UL+
   if(x.w>12&&x.h>6)s+=`<text x="${x.x+x.w/2}" y="${x.y+x.h/2-fs*.1}" font-size="${fs}" text-anchor="middle" fill="#111">${x.p.n}</text><text x="${x.x+x.w/2}" y="${x.y+x.h/2+fs*1.1}" font-size="${fs*.9}" text-anchor="middle" fill="#111">${f1(x.w)}×${f1(x.h)}</text><text x="${x.x+3}" y="${x.y+fs*1.2}" font-size="${Math.max(2,fs*.8)}" fill="#111">${S.cutStrategy==='grain'?(x.p.grainAlongL===false?'↑':'→'):''}</text>`});
  s+=(rot?'</g>':'')+`<text class="cut-board-dimension" x="${(rot?UW:UL)/2}" y="-5" font-size="5" text-anchor="middle" font-weight="700" fill="#302719">${boardLabel}</text></svg>`;
  return s}
+function cutRemnantSummary(sh){const spaces=(sh?.f||[]).filter(q=>q.w>.5&&q.h>.5);return spaces.length?spaces.map(q=>f1(q.w)+'×'+f1(q.h)+' سم').join('، '):'لا توجد مساحات متبقية قابلة للاستخدام'}
 function cutSetMode(v){S.cutMode=v;S.cutCalculated=false;sv();r()}
 function cutSetStrategy(v){S.cutStrategy=v;S.cutCalculated=false;sv();r()}
 function cutSetMat(v){S.cutMat=+v;S.cutCalculated=false;sv();r()}
@@ -854,7 +855,7 @@ function tCut(){
  h+=`<div id="cut-print-area">${cutViewTools()}<div class="cd"><h3>نتيجة التقطيع — ${manual?'إدخال يدوي':'من تصميم الوحدات'}</h3><div class="k"><span>طريقة التقطيع</span><b>${S.cutStrategy==='grain'?'الحفاظ التلقائي على العروق':'أقل هالك مع السماح بالتدوير'}</b></div></div>`;
  results.forEach(({id,mt,result})=>{const r=result,total=r.s.length*r.UL*r.UW,used=r.s.reduce((sum,sh)=>sum+sh.pl.reduce((a,p)=>a+p.w*p.h,0),0),v=verify(r);
   h+=`<div class="cd"><h3>${mt.n} — اللوح ${mt.L}×${mt.W} سم</h3><div class="k"><span>عدد الألواح</span><b>${r.s.length}</b></div><div class="k"><span>نسبة استغلال الألواح</span><b>${f1(total?used/total*100:0)}%</b></div><div class="k"><span>نسبة الهالك</span><b>${f1(total?100-used/total*100:0)}%</b></div><div class="k"><span>فحص العروق والتداخل والخلوص والحدود وعدد القطع</span><b class="${v?'er':'ok'}">${v?v+' خطأ':'✓ سليم'}</b></div>${r.un.length?`<p class="er">قطع لم تتسع على اللوح: ${r.un.map(x=>x.n+' '+f1(x.l)+'×'+f1(x.w)).join('، ')}</p>`:''}</div>`;
-  r.s.forEach((sh,i)=>{const area=sh.pl.reduce((a,p)=>a+p.w*p.h,0),largest=sh.f.filter(q=>q.w>20&&q.h>20).sort((a,b)=>b.w*b.h-a.w*a.h)[0];h+=`<div class="cd cut-sheet"><b>لوح ${i+1}</b> — استغلال ${f1(area/(r.UL*r.UW)*100)}% — ${sh.pl.length} قطعة${largest?' — أكبر متبقٍ: '+f1(largest.w)+'×'+f1(largest.h)+' سم':''}${sheetSvg(sh,i,r)}</div>`})
+  r.s.forEach((sh,i)=>{const area=sh.pl.reduce((a,p)=>a+p.w*p.h,0),largest=sh.f.filter(q=>q.w>20&&q.h>20).sort((a,b)=>b.w*b.h-a.w*a.h)[0];h+=`<div class="cd cut-sheet"><b>لوح ${i+1}</b> — استغلال ${f1(area/(r.UL*r.UW)*100)}% — ${sh.pl.length} قطعة${largest?' — أكبر متبقٍ: '+f1(largest.w)+'×'+f1(largest.h)+' سم':''}${sheetSvg(sh,i,r)}<div class="cut-remnants"><b>المساحات المتبقية:</b> ${cutRemnantSummary(sh)}</div></div>`})
  });
  return h+'</div>';
 }
@@ -2850,7 +2851,7 @@ window.__shahinGetAppContext=appContext;window.__shahinWidgetReady=true;
 .cut-tool-icon{font-size:21px;line-height:1}
 .cut-tool-zoom{display:flex;align-items:center;gap:7px;padding:0 5px}
 .cut-tool-zoom b{font-size:11px;color:#6b5733;white-space:nowrap}
-.cut-board-svg{width:100%;height:auto;max-height:none!important;display:block}
+.cut-board-svg{width:100%;height:auto;max-height:none!important;display:block}.cut-remnants{margin-top:6px;padding:7px 9px;border-radius:7px;background:#f7f2e7;color:#514329;font-size:12px;line-height:1.8;direction:rtl}.cut-remnants b{color:#302719}
 @media(max-width:420px){.cut-view-tools{gap:5px;padding:6px}.cut-tool-zoom{gap:4px}.cut-tool-zoom b{font-size:10px}}
 @media print{.cut-view-tools{display:none!important}}
 </style><style id="HW_ROOM_IN_3D_PREVIEW">
