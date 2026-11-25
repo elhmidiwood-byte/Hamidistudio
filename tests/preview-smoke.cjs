@@ -400,6 +400,28 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(floorPlacement!==0) throw new Error('Default room unit must be placed on the floor: '+floorPlacement);
     const floorMeshAudit=await page.evaluate(()=>typeof window.hwRoom3dAudit==='function'?window.hwRoom3dAudit():null);
     if(!Array.isArray(floorMeshAudit)||!floorMeshAudit.length||floorMeshAudit.some(x=>!Number.isFinite(x.minY)||Math.abs(x.minY-x.requestedY)>.0015))throw new Error('Every rendered unit must physically meet its requested floor/height plane: '+JSON.stringify(floorMeshAudit));
+    const originalViewport=page.viewportSize()||{width:1280,height:900};
+    await page.setViewportSize({width:1280,height:900});
+    await page.waitForTimeout(180);
+    const roomStudioAudit=await page.evaluate(()=>{
+      const root=document.querySelector('.hw3d-real:has(.hw-room-panel)'),stage=root?.querySelector(':scope > .hw3d-real-stage'),panel=root?.querySelector(':scope > .hw-room-panel');
+      const cards=[...(panel?.querySelectorAll('.hw-room-library-card')||[])],category=panel?.querySelector('[data-rm-library-category]');
+      const a=stage?.getBoundingClientRect(),b=panel?.getBoundingClientRect();
+      return {stageFound:!!stage,panelFound:!!panel,stageLeft:a?.left,panelLeft:b?.left,desktopOrder:!!a&&!!b&&a.left<b.left,panelDirection:panel?getComputedStyle(panel).direction:null,categoryCount:category?.options?.length||0,cardCount:cards.length,cardImages:cards.filter(x=>x.querySelector('svg')).length,addActions:cards.filter(x=>x.dataset.rmAdd&&/addT/.test(x.getAttribute('onclick')||'')).length};
+    });
+    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.desktopOrder||roomStudioAudit.panelDirection!=='rtl'||roomStudioAudit.categoryCount<1||roomStudioAudit.cardCount<1||roomStudioAudit.cardImages!==roomStudioAudit.cardCount||roomStudioAudit.addActions!==roomStudioAudit.cardCount)
+      throw new Error('Room studio library must render on the right with RTL labels, visual unit cards and working add actions: '+JSON.stringify(roomStudioAudit));
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForTimeout(180);
+    const mobileRoomAudit=await page.evaluate(()=>{
+      const root=document.querySelector('.hw3d-real:has(.hw-room-panel)'),stage=root?.querySelector(':scope > .hw3d-real-stage'),panel=root?.querySelector(':scope > .hw-room-panel'),grid=panel?.querySelector('.hw-room-library-grid');
+      const a=stage?.getBoundingClientRect(),b=panel?.getBoundingClientRect();
+      return {stageTop:a?.top,panelTop:b?.top,stacked:!!a&&!!b&&a.top<b.top,columns:grid?getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length:0,viewportWidth:innerWidth,documentWidth:document.documentElement.scrollWidth};
+    });
+    await page.setViewportSize(originalViewport);
+    await page.waitForTimeout(180);
+    if(!mobileRoomAudit.stacked||mobileRoomAudit.columns<2||mobileRoomAudit.documentWidth>mobileRoomAudit.viewportWidth+2)
+      throw new Error('Mobile room preview/library layout must stack cleanly without horizontal overflow: '+JSON.stringify(mobileRoomAudit));
     // Keep pointer coordinates inside the viewport after the larger room canvas changes the page scroll position.
     await page.locator('[data-room-scene]').evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));
     await page.waitForTimeout(120);
