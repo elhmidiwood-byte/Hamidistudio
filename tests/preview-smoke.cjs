@@ -1023,7 +1023,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         if(!good)return {error:'No cutting result for valid pieces'};
         const placed=good.s.flatMap(sh=>sh.pl),count=placed.length;
         const boardSvg=sheetSvg(good.s[0],0,good);
-        const boardLabels={size:boardSvg.includes('مقاس اللوح'),remnant:boardSvg.includes('متبقي')};
+        const boardLabels={size:boardSvg.includes('مقاس اللوح'),remnant:cutRemnantSummary(good.s[0]).includes(' سم')};
         let kerfErrors=0;
         good.s.forEach(sh=>sh.pl.forEach((a,i)=>sh.pl.slice(i+1).forEach(b=>{
           const separated=a.x+a.w+.3<=b.x+1e-6||b.x+b.w+.3<=a.x+1e-6||a.y+a.h+.3<=b.y+1e-6||b.y+b.h+.3<=a.y+1e-6;
