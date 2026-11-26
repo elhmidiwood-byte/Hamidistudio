@@ -601,7 +601,7 @@ const { chromium } = require('playwright');
     const restoredUnit=await page.evaluate(()=>({count:S.u.length,selected:!!U(),preview:!!document.querySelector('#pv svg'),form:!!document.querySelector('#uf')}));
     if(restoredUnit.count!==1||!restoredUnit.selected||!restoredUnit.preview||!restoredUnit.form)throw new Error('Adding a new unit after empty state failed: '+JSON.stringify(restoredUnit));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
+    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,dimensionPropagation:dimensionState,stressCases:stress5000.costsChecked,stressErrors:stress5000.errors.length,stressPartsChecked:stress5000.partsChecked,stressCutsChecked:stress5000.cutsChecked,emptyUnitRecovery:true,browserErrors:errors.length}));
   } finally {
     await browser.close();
   }
