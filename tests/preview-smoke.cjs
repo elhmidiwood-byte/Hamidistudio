@@ -245,8 +245,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       await page.locator('.hw-wizard-category').nth(categoryIndex).click();
       if(!(await page.locator('.hw-wizard-shape').count()))throw new Error('Category selection must replace the category list with its shapes');
       await page.locator('.hw-wizard-shape[data-n="وحدة أرضية ضلفتين"]').click();
-      const shapeDraftAudit=await page.evaluate(()=>({step:S.room?.uiStep,draftName:S.room?.draft?.name,draftKeys:Object.keys(S.room?.draft||{}),modal:document.querySelector('#pv .hw-room-wizard')?.innerText||'',wizardCount:document.querySelectorAll('#pv .hw-room-wizard').length,dimensions:document.querySelectorAll('#pv .hw-room-wizard .hw-rflow-dims input').length,errors:[...document.querySelectorAll('#m [role="alert"]')].map(x=>x.innerText)}));
-      if(shapeDraftAudit.dimensions!==3)throw new Error('Shape selection must open only the selected unit dimensions: '+JSON.stringify(shapeDraftAudit));
+      const shapeDraftAudit=await page.evaluate(()=>({step:S.room?.uiStep,draftName:S.room?.draft?.name,draftKeys:Object.keys(S.room?.draft||{}),modal:document.querySelector('#pv .hw-room-wizard')?.innerText||'',wizardCount:document.querySelectorAll('#pv .hw-room-wizard').length,dimensions:document.querySelectorAll('#pv .hw-room-wizard .hw-rflow-dims input').length,finishFields:document.querySelectorAll('#pv .hw-room-wizard .hw-wizard-options select').length,handleOption:!![...document.querySelectorAll('#pv .hw-room-wizard .hw-wizard-option')].find(x=>x.textContent.includes('نوع المقابض')),errors:[...document.querySelectorAll('#m [role="alert"]')].map(x=>x.innerText)}));
+      if(shapeDraftAudit.dimensions!==3||shapeDraftAudit.finishFields<4||!shapeDraftAudit.handleOption)throw new Error('Shape selection must open dimensions, material and handle choices together: '+JSON.stringify(shapeDraftAudit));
       const inputs=page.locator('.hw-wizard-draft .hw-rflow-dims input');
       await inputs.nth(0).fill('100');await inputs.nth(1).fill('72');await inputs.nth(2).fill('58');
       await page.locator('.hw-rm-add-main').click();
@@ -256,6 +256,15 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const firstAddAudit=await addTestUnit();
     if(firstAddAudit.count!==1||firstAddAudit.w!==100||firstAddAudit.h!==72||firstAddAudit.d!==58||!firstAddAudit.room||!firstAddAudit.picker||firstAddAudit.list!==1)
       throw new Error('Dropdown category → shape → dimensions → room preview flow failed: '+JSON.stringify(firstAddAudit));
+    await page.locator('#pv .hw-room-unit-row .hw-rflow-pen').first().click();
+    await page.waitForTimeout(80);
+    const editOptionsAudit=await page.evaluate(()=>({finishFields:document.querySelectorAll('#pv .hw-room-panel .hw-wizard-options select').length,customLayoutButton:!!document.querySelector('#pv .hw-room-panel .hw-room-custom-layout-btn')}));
+    if(editOptionsAudit.finishFields<4||!editOptionsAudit.customLayoutButton)throw new Error('Edit unit must restore material/handle options and offer custom interior layout: '+JSON.stringify(editOptionsAudit));
+    await page.locator('#pv .hw-room-custom-layout-btn').click();
+    await page.waitForTimeout(100);
+    if(!(await page.locator('#pv .hw-room-panel #frc').count()))throw new Error('Custom interior layout editor must open inside the room edit step');
+    await page.locator('#pv .hw-room-panel button').filter({hasText:'العودة إلى الغرفة'}).click();
+    await page.waitForTimeout(80);
     await page.locator('.hw-rflow-clear').click();
     await page.waitForFunction(()=>S.u.length===0&&document.querySelector('.hw-rflow-empty'));
     await page.reload({waitUntil:'networkidle',timeout:60000});
