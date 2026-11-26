@@ -24,6 +24,15 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Check Shahin Worker syntax
         run: node --check shahin-worker/worker.js
+      - name: Check Hammidi inline application script syntax
+        run: |
+          python3 - <<'PY'
+          import re
+          html=open('index.html',encoding='utf-8').read()
+          scripts=re.findall(r'<script\\b[^>]*>(.*?)</script>',html,re.S)
+          open('/tmp/hammidi-app.js','w',encoding='utf-8').write(scripts[0])
+          PY
+          node --check /tmp/hammidi-app.js
       - name: Start local server
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/shahin-server.log 2>&1 &
