@@ -4,6 +4,9 @@ on:
     branches:
       - shahin-smart-carpenter-preview
   workflow_dispatch:
+concurrency:
+  group: shahin-preview-browser-tests
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
