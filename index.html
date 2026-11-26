@@ -609,7 +609,7 @@ const CAT=[
  ['محلات وعرض',['وحدة عرض 7 أرفف','وحدة عرض 6 أرفف + درج سفلي','ستاند عرض مفتوح','وحدة عرض زجاج (فاترينة)','كاونتر كاشير','كاونتر استقبال','كاونتر عرض بأرفف','فاترينة عرض ببابين زجاج','وحدة تخزين بضلف','ترابيزة عرض']],
  ['أبواب',['باب موسكي (هيكل)','باب موسكي (مصمت)','باب مجلد HPL 8 مم','باب مجلد MDF 8 مم']]];
 /* تنظيف المكتبة بعد اكتمال تعريف جميع القوالب في نهاية تعريفات TPL. */
-if(!S.u.length)S.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];
+/* Empty projects stay empty; never silently recreate a unit after the user deletes all. */
 const f=n=>Math.round(n).toLocaleString('en-US'),f1=n=>(Math.round(n*10)/10).toLocaleString('en-US');
 const DH=u=>+u.dh>0?+u.dh:S.p.dh;
 const TY={bed:{lab:{w:'عرض المرتبة سم',h:'ارتفاع الراسية سم',d:'طول المرتبة سم'},ex:[['fh','ارتفاع قاعدة القدم (0 = بدون)'],['sh','ارتفاع الجنب'],['lg','ارتفاع الرجل'],['sl','عدد عروق المرتبة'],['drawers','أدراج تحت السرير']]},
@@ -893,7 +893,7 @@ function tUnits(){
  S.room=S.room||{};
  if(!S.room.designWorkspaceSeen){S.room.view=true;S.room.uiStep='room';S.room.designWorkspaceSeen=true;sv()}
  if(!S.room.view)return tUnitsLegacy();
- return `${hwUnitsProjectBar()}<div class="hw-design-topbar"><div><b>التصميم</b><small>صمّم وحداتك ورتّبها داخل الغرفة</small></div><div class="hw-design-actions"><button type="button" class="b g2" onclick="rmOpenLibrary()">＋ إضافة وحدة</button><button type="button" class="b" onclick="rmRoomDimensions()" title="تعديل مقاسات الغرفة" aria-label="مقاسات الغرفة">⌗ المقاسات</button><button type="button" class="b" onclick="S.room.view=false;sv();r()" title="تفاصيل التصنيع">تفاصيل التصنيع</button></div></div><div class="cd hw-room-only-preview" id="pv"></div>`;
+ return `${hwUnitsProjectBar()}<div class="hw-design-topbar"><div><b>التصميم</b><small>صمّم وحداتك ورتّبها داخل الغرفة</small></div><div class="hw-design-actions"><button type="button" class="b" onclick="S.room.view=false;sv();r()" title="تفاصيل التصنيع">تفاصيل التصنيع</button></div></div><div class="cd hw-room-only-preview" id="pv"></div>`;
 }
 function tUnitsLegacy(){if(S.room?.view)return `${hwUnitsProjectBar()}<div class="hw-room-topbar"><b>معاينة الغرفة</b><button class="b g2" onclick="rmOpenLibrary()">＋ إضافة وحدة</button><button class="b" onclick="rmRoomDimensions()">مقاسات الغرفة</button></div><div class="cd hw-room-only-preview" id="pv"></div>`;const u=U(),D=u.ty==='door',isMy=S.cat==='my',ci=Number.isInteger(S.cat)?S.cat:0;
  const grp=CAT.map(c=>`<optgroup label="${c[0]}">${c[1].map(n=>`<option ${u.tp===n?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('');
@@ -3530,6 +3530,125 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  };
 })();
 </script>
+
+<script id="HW_DESIGN_WORKSPACE_REBUILD_V3">
+(function(){
+ if(window.__hwDesignWorkspaceV3)return;
+ window.__hwDesignWorkspaceV3=true;
+ const esc=window.rmSafe||function(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))};
+ const refresh=()=>{try{sv()}catch(e){};const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML();if(S.room?.view)requestAnimationFrame(()=>window.hwRoom3dRefresh?.())};
+ window.rmPanelHTML=function(){
+  const R=S.room||(S.room={W:400,L:300,H:270,p:{}}),I=rmInit(),step=R.uiStep||'room';
+  const ci=Math.max(0,Math.min(CAT.length-1,Number(S.cat)||0));
+  const dims=step==='room'?'<details class="hw-room-dim-menu"><summary><span>مقاسات الغرفة</span><small>تعديل أبعاد مساحة التصميم</small></summary><div class="hw-room-dims"><label>العرض (سم)<input type="number" min="100" value="'+R.W+'" data-rm-dim="W" onchange="rmSetDim(\\'W\\',this.value)"></label><label>الطول (سم)<input type="number" min="100" value="'+R.L+'" data-rm-dim="L" onchange="rmSetDim(\\'L\\',this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="'+R.H+'" data-rm-dim="H" onchange="rmSetDim(\\'H\\',this.value)"></label></div></details>':'';
+  const back='<button type="button" class="hw-rflow-btn" onclick="rmBackToRoom()">رجوع للغرفة</button>';
+  const selected=I.find(x=>x.key===rmSel),pos=selected&&R.p[rmSel];
+  let body='';
+  if(step==='room'){
+   const rows=I.map(x=>'<div class="hw-room-unit-row"><button type="button" data-rm-select="'+esc(x.key)+'" class="hw-rm-unit-select '+(x.key===rmSel?'on':'')+'"><b>'+esc(x.n)+'</b><small>'+x.u.w+' × '+x.u.h+' × '+FD(x.u)+' سم</small></button><button type="button" class="hw-rflow-pen" onclick="rmEditUnit(\\''+esc(x.key)+'\\')" aria-label="تعديل '+esc(x.n)+'" title="تعديل الوحدة">✎</button><button type="button" class="hw-rflow-delete" onclick="rmDeleteUnitByKey(\\''+esc(x.key)+'\\')" aria-label="حذف '+esc(x.n)+'" title="حذف الوحدة">×</button></div>').join('');
+   body='<section class="hw-room-unit-list"><div class="hw-room-unit-head"><b>وحدات المشروع</b><span>'+I.length+' وحدة</span>'+(I.length?'<button type="button" class="hw-rflow-clear" onclick="rmDeleteAllUnits()">حذف الكل</button>':'')+'</div>'+(rows||'<p class="hw-rflow-empty">الغرفة لسه فاضية. ابدأ بإضافة أول وحدة.</p>')+'</section>';
+   if(selected&&pos)body+='<section class="hw-room-position"><b>موضع الوحدة المحددة</b><label>المسافة على الحائط (سم)<input type="number" value="'+(+pos.x||0)+'" onchange="rmSetPos(\\'x\\',this.value)"></label><label>الارتفاع من الأرض (سم)<input type="number" value="'+(+pos.z||0)+'" onchange="rmSetPos(\\'z\\',this.value)"></label><small>الأبعاد المعتمدة: '+selected.u.w+' × '+selected.u.h+' × '+FD(selected.u)+' سم</small><button type="button" data-rm-rotate>تدوير الوحدة</button></section>';
+   body+='<button type="button" class="hw-rflow-btn primary hw-rm-add-main" onclick="rmOpenLibrary()">＋ إضافة وحدة</button>';
+  }else if(step==='category'){
+   body=back+'<div class="hw-rm-step-title"><b>اختار نوع الوحدة</b><small>حدد القسم عشان نعرض لك أشكاله</small></div><div class="hw-rflow-grid hw-rm-category-grid">'+CAT.map((c,i)=>'<button type="button" onclick="rmChooseCategory('+i+')"><b>'+esc(c[0])+'</b><small>'+c[1].length+' شكل</small><span>←</span></button>').join('')+'</div>';
+  }else if(step==='shapes'){
+   body=back+'<div class="hw-rm-step-title"><b>'+esc(CAT[ci][0])+'</b><small>اختار التصميم الأقرب لاحتياجك</small></div><div class="hw-room-library-grid">'+CAT[ci][1].map(n=>'<button type="button" class="hw-room-library-card" onclick="rmChooseShape(this.dataset.n)" data-n="'+esc(n)+'">'+qprev(nu(n,TPL[n]))+'<span>'+esc(n)+'</span></button>').join('')+'</div>';
+  }else if(step==='draft'){
+   const d=R.draft||{},u=d.data||nu(d.name,TPL[d.name]);
+   body=back+'<div class="hw-rm-step-title"><b>مقاسات '+esc(d.name||'الوحدة')+'</b><small>اكتب الأبعاد النهائية بالسنتيمتر</small></div><div class="hw-rflow-preview">'+qprev(u)+'</div><div class="hw-rflow-dims"><label>العرض (سم)<input type="number" min="10" step="0.1" value="'+(d.w||u.w||60)+'" oninput="S.room.draft.w=this.value"></label><label>الارتفاع (سم)<input type="number" min="10" step="0.1" value="'+(d.h||u.h||80)+'" oninput="S.room.draft.h=this.value"></label><label>العمق (سم)<input type="number" min="1" step="0.1" value="'+(d.depth||u.d||55)+'" oninput="S.room.draft.depth=this.value"></label></div><button type="button" class="hw-rflow-btn primary" onclick="rmSaveDraft()">اعتماد المقاسات وعرض الوحدة</button>';
+  }else if(step==='edit-category'){
+   body=back+'<div class="hw-rm-step-title"><b>تغيير نوع الوحدة</b></div><div class="hw-rflow-grid">'+CAT.map((c,i)=>'<button type="button" onclick="rmEditChooseCategory('+i+')">'+esc(c[0])+'</button>').join('')+'</div>';
+  }else if(step==='edit-shapes'){
+   body=back+'<div class="hw-rm-step-title"><b>اختار الشكل الجديد — '+esc(CAT[ci][0])+'</b></div><div class="hw-room-library-grid">'+CAT[ci][1].map(n=>'<button type="button" class="hw-room-library-card" onclick="rmEditChooseShape(this.dataset.n)" data-n="'+esc(n)+'">'+qprev(nu(n,TPL[n]))+'<span>'+esc(n)+'</span></button>').join('')+'</div>';
+  }else if(step==='edit'){
+   const it=I.find(x=>x.key===R.editKey),d=R.editDraft||(R.editDraft={w:it?.u.w||60,h:it?.u.h||80,depth:FD(it?.u)||55}),u=it?.u;
+   body=back+'<div class="hw-rm-step-title"><b>تعديل '+esc(it?.n||'الوحدة')+'</b><small>أي تغيير هنا يحدّث المجسم والقطع والحسابات من نفس الأبعاد</small></div><button type="button" class="hw-rflow-btn" onclick="S.room.uiStep=\\'edit-category\\';sv();const p=document.querySelector(\\'#pv .hw-room-panel\\');if(p)p.outerHTML=rmPanelHTML()">تغيير شكل الوحدة</button><div class="hw-rflow-preview">'+(u?qprev(u):'')+'</div><div class="hw-rflow-dims"><label>العرض (سم)<input type="number" min="10" step="0.1" value="'+d.w+'" oninput="S.room.editDraft.w=this.value"></label><label>الارتفاع (سم)<input type="number" min="10" step="0.1" value="'+d.h+'" oninput="S.room.editDraft.h=this.value"></label><label>العمق (سم)<input type="number" min="1" step="0.1" value="'+d.depth+'" oninput="S.room.editDraft.depth=this.value"></label></div><button type="button" class="hw-rflow-btn primary" onclick="rmSaveEdit()">حفظ التعديلات وتحديث القطع</button>';
+  }
+  return '<div class="hw-room-panel hw-room-panel-v3">'+dims+body+(step==='room'?'<div class="hw-room-actions"><button type="button" data-rm-camera="home">منظور حر</button><button type="button" data-rm-camera="front">أمامي</button><button type="button" data-rm-camera="side">جانبي</button><button type="button" data-rm-camera="top">علوي</button></div>':'')+'</div>';
+ };
+ window.rmSaveDraft=function(){
+  const R=S.room,d=R?.draft;if(!d||!TPL[d.name])return;
+  const w=Number(d.w),h=Number(d.h),depth=Number(d.depth);
+  if(![w,h,depth].every(v=>Number.isFinite(v)&&v>0)){alert('راجع المقاسات: لازم تكون أرقام أكبر من صفر.');return}
+  const u=nu(d.name,TPL[d.name]);u.w=w;u.h=h;u.d=depth;
+  S.u.push(u);S.sel=S.u.length-1;rmSel=S.sel+':0';
+  R.draft=null;R.uiStep='room';R.view=true;sv();r();
+ };
+ window.rmSaveEdit=function(){
+  const R=S.room,key=R?.editKey,it=rmI().find(x=>x.key===key),d=R?.editDraft;
+  if(!it||!d)return;
+  const w=Number(d.w),h=Number(d.h),depth=Number(d.depth);
+  if(![w,h,depth].every(v=>Number.isFinite(v)&&v>0)){alert('راجع المقاسات: لازم تكون أرقام أكبر من صفر.');return}
+  it.u.w=w;it.u.h=h;it.u.d=depth;
+  R.uiStep='room';R.editDraft=null;R.editKey=null;
+  const p=R.p?.[key];if(p){const dim=rmDim(it),limit=dim.floor?R.W:(['back','front'].includes(p.wall)?R.W:R.L);p.x=rmClamp(p.x,limit-dim.w);p.z=rmClamp(p.z,(dim.floor?R.L:R.H)-dim.h)}
+  sv();r();
+ };
+ window.rmDeleteUnitByKey=function(key){
+  const m=String(key||'').match(/^(\\d+):/);if(!m)return;
+  const removed=Number(m[1]);if(!Number.isInteger(removed)||removed<0||removed>=S.u.length)return;
+  const oldSel=rmSel;S.u.splice(removed,1);const next={};
+  Object.entries(S.room?.p||{}).forEach(([k,v])=>{const p=String(k).match(/^(\\d+):(\\d+)$/);if(!p)return;const i=+p[1],q=+p[2];if(i!==removed)next[(i>removed?i-1:i)+':'+q]=v});
+  S.room=S.room||{};S.room.p=next;
+  if(oldSel){const p=String(oldSel).match(/^(\\d+):(\\d+)$/);rmSel=p?(+p[1]===removed?null:(+p[1]>removed?(+p[1]-1)+':'+p[2]:oldSel)):null}
+  S.sel=Math.max(0,Math.min(Math.max(0,S.u.length-1),S.sel>removed?S.sel-1:S.sel));
+  sv();r();
+ };
+ window.rmDeleteAllUnits=function(){
+  if(S.u.length&&!confirm('متأكد إنك عايز تحذف كل وحدات المشروع؟'))return;
+  S.u=[];S.sel=0;rmSel=null;S.room=S.room||{};S.room.p={};S.room.draft=null;S.room.editDraft=null;S.room.editKey=null;S.room.uiStep='room';S.room.view=true;sv();r();
+ };
+})();
+</script>
+<style id="HW_DESIGN_WORKSPACE_REBUILD_V3_STYLE">
+.hw-design-topbar{padding:10px 14px!important;border:1px solid #dfd4c2!important;border-radius:14px!important;background:linear-gradient(120deg,#fffdf8,#f1e9dc)!important;box-shadow:0 4px 16px #4937190d!important}
+.hw-design-topbar b{font-size:18px!important;letter-spacing:-.2px}
+.hw-design-actions .b{border-radius:10px!important;min-height:40px!important;padding:8px 14px!important;font-weight:700!important}
+.hw-design-actions button[title="تعديل مقاسات الغرفة"],.hw-design-actions button[aria-label="مقاسات الغرفة"],.hw3d-real .hw-room-units{display:none!important}
+.hw-room-panel-v3{gap:13px!important;padding:16px!important;border:1px solid #e5dac8!important;border-radius:16px!important;background:linear-gradient(180deg,#fffefa,#f7f3eb)!important;box-shadow:0 8px 24px #372b190c!important}
+.hw-room-panel-v3 .hw-room-dim-menu{margin:0!important;border:1px solid #e5dccd!important;border-radius:11px!important;background:#fff!important}
+.hw-room-panel-v3 .hw-room-dim-menu summary{display:flex;justify-content:space-between;align-items:center;padding:12px 14px!important;cursor:pointer;font-size:13px;font-weight:800;color:#4c3d29}
+.hw-room-panel-v3 .hw-room-dim-menu summary small{font-size:10px;color:#968875;font-weight:500}
+.hw-room-panel-v3 .hw-room-dims{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;padding:0 12px 12px!important}
+.hw-room-panel-v3 .hw-room-dims label,.hw-room-panel-v3 .hw-rflow-dims label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:11px;font-weight:700;color:#75664f}
+.hw-room-panel-v3 input{width:100%;min-width:0;min-height:43px!important;padding:8px 10px!important;border:1px solid #dcd1c0!important;border-radius:9px!important;background:#fff!important;color:#352d22!important;font:inherit!important;font-size:13px!important}
+.hw-room-unit-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid #eee7dc}
+.hw-room-unit-head>b{font-size:14px;color:#493a27}
+.hw-room-unit-head>span{font-size:11px;color:#94856f;margin-inline-start:auto}
+.hw-room-panel-v3 .hw-room-unit-row{display:flex;align-items:center;gap:7px;padding:6px!important;border:1px solid #e8dfd0!important;border-radius:11px!important;background:#fff!important}
+.hw-room-panel-v3 .hw-rm-unit-select{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#493a27;text-align:right}
+.hw-room-panel-v3 .hw-rm-unit-select.on{background:#f5efe4;color:#284b34}
+.hw-room-panel-v3 .hw-rm-unit-select b{font-size:12px}.hw-room-panel-v3 .hw-rm-unit-select small{font-size:10px;color:#8a7b63}
+.hw-room-panel-v3 .hw-rflow-delete{width:36px;height:36px;flex:0 0 36px;font-size:21px}
+.hw-room-panel-v3 .hw-rflow-clear{padding:7px 11px;border:1px solid #ead8d5;border-radius:8px;background:#fff8f7;color:#a23c32;font-size:11px;font-weight:800}
+.hw-room-panel-v3 .hw-rflow-pen{width:36px;height:36px;flex:0 0 36px;border:1px solid #e1d3bb;border-radius:9px;background:#f8f2e8;color:#76572d;font-size:17px}
+.hw-room-panel-v3 .hw-rflow-empty{margin:0;padding:20px 12px;border:1px dashed #d9cdbb;border-radius:11px;background:#fcfaf6;color:#80735f;text-align:center;font-size:12px;line-height:1.8}
+.hw-room-panel-v3 .hw-rflow-btn{min-height:43px;padding:10px 14px;border:1px solid #dfd4c4;border-radius:10px;background:#fff;color:#5b4a32;font-size:12px;font-weight:800}
+.hw-room-panel-v3 .hw-rflow-btn.primary{border-color:#254832;background:linear-gradient(135deg,#365f43,#24452f);color:#fff;box-shadow:0 4px 10px #24452f22}
+.hw-room-panel-v3 .hw-rm-add-main{width:100%;min-height:49px!important;font-size:14px!important}
+.hw-room-panel-v3 .hw-rm-step-title{display:flex;flex-direction:column;gap:4px}
+.hw-room-panel-v3 .hw-rm-step-title b{font-size:15px;color:#473923}
+.hw-room-panel-v3 .hw-rm-step-title small{font-size:11px;color:#8b7d68;line-height:1.6}
+.hw-room-panel-v3 .hw-rflow-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.hw-room-panel-v3 .hw-rflow-grid button{min-height:58px;padding:12px;border:1px solid #e6ddcf;border-radius:11px;background:#fff;color:#4c3d29;text-align:right;font-size:12px}
+.hw-room-panel-v3 .hw-rm-category-grid button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px}
+.hw-room-panel-v3 .hw-rm-category-grid button small{grid-column:1;color:#968875;font-size:10px;font-weight:500}
+.hw-room-panel-v3 .hw-rm-category-grid button span{grid-column:2;grid-row:1/3;color:#a27e43;font-size:18px}
+.hw-room-panel-v3 .hw-room-library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hw-room-panel-v3 .hw-room-library-card{display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:142px!important;padding:10px!important;border:1px solid #e4dacb!important;border-radius:12px!important;background:#fff!important;box-shadow:0 3px 10px #49371908!important;transition:transform .16s,border-color .16s,box-shadow .16s}
+.hw-room-panel-v3 .hw-room-library-card:hover{transform:translateY(-2px);border-color:#b69a6c!important;box-shadow:0 7px 16px #49371912!important}
+.hw-room-panel-v3 .hw-room-library-card svg{width:100%;height:94px!important;max-height:94px!important;border-radius:8px;background:linear-gradient(145deg,#f8f5ef,#eee6d9)!important}
+.hw-room-panel-v3 .hw-room-library-card span{font-size:11px!important;font-weight:800!important;color:#493a27!important;line-height:1.5}
+.hw-room-panel-v3 .hw-rflow-preview{margin:0!important;padding:12px!important;border:1px solid #e6dccb!important;border-radius:12px!important;background:linear-gradient(145deg,#fff,#f4eee3)!important}
+.hw-room-panel-v3 .hw-rflow-preview svg{display:block;width:100%;max-height:180px;object-fit:contain}
+.hw-room-panel-v3 .hw-rflow-dims{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin:0!important;padding:0!important}
+.hw-room-panel-v3 .hw-room-position{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px;border:1px solid #e8dfd0;border-radius:11px;background:#fff}
+.hw-room-panel-v3 .hw-room-position>b,.hw-room-panel-v3 .hw-room-position>small,.hw-room-panel-v3 .hw-room-position button{grid-column:1/-1}
+.hw-room-panel-v3 .hw-room-position small{font-size:11px;color:#897b66}
+.hw-room-panel-v3 .hw-room-actions{display:flex;gap:7px;flex-wrap:wrap}
+.hw-room-panel-v3 .hw-room-actions button{flex:1;min-height:36px;border:1px solid #e5dccd;border-radius:8px;background:#fff;color:#64543d;font-size:11px}
+@media(max-width:600px){.hw-room-panel-v3{padding:11px!important;gap:10px!important}.hw-room-panel-v3 .hw-room-library-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.hw-room-panel-v3 .hw-room-library-card{min-height:118px!important;padding:7px!important}.hw-room-panel-v3 .hw-room-library-card svg{height:72px!important;max-height:72px!important}.hw-room-panel-v3 .hw-room-dims,.hw-room-panel-v3 .hw-rflow-dims{gap:5px!important}.hw-room-panel-v3 input{font-size:12px!important}}
+</style>
 </body>
 </html>
 
