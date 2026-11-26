@@ -487,6 +487,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.cardsBeside||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
       throw new Error('Room studio must show a compact room list and a single add action, without an always-open duplicate library: '+JSON.stringify(roomStudioAudit));
+    await page.evaluate(()=>hwNavigateTab('p'));
+    const priceSettingsPaletteButton=page.locator('button').filter({hasText:'ألوان الحوائط والأرضيات'});
+    if(await priceSettingsPaletteButton.count()!==1||!(await priceSettingsPaletteButton.first().getAttribute('onclick'))?.includes('hwOpenColors'))throw new Error('Room palettes must be available in the settings page.');
     await page.evaluate(()=>hwNavigateTab('a'));
     const roomPaletteSettingsButton=page.locator('button').filter({hasText:'ألوان الحوائط والأرضيات'});
     if(await roomPaletteSettingsButton.count()!==1)throw new Error('Room color palettes must be available in the settings page.');
