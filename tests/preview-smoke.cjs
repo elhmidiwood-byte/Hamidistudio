@@ -212,6 +212,33 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     console.log('STARTUP_BRAND_AUDIT '+JSON.stringify(startupBrandAudit));
     const initialDesignAudit=await page.evaluate(()=>({tab:[...document.querySelectorAll('#nv button')].find(x=>x.classList.contains('on'))?.textContent.trim(),room:!!document.querySelector('#pv .hw-room-svg[data-room-scene]'),topbar:!!document.querySelector('.hw-design-topbar')}));
     if(initialDesignAudit.tab!=='التصميم'||!initialDesignAudit.room||!initialDesignAudit.topbar)throw new Error('Design workspace must open by default with the room preview and compact controls: '+JSON.stringify(initialDesignAudit));
+    const emptyWorkspaceAudit=await page.evaluate(()=>({units:S.u.length,room:!!document.querySelector('#pv [data-room-scene]'),emptyMessage:document.querySelector('.hw-rflow-empty')?.textContent||'',unitLists:document.querySelectorAll('#pv .hw-room-unit-list').length,roomDims:document.querySelectorAll('#pv [data-rm-dim]').length,topbarAdd:!![...document.querySelectorAll('.hw-design-topbar button')].find(b=>b.textContent.includes('إضافة وحدة')),topbarDims:!![...document.querySelectorAll('.hw-design-topbar button')].find(b=>b.textContent.includes('المقاسات'))}));
+    if(emptyWorkspaceAudit.units!==0||!emptyWorkspaceAudit.room||!emptyWorkspaceAudit.emptyMessage||emptyWorkspaceAudit.unitLists!==1||emptyWorkspaceAudit.roomDims!==3||emptyWorkspaceAudit.topbarAdd||emptyWorkspaceAudit.topbarDims)
+      throw new Error('Empty design workspace or duplicate controls regression: '+JSON.stringify(emptyWorkspaceAudit));
+    const addTestUnit=async()=>{
+      await page.locator('.hw-rm-add-main').click();
+      await page.locator('.hw-rm-category-grid button').first().click();
+      await page.locator('.hw-room-library-card[data-n="وحدة أرضية ضلفتين"]').click();
+      const inputs=page.locator('.hw-rflow-dims input');
+      await inputs.nth(0).fill('100');await inputs.nth(1).fill('72');await inputs.nth(2).fill('58');
+      await page.getByRole('button',{name:'اعتماد المقاسات وعرض الوحدة'}).click();
+      await page.waitForFunction(()=>S.u.length===1&&document.querySelectorAll('#pv .hw-room-unit-row').length===1);
+      return page.evaluate(()=>({count:S.u.length,w:S.u[0].w,h:S.u[0].h,d:S.u[0].d,room:!!document.querySelector('#pv [data-room-scene]'),draft:!!document.querySelector('.hw-rflow-dims'),list:document.querySelectorAll('#pv .hw-room-unit-list').length}));
+    };
+    const firstAddAudit=await addTestUnit();
+    if(firstAddAudit.count!==1||firstAddAudit.w!==100||firstAddAudit.h!==72||firstAddAudit.d!==58||!firstAddAudit.room||firstAddAudit.draft||firstAddAudit.list!==1)
+      throw new Error('Category → shape → dimensions → room preview flow failed: '+JSON.stringify(firstAddAudit));
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('.hw-rflow-clear').click();
+    await page.waitForFunction(()=>S.u.length===0&&document.querySelector('.hw-rflow-empty'));
+    await page.reload({waitUntil:'networkidle',timeout:60000});
+    await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&document.querySelector('#pv [data-room-scene]'),null,{timeout:15000});
+    const emptyAfterReload=await page.evaluate(()=>({count:S.u.length,empty:!!document.querySelector('.hw-rflow-empty'),room:!!document.querySelector('#pv [data-room-scene]')}));
+    if(emptyAfterReload.count!==0||!emptyAfterReload.empty||!emptyAfterReload.room)
+      throw new Error('Deleting the last unit must persist as an empty project after reload: '+JSON.stringify(emptyAfterReload));
+    const secondAddAudit=await addTestUnit();
+    if(secondAddAudit.count!==1||secondAddAudit.w!==100||secondAddAudit.h!==72||secondAddAudit.d!==58)
+      throw new Error('Adding a unit after deleting all units failed: '+JSON.stringify(secondAddAudit));
     await page.locator('.hw-design-topbar button').filter({hasText:'تفاصيل التصنيع'}).click();
     await page.waitForTimeout(100);
     if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
