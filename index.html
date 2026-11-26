@@ -492,6 +492,8 @@ try{const s=JSON.parse(localStorage.getItem('hw5_preview')||'null');if(s)S={...S
   S.u=valid;
  }
 })();
+if(!Array.isArray(S.u))S.u=[];
+if(!Number.isInteger(Number(S.sel))||Number(S.sel)<0||Number(S.sel)>=S.u.length)S.sel=0;
 showDoors=S.hwShowDoors!==false;
 const sv=()=>{try{localStorage.setItem('hw5_preview',JSON.stringify(S))}catch(e){};try{hwArchiveQueueSave()}catch(e){}};
 function hwPriceBookSave(){try{localStorage.setItem('hw_device_pricebook_v1',JSON.stringify({mats:hwArchiveClone(S.mats||[]),acc:hwArchiveClone(S.acc||[]),p:hwArchiveClone(S.p||DEF),updatedAt:new Date().toISOString()}))}catch(e){}}
