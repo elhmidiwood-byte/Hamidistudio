@@ -479,7 +479,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const dimensionLinkAudit=await page.evaluate(()=>{
       const u=S.u[S.sel],model=window.hwGetDesignModel(u),cuts=gen(u,S.sel),sides=model.parts.filter(p=>p.id==='left'||p.id==='right');
       const linked=sides.map(p=>{const row=cuts.find(x=>x.hwPartId===p.id);return !!row&&Math.abs(row.l-Math.max(p.height,p.depth))<.001&&Math.abs(row.w-Math.min(p.height,p.depth))<.001});
-      return {dimensions:model.dimensions,unit:{w:u.w,h:u.h,d:u.d},sideCount:sides.length,linked};
+      return {dimensions:model.dimensions,unit:{w:u.w,h:u.h,d:u.d},sideCount:sides.length,sides:sides.map(p=>({id:p.id,width:p.width,height:p.height,depth:p.depth})),sideRows:cuts.filter(x=>x.hwPartId==='left'||x.hwPartId==='right').map(x=>({id:x.hwPartId,l:x.l,w:x.w,q:x.q,n:x.n})),namedSides:cuts.filter(x=>x.n==='جنب').map(x=>({l:x.l,w:x.w,q:x.q,hwPartId:x.hwPartId})),linked};
     });
     if(dimensionLinkAudit.unit.w!==111||dimensionLinkAudit.unit.h!==74||dimensionLinkAudit.unit.d!==60||dimensionLinkAudit.dimensions.width!==111||dimensionLinkAudit.dimensions.height!==74||dimensionLinkAudit.dimensions.depth!==60||dimensionLinkAudit.sideCount!==2||dimensionLinkAudit.linked.some(x=>!x))
       throw new Error('Unit dimensions must drive both 3D side panels and their cutting rows: '+JSON.stringify(dimensionLinkAudit));
