@@ -267,7 +267,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('My Units save/reuse/isolation/delete regression failed: '+JSON.stringify(myUnitsLibraryAudit));
     await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
-    if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish picker missing from units page');
+    if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish picker missing from design page');
+    await page.locator('.hw-design-topbar button').filter({hasText:'تفاصيل التصنيع'}).click();
+    await page.waitForTimeout(100);
     const designCategoryButtons=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip');
     await designCategoryButtons.last().evaluate(el=>el.click());await page.waitForTimeout(100);
     if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker missing from free-design page');
