@@ -639,7 +639,7 @@ function r(){
  if(typeof window.hwSyncFinishPalette==='function')window.hwSyncFinishPalette();
 }
 window.hwNavigateTab=function(tab){if(!['u','c','g','t','o','p'].includes(tab))return;S.tab=tab;sv();r()};
-S.u=S.u.filter(u=>u.ty!=='chair'&&u.ty!=='sofa');if(!S.u.length)S.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];if(!(S.sel<S.u.length))S.sel=0;
+S.u=S.u.filter(u=>u.ty!=='chair'&&u.ty!=='sofa');if(!S.u.length&&!S.allowEmptyUnits)S.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];if(!(S.sel<S.u.length))S.sel=0;
 if(!S.acc.some(a=>a.rule==='sl'))S.acc.push({id:9007,n:'طقم سحاب (مجرى + عجل) لكل ضلفة',price:0,rule:'sl'});
 S.mats=S.mats.filter(x=>x.k!='f');
 
