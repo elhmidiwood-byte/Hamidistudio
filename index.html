@@ -3465,6 +3465,67 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 .hw3d-ortho-view svg{overflow:visible}
 .hw3d-ortho-view [data-hw-model-part]{paint-order:stroke fill}
 </style>
+
+<style id="HW_DESIGN_WORKSPACE_POLISH_V2">
+.hw-room-panel{display:flex;flex-direction:column;gap:13px;padding:16px!important;border:1px solid #e5dccd!important;border-radius:16px!important;background:linear-gradient(180deg,#fffefa,#f8f5ef)!important;box-shadow:0 8px 28px rgba(49,38,22,.07)!important}
+.hw-design-topbar{border-color:#e5dac7!important;border-radius:15px!important;background:linear-gradient(115deg,#fffefa,#f4ecdf)!important;box-shadow:0 5px 18px rgba(55,42,22,.06)!important}
+.hw-design-topbar b{font-size:19px!important}.hw-design-actions .b,.hw-room-panel .hw-rflow-btn{border-radius:11px!important;min-height:42px!important;font-weight:700!important}
+.hw-room-panel .hw-rflow-btn.primary{background:linear-gradient(135deg,#345b40,#24452f)!important;border:1px solid #24452f!important;box-shadow:0 4px 10px rgba(36,69,47,.16)}
+.hw-room-unit-list{gap:8px!important;max-height:300px!important;padding:12px!important;border:1px solid #e8dfd1;border-radius:13px;background:#fff}
+.hw-room-unit-row{padding:5px!important;border:1px solid #eee7dc!important;border-radius:11px!important;background:#fff!important}
+.hw-room-unit-row>button[data-rm-select]{min-height:42px;border:0!important;background:transparent!important;color:#433723!important}
+.hw-room-unit-row>button[data-rm-select].on{background:#f5efe4!important;border-radius:8px;color:#284b34!important}
+.hw-rflow-delete,.hw-rflow-clear{display:inline-flex;align-items:center;justify-content:center;border:1px solid #ead8d5;border-radius:9px;background:#fff8f7;color:#a23c32;font-weight:700;cursor:pointer}
+.hw-rflow-delete{width:38px;height:38px;flex:0 0 38px;font-size:22px}.hw-rflow-clear{padding:7px 10px;font-size:11px}
+.hw-rflow-toolbar{display:flex;justify-content:flex-end;gap:8px}
+.hw-rflow-empty{margin:0;padding:14px 10px;border:1px dashed #ddd1bf;border-radius:10px;background:#fcfaf6;color:#81745f;text-align:center;font-size:12px}
+.hw-room-panel .hw-room-library-card{padding:9px!important;min-height:126px!important;border-radius:12px!important;border-color:#e4dacb!important;background:#fff!important;box-shadow:0 2px 7px rgba(45,34,20,.035)}
+.hw-room-panel .hw-room-library-card svg{height:82px!important;max-height:82px!important;background:linear-gradient(145deg,#f8f5ef,#eee7dc)!important;border-radius:8px!important}
+.hw-room-panel .hw-room-library-card span{font-size:12px!important;font-weight:700!important;color:#493a26!important}
+.hw-room-panel .hw-rflow-preview{border-radius:13px!important;background:linear-gradient(145deg,#fff,#f5f0e7)!important}
+.hw-room-panel .hw-rflow-dims input{min-height:43px!important;border:1px solid #dcd1c0!important;border-radius:9px!important;padding:8px!important;background:#fff!important}
+@media(max-width:600px){.hw-room-panel{padding:11px!important;gap:10px!important}.hw-room-unit-list{max-height:235px!important;padding:9px!important}.hw-room-panel .hw-room-library-card{min-height:108px!important}.hw-room-panel .hw-room-library-card svg{height:66px!important;max-height:66px!important}.hw-design-actions{width:100%;justify-content:flex-start!important}.hw-design-actions .b{flex:1;white-space:normal!important}}
+</style>
+<script id="HW_DESIGN_WORKSPACE_BEHAVIOR_V2">
+(function(){
+ const original=window.rmPanelHTML;
+ if(typeof original!=='function'||window.__hwDesignWorkspaceV2)return;
+ window.__hwDesignWorkspaceV2=true;
+ window.rmDeleteUnitByKey=function(key){
+  const m=String(key||'').match(/^(\d+):/);if(!m)return;
+  const index=Number(m[1]);if(!Number.isInteger(index)||index<0||index>=S.u.length)return;
+  const removed=index,oldSel=rmSel;
+  S.u.splice(index,1);
+  const next={};
+  Object.entries(S.room&&S.room.p||{}).forEach(([k,v])=>{
+   const p=String(k).match(/^(\d+):(\d+)$/);if(!p)return;
+   const i=Number(p[1]),q=Number(p[2]);if(i!==removed)next[(i>removed?i-1:i)+':'+q]=v;
+  });
+  S.room=S.room||{};S.room.p=next;
+  if(oldSel){const p=String(oldSel).match(/^(\d+):(\d+)$/);if(p){const i=Number(p[1]);rmSel=i===removed?null:(i>removed?(i-1)+':'+p[2]:oldSel)}}
+  S.sel=Math.max(0,Math.min(S.u.length-1,S.sel>removed?S.sel-1:S.sel));
+  if(!S.u.length){S.sel=0;rmSel=null;S.room.p={}}
+  sv();r();
+ };
+ window.rmDeleteAllUnits=function(){
+  if(!S.u.length)return;
+  if(!confirm('متأكد إنك عايز تحذف كل وحدات المشروع؟'))return;
+  S.u=[];S.sel=0;rmSel=null;S.room=S.room||{};S.room.p={};
+  S.room.uiStep='room';S.room.draft=null;S.room.editDraft=null;sv();r();
+ };
+ window.rmPanelHTML=function(){
+  let html=original();
+  const step=S.room&&S.room.uiStep||'room';
+  if(step==='room'&&S.u.length){
+   html=html.replace('<div class="hw-room-panel">','<div class="hw-room-panel"><div class="hw-rflow-toolbar"><button type="button" class="hw-rflow-clear" onclick="rmDeleteAllUnits()">حذف كل الوحدات</button></div>');
+  }
+  if(step!=='room')html=html.replace(/<details class="hw-room-dim-menu">[\s\S]*?<\/details>/,'');
+  html=html.replace(/onclick="rmEditUnit\('([^']+)'\)" title="تعديل الوحدة">✎<\/button><\/div>/g,
+   function(all,key){return 'onclick="rmEditUnit(\\''+key+'\\')" title="تعديل الوحدة">✎</button><button type="button" class="hw-rflow-delete" onclick="rmDeleteUnitByKey(\\''+key+'\\')" title="حذف الوحدة">×</button></div>'});
+  return html;
+ };
+})();
+</script>
 </body>
 </html>
 
