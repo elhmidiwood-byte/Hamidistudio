@@ -453,6 +453,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     try{await page.waitForSelector('[data-room-canvas] canvas',{timeout:15000})}catch(e){throw new Error('3D room canvas did not mount. Browser errors: '+JSON.stringify(errors)+'; module state: '+JSON.stringify(await page.evaluate(()=>({THREE:typeof THREE,scene:!!document.querySelector('[data-room-canvas] canvas'),fallback:document.querySelector('[data-room-svg-fallback]')?.hidden}))))}
     await page.waitForFunction(()=>{const fallback=document.querySelector('[data-room-svg-fallback]');return !!fallback&&fallback.hidden},{timeout:5000});
     if(await page.locator('.hw-room-opening-menu').count()!==1)throw new Error('Room settings are missing the door/window editor');
+    await page.locator('.hw-room-opening-menu summary').click();
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الأرضية"]').selectOption('grey');
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الحوائط"]').selectOption('sand');
     const finishPresetAudit=await page.evaluate(()=>({floor:S.room.floorColor,wall:S.room.wallColor}));
@@ -464,6 +465,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>hwRoomOpeningUpdate(0,'along','40'));
     const doorOpeningAudit=await page.evaluate(()=>S.room.openings[0]);
     if(doorOpeningAudit.type!=='door'||doorOpeningAudit.wall!=='right'||doorOpeningAudit.width!==95||doorOpeningAudit.along!==40)throw new Error('Door opening dimensions/position did not persist: '+JSON.stringify(doorOpeningAudit));
+    await page.locator('.hw-room-opening-menu summary').click();
     await page.locator('.hw-room-opening-actions button').filter({hasText:'إضافة شباك'}).click();
     await page.waitForFunction(()=>S.room.openings.length===2);
     const windowIndex=1;
