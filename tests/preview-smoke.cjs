@@ -385,7 +385,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
     const doorsHidden=await doorCount();
     await page.evaluate(()=>rmOpenLibrary());await page.waitForTimeout(80);
-    await page.locator('#pv .hw-room-panel .hw-rflow-grid button').first().click();
+    const roomLibraryAudit=await page.evaluate(()=>({step:S.room?.uiStep,view:S.room?.view,panelCount:document.querySelectorAll('#pv .hw-room-panel').length,panel:document.querySelector('#pv .hw-room-panel')?.outerHTML.slice(0,2600),pv:document.querySelector('#pv')?.innerHTML.slice(0,1000)}));
+    const categoryButtons=page.locator('#pv .hw-room-panel .hw-rflow-grid button');
+    if(!(await categoryButtons.count()))throw new Error('Room category picker did not render after opening library: '+JSON.stringify(roomLibraryAudit));
+    await categoryButtons.first().click();
     await page.waitForTimeout(120);
     if(await doorCount()!==0) throw new Error('Doors reappeared in the canonical 3D preview after rerender while hidden: '+JSON.stringify(await doorAudit()));
     const thumbnailState=await page.locator('.hw-room-library-card svg[data-hw-thumbnail]').evaluateAll(nodes=>({count:nodes.length,withDoors:nodes.filter(n=>Number(n.dataset.hwThumbDoorCount)>0).length}));
