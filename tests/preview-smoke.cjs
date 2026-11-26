@@ -487,14 +487,18 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.cardsBeside||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
       throw new Error('Room studio must show a compact room list and a single add action, without an always-open duplicate library: '+JSON.stringify(roomStudioAudit));
-    await page.locator('.hw-room-open-colors').click();
-    await page.locator('#hwRoomColors [data-mode="unit"]').click();
-    if(await page.locator('#hwRoomColors .hw-room-color-swatch').count()!==8||await page.locator('#hwRoomColors input[type="color"]').count()!==3)throw new Error('Unit color palette must show eight presets and three editable unit surfaces.');
-    await page.locator('#hwRoomColors .hw-room-color-swatch').first().click();
+    await page.evaluate(()=>hwNavigateTab('p'));
+    await page.locator('button').filter({hasText:'ألوان الحوائط والأرضيات'}).click();
+    await page.locator('#hwColorsModal [data-mode="u"]').click();
+    if(await page.locator('#hwColorsModal .hw-room-color-swatch').count()!==8||await page.locator('#hwColorsModal input[type="color"]').count()!==3)throw new Error('Unit color palette must show eight presets and three editable unit surfaces.');
+    await page.locator('#hwColorsModal .hw-room-color-swatch').first().click();
     if(await page.evaluate(()=>!Array.isArray(S.room?.unitColors)||S.room.unitColors.length!==3))throw new Error('Choosing a unit color preset must persist three unit surface colors.');
-    await page.locator('#hwRoomColors [data-mode="room"]').click();
-    if(await page.locator('#hwRoomColors input[type="color"]').count()!==2)throw new Error('Room color palette must expose wall and floor colors.');
-    await page.locator('#hwRoomColors button').first().click();
+    await page.locator('#hwColorsModal [data-mode="r"]').click();
+    if(await page.locator('#hwColorsModal .hw-room-color-swatch').count()!==11||await page.locator('#hwColorsModal input[type="color"]').count()!==2)throw new Error('Room color palette must expose ceramic/ocean presets and wall/floor colors.');
+    await page.locator('#hwColorsModal .hw-room-color-swatch').nth(8).click();
+    if(await page.evaluate(()=>S.room?.wallTexture!=='ocean-blue'||S.room?.floorTexture!=='ocean-blue'))throw new Error('Ocean finish preset must apply a textured wall and floor finish.');
+    await page.locator('#hwColorsModal .hw-room-colors-head button').click();
+    await page.evaluate(()=>hwNavigateTab('u'));
     // Exercise the sequential wizard: add → category → shape → dimensions → preview.
     await page.locator('.hw-room-preview-tools .hw-room-add-unit-top').click();
     if(await page.locator('.hw-wizard-category').count()<1)throw new Error('Add unit must open a dedicated category step.');
