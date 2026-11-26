@@ -219,6 +219,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(emptyLegacyRecoveryAudit.units!==0||!emptyLegacyRecoveryAudit.view||!emptyLegacyRecoveryAudit.room||!emptyLegacyRecoveryAudit.topbar||emptyLegacyRecoveryAudit.error)
       throw new Error('Empty project with legacy details-view state must recover to the design room workspace: '+JSON.stringify(emptyLegacyRecoveryAudit));
     console.log('EMPTY_DESIGN_LEGACY_RECOVERY_AUDIT '+JSON.stringify(emptyLegacyRecoveryAudit));
+    // Reload after simulating the persisted legacy state so later wizard tests start from a clean page lifecycle.
+    await page.reload({waitUntil:'networkidle',timeout:60000});
+    await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&!!document.querySelector('#pv [data-room-scene]')&&!!document.querySelector('.hw-design-topbar'),null,{timeout:15000});
     const emptyWorkspaceAudit=await page.evaluate(()=>({units:S.u.length,room:!!document.querySelector('#pv [data-room-scene]'),emptyMessage:document.querySelector('.hw-rflow-empty')?.textContent||'',unitLists:document.querySelectorAll('#pv .hw-room-unit-list').length,roomDims:document.querySelectorAll('#pv .hw-design-room-dims input[type="number"]').length,topbarAdd:!![...document.querySelectorAll('.hw-design-topbar button')].find(b=>b.textContent.includes('إضافة وحدة')),topbarDims:!![...document.querySelectorAll('.hw-design-topbar button')].find(b=>b.textContent.includes('المقاسات'))}));
     if(emptyWorkspaceAudit.units!==0||!emptyWorkspaceAudit.room||!emptyWorkspaceAudit.emptyMessage||emptyWorkspaceAudit.unitLists!==1||emptyWorkspaceAudit.roomDims!==3||emptyWorkspaceAudit.topbarAdd||emptyWorkspaceAudit.topbarDims)
       throw new Error('Empty design workspace or duplicate controls regression: '+JSON.stringify(emptyWorkspaceAudit));
