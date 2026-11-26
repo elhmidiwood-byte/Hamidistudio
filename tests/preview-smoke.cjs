@@ -482,6 +482,21 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(dimensionLinkAudit.unit.w!==111||dimensionLinkAudit.unit.h!==74||dimensionLinkAudit.unit.d!==60||dimensionLinkAudit.dimensions.width!==111||dimensionLinkAudit.dimensions.height!==74||dimensionLinkAudit.dimensions.depth!==60||dimensionLinkAudit.sideCount!==2||dimensionLinkAudit.linked.some(x=>!x))
       throw new Error('Unit dimensions must drive both 3D side panels and their cutting rows: '+JSON.stringify(dimensionLinkAudit));
 
+    // Verify the same edited unit immediately feeds the cutting and costing pages.
+    const crossPageSyncAudit=await page.evaluate(()=>{
+      const u=S.u[S.sel],dimensions=u.w+'×'+u.h+'×'+u.d,parts=gen(u,S.sel);
+      hwNavigateTab('c');
+      const cuttingText=document.querySelector('#m')?.innerText||'';
+      const cuttingUsesDesign=cuttingText.includes('تلقائي من تصميم الوحدات');
+      hwNavigateTab('t');
+      const costText=document.querySelector('#m')?.innerText||'';
+      const costingUsesDimensions=costText.includes(dimensions);
+      hwNavigateTab('u');
+      return {dimensions,partCount:parts.length,cuttingUsesDesign,costingUsesDimensions,returnedToDesign:!!document.querySelector('#pv .hw-room-panel')};
+    });
+    if(!crossPageSyncAudit.partCount||!crossPageSyncAudit.cuttingUsesDesign||!crossPageSyncAudit.costingUsesDimensions||!crossPageSyncAudit.returnedToDesign)
+      throw new Error('Unit edits must flow through the same project data into cutting, costing and design: '+JSON.stringify(crossPageSyncAudit));
+
     const desktopControlsAudit=await page.evaluate(()=>{
       const panel=document.querySelector('.hw3d-real:has(.hw-room-panel)>.hw-room-panel'),list=panel?.querySelector('.hw-room-unit-list'),pens=panel?.querySelectorAll('.hw-rflow-pen').length||0;
       const style=el=>el?getComputedStyle(el):null;
