@@ -417,7 +417,8 @@ const { chromium } = require('playwright');
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing before catalog tests');el.click()});
     await page.waitForTimeout(180);
 
-    await page.locator('.hw-unit-list-head button').evaluate(el=>el.click());await page.waitForTimeout(60);\n    const categoryButtons=page.locator('.cd').filter({hasText:'إضافة وحدة — اختر القسم'}).locator('.row .chip');
+    await page.locator('.hw-unit-list-head button').evaluate(el=>el.click());await page.waitForTimeout(60);
+    const categoryButtons=page.locator('.cd').filter({hasText:'إضافة وحدة — اختر القسم'}).locator('.row .chip');
     const categoryCount=await categoryButtons.count();
     const seenNames=new Set(),duplicateNames=[];
     let thumbnailDoors=0,templateCards=0;
