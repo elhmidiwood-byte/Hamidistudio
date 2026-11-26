@@ -238,6 +238,14 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const secondAddAudit=await addTestUnit();
     if(secondAddAudit.count!==1||secondAddAudit.w!==100||secondAddAudit.h!==72||secondAddAudit.d!==58)
       throw new Error('Adding a unit after deleting all units failed: '+JSON.stringify(secondAddAudit));
+    await page.locator('.hw-room-unit-row .hw-rflow-delete').last().click();
+    await page.waitForFunction(()=>S.u.length===0&&!!document.querySelector('.hw-rflow-empty'));
+    await page.reload({waitUntil:'networkidle',timeout:60000});
+    await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&document.querySelector('#pv [data-room-scene]'),null,{timeout:15000});
+    const lastUnitDeleteAudit=await page.evaluate(()=>({count:S.u.length,empty:!!document.querySelector('.hw-rflow-empty'),room:!!document.querySelector('#pv [data-room-scene]')}));
+    if(lastUnitDeleteAudit.count!==0||!lastUnitDeleteAudit.empty||!lastUnitDeleteAudit.room)
+      throw new Error('Deleting the final unit individually must leave a persistent empty project: '+JSON.stringify(lastUnitDeleteAudit));
+    await addTestUnit();
     await page.locator('.hw-design-topbar button').filter({hasText:'تفاصيل التصنيع'}).click();
     await page.waitForTimeout(100);
     if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
@@ -465,7 +473,16 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('.hw-room-panel .hw-rflow-grid button').first().click();
     await page.locator('.hw-room-panel .hw-room-library-card').first().click();
     if(!(await page.locator('.hw-room-panel .hw-rflow-preview svg').count())||await page.locator('.hw-room-panel .hw-rflow-dims input').count()!==3)throw new Error('Choosing a replacement shape must return to the focused editor with dimensions.');
+    const editDimensions=page.locator('.hw-room-panel .hw-rflow-dims input');
+    await editDimensions.nth(0).fill('111');await editDimensions.nth(1).fill('74');await editDimensions.nth(2).fill('60');
     await page.locator('.hw-room-panel .hw-rflow-btn.primary').click();
+    const dimensionLinkAudit=await page.evaluate(()=>{
+      const u=S.u[S.sel],model=window.hwGetDesignModel(u),cuts=gen(u,S.sel),sides=model.parts.filter(p=>p.id==='left'||p.id==='right');
+      const linked=sides.map(p=>{const row=cuts.find(x=>x.hwPartId===p.id);return !!row&&Math.abs(row.l-Math.max(p.height,p.depth))<.001&&Math.abs(row.w-Math.min(p.height,p.depth))<.001});
+      return {dimensions:model.dimensions,unit:{w:u.w,h:u.h,d:u.d},sideCount:sides.length,linked};
+    });
+    if(dimensionLinkAudit.unit.w!==111||dimensionLinkAudit.unit.h!==74||dimensionLinkAudit.unit.d!==60||dimensionLinkAudit.dimensions.width!==111||dimensionLinkAudit.dimensions.height!==74||dimensionLinkAudit.dimensions.depth!==60||dimensionLinkAudit.sideCount!==2||dimensionLinkAudit.linked.some(x=>!x))
+      throw new Error('Unit dimensions must drive both 3D side panels and their cutting rows: '+JSON.stringify(dimensionLinkAudit));
 
     const desktopControlsAudit=await page.evaluate(()=>{
       const panel=document.querySelector('.hw3d-real:has(.hw-room-panel)>.hw-room-panel'),list=panel?.querySelector('.hw-room-unit-list'),pens=panel?.querySelectorAll('.hw-rflow-pen').length||0;
