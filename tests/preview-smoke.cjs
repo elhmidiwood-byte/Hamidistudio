@@ -228,7 +228,6 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const firstAddAudit=await addTestUnit();
     if(firstAddAudit.count!==1||firstAddAudit.w!==100||firstAddAudit.h!==72||firstAddAudit.d!==58||!firstAddAudit.room||firstAddAudit.draft||firstAddAudit.list!==1)
       throw new Error('Category → shape → dimensions → room preview flow failed: '+JSON.stringify(firstAddAudit));
-    page.once('dialog',dialog=>dialog.accept());
     await page.locator('.hw-rflow-clear').click();
     await page.waitForFunction(()=>S.u.length===0&&document.querySelector('.hw-rflow-empty'));
     await page.reload({waitUntil:'networkidle',timeout:60000});
