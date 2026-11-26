@@ -4063,6 +4063,13 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  window.hwDesignWizardBack=function(step){if(!['category','shapes'].includes(step))return;S.room.uiStep=step;sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML()};
  const refreshFinalPicker=()=>{try{const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML();else if(S.tab==='u'&&S.room?.view)r()}catch(e){console.warn('Unit dropdown workspace initial render skipped',e)}};
  requestAnimationFrame(refreshFinalPicker);setTimeout(refreshFinalPicker,250);
+ /* Handle shape selection in capture phase so unrelated delegated click handlers cannot reset the wizard step. */
+ document.addEventListener('click',function(ev){
+  const shape=ev.target.closest?.('.hw-wizard-shape');
+  if(!shape)return;
+  ev.preventDefault();ev.stopImmediatePropagation();
+  if(typeof window.rmChooseShape==='function')window.rmChooseShape(shape.dataset.n);
+ },true);
 })();
 </script>
 <style id="HW_DESIGN_UNIT_TOOLBAR_V5_STYLE">
