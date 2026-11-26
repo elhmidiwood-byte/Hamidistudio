@@ -539,6 +539,21 @@ const { chromium } = require('playwright');
     if(!(await page.locator('.hw3d-real-stage svg text').filter({hasText:'لا توجد أجزاء'}).count())) throw new Error('Empty-unit 3D fallback did not render after deleting all parts');
     await page.locator('[data-hw-restore]').evaluate(el=>el.click());
     if(!(await page.locator('#pv .hw3d-real-stage [data-hw-part]').count())) throw new Error('Restore parts did not recover the 3D model');
+    // Edit dimensions through the visible form and verify they flow into 3D, cutting, quotation and material order pages.
+    const dimInputs=page.locator('#uf input[type="number"]');
+    if(await dimInputs.count()<3)throw new Error('Width, height and depth inputs are missing');
+    await dimInputs.nth(0).fill('137');await dimInputs.nth(1).fill('211');await dimInputs.nth(2).fill('57');
+    const dimensionState=await page.evaluate(()=>({w:U().w,h:U().h,d:U().d,model:window.hwGetDesignModel(U()).parts.length,cut:(U().ty==='door'?gen0(U(),S.sel):gen(U(),S.sel)).length,cost:calc().cost}));
+    if(dimensionState.w!==137||dimensionState.h!==211||dimensionState.d!==57||!dimensionState.model||!dimensionState.cut||!Number.isFinite(dimensionState.cost))throw new Error('Dimension changes did not propagate to model/cut/cost: '+JSON.stringify(dimensionState));
+    await page.locator('#nv button').filter({hasText:'التقطيع'}).click();await page.waitForTimeout(80);
+    if(!(await page.locator('#m .w table').count()))throw new Error('Cutting page did not render generated piece dimensions');
+    await page.evaluate(()=>{S.cust=1;sv();r()});
+    await page.locator('#nv button').filter({hasText:'التكلفة'}).click();await page.waitForTimeout(80);
+    if(!(await page.locator('#m').innerText()).includes('137×211×57'))throw new Error('Customer quotation does not show the updated unit dimensions');
+    await page.locator('#nv button').filter({hasText:'طلب خامات'}).click();await page.waitForTimeout(80);
+    if(!(await page.locator('#m textarea').count())||!(await page.locator('#m textarea').inputValue()).trim())throw new Error('Material order page did not generate an order from the current unit');
+    await page.locator('#nv button').filter({hasText:'الوحدات'}).click();await page.waitForTimeout(80);
+    await page.evaluate(()=>{S.cust=0;sv();r()});
     // 5,000 deterministic, varied unit configurations across the complete template catalog.
     const stress5000=await page.evaluate(()=>{
       const savedUnits=S.u,savedSel=S.sel,errors=[],names=CAT.flatMap(c=>c[1]);
