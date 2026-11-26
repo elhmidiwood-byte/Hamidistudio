@@ -453,7 +453,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await draftInputs.count()!==3)throw new Error('New unit step must ask for width, height and depth.');
     await draftInputs.nth(0).fill('91');
     await page.locator('.hw-room-panel .hw-rflow-btn.primary').click();
-    const addedAudit=await page.evaluate(()=>({items:window.hwRoom3dState?.().items?.length||0,rows:document.querySelectorAll('.hw-room-unit-row').length,libraryOpen:!!document.querySelector('.hw-room-library-grid')}));
+    const addedAudit=await page.evaluate(()=>({items:window.hwRoom3dState?.().items?.length||0,rows:document.querySelectorAll('.hw-room-unit-row').length,libraryOpen:!!document.querySelector('.hw-room-library-grid'),view:S.room?.view,step:S.room?.uiStep,tab:S.tab,panel:!!document.querySelector('#pv .hw-room-panel'),panelText:document.querySelector('#pv')?.innerText?.slice(0,350),unitNames:S.u.map(x=>x.n)}));
     if(addedAudit.items<1||addedAudit.rows<1||addedAudit.libraryOpen)throw new Error('Adding a unit must return to the room with a compact unit list: '+JSON.stringify(addedAudit));
     // The pencil opens a focused unit preview/editor and returns to the room.
     await page.locator('.hw-room-unit-row .hw-rflow-pen').last().click();
