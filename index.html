@@ -3518,7 +3518,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   const step=S.room&&S.room.uiStep||'room';
   if(step==='room'){
    const q=String.fromCharCode(39);
-   const rows=S.u.map(function(u,i){
+   const rows=S.u.map(function(u,i){return {u:u,i:i}}).filter(function(x){return x.u.ty!=='door'}).map(function(x){const u=x.u,i=x.i;
     const key=i+':0';
     return '<div class="hw-room-unit-row"><button type="button" data-rm-select="'+key+'">'+rmSafe(u.n)+' <small>'+u.w+'×'+u.h+'×'+FD(u)+' سم</small></button><button type="button" class="hw-rflow-pen" onclick="rmEditUnit('+q+key+q+')" title="تعديل الوحدة">✎</button><button type="button" class="hw-rflow-delete" onclick="rmDeleteUnitByKey('+q+key+q+')" title="حذف الوحدة">×</button></div>';
    }).join('');
