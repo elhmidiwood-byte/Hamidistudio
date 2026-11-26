@@ -3807,6 +3807,76 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  .hw-design-card-head{align-items:flex-start;flex-direction:column;gap:3px}
 }
 </style>
+
+<script id="HW_ROOM_WIZARD_MATERIAL_HANDLE_OPTIONS_V1">
+(function(){
+ if(window.__HW_ROOM_WIZARD_MATERIAL_HANDLE_OPTIONS_V1)return;
+ window.__HW_ROOM_WIZARD_MATERIAL_HANDLE_OPTIONS_V1=true;
+ const esc=window.rmSafe||function(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))};
+ const field=(key,label,items,value)=>'<label class="hw-wizard-option">'+label+'<select onchange="hwRoomWizardOption(\''+key+'\',this.value)">'+items.map(x=>'<option value="'+x.value+'" '+(String(x.value)===String(value)?'selected':'')+'>'+esc(x.label)+'</option>').join('')+'</select></label>';
+ window.hwRoomWizardOption=function(key,value){
+  const R=S.room||{},draft=R.uiStep==='draft'?R.draft?.data:null,edit=R.uiStep==='edit'?R.editDraft:null;
+  if(!['bm','fm','km','back','handle','pl'].includes(key))return;
+  const target=draft||edit;if(!target)return;
+  target[key]=['bm','fm','km','back','pl'].includes(key)?Number(value):String(value);
+  sv();
+ };
+ window.hwRoomWizardOptionsHTML=function(u,mode){
+  const R=S.room||{},it=mode==='edit'?rmI().find(x=>x.key===R.editKey):null;
+  const current=mode==='edit'?(R.editDraft||{}):u;
+  const get=k=>current[k]??(it?.u?.[k])??u?.[k];
+  const bodyMats=S.mats.filter(x=>x.k==='b'),backMats=S.mats.filter(x=>x.k==='k');
+  const bm=get('bm')??MT(0,'b').id, fm=get('fm')??0, km=get('km')??MT(0,'k').id;
+  const back=get('back')??1,handle=get('handle')||'normal',pl=get('pl')??0;
+  let html='<div class="hw-wizard-options"><b>الخامة والتفاصيل</b><div class="hw-wizard-options-grid">';
+  html+=field('bm','خامة الجسم',bodyMats.map(x=>({value:x.id,label:x.n+' — '+f(x.price)+' ج'})),bm);
+  html+=field('fm','خامة الضلف ووشوش الأدراج',[{value:0,label:'نفس خامة الجسم'},...bodyMats.map(x=>({value:x.id,label:x.n+' — '+f(x.price)+' ج'}))],fm);
+  html+=field('handle','نوع المقابض',[{value:'normal',label:'مقابض عادية'},{value:'builtin',label:'بلت إن'},{value:'none',label:'بدون مقابض'}],handle);
+  html+=field('back','لوح الظهر',[{value:1,label:'موجود'},{value:0,label:'بدون ظهر'}],back);
+  if(+back)html+=field('km','خامة الظهر',backMats.map(x=>({value:x.id,label:x.n+' — '+f(x.price)+' ج'})),km);
+  html+='<label class="hw-wizard-option">ارتفاع الوزرة (سم)<input type="number" min="0" step="0.1" value="'+Number(pl||0)+'" oninput="hwRoomWizardOption(\'pl\',this.value)"></label>';
+  html+='</div><small>اختيار «نفس خامة الجسم» يربط خامة الضلف بالجسم تلقائيًا، ويمكن تغييرها بشكل مستقل.</small></div>';
+  return html;
+ };
+ const base=window.rmPanelHTML;
+ if(typeof base==='function')window.rmPanelHTML=function(){
+  let html=base(),R=S.room||{},step=R.uiStep||'room';
+  if(step==='draft'&&R.draft?.data){
+   const options=window.hwRoomWizardOptionsHTML(R.draft.data,'draft');
+   html=html.replace('</div><button type="button" class="hw-rflow-btn primary hw-rm-add-main" onclick="window.hwDesignConfirmAddUnit()">', '</div>'+options+'<button type="button" class="hw-rflow-btn primary hw-rm-add-main" onclick="window.hwDesignConfirmAddUnit()">');
+  }else if(step==='edit'){
+   const it=rmI().find(x=>x.key===R.editKey);
+   if(it){
+    R.editDraft=R.editDraft||{w:it.u.w,h:it.u.h,depth:FD(it.u)};
+    const options=window.hwRoomWizardOptionsHTML(it.u,'edit');
+    html=html.replace('</div><button type="button" class="hw-rflow-btn primary" onclick="rmSaveEdit()">', '</div>'+options+'<button type="button" class="hw-rflow-btn primary" onclick="rmSaveEdit()">');
+   }
+  }
+  return html;
+ };
+ const saveEdit=window.rmSaveEdit;
+ if(typeof saveEdit==='function')window.rmSaveEdit=function(){
+  const R=S.room||{},it=rmI().find(x=>x.key===R.editKey),d=R.editDraft||{};
+  if(it)['bm','fm','km','back','handle','pl'].forEach(k=>{if(d[k]!=null)it.u[k]=d[k]});
+  saveEdit();sv();r();
+ };
+ const addUnit=window.hwDesignConfirmAddUnit;
+ if(typeof addUnit==='function')window.hwDesignConfirmAddUnit=function(){
+  const R=S.room||{},d=R.draft;
+  if(d?.data)['bm','fm','km','back','handle','pl'].forEach(k=>{if(d.data[k]!=null)d.data[k]=d.data[k]});
+  addUnit();
+ };
+})();
+</script>
+<style id="HW_ROOM_WIZARD_MATERIAL_HANDLE_OPTIONS_V1_STYLE">
+.hw-wizard-options{margin:10px 0 12px;padding:12px;border:1px solid #e6dccb;border-radius:12px;background:linear-gradient(145deg,#fffdf8,#f4eee3)}
+.hw-wizard-options>b{display:block;margin-bottom:9px;color:#493a27;font-size:13px}
+.hw-wizard-options-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.hw-wizard-option{display:flex;flex-direction:column;gap:5px;min-width:0;color:#75664f;font-size:11px;font-weight:700}
+.hw-wizard-option select,.hw-wizard-option input{width:100%;min-width:0;min-height:40px;padding:7px 9px;border:1px solid #dcd1c0;border-radius:8px;background:#fff;color:#352d22;font:inherit;font-size:12px}
+.hw-wizard-options>small{display:block;margin-top:8px;color:#897b66;font-size:10px;line-height:1.6}
+@media(max-width:520px){.hw-wizard-options-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
 </body>
 </html>
 
