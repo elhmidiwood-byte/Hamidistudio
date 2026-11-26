@@ -3989,6 +3989,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  window.rmChooseCategory=function(i){hwDesignPickerCategory(i)};
  window.rmChooseShape=function(n){hwDesignPickerShape(n)};
  window.rmEditChooseCategory=function(i){hwDesignEditCategory(i)};
+ requestAnimationFrame(()=>{try{if(S.tab==='u'&&S.room?.view)r()}catch(e){console.warn('Unit dropdown workspace initial render skipped',e)}});
 })();
 </script>
 <style id="HW_DESIGN_UNIT_TOOLBAR_V5_STYLE">
