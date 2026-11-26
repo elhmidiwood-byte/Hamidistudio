@@ -213,7 +213,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
 
     const interiorEngineAudit=await page.evaluate(()=>{
       const body=S.mats.find(x=>x.k==='b'),back=S.mats.find(x=>x.k==='k');
-      const u={ty:'free',w:120,h:200,d:55,bm:body.id,km:back.id,back:1,tree:{k:'s',d:'h',a:100,A:{k:'c',c:'open',n:3},B:{k:'c',c:'drawers',n:2}}};
+      const u={ty:'wardrobe',w:120,h:200,d:55,bm:body.id,km:back.id,back:1,tree:{k:'s',d:'h',a:100,A:{k:'c',c:'open',n:3},B:{k:'c',c:'drawers',n:2}}};
       const model=hwGetDesignModel(u),cut=gen(u,0);
       return {shelfMeshes:model.parts.filter(p=>String(p.label||'').startsWith('رف ')&&!String(p.label||'').includes('ثابت')).length,drawerMeshes:model.parts.filter(p=>String(p.label||'').startsWith('وش درج')).length,partLabels:model.parts.map(p=>p.label),freeLeafCount:frLay(u).lv.length,
         shelfCutQty:cut.filter(p=>p.n==='رف').reduce((s,p)=>s+p.q,0),drawerFrontQty:cut.filter(p=>p.n==='وش درج').reduce((s,p)=>s+p.q,0),
