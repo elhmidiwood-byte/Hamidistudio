@@ -242,6 +242,25 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const secondAddAudit=await addTestUnit();
     if(secondAddAudit.count!==1||secondAddAudit.w!==100||secondAddAudit.h!==72||secondAddAudit.d!==58)
       throw new Error('Adding a unit after deleting all units failed: '+JSON.stringify(secondAddAudit));
+    // Existing-unit edits must update the saved model and the real cutting calculation.
+    const beforeEditCalc=await page.evaluate(()=>({area:calc().parts.reduce((sum,p)=>sum+p.l*p.w*p.q,0),parts:calc().parts.length}));
+    await page.locator('#pv .hw-room-unit-row .hw-rflow-pen').last().click();
+    const editDims=page.locator('#pv .hw-design-unit-picker .hw-rflow-dims input');
+    if(await editDims.count()!==3)throw new Error('Editing an existing unit must expose exactly three dimension fields');
+    await editDims.nth(0).fill('120');
+    await editDims.nth(1).fill('80');
+    await editDims.nth(2).fill('60');
+    const liveEditAudit=await page.evaluate(()=>({w:S.u[0].w,h:S.u[0].h,d:S.u[0].d,area:calc().parts.reduce((sum,p)=>sum+p.l*p.w*p.q,0)}));
+    if(liveEditAudit.w!==120||liveEditAudit.h!==80||liveEditAudit.d!==60||!(liveEditAudit.area>beforeEditCalc.area))
+      throw new Error('Editing dimensions must immediately update the unit model and cutting calculation: '+JSON.stringify({beforeEditCalc,liveEditAudit}));
+    await page.locator('#pv .hw-design-unit-picker button.primary').filter({hasText:'حفظ التعديلات'}).click();
+    await page.waitForFunction(()=>S.room.uiStep==='room'&&document.querySelector('#pv .hw-room-unit-row small')?.textContent.includes('120'));
+    const savedEditAudit=await page.evaluate(()=>({w:S.u[0].w,h:S.u[0].h,d:S.u[0].d,area:calc().parts.reduce((sum,p)=>sum+p.l*p.w*p.q,0),room:!!document.querySelector('#pv [data-room-scene]')}));
+    if(savedEditAudit.w!==120||savedEditAudit.h!==80||savedEditAudit.d!==60||!savedEditAudit.room||!(savedEditAudit.area>beforeEditCalc.area))
+      throw new Error('Saving an edited unit must preserve dimensions and refresh room/cutting previews: '+JSON.stringify(savedEditAudit));
+    await page.reload({waitUntil:'networkidle',timeout:60000});
+    await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&S.u.length===1&&S.u[0].w===120&&S.u[0].h===80&&S.u[0].d===60,null,{timeout:15000});
+    console.log('ROOM_UNIT_EDIT_DIMENSIONS_AUDIT '+JSON.stringify({beforeEditCalc,liveEditAudit,savedEditAudit}));
     await page.locator('.hw-room-unit-row .hw-rflow-delete').last().click();
     await page.waitForFunction(()=>S.u.length===0&&!!document.querySelector('.hw-rflow-empty'));
     await page.reload({waitUntil:'networkidle',timeout:60000});
