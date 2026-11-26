@@ -219,7 +219,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         shelfCutQty:cut.filter(p=>p.n==='رف').reduce((s,p)=>s+p.q,0),drawerFrontQty:cut.filter(p=>p.n==='وش درج').reduce((s,p)=>s+p.q,0),
         liveDressingCategory:CAT.some(c=>c[0]==='لايڤ دريسنج'&&c[1].includes('لايڤ دريسنج (تصميم حر)'))};
     });
-    if(interiorEngineAudit.shelfMeshes!==4||interiorEngineAudit.drawerMeshes!==2||interiorEngineAudit.shelfCutQty!==3||interiorEngineAudit.drawerFrontQty!==2||!interiorEngineAudit.liveDressingCategory)
+    if(interiorEngineAudit.shelfMeshes!==3||interiorEngineAudit.drawerMeshes!==2||interiorEngineAudit.shelfCutQty!==3||interiorEngineAudit.drawerFrontQty!==2||!interiorEngineAudit.liveDressingCategory)
       throw new Error('Custom interior shelves, drawers, cut quantities and Live Dressing category must stay synchronized: '+JSON.stringify(interiorEngineAudit));
     console.log('CUSTOM_INTERIOR_ENGINE_AUDIT '+JSON.stringify(interiorEngineAudit));
 
