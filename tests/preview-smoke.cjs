@@ -224,6 +224,17 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Custom interior shelves, drawers, cut quantities and Live Dressing category must stay synchronized: '+JSON.stringify(interiorEngineAudit));
     console.log('CUSTOM_INTERIOR_ENGINE_AUDIT '+JSON.stringify(interiorEngineAudit));
 
+    const applianceDimensionsAudit=await page.evaluate(()=>{
+      const u={ty:'wardrobe',w:120,h:200,d:55,bm:S.mats.find(x=>x.k==='b').id,back:0,tree:{k:'c',c:'app',ap:'micro',aw:130,ah:180,ad:60}};
+      S.u=[u];S.sel=0;frS='';
+      const editor=frCard(u),warnings=frWarn(u);
+      return {widthField:editor.includes('عرض الجهاز (سم)'),heightField:editor.includes('ارتفاع الجهاز (سم)'),depthField:editor.includes('عمق الجهاز (سم)'),widthWarning:warnings.some(x=>x.includes('عرض الخانة')),depthWarning:warnings.some(x=>x.includes('العمق'))};
+    });
+    if(!applianceDimensionsAudit.widthField||!applianceDimensionsAudit.heightField||!applianceDimensionsAudit.depthField||!applianceDimensionsAudit.widthWarning||!applianceDimensionsAudit.depthWarning)
+      throw new Error('Appliance custom dimensions and fit validation must use entered values: '+JSON.stringify(applianceDimensionsAudit));
+    console.log('CUSTOM_APPLIANCE_DIMENSIONS_AUDIT '+JSON.stringify(applianceDimensionsAudit));
+
+
     const initialDesignAudit=await page.evaluate(()=>({tab:[...document.querySelectorAll('#nv button')].find(x=>x.classList.contains('on'))?.textContent.trim(),room:!!document.querySelector('#pv .hw-room-svg[data-room-scene]'),topbar:!!document.querySelector('.hw-design-topbar')}));
     if(initialDesignAudit.tab!=='التصميم'||!initialDesignAudit.room||!initialDesignAudit.topbar)throw new Error('Design workspace must open by default with the room preview and compact controls: '+JSON.stringify(initialDesignAudit));
     // A previously visited manufacturing-details view with an empty project must recover to the room workspace.
