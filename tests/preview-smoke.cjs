@@ -212,6 +212,13 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     console.log('STARTUP_BRAND_AUDIT '+JSON.stringify(startupBrandAudit));
     const initialDesignAudit=await page.evaluate(()=>({tab:[...document.querySelectorAll('#nv button')].find(x=>x.classList.contains('on'))?.textContent.trim(),room:!!document.querySelector('#pv .hw-room-svg[data-room-scene]'),topbar:!!document.querySelector('.hw-design-topbar')}));
     if(initialDesignAudit.tab!=='التصميم'||!initialDesignAudit.room||!initialDesignAudit.topbar)throw new Error('Design workspace must open by default with the room preview and compact controls: '+JSON.stringify(initialDesignAudit));
+    // A previously visited manufacturing-details view with an empty project must recover to the room workspace.
+    await page.evaluate(()=>{S.u=[];S.sel=0;S.room=S.room||{};S.room.view=false;S.room.designWorkspaceSeen=true;S.room.uiStep='room';S.tab='u';sv();r()});
+    await page.waitForFunction(()=>!!document.querySelector('#pv [data-room-scene]')&&!!document.querySelector('.hw-design-topbar'));
+    const emptyLegacyRecoveryAudit=await page.evaluate(()=>({units:S.u.length,view:S.room.view,room:!!document.querySelector('#pv [data-room-scene]'),topbar:!!document.querySelector('.hw-design-topbar'),error:document.querySelector('#m [role="alert"]')?.innerText||''}));
+    if(emptyLegacyRecoveryAudit.units!==0||!emptyLegacyRecoveryAudit.view||!emptyLegacyRecoveryAudit.room||!emptyLegacyRecoveryAudit.topbar||emptyLegacyRecoveryAudit.error)
+      throw new Error('Empty project with legacy details-view state must recover to the design room workspace: '+JSON.stringify(emptyLegacyRecoveryAudit));
+    console.log('EMPTY_DESIGN_LEGACY_RECOVERY_AUDIT '+JSON.stringify(emptyLegacyRecoveryAudit));
     const emptyWorkspaceAudit=await page.evaluate(()=>({units:S.u.length,room:!!document.querySelector('#pv [data-room-scene]'),emptyMessage:document.querySelector('.hw-rflow-empty')?.textContent||'',unitLists:document.querySelectorAll('#pv .hw-room-unit-list').length,roomDims:document.querySelectorAll('#pv .hw-design-room-dims input[type="number"]').length,topbarAdd:!![...document.querySelectorAll('.hw-design-topbar button')].find(b=>b.textContent.includes('إضافة وحدة')),topbarDims:!![...document.querySelectorAll('.hw-design-topbar button')].find(b=>b.textContent.includes('المقاسات'))}));
     if(emptyWorkspaceAudit.units!==0||!emptyWorkspaceAudit.room||!emptyWorkspaceAudit.emptyMessage||emptyWorkspaceAudit.unitLists!==1||emptyWorkspaceAudit.roomDims!==3||emptyWorkspaceAudit.topbarAdd||emptyWorkspaceAudit.topbarDims)
       throw new Error('Empty design workspace or duplicate controls regression: '+JSON.stringify(emptyWorkspaceAudit));
