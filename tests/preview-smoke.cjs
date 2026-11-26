@@ -23,7 +23,8 @@ const { chromium } = require('playwright');
     await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
     if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish picker missing from units page');
-    await page.locator('button').filter({hasText:'إضافة وحدة'}).first().evaluate(el=>el.click());await page.waitForTimeout(80);\n    const designCategoryButtons=page.locator('.cd').filter({hasText:'إضافة وحدة — اختر القسم'}).locator('.row .chip');
+    await page.locator('button').filter({hasText:'إضافة وحدة'}).first().evaluate(el=>el.click());await page.waitForTimeout(80);
+    const designCategoryButtons=page.locator('.cd').filter({hasText:'إضافة وحدة — اختر القسم'}).locator('.row .chip');
     await designCategoryButtons.last().evaluate(el=>el.click());await page.waitForTimeout(100);
     if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker missing from free-design page');
     const trigger=page.locator('.hw-f-trigger');
@@ -562,6 +563,24 @@ const { chromium } = require('playwright');
       return {cases:5000,errors,partsChecked,cutsChecked,costsChecked};
     });
     if(stress5000.costsChecked!==5000||stress5000.errors.length)throw new Error('5,000-unit stress audit failed: '+JSON.stringify(stress5000));
+    // Verify that the last unit can be deleted and the empty state survives reload.
+    const emptyState=await page.evaluate(()=>{
+      while(S.u.length){S.sel=S.u.length-1;hwDeleteUnit()}
+      return {count:S.u.length,allowed:S.allowEmptyUnits,emptyVisible:document.body.innerText.includes('لا توجد وحدات مضافة')};
+    });
+    if(emptyState.count!==0||!emptyState.allowed||!emptyState.emptyVisible)throw new Error('Deleting the last unit failed: '+JSON.stringify(emptyState));
+    await page.reload({waitUntil:'networkidle'});
+    const persistedEmpty=await page.evaluate(()=>({count:S.u.length,allowed:S.allowEmptyUnits,emptyVisible:document.body.innerText.includes('لا توجد وحدات مضافة')}));
+    if(persistedEmpty.count!==0||!persistedEmpty.allowed||!persistedEmpty.emptyVisible)throw new Error('Empty project was not preserved after reload: '+JSON.stringify(persistedEmpty));
+    await page.locator('button').filter({hasText:'إضافة أول وحدة'}).evaluate(el=>el.click());
+    await page.waitForTimeout(80);
+    const reopenedCategory=page.locator('.cd').filter({hasText:'إضافة وحدة — اختر القسم'}).locator('.row .chip').first();
+    await reopenedCategory.evaluate(el=>el.click());
+    await page.waitForTimeout(80);
+    await page.locator('.shp').first().evaluate(el=>el.click());
+    await page.waitForTimeout(120);
+    const restoredUnit=await page.evaluate(()=>({count:S.u.length,selected:!!U(),preview:!!document.querySelector('#pv svg'),form:!!document.querySelector('#uf')}));
+    if(restoredUnit.count!==1||!restoredUnit.selected||!restoredUnit.preview||!restoredUnit.form)throw new Error('Adding a new unit after empty state failed: '+JSON.stringify(restoredUnit));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
   } finally {
