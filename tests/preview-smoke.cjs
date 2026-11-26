@@ -421,9 +421,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await roomHandlePicker.selectOption('builtin');
     const roomWizardHandle=await page.evaluate(()=>S.room?.draft?.data?.handle);
     if(roomWizardHandle!=='builtin') throw new Error('Room wizard handle selection did not persist to the draft: '+roomWizardHandle);
-    const bodyMaterialPicker=page.locator('.hw-wizard-option').filter({hasText:'خامة الجسم'}).locator('select');
-    const bodyMaterialCount=await bodyMaterialPicker.count(),bodyMaterialOptionCount=bodyMaterialCount?await bodyMaterialPicker.locator('option').count():0,bodyMaterialDebug=await page.evaluate(()=>({mats:(S.mats||[]).map(x=>({id:x.id,k:x.k,n:x.n})),step:S.room?.uiStep,draft:S.room?.draft?.data&&{bm:S.room.draft.data.bm,keys:Object.keys(S.room.draft.data)},options:window.hwRoomWizardOptionsHTML?.(S.room?.draft?.data,'draft')?.slice(0,1800)}));
-    if(bodyMaterialCount!==1||bodyMaterialOptionCount<1) throw new Error('Body material selector is missing from the room unit wizard: '+JSON.stringify({bodyMaterialCount,bodyMaterialOptionCount,labels:await page.locator('.hw-wizard-option').allTextContents(),bodyMaterialDebug}));
+    const bodyMaterialPicker=page.locator('.hw-wizard-option select[aria-label="خامة الجسم"]');
+    if(await bodyMaterialPicker.count()!==1||await bodyMaterialPicker.locator('option').count()<1) throw new Error('Body material selector is missing from the room unit wizard');
     await page.evaluate(()=>{rmBackToRoom();S.room.view=false;sv();r()});await page.waitForTimeout(100);
     await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
     const doorsAfter=await doorCount();
