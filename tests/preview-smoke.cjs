@@ -357,6 +357,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     // Handle selection must preserve its string value, update the actual 3D model,
     // and charge the correct per-piece price for the selected type only.
     const handlePricingRegressionResult=await page.evaluate(()=>{
+      // Switch out of the room-only workspace before exercising the legacy unit editor controls.
+      S.room=S.room||{};S.room.view=false;S.room.editing=false;sv();r();
       applyTpl('وحدة أرضية ضلفتين');
       const u=U();u.doors=2;u.drawers=1;u.q=2;u.acc=0;u.handle='normal';u.ao={};
       const normal=S.acc.find(a=>a.rule==='g'),builtin=S.acc.find(a=>a.rule==='bi');
