@@ -3812,6 +3812,16 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 </style>
 
 
+<script id="HW_PERSIST_DOOR_VISIBILITY_AFTER_ROOM_RERENDER_V1">
+(function(){
+ if(window.__HW_PERSIST_DOOR_VISIBILITY_AFTER_ROOM_RERENDER_V1)return;
+ window.__HW_PERSIST_DOOR_VISIBILITY_AFTER_ROOM_RERENDER_V1=true;
+ const basePreview=window.rp;
+ if(typeof basePreview==='function')window.rp=function(){showDoors=S.hwShowDoors!==false;return basePreview.apply(this,arguments)};
+ const baseRoomState=window.hwRoom3dState;
+ if(typeof baseRoomState==='function')window.hwRoom3dState=function(){showDoors=S.hwShowDoors!==false;return baseRoomState.apply(this,arguments)};
+})();
+</script>
 </body>
 </html>
 
