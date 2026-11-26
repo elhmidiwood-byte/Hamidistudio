@@ -423,6 +423,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(roomWizardHandle!=='builtin') throw new Error('Room wizard handle selection did not persist to the draft: '+roomWizardHandle);
     const bodyMaterialPicker=page.locator('.hw-wizard-option select[aria-label="خامة الجسم"]');
     if(await bodyMaterialPicker.count()!==1||await bodyMaterialPicker.locator('option').count()<1) throw new Error('Body material selector is missing from the room unit wizard');
+    const chosenBodyMaterial=await bodyMaterialPicker.locator('option').first().getAttribute('value');await bodyMaterialPicker.selectOption(chosenBodyMaterial);if(String(await page.evaluate(()=>S.room?.draft?.data?.bm))!==String(chosenBodyMaterial))throw new Error('Body material choice did not persist to the room unit draft');
     await page.evaluate(()=>{rmBackToRoom();S.room.view=false;sv();r()});await page.waitForTimeout(100);
     await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
     const doorsAfter=await doorCount();
@@ -451,6 +452,29 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await page.locator('.hw-room-svg').count()!==1) throw new Error('3D room view did not replace the preview stage');
     try{await page.waitForSelector('[data-room-canvas] canvas',{timeout:15000})}catch(e){throw new Error('3D room canvas did not mount. Browser errors: '+JSON.stringify(errors)+'; module state: '+JSON.stringify(await page.evaluate(()=>({THREE:typeof THREE,scene:!!document.querySelector('[data-room-canvas] canvas'),fallback:document.querySelector('[data-room-svg-fallback]')?.hidden}))))}
     await page.waitForFunction(()=>{const fallback=document.querySelector('[data-room-svg-fallback]');return !!fallback&&fallback.hidden},{timeout:5000});
+    if(await page.locator('.hw-room-opening-menu').count()!==1)throw new Error('Room settings are missing the door/window editor');
+    await page.locator('.hw-room-finish-presets select[aria-label="نموذج الأرضية"]').selectOption('grey');
+    await page.locator('.hw-room-finish-presets select[aria-label="نموذج الحوائط"]').selectOption('sand');
+    const finishPresetAudit=await page.evaluate(()=>({floor:S.room.floorColor,wall:S.room.wallColor}));
+    if(finishPresetAudit.floor!=='#bfc3c3'||finishPresetAudit.wall!=='#d9cbb7')throw new Error('Room finish presets did not update the saved room materials: '+JSON.stringify(finishPresetAudit));
+    await page.locator('.hw-room-opening-actions button').filter({hasText:'إضافة باب'}).click();
+    await page.waitForFunction(()=>Array.isArray(S.room?.openings)&&S.room.openings.length===1);
+    await page.evaluate(()=>hwRoomOpeningUpdate(0,'width','95'));
+    await page.evaluate(()=>hwRoomOpeningUpdate(0,'wall','right'));
+    await page.evaluate(()=>hwRoomOpeningUpdate(0,'along','40'));
+    const doorOpeningAudit=await page.evaluate(()=>S.room.openings[0]);
+    if(doorOpeningAudit.type!=='door'||doorOpeningAudit.wall!=='right'||doorOpeningAudit.width!==95||doorOpeningAudit.along!==40)throw new Error('Door opening dimensions/position did not persist: '+JSON.stringify(doorOpeningAudit));
+    await page.locator('.hw-room-opening-actions button').filter({hasText:'إضافة شباك'}).click();
+    await page.waitForFunction(()=>S.room.openings.length===2);
+    const windowIndex=1;
+    await page.evaluate(i=>hwRoomOpeningUpdate(i,'height','100'),windowIndex);
+    await page.evaluate(i=>hwRoomOpeningUpdate(i,'sill','100'),windowIndex);
+    const openingStateAudit=await page.evaluate(()=>({openings:S.room.openings,room:window.hwRoom3dState().openings}));
+    if(openingStateAudit.openings.length!==2||openingStateAudit.openings.some(o=>!Number.isFinite(o.width)||!Number.isFinite(o.height))||openingStateAudit.room.length!==2)throw new Error('Door/window openings are not synchronized with the 3D room state: '+JSON.stringify(openingStateAudit));
+    const beforeOverlap=openingStateAudit.openings[1].wall;
+    await page.evaluate(i=>hwRoomOpeningUpdate(i,'wall','right'),windowIndex);
+    const overlapGuardAudit=await page.evaluate(()=>S.room.openings[1].wall);
+    if(overlapGuardAudit==='right')throw new Error('Overlapping window was allowed to cover the door opening');
     if(await page.locator('[data-room-svg-fallback]').count()!==1||await page.locator('[data-room-svg-fallback]').isVisible())throw new Error('SVG fallback must be retained but hidden after the interactive 3D canvas mounts');
     const roomHead=await page.locator('.hw3d-real-head').innerText();
     if(!roomHead.includes('معاينة الغرفة ثلاثية الأبعاد')||roomHead.includes('المطبخ'))throw new Error('Room preview heading must be generic for all room types: '+roomHead);
