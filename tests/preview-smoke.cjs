@@ -315,7 +315,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('#shahin-preview-panel .sh-close').evaluate(el=>el.click());
     await page.waitForSelector('#m', {timeout:15000});
     const catalogParityAudit=await page.evaluate(()=>{const names=CAT.flatMap(group=>group[1]),all=Object.keys(TPL),missing=all.filter(name=>!names.includes(name)),duplicates=names.filter((name,i)=>names.indexOf(name)!==i);return {categories:CAT.length,templateCount:all.length,visibleCount:names.length,missing,duplicates,categoryNames:CAT.map(group=>group[0])}});
-    if(catalogParityAudit.categories!==10||catalogParityAudit.templateCount<180||catalogParityAudit.visibleCount!==catalogParityAudit.templateCount||catalogParityAudit.missing.length||catalogParityAudit.duplicates.length)
+    if(catalogParityAudit.categories!==11||catalogParityAudit.templateCount<180||catalogParityAudit.visibleCount!==catalogParityAudit.templateCount||catalogParityAudit.missing.length||catalogParityAudit.duplicates.length)
       throw new Error('Unit catalog parity failed: '+JSON.stringify(catalogParityAudit));
     const myUnitsLibraryAudit=await page.evaluate(()=>{
       const key=HW_MY_UNITS_KEY,old={u:S.u,sel:S.sel,cat:S.cat,catOpen:S.catOpen,roomView:S.room?.view,storage:localStorage.getItem(key),confirm:window.confirm};
