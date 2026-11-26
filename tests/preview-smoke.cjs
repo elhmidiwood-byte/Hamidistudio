@@ -142,10 +142,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
   const errors=[];
   let expectedShahin503=false;
   page.on('dialog',dialog=>dialog.accept());
-  page.on('pageerror',e=>errors.push(e.message));
+  page.on('pageerror',e=>errors.push('PAGE '+e.message+' '+e.stack));
   // The 503 below is an intentional mock of an unavailable AI binding; it must
   // not be reported as an unexpected browser error after its fallback is verified.
-  page.on('console',m=>{if(m.type()==='error'&&!(expectedShahin503&&/503 \(Service Unavailable\)/.test(m.text())))errors.push(m.text())});
+  page.on('console',m=>{if(m.type()==='error'&&!(expectedShahin503&&/503 \(Service Unavailable\)/.test(m.text())))errors.push('CONSOLE '+m.text()+' '+JSON.stringify(m.location()))});
   try {
     await page.addInitScript(()=>{window.SHAHIN_API_URL='https://mock-shahin.test/chat'});
     const kitchenLUnits=[
