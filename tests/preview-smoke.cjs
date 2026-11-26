@@ -472,7 +472,11 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('.hw-room-panel .hw-design-select[aria-label="شكل الوحدة"]').first().selectOption({index:0});
     if(!(await page.locator('.hw-room-panel .hw-rflow-preview svg').count())||await page.locator('.hw-room-panel .hw-rflow-dims input').count()!==3)throw new Error('Changing the unit dropdown shape must retain its preview and dimensions.');
     const editDimensions=page.locator('.hw-room-panel .hw-rflow-dims input');
-    await editDimensions.nth(0).fill('111');await editDimensions.nth(1).fill('74');await editDimensions.nth(2).fill('60');
+    await editDimensions.nth(0).fill('111');
+    await page.waitForTimeout(120);
+    const liveEditAudit=await page.evaluate(()=>{const u=S.u[S.sel],item=window.hwRoom3dState?.().items?.find(x=>x.key===S.room?.editKey);return {unitWidth:u?.w,roomWidth:item?.w,cutPieces:gen(u,S.sel).length}});
+    if(liveEditAudit.unitWidth!==111||liveEditAudit.roomWidth!==111||!liveEditAudit.cutPieces)throw new Error('Typing a unit dimension must immediately update the shared unit model, room preview and cutting source: '+JSON.stringify(liveEditAudit));
+    await editDimensions.nth(1).fill('74');await editDimensions.nth(2).fill('60');
     await page.locator('.hw-room-panel .hw-rflow-btn.primary').filter({hasText:'حفظ التعديلات'}).click();
     const dimensionLinkAudit=await page.evaluate(()=>{
       const u=S.u[S.sel];u.hw3dDims={...(u.hw3dDims||{}),left:{height:62,depth:57},right:{height:60,depth:55}};const model=window.hwGetDesignModel(u),cuts=gen(u,S.sel),sides=model.parts.filter(p=>p.id==='left'||p.id==='right');
