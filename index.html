@@ -3608,6 +3608,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   if(S.u.length&&!confirm('متأكد إنك عايز تحذف كل وحدات المشروع؟'))return;
   S.u=[];S.sel=0;rmSel=null;S.room=S.room||{};S.room.p={};S.room.draft=null;S.room.editDraft=null;S.room.editKey=null;S.room.uiStep='room';S.room.view=true;sv();r();
  };
+ requestAnimationFrame(()=>{try{if(S.tab==='u'&&S.room?.view)r()}catch(e){console.warn('Initial empty room render skipped',e)}});
 })();
 </script>
 <style id="HW_DESIGN_WORKSPACE_REBUILD_V3_STYLE">
