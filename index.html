@@ -504,7 +504,7 @@ function tRoom(){
  const R=S.room=S.room||{W:400,L:300,p:{}};R.p=R.p||{};R.wallColor=R.wallColor||'#e9e2d6';R.floorColor=R.floorColor||'#f5eddf';if(rmSel&&!R.p[rmSel])rmSel=null;
  const ci=Math.max(0,Math.min(CAT.length-1,+R.catalogCat||0));
  let h='<div class="hw-room-top"><section class="cd hw-room-picker"><div class="hw-room-card-head"><div><h3>اختار وحدة</h3><small>اختار القسم الأول، وبعدها اختار شكل الوحدة</small></div><span class="hw-room-step">01 / الوحدات</span></div><div class="row hw-room-cats">';
- h+=CAT.map((c,i)=>'<button type="button" class="chip '+(i===ci?'on':'')+'" onclick="S.room.catalogCat='+i+';sv();r()">'+c[0]+'</button>').join('');
+ h+=R.catalogOpen===false?'<div class="hw-room-category-selected"><span>القسم المختار: <b>'+CAT[ci][0]+'</b></span><button type="button" class="chip" onclick="S.room.catalogOpen=true;sv();r()">تغيير القسم</button></div>':CAT.map((c,i)=>'<button type="button" class="chip '+(i===ci?'on':'')+'" onclick="S.room.catalogCat='+i+';S.room.catalogOpen=false;sv();r()">'+c[0]+'</button>').join('');
  h+='</div><div class="hw-room-unit-grid">';
  h+=CAT[ci][1].map(n=>'<button type="button" class="hw-room-unit" data-room-unit="'+n.replace(/"/g,'&quot;')+'" onclick="addT(this.dataset.roomUnit)"><span class="hw-room-unit-icon">＋</span><span>'+n+'</span></button>').join('');
  h+='</div></section><section class="cd hw-room-settings"><div class="hw-room-card-head"><div><h3>إعدادات الغرفة</h3><small>المقاسات والألوان بتتحدث مباشرة</small></div><span class="hw-room-step">02 / الغرفة</span></div>';
@@ -1603,6 +1603,13 @@ r();
 .hw-room-canvas{margin-top:12px;padding:10px;border:1px solid #e5dccd;border-radius:13px;background:#f5f0e7;overflow:auto}
 @media(max-width:760px){.hw-room-settings{grid-template-columns:1fr}.hw-room-units{grid-template-columns:repeat(3,minmax(0,1fr));max-height:250px}.hw-room-workspace{padding:10px}.hw-room-top{align-items:flex-start}.hw-room-unit{min-height:100px}}
 @media(max-width:420px){.hw-room-units{grid-template-columns:repeat(2,minmax(0,1fr))}.hw-room-setting{padding:10px}}
+</style>
+<style id="HW_ROOM_CATEGORY_FLOW_V1">
+.hw-room-category-selected{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;margin:4px 0 10px;border-radius:10px;background:#f6f0e5;border:1px solid #e5d7c1}
+.hw-room-category-selected button{flex:0 0 auto}
+.hw-room-unit-grid{max-height:270px;overflow:auto}
+.hw-room-picker .hw-room-cats{min-height:36px}
+@media(max-width:600px){.hw-room-category-selected{font-size:13px}.hw-room-unit-grid{max-height:240px}}
 </style>
 </body>
 </html>
