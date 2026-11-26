@@ -443,13 +443,16 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForTimeout(180);
     const roomStudioAudit=await page.evaluate(()=>{
       const root=document.querySelector('.hw3d-real:has(.hw-room-panel)'),stage=root?.querySelector(':scope > .hw3d-real-stage'),panel=root?.querySelector(':scope > .hw-room-panel');
-      const a=stage?.getBoundingClientRect(),b=panel?.getBoundingClientRect();
-      return {stageFound:!!stage,panelFound:!!panel,stageLeft:a?.left,panelLeft:b?.left,desktopOrder:!!a&&!!b&&a.left<b.left,panelDirection:panel?getComputedStyle(panel).direction:null,roomList:!!panel?.querySelector('.hw-room-unit-list'),noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:[...(panel?.querySelectorAll('button')||[])].some(x=>x.textContent.includes('إضافة وحدة'))};
+      const a=stage?.getBoundingClientRect(),b=panel?.getBoundingClientRect(),unit=panel?.querySelector('.hw-design-unit-picker')?.getBoundingClientRect(),settings=panel?.querySelector('.hw-design-room-settings')?.getBoundingClientRect();
+      return {stageFound:!!stage,panelFound:!!panel,stageTop:a?.top,panelBottom:b?.bottom,controlsAboveStage:!!a&&!!b&&a.top>=b.bottom-5,
+        unitCard:!!unit,roomCard:!!settings,cardsBeside:!!unit&&!!settings&&Math.abs(unit.top-settings.top)<12&&Math.abs(unit.left-settings.left)>50,
+        panelDirection:panel?getComputedStyle(panel).direction:null,roomList:!!panel?.querySelector('.hw-room-unit-list'),
+        noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:[...(panel?.querySelectorAll('button')||[])].some(x=>x.textContent.includes('اختيار وحدة'))};
     });
-    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.desktopOrder||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
+    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.cardsBeside||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
       throw new Error('Room studio must show a compact room list and a single add action, without an always-open duplicate library: '+JSON.stringify(roomStudioAudit));
     // Exercise the new category → shape → dimensions → add flow.
-    await page.locator('.hw-room-panel .hw-rflow-btn').filter({hasText:'إضافة وحدة'}).click();
+    await page.locator('.hw-room-panel .hw-rflow-btn').filter({hasText:'اختيار وحدة'}).click();
     await page.locator('.hw-room-panel .hw-rflow-grid button').first().click();
     const shapeCards=page.locator('.hw-room-panel .hw-room-library-card');
     if(await shapeCards.count()<1)throw new Error('Choosing a unit category must reveal its shape cards.');
