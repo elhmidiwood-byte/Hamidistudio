@@ -30,6 +30,8 @@ const { chromium } = require('playwright');
     const roomErrors = [];
     roomPage.on('pageerror', e => roomErrors.push(e.message));
     await roomPage.goto('http://127.0.0.1:4173/index.html', { waitUntil: 'domcontentloaded' });
+    const roomAnnouncementClose = roomPage.locator('#hw-update-announcement .hw-update-close');
+    if (await roomAnnouncementClose.count()) await roomAnnouncementClose.evaluate(el => el.click());
     await roomPage.evaluate(() => window.hwNavigateTab('g'));
     await roomPage.waitForSelector('.hw-room-picker');
     await roomPage.waitForSelector('.hw-room-settings');
