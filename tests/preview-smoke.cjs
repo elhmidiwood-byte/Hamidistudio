@@ -23,7 +23,7 @@ const { chromium } = require('playwright');
     await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
     if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish picker missing from units page');
-    const designCategoryButtons=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip');
+    await page.locator('button').filter({hasText:'إضافة وحدة'}).first().evaluate(el=>el.click());await page.waitForTimeout(80);\n    const designCategoryButtons=page.locator('.cd').filter({hasText:'إضافة وحدة — اختر القسم'}).locator('.row .chip');
     await designCategoryButtons.last().evaluate(el=>el.click());await page.waitForTimeout(100);
     if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker missing from free-design page');
     const trigger=page.locator('.hw-f-trigger');
@@ -535,6 +535,33 @@ const { chromium } = require('playwright');
     if(!(await page.locator('.hw3d-real-stage svg text').filter({hasText:'لا توجد أجزاء'}).count())) throw new Error('Empty-unit 3D fallback did not render after deleting all parts');
     await page.locator('[data-hw-restore]').evaluate(el=>el.click());
     if(!(await page.locator('#pv .hw3d-real-stage [data-hw-part]').count())) throw new Error('Restore parts did not recover the 3D model');
+    // 5,000 deterministic, varied unit configurations across the complete template catalog.
+    const stress5000=await page.evaluate(()=>{
+      const savedUnits=S.u,savedSel=S.sel,errors=[],names=CAT.flatMap(c=>c[1]);
+      let partsChecked=0,cutsChecked=0,costsChecked=0;
+      try{
+        for(let i=0;i<5000;i++){
+          const name=names[i%names.length],tpl=TPL[name];
+          if(!tpl){errors.push('missing template '+name);continue}
+          const u=nu(name,tpl);
+          u.w=35+(i*37%265);u.h=35+(i*53%265);u.d=20+(i*19%100);
+          u.doors=i%7;u.shelves=i%9;u.drawers=i%6;u.divs=i%4;u.q=1+i%5;
+          if(u.ty==='corner')u.w2=40+(i*29%180);
+          S.u=[u];S.sel=0;
+          const model=window.hwGetDesignModel(u),cut=u.ty==='door'?gen0(u,0):gen(u,0),cost=calc();
+          const badParts=(model.parts||[]).filter(p=>![p.x,p.y,p.z,p.width,p.height,p.depth].every(Number.isFinite)||p.width<=0||p.height<=0||p.depth<=0);
+          const badCuts=cut.filter(p=>![p.l,p.w,p.q].every(Number.isFinite)||p.l<=0||p.w<=0||p.q<=0);
+          const total=cost.rows.reduce((a,x)=>a+x.cost,0);
+          if(!model.parts.length||badParts.length)errors.push('3D '+i+' '+name);
+          if(badCuts.length)errors.push('cut '+i+' '+name);
+          if(!Number.isFinite(cost.cost)||!Number.isFinite(cost.sell)||Math.abs(total-cost.cost)>.05)errors.push('cost '+i+' '+name);
+          partsChecked+=model.parts.length;cutsChecked+=cut.length;costsChecked++;
+          if(errors.length>20)break;
+        }
+      }finally{S.u=savedUnits;S.sel=savedSel;sv();r()}
+      return {cases:5000,errors,partsChecked,cutsChecked,costsChecked};
+    });
+    if(stress5000.costsChecked!==5000||stress5000.errors.length)throw new Error('5,000-unit stress audit failed: '+JSON.stringify(stress5000));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
   } finally {
