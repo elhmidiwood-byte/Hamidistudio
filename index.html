@@ -4233,33 +4233,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 .hw-design-topbar .hw-design-actions{display:none!important}
 @media(max-width:600px){.hw3d-real-stage>.hw-room-add-unit-top{min-height:40px;margin-bottom:8px;padding:8px 12px;font-size:12px}}
 </style>
-<script id="HW_ROOM_PREVIEW_ADD_UNIT_TOP_V1">
-(function(){
- if(window.__HW_ROOM_PREVIEW_ADD_UNIT_TOP_V1)return;
- window.__HW_ROOM_PREVIEW_ADD_UNIT_TOP_V1=true;
- function apply(){
-  document.querySelectorAll('.hw-design-topbar .hw-design-actions').forEach(el=>{
-   if(el.textContent.includes('تفاصيل التصنيع'))el.remove();
-  });
-  document.querySelectorAll('.hw3d-real-stage').forEach(stage=>{
-   let button=stage.querySelector(':scope > .hw-room-add-unit-top');
-   if(!button){
-    button=document.createElement('button');
-    button.type='button';
-    button.className='hw-room-add-unit-top';
-    button.textContent='＋ إضافة وحدة';
-    button.setAttribute('aria-label','إضافة وحدة إلى معاينة الغرفة');
-    button.addEventListener('click',function(){
-     if(typeof window.rmOpenLibrary==='function')window.rmOpenLibrary();
-    });
-    stage.insertBefore(button,stage.firstChild);
-   }
-  });
- }
- const start=()=>{apply();const observer=new MutationObserver(apply);observer.observe(document.documentElement,{childList:true,subtree:true});};
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
-})();
-</script>
+<script id="HW_ROOM_PREVIEW_ADD_UNIT_TOP_V1">window.__HW_ROOM_PREVIEW_ADD_UNIT_TOP_V1=true;</script>
 
 <style id="HW_DESIGN_POLISH_V2">
 .hw-design-topbar{padding:7px 10px!important;margin-bottom:7px!important}.hw-design-topbar b{font-size:15px!important}.hw-design-topbar small{font-size:10px!important}
@@ -4282,7 +4256,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  window.hwColorPalette=function(k,n){if(k==='r'){const p=rp[+n];if(!p)return;room().wallColor=p.w;room().floorColor=p.f}else{const p=up[+n];if(!p)return;room().unitColors=p.c.slice()}sv();window.hwRoom3dRefresh?.();window.hwShowColors(k)};
  window.hwShowColors=function(mode){const card=document.getElementById('hwColorsCard');if(!card)return;card.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));const isR=mode==='r',sets=isR?rp:up;const sw=sets.map((p,i)=>'<button class="hw-room-color-swatch" type="button" onclick="hwColorPalette(\\''+mode+'\\','+i+')"><i style="background:linear-gradient(90deg,'+(isR?[p.w,p.f]:p.c).join(',')+')"></i>'+p.n+'</button>').join('');const fields=isR?'<label>الحوائط<input type="color" value="'+(room().wallColor||'#e9e3d7')+'" onchange="hwSetColor(\\'r\\',\\'wallColor\\',this.value)"></label><label>الأرضية<input type="color" value="'+(room().floorColor||'#98734f')+'" onchange="hwSetColor(\\'r\\',\\'floorColor\\',this.value)"></label>':uc().map((c,i)=>'<label>'+['الواجهة','الجوانب','السطح'][i]+'<input type="color" value="'+c+'" onchange="hwSetColor(\\'u\\',\\''+i+'\\',this.value)"></label>').join('');card.querySelector('.hw-room-colors-body').innerHTML='<div class="hw-room-colors-grid">'+sw+'</div><div class="hw-room-color-fields">'+fields+'</div>'};
  window.hwOpenColors=function(mode){let m=document.getElementById('hwColorsModal');if(!m){m=document.createElement('div');m.id='hwColorsModal';m.className='hw-room-colors-dialog';m.innerHTML='<section class="hw-room-colors-card" id="hwColorsCard" role="dialog" aria-modal="true"><div class="hw-room-colors-head"><b>ألوان التصميم</b><button type="button" onclick="document.getElementById(\\'hwColorsModal\\').remove()">✕</button></div><div class="hw-room-colors-tabs"><button type="button" data-mode="r" onclick="hwShowColors(\\'r\\')">ألوان الغرفة</button><button type="button" data-mode="u" onclick="hwShowColors(\\'u\\')">ألوان الوحدات</button></div><div class="hw-room-colors-body"></div></section>';m.addEventListener('click',e=>{if(e.target===m)m.remove()});document.body.appendChild(m)}window.hwShowColors(mode||'r')};
- function apply(){document.querySelectorAll('.hw-design-topbar .hw-design-actions').forEach(e=>{if(e.textContent.includes('تفاصيل التصنيع'))e.remove()});document.querySelectorAll('.hw3d-real-stage').forEach(stage=>{let bar=stage.querySelector(':scope > .hw-room-preview-tools');if(!bar){bar=document.createElement('div');bar.className='hw-room-preview-tools';stage.insertBefore(bar,stage.firstChild)}if(!bar.querySelector('.hw-room-add-unit-top')){const b=document.createElement('button');b.type='button';b.className='hw-room-add-unit-top';b.textContent='＋ إضافة وحدة';b.onclick=()=>window.rmOpenLibrary?.();bar.appendChild(b)}if(!bar.querySelector('.hw-room-open-colors')){const b=document.createElement('button');b.type='button';b.className='hw-room-open-colors';b.textContent='◉ الألوان';b.onclick=()=>window.hwOpenColors('r');bar.appendChild(b)}})}
+ function apply(){document.querySelectorAll('.hw-design-topbar .hw-design-actions').forEach(e=>{if(e.textContent.includes('تفاصيل التصنيع'))e.remove()});document.querySelectorAll('.hw3d-real-stage').forEach(stage=>{let bar=stage.querySelector(':scope > .hw-room-preview-tools');if(!bar){bar=document.createElement('div');bar.className='hw-room-preview-tools';stage.insertBefore(bar,stage.firstChild)}const legacy=stage.querySelector(':scope > .hw-room-add-unit-top');if(legacy&&!bar.contains(legacy))bar.appendChild(legacy);if(!bar.querySelector('.hw-room-add-unit-top')){const b=document.createElement('button');b.type='button';b.className='hw-room-add-unit-top';b.textContent='＋ إضافة وحدة';b.onclick=()=>window.rmOpenLibrary?.();bar.appendChild(b)}if(!bar.querySelector('.hw-room-open-colors')){const b=document.createElement('button');b.type='button';b.className='hw-room-open-colors';b.textContent='◉ الألوان';b.onclick=()=>window.hwOpenColors('r');bar.appendChild(b)}})}
  const start=()=>{apply();new MutationObserver(apply).observe(document.documentElement,{childList:true,subtree:true})};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
