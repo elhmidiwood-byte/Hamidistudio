@@ -487,7 +487,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.cardsBeside||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
       throw new Error('Room studio must show a compact room list and a single add action, without an always-open duplicate library: '+JSON.stringify(roomStudioAudit));
-    await page.evaluate(()=>hwNavigateTab('p'));
+    await page.evaluate(()=>hwNavigateTab('a'));
     await page.locator('button').filter({hasText:'ألوان الحوائط والأرضيات'}).click();
     await page.locator('#hwColorsModal [data-mode="u"]').click();
     if(await page.locator('#hwColorsModal .hw-room-color-swatch').count()!==8||await page.locator('#hwColorsModal input[type="color"]').count()!==3)throw new Error('Unit color palette must show eight presets and three editable unit surfaces.');
