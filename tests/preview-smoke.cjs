@@ -1935,6 +1935,20 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Clear all must remove every unit and placement: '+JSON.stringify(clearAll));
     console.log('ROOM_UNIT_DELETE_REGRESSION '+JSON.stringify({deleteUi,lastDelete,clearAll}));
 
+    // Regression: room-editor dimensions must feed the manufacturing part generator.
+    const linkedDimensions=await page.evaluate(()=>{
+      const name=CAT[0][1][0],unit=nu(name,TPL[name]);S.u=[unit];S.sel=0;
+      S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.p={};rmSel='0:0';
+      S.room.editKey='0:0';S.room.editDraft={w:123,h:88,depth:61};rmSaveEdit();
+      const parts=gen(S.u[0],0),side=parts.find(p=>p.n==='جنب');
+      return {unit:{w:S.u[0].w,h:S.u[0].h,d:S.u[0].d},side:side?{length:side.l,width:side.w,quantity:side.q}:null,allPositive:parts.every(p=>p.l>0&&p.w>0&&p.q>0)};
+    });
+    if(linkedDimensions.unit.w!==123||linkedDimensions.unit.h!==88||linkedDimensions.unit.d!==61||
+       !linkedDimensions.side||linkedDimensions.side.length!==88||linkedDimensions.side.width!==61||!linkedDimensions.allPositive)
+      throw new Error('Room dimensions must recalculate side and all manufacturing pieces: '+JSON.stringify(linkedDimensions));
+    console.log('ROOM_DIMENSIONS_LINKED_PARTS_REGRESSION '+JSON.stringify(linkedDimensions));
+
+
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
