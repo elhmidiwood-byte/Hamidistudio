@@ -1160,7 +1160,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForTimeout(120);
     if(await page.locator('#nv button').filter({hasText:'الخامات'}).count()) throw new Error('Legacy separate materials tab is still visible');
     if(await page.locator('#m .hw3d-real-stage').count()) throw new Error('3D preview should be absent from the unified prices page');
-    await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing before catalog tests');el.click()});
+    await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='التصميم');if(!el)throw new Error('Design tab missing before catalog tests');el.click()});
     await page.waitForTimeout(180);
 
     const categoryButtons=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip');
