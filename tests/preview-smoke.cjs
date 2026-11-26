@@ -43,6 +43,7 @@ const { chromium } = require('playwright');
     const swatchVisible=await page.locator('[data-hw-finish="5085"] .hw-f-chip').evaluate(el=>{const bg=getComputedStyle(el).backgroundImage;return !!bg&&bg!=='none'});
     if(!swatchVisible) throw new Error('Catalog wood finish swatch has no visible texture');
     if(!(await page.locator('#pv svg pattern image').count())) throw new Error('3D material texture is missing');
+    if(await page.locator('.shg').count())await page.locator('.cd').filter({hasText:'اختر شكل الوحدة'}).locator('button').filter({hasText:'رجوع'}).evaluate(el=>el.click());
     await designCategoryButtons.first().evaluate(el=>el.click());await page.waitForTimeout(80);
     if(await page.locator('.shg').count())await page.locator('.cd').filter({hasText:'اختر شكل الوحدة'}).locator('button').filter({hasText:'رجوع'}).evaluate(el=>el.click());
     await page.waitForTimeout(100);
