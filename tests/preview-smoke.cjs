@@ -147,7 +147,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
   // not be reported as an unexpected browser error after its fallback is verified.
   page.on('console',m=>{if(m.type()==='error'&&!(expectedShahin503&&/503 \(Service Unavailable\)/.test(m.text())))errors.push('CONSOLE '+m.text()+' '+JSON.stringify(m.location()))});
   try {
-    await page.addInitScript(()=>{window.SHAHIN_API_URL='https://mock-shahin.test/chat'});
+    await page.addInitScript(()=>{window.SHAHIN_API_URL='https://mock-shahin.test/chat';window.addEventListener('error',e=>console.error('WINDOW_SCRIPT_ERROR '+JSON.stringify({message:e.message,filename:e.filename,line:e.lineno,column:e.colno}))) });
     const kitchenLUnits=[
       {wall:'A',level:'lower',template:'وحدة ركنية أرضية',name:'ركنية A سفلية',width:60,height:72,depth:58,doors:2,shelves:1,drawers:0},
       {wall:'A',level:'lower',template:'وحدة حوض',name:'حوض A',width:80,height:72,depth:58,doors:2,shelves:1,drawers:0},
