@@ -24,7 +24,7 @@ jobs:
         run: |
           npm init -y
           npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - name: Check Shahin Worker syntax
         run: node --check shahin-worker/worker.js
       - name: Check Hammidi inline application script syntax
