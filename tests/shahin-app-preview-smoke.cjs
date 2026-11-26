@@ -25,26 +25,30 @@ const { chromium } = require('playwright');
     if (apiUrl !== 'https://mock-shahin.test/chat') throw new Error('Shahin API URL override was not read by the widget');
     if (!(await page.title()).includes('برنامج التسعير الذكي')) throw new Error('Original Hammidi Studio title missing');
     if (!(await page.locator('header').count())) throw new Error('Original app header missing');
-    // Room designer regression checks: unit chooser, room settings and live colors/dimensions.
-    await page.evaluate(() => window.hwNavigateTab('g'));
-    await page.waitForSelector('.hw-room-picker');
-    await page.waitForSelector('.hw-room-settings');
-    if (!(await page.locator('.hw-room-dimensions input').count() === 2)) throw new Error('Room dimensions controls are missing');
-    await page.locator('.hw-room-cats button').filter({ hasText: 'مكاتب' }).click();
-    await page.locator('.hw-room-unit').filter({ hasText: 'مكتب مدير' }).click();
-    await page.waitForFunction(() => document.querySelectorAll('#rmv [data-k]').length > 0);
-    await page.locator('.hw-room-dimensions input').nth(0).fill('450');
-    await page.locator('input[aria-label="لون الأرضية"]').fill('#d8c4a5');
-    await page.locator('input[aria-label="لون الحائط"]').fill('#d7dce4');
-    const roomCheck = await page.evaluate(() => ({
+    // Test the actual Hammidi Studio room designer in its own page (the Shahin fixture is a separate build).
+    const roomPage = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+    const roomErrors = [];
+    roomPage.on('pageerror', e => roomErrors.push(e.message));
+    await roomPage.goto('http://127.0.0.1:4173/index.html', { waitUntil: 'domcontentloaded' });
+    await roomPage.evaluate(() => window.hwNavigateTab('g'));
+    await roomPage.waitForSelector('.hw-room-picker');
+    await roomPage.waitForSelector('.hw-room-settings');
+    if (await roomPage.locator('.hw-room-dimensions input').count() !== 2) throw new Error('Room dimensions controls are missing');
+    await roomPage.locator('.hw-room-cats button').filter({ hasText: 'مكاتب' }).click();
+    await roomPage.locator('.hw-room-unit').filter({ hasText: 'مكتب مدير' }).click();
+    await roomPage.waitForFunction(() => document.querySelectorAll('#rmv [data-k]').length > 0);
+    await roomPage.locator('.hw-room-dimensions input').nth(0).fill('450');
+    await roomPage.locator('input[aria-label="لون الأرضية"]').fill('#d8c4a5');
+    await roomPage.locator('input[aria-label="لون الحائط"]').fill('#d7dce4');
+    const roomCheck = await roomPage.evaluate(() => ({
       width: S.room.W,
       floor: document.querySelector('#rmv rect')?.getAttribute('fill'),
       wall: document.querySelector('#rmv rect')?.getAttribute('stroke'),
       hasUnit: document.querySelectorAll('#rmv [data-k]').length > 0
     }));
     if (roomCheck.width !== 450 || roomCheck.floor !== '#d8c4a5' || roomCheck.wall !== '#d7dce4' || !roomCheck.hasUnit) throw new Error('Room settings did not update the live room preview: ' + JSON.stringify(roomCheck));
-    await page.evaluate(() => window.hwNavigateTab('u'));
-
+    if (roomErrors.length) throw new Error('Room designer browser errors: ' + roomErrors.join(' | '));
+    await roomPage.close();
     if (!(await page.locator('#shahin-preview-fab').isVisible())) throw new Error('Floating Shahin button is not visible');
     await page.waitForFunction(() => { const img=document.querySelector('#shahin-preview-fab img'); return !!img && img.complete && img.naturalWidth > 0; }, { timeout: 10000 });
     if (!((await page.locator('#shahin-preview-fab img').getAttribute('src') || '').endsWith('shahin-avatar.svg'))) throw new Error('Shahin is not using the supplied SVG avatar asset');
