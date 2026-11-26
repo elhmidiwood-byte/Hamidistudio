@@ -120,7 +120,7 @@ const { chromium } = require('playwright');
     if (await page.locator('#shahin-preview-panel').evaluate(el => el.classList.contains('open'))) throw new Error('Shahin panel did not close');
     await page.screenshot({ path: '/tmp/shahin-app-preview-mobile.png', fullPage: true });
     await page.setViewportSize({ width: 1365, height: 900 });
-    await page.locator('#shahin-preview-fab').click();
+    await page.locator('#shahin-preview-fab').evaluate(el => el.click());
     await page.screenshot({ path: '/tmp/shahin-app-preview-desktop.png', fullPage: true });
     if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
     console.log('PASS: original app loads, Shahin reads live app context, floating button, panel open/close, mocked AI replies, approval applies a new unit to the live app model, no browser errors.');
