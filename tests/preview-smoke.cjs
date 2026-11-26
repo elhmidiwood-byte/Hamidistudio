@@ -405,30 +405,48 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForTimeout(180);
     const roomStudioAudit=await page.evaluate(()=>{
       const root=document.querySelector('.hw3d-real:has(.hw-room-panel)'),stage=root?.querySelector(':scope > .hw3d-real-stage'),panel=root?.querySelector(':scope > .hw-room-panel');
-      const cards=[...(panel?.querySelectorAll('.hw-room-library-card')||[])],category=panel?.querySelector('[data-rm-library-category]');
       const a=stage?.getBoundingClientRect(),b=panel?.getBoundingClientRect();
-      return {stageFound:!!stage,panelFound:!!panel,stageLeft:a?.left,panelLeft:b?.left,desktopOrder:!!a&&!!b&&a.left<b.left,panelDirection:panel?getComputedStyle(panel).direction:null,categoryCount:category?.options?.length||0,cardCount:cards.length,cardImages:cards.filter(x=>x.querySelector('svg')).length,addActions:cards.filter(x=>x.dataset.rmAdd&&/addT/.test(x.getAttribute('onclick')||'')).length};
+      return {stageFound:!!stage,panelFound:!!panel,stageLeft:a?.left,panelLeft:b?.left,desktopOrder:!!a&&!!b&&a.left<b.left,panelDirection:panel?getComputedStyle(panel).direction:null,roomList:!!panel?.querySelector('.hw-room-unit-list'),noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:[...(panel?.querySelectorAll('button')||[])].some(x=>x.textContent.includes('إضافة وحدة'))};
     });
-    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.desktopOrder||roomStudioAudit.panelDirection!=='rtl'||roomStudioAudit.categoryCount<1||roomStudioAudit.cardCount<1||roomStudioAudit.cardImages!==roomStudioAudit.cardCount||roomStudioAudit.addActions!==roomStudioAudit.cardCount)
-      throw new Error('Room studio library must render on the right with RTL labels, visual unit cards and working add actions: '+JSON.stringify(roomStudioAudit));
+    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.desktopOrder||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
+      throw new Error('Room studio must show a compact room list and a single add action, without an always-open duplicate library: '+JSON.stringify(roomStudioAudit));
+    // Exercise the new category → shape → dimensions → add flow.
+    await page.locator('.hw-room-panel .hw-rflow-btn').filter({hasText:'إضافة وحدة'}).click();
+    await page.locator('.hw-room-panel .hw-rflow-grid button').first().click();
+    const shapeCards=page.locator('.hw-room-panel .hw-room-library-card');
+    if(await shapeCards.count()<1)throw new Error('Choosing a unit category must reveal its shape cards.');
+    const firstShape=shapeCards.first();
+    if(await firstShape.locator('svg').count()<1)throw new Error('Unit shape cards must include a visual preview.');
+    await firstShape.click();
+    const draftInputs=page.locator('.hw-room-panel .hw-rflow-dims input');
+    if(await draftInputs.count()!==3)throw new Error('New unit step must ask for width, height and depth.');
+    await draftInputs.nth(0).fill('91');
+    await page.locator('.hw-room-panel .hw-rflow-btn.primary').click();
+    const addedAudit=await page.evaluate(()=>({items:window.hwRoom3dState?.().items?.length||0,rows:document.querySelectorAll('.hw-room-unit-row').length,libraryOpen:!!document.querySelector('.hw-room-library-grid')}));
+    if(addedAudit.items<1||addedAudit.rows<1||addedAudit.libraryOpen)throw new Error('Adding a unit must return to the room with a compact unit list: '+JSON.stringify(addedAudit));
+    // The pencil opens a focused unit preview/editor and returns to the room.
+    await page.locator('.hw-room-unit-row .hw-rflow-pen').last().click();
+    const editAudit=await page.evaluate(()=>({preview:!!document.querySelector('.hw-room-panel .hw-rflow-preview svg'),dimensions:document.querySelectorAll('.hw-room-panel .hw-rflow-dims input').length,back:[...(document.querySelectorAll('.hw-room-panel button'))].some(x=>x.textContent.includes('الغرفة'))}));
+    if(!editAudit.preview||editAudit.dimensions!==3||!editAudit.back)throw new Error('Pencil must open a dedicated unit preview with editable dimensions and a room return: '+JSON.stringify(editAudit));
+    await page.locator('.hw-room-panel .hw-rflow-btn').filter({hasText:'الغرفة'}).first().click();
     const desktopControlsAudit=await page.evaluate(()=>{
-      const panel=document.querySelector('.hw3d-real:has(.hw-room-panel)>.hw-room-panel'),card=panel?.querySelector('.hw-room-library-card'),dims=panel?.querySelector('.hw-room-dims'),position=panel?.querySelector('.hw-room-position');
+      const panel=document.querySelector('.hw3d-real:has(.hw-room-panel)>.hw-room-panel'),list=panel?.querySelector('.hw-room-unit-list'),pens=panel?.querySelectorAll('.hw-rflow-pen').length||0;
       const style=el=>el?getComputedStyle(el):null;
-      return {panelGap:parseFloat(style(panel)?.rowGap||0),cardHeight:card?.getBoundingClientRect().height||0,cardColumns:style(panel?.querySelector('.hw-room-library-grid'))?.gridTemplateColumns||'',dimensionInputs:dims?.querySelectorAll('input').length||0,positionInputs:position?.querySelectorAll('input').length||0,categoryVisible:!!panel?.querySelector('[data-rm-library-category]')};
+      return {panelGap:parseFloat(style(panel)?.rowGap||0),unitRows:list?.querySelectorAll('.hw-room-unit-row').length||0,pencilButtons:pens,roomDimensions:panel?.querySelectorAll('.hw-room-dims input').length||0,libraryHidden:!panel?.querySelector('.hw-room-library-grid')};
     });
-    if(desktopControlsAudit.panelGap<6||desktopControlsAudit.cardHeight>135||desktopControlsAudit.dimensionInputs!==3||!desktopControlsAudit.categoryVisible)
-      throw new Error('Room controls should be compact, grouped and readable: '+JSON.stringify(desktopControlsAudit));
+    if(desktopControlsAudit.panelGap<6||desktopControlsAudit.unitRows<1||desktopControlsAudit.pencilButtons<1||desktopControlsAudit.roomDimensions!==3||!desktopControlsAudit.libraryHidden)
+      throw new Error('Room controls should stay compact and hide unused unit choices: '+JSON.stringify(desktopControlsAudit));
     await page.setViewportSize({width:390,height:844});
     await page.waitForTimeout(180);
     const mobileRoomAudit=await page.evaluate(()=>{
-      const root=document.querySelector('.hw3d-real:has(.hw-room-panel)'),stage=root?.querySelector(':scope > .hw3d-real-stage'),panel=root?.querySelector(':scope > .hw-room-panel'),grid=panel?.querySelector('.hw-room-library-grid');
+      const root=document.querySelector('.hw3d-real:has(.hw-room-panel)'),stage=root?.querySelector(':scope > .hw3d-real-stage'),panel=root?.querySelector(':scope > .hw-room-panel');
       const a=stage?.getBoundingClientRect(),b=panel?.getBoundingClientRect();
-      return {stageTop:a?.top,panelTop:b?.top,stacked:!!a&&!!b&&a.top<b.top,columns:grid?getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length:0,viewportWidth:innerWidth,documentWidth:document.documentElement.scrollWidth};
+      return {stageTop:a?.top,panelTop:b?.top,stacked:!!a&&!!b&&a.top<b.top,unitRows:panel?.querySelectorAll('.hw-room-unit-row').length||0,viewportWidth:innerWidth,documentWidth:document.documentElement.scrollWidth};
     });
     await page.setViewportSize(originalViewport);
     await page.waitForTimeout(180);
-    if(!mobileRoomAudit.stacked||mobileRoomAudit.columns<2||mobileRoomAudit.documentWidth>mobileRoomAudit.viewportWidth+2)
-      throw new Error('Mobile room preview/library layout must stack cleanly without horizontal overflow: '+JSON.stringify(mobileRoomAudit));
+    if(!mobileRoomAudit.stacked||mobileRoomAudit.unitRows<1||mobileRoomAudit.documentWidth>mobileRoomAudit.viewportWidth+2)
+      throw new Error('Mobile room workflow must stack cleanly without horizontal overflow: '+JSON.stringify(mobileRoomAudit));
     // Keep pointer coordinates inside the viewport after the larger room canvas changes the page scroll position.
     await page.locator('[data-room-scene]').evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));
     await page.waitForTimeout(120);
