@@ -4005,7 +4005,15 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  };
  window.hwDesignEditDim=function(key,value){
   const R=S.room||{};R.editDraft=R.editDraft||{};
-  if(['w','h','depth'].includes(key))R.editDraft[key]=value;sv();
+  if(!['w','h','depth'].includes(key))return;
+  R.editDraft[key]=value;
+  const numeric=Number(value),item=rmI().find(x=>x.key===R.editKey);
+  if(item&&Number.isFinite(numeric)&&numeric>0){
+   const modelKey=key==='depth'?'d':key;
+   item.u[modelKey]=numeric;
+   sv();
+   try{window.hwRoom3dRefresh?.()}catch(e){console.warn('Room preview refresh deferred',e)}
+  }else sv();
  };
  const base=window.rmPanelHTML;
  if(typeof base!=='function')return;
