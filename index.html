@@ -3989,7 +3989,8 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  window.rmChooseCategory=function(i){hwDesignPickerCategory(i)};
  window.rmChooseShape=function(n){hwDesignPickerShape(n)};
  window.rmEditChooseCategory=function(i){hwDesignEditCategory(i)};
- requestAnimationFrame(()=>{try{if(S.tab==='u'&&S.room?.view)r()}catch(e){console.warn('Unit dropdown workspace initial render skipped',e)}});
+ const refreshFinalPicker=()=>{try{const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML();else if(S.tab==='u'&&S.room?.view)r()}catch(e){console.warn('Unit dropdown workspace initial render skipped',e)}};
+ requestAnimationFrame(refreshFinalPicker);setTimeout(refreshFinalPicker,250);
 })();
 </script>
 <style id="HW_DESIGN_UNIT_TOOLBAR_V5_STYLE">
