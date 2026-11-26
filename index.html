@@ -1618,7 +1618,32 @@ r();
 .hw-room-unit>span:last-of-type{font-size:12px;font-weight:700;line-height:1.35;text-align:center}
 .hw-room-unit small{font-size:10px;color:#97733d;text-align:center}
 </style>
-</body>
+<style id="HW_ROOM_WORKSPACE_LAYOUT_FIX_V1">
+.hw-room-top{display:grid!important;grid-template-columns:minmax(0,1.3fr) minmax(270px,.85fr)!important;align-items:stretch!important;gap:14px!important;margin:0 0 14px!important}
+.hw-room-top>.cd{min-width:0;width:auto;margin:0;padding:15px;border:1px solid #ded3c1;border-radius:15px;background:#fff;box-shadow:0 4px 16px #47351b0a}
+.hw-room-picker,.hw-room-settings{display:block!important;grid-template-columns:none!important}
+.hw-room-card-head,.hw-room-layout-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.hw-room-card-head h3,.hw-room-layout-head h3{margin:0 0 4px;font-size:16px}
+.hw-room-card-head small{font-size:11px;color:var(--mu,#817665)}
+.hw-room-step{font-size:10px;white-space:nowrap;color:#8b6b39;background:#f5eddf;border:1px solid #e6d6b8;padding:5px 8px;border-radius:20px}
+.hw-room-cats{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}
+.hw-room-category-selected{margin:4px 0 12px}
+.hw-room-unit-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;max-height:270px;overflow:auto;padding:2px}
+.hw-room-unit{width:100%;min-width:0}
+.hw-room-dimensions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hw-room-dimensions label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700}
+.hw-room-dimensions label span{font-size:10px;color:var(--mu,#817665);font-weight:400}
+.hw-room-dimensions input{width:100%;min-width:0;padding:10px;border:1px solid #d9cebd;border-radius:9px;background:#fff;color:#302719;font:inherit}
+.hw-room-colors{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.hw-room-colors label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:700}
+.hw-room-colors input{width:42px;height:34px;padding:2px;border:1px solid #d9cebd;border-radius:8px;background:#fff}
+.hw-room-auto{width:100%;min-height:40px}
+.hw-room-layout{margin:0;padding:15px;border:1px solid #ded3c1;border-radius:15px;background:#fff}
+.hw-room-layout-head{align-items:center}
+.hw-room-layout-head .mu{margin:0}
+.hw-room-layout #rmv{display:block;width:100%;min-height:340px;margin-top:12px;border:1px solid #d9cebd}
+@media(max-width:760px){.hw-room-top{grid-template-columns:1fr!important;gap:10px!important}.hw-room-top>.cd,.hw-room-layout{padding:12px}.hw-room-unit-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:240px}.hw-room-layout #rmv{min-height:280px}}
+</style></body>
 </html>
 
 <style id="HW_DESIGN_PAGE_LAYOUT_POLISH_V1">
