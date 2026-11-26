@@ -449,7 +449,7 @@ body:not(.hw-app-ready)>header,body:not(.hw-app-ready)>nav,body:not(.hw-app-read
 .hw-room-panel .hw-rflow-btn{min-height:40px;border-radius:10px}
 @media(max-width:520px){.hw-design-topbar{align-items:flex-start}.hw-design-actions{flex-wrap:wrap;justify-content:flex-end}.hw-design-actions .b{font-size:11px;padding:7px 9px}.hw-room-panel .hw-rflow-dims{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-</head><body>
+</head><body class="hw-app-ready">
 <div id="hw-startup-splash" role="status" aria-live="polite"><img src="./pwa-icon.svg?v=22" alt="شعار الحميدي وود"><div id="hw-startup-message"><strong>الحميدي وود</strong><span>اختيارك المظبوط</span></div></div>
 <script>
 (()=>{const splash=document.getElementById('hw-startup-splash');if(!splash)return;const started=performance.now();let appReady=false,finished=false;const finish=()=>{if(finished)return;finished=true;document.body.classList.add('hw-app-ready');splash.setAttribute('aria-hidden','true');splash.style.display='none'};const reveal=()=>{if(appReady||!document.body)return;appReady=true;const remaining=Math.max(0,3000-(performance.now()-started));setTimeout(()=>{splash.addEventListener('transitionend',e=>{if(e.target===splash&&e.propertyName==='opacity')finish()},{once:true});splash.classList.add('hw-startup-hidden');setTimeout(finish,650)},remaining)};window.addEventListener('hw:app-ready',reveal,{once:true});if(window.__HAMMIDI_APP_READY)reveal();setTimeout(()=>{if(!finished){if(!appReady)console.warn('Hammidi Studio startup exceeded its expected time; revealing the interface with any available error state.');finish()}},7000)})();
