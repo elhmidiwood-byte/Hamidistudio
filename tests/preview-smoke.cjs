@@ -456,6 +456,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('.hw-room-opening-menu summary').click();
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الأرضية"]').selectOption('grey');
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الحوائط"]').selectOption('sand');
+    // Preset changes re-render the room settings panel; reopen the details before using its controls.
+    if(!(await page.locator('.hw-room-opening-menu').evaluate(el=>el.open))) await page.locator('.hw-room-opening-menu summary').click();
     const finishPresetAudit=await page.evaluate(()=>({floor:S.room.floorColor,wall:S.room.wallColor}));
     if(finishPresetAudit.floor!=='#bfc3c3'||finishPresetAudit.wall!=='#d9cbb7')throw new Error('Room finish presets did not update the saved room materials: '+JSON.stringify(finishPresetAudit));
     await page.locator('.hw-room-opening-actions button').filter({hasText:'إضافة باب'}).click();
