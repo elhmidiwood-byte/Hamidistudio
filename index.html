@@ -4249,7 +4249,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 (function(){
  if(window.__HW_ROOM_WIZARD_MATERIAL_HANDLE_OPTIONS_V3)return;window.__HW_ROOM_WIZARD_MATERIAL_HANDLE_OPTIONS_V3=true;
  const esc=window.rmSafe||function(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))};
- const field=(key,label,items,value)=>'<label class="hw-wizard-option">'+label+'<select onchange="hwRoomWizardOption(\''+key+'\',this.value)">'+items.map(x=>'<option value="'+x.value+'" '+(String(x.value)===String(value)?'selected':'')+'>'+esc(x.label)+'</option>').join('')+'</select></label>';
+ const field=(key,label,items,value)=>'<label class="hw-wizard-option">'+label+'<select aria-label="'+esc(label)+'" onchange="hwRoomWizardOption(\''+key+'\',this.value)">'+items.map(x=>'<option value="'+x.value+'" '+(String(x.value)===String(value)?'selected':'')+'>'+esc(x.label)+'</option>').join('')+'</select></label>';
  window.hwRoomWizardOption=function(key,value){const R=S.room||{},target=R.uiStep==='draft'?R.draft?.data:R.uiStep==='edit'?R.editDraft:null;if(!target||!['bm','fm','km','back','handle','pl'].includes(key))return;target[key]=['bm','fm','km','back','pl'].includes(key)?Number(value):String(value);sv()};
  window.hwRoomWizardOptionsHTML=function(u,mode){
   const R=S.room||{},it=mode==='edit'?rmI().find(x=>x.key===R.editKey):null,current=mode==='edit'?(R.editDraft||{}):u,get=k=>current[k]??it?.u?.[k]??u?.[k];
