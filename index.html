@@ -4228,54 +4228,44 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 }
 </style>
 
-<script id="HW_ROOM_WIZARD_MATERIAL_HANDLE_OPTIONS_V2">
+
+
+<script id="HW_ROOM_WIZARD_MATERIAL_HANDLE_OPTIONS_V3">
 (function(){
- if(window.__HW_ROOM_WIZARD_MATERIAL_HANDLE_OPTIONS_V2)return;
- window.__HW_ROOM_WIZARD_MATERIAL_HANDLE_OPTIONS_V2=true;
+ if(window.__HW_ROOM_WIZARD_MATERIAL_HANDLE_OPTIONS_V3)return;window.__HW_ROOM_WIZARD_MATERIAL_HANDLE_OPTIONS_V3=true;
  const esc=window.rmSafe||function(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))};
  const field=(key,label,items,value)=>'<label class="hw-wizard-option">'+label+'<select onchange="hwRoomWizardOption(\''+key+'\',this.value)">'+items.map(x=>'<option value="'+x.value+'" '+(String(x.value)===String(value)?'selected':'')+'>'+esc(x.label)+'</option>').join('')+'</select></label>';
- window.hwRoomWizardOption=function(key,value){
-  const R=S.room||{},target=R.uiStep==='draft'?R.draft?.data:R.uiStep==='edit'?R.editDraft:null;
-  if(!target||!['bm','fm','km','back','handle','pl'].includes(key))return;
-  target[key]=['bm','fm','km','back','pl'].includes(key)?Number(value):String(value);sv();
- };
+ window.hwRoomWizardOption=function(key,value){const R=S.room||{},target=R.uiStep==='draft'?R.draft?.data:R.uiStep==='edit'?R.editDraft:null;if(!target||!['bm','fm','km','back','handle','pl'].includes(key))return;target[key]=['bm','fm','km','back','pl'].includes(key)?Number(value):String(value);sv()};
  window.hwRoomWizardOptionsHTML=function(u,mode){
-  const R=S.room||{},it=mode==='edit'?rmI().find(x=>x.key===R.editKey):null,current=mode==='edit'?(R.editDraft||{}):u;
-  const get=k=>current[k]??it?.u?.[k]??u?.[k];
-  const bodyMats=S.mats.filter(x=>x.k==='b'),backMats=S.mats.filter(x=>x.k==='k');
-  const bm=get('bm')??MT(0,'b').id,fm=get('fm')??0,km=get('km')??MT(0,'k').id,back=get('back')??1,handle=get('handle')||'normal',pl=get('pl')??0;
-  let html='<div class="hw-wizard-options"><b>الخامة والتفاصيل</b><div class="hw-wizard-options-grid">';
+  const R=S.room||{},it=mode==='edit'?rmI().find(x=>x.key===R.editKey):null,current=mode==='edit'?(R.editDraft||{}):u,get=k=>current[k]??it?.u?.[k]??u?.[k];
+  const bodyMats=S.mats.filter(x=>x.k==='b'),backMats=S.mats.filter(x=>x.k==='k'),bm=get('bm')??MT(0,'b').id,fm=get('fm')??0,km=get('km')??MT(0,'k').id,back=get('back')??1,handle=get('handle')||'normal',pl=get('pl')??0;
+  let html='<section class="hw-wizard-options"><b>الخامة والتفاصيل</b><div class="hw-wizard-options-grid">';
   html+=field('bm','خامة الجسم',bodyMats.map(x=>({value:x.id,label:x.n+' — '+f(x.price)+' ج'})),bm);
   html+=field('fm','خامة الضلف ووشوش الأدراج',[{value:0,label:'نفس خامة الجسم'},...bodyMats.map(x=>({value:x.id,label:x.n+' — '+f(x.price)+' ج'}))],fm);
   html+=field('handle','نوع المقابض',[{value:'normal',label:'مقابض عادية'},{value:'builtin',label:'بلت إن'},{value:'none',label:'بدون مقابض'}],handle);
   html+=field('back','لوح الظهر',[{value:1,label:'موجود'},{value:0,label:'بدون ظهر'}],back);
   if(+back)html+=field('km','خامة الظهر',backMats.map(x=>({value:x.id,label:x.n+' — '+f(x.price)+' ج'})),km);
-  html+='<label class="hw-wizard-option">ارتفاع الوزرة (سم)<input type="number" min="0" step="0.1" value="'+Number(pl||0)+'" oninput="hwRoomWizardOption(\'pl\',this.value)"></label></div><small>يمكن ربط خامة الضلف بالجسم أو اختيار خامة مستقلة.</small></div>';
-  return html;
+  html+='<label class="hw-wizard-option">ارتفاع الوزرة (سم)<input type="number" min="0" step="0.1" value="'+Number(pl||0)+'" oninput="hwRoomWizardOption(\'pl\',this.value)"></label></div><small>تقدر توحّد خامة الضلف مع الجسم أو تختار خامة مستقلة.</small></section>';return html;
  };
- const base=window.rmPanelHTML;
- if(typeof base==='function')window.rmPanelHTML=function(){
+ const base=window.rmPanelHTML;if(typeof base!=='function')return;
+ window.rmPanelHTML=function(){
   let html=base(),R=S.room||{},step=R.uiStep||'room';
   if(step==='draft'&&R.draft?.data){
    const options=window.hwRoomWizardOptionsHTML(R.draft.data,'draft');
-   html=html.replace('</div><button type="button" class="hw-rflow-btn primary hw-rm-add-main" onclick="window.hwDesignConfirmAddUnit()">','</div>'+options+'<button type="button" class="hw-rflow-btn primary hw-rm-add-main" onclick="window.hwDesignConfirmAddUnit()">');
+   const needle='<button type="button" class="hw-rflow-btn primary hw-rm-add-main" onclick="window.hwDesignConfirmAddUnit()">';
+   if(html.includes(needle))html=html.replace(needle,options+needle);
   }else if(step==='edit'){
-   const it=rmI().find(x=>x.key===R.editKey);
-   if(it){R.editDraft=R.editDraft||{w:it.u.w,h:it.u.h,depth:FD(it.u)};const options=window.hwRoomWizardOptionsHTML(it.u,'edit');
-    html=html.replace('</div><button type="button" class="hw-rflow-btn primary" onclick="rmSaveEdit()">','</div>'+options+'<button type="button" class="hw-rflow-btn primary" onclick="rmSaveEdit()">');
+   const it=rmI().find(x=>x.key===R.editKey);if(it){
+    R.editDraft=R.editDraft||{w:it.u.w,h:it.u.h,depth:FD(it.u)};
+    const options=window.hwRoomWizardOptionsHTML(it.u,'edit'),needle='<button type="button" class="hw-rflow-btn primary" onclick="rmSaveEdit()">';
+    if(html.includes(needle))html=html.replace(needle,options+needle);
    }
-  }
-  return html;
+  }return html;
  };
- const saveEdit=window.rmSaveEdit;
- if(typeof saveEdit==='function')window.rmSaveEdit=function(){
-  const R=S.room||{},it=rmI().find(x=>x.key===R.editKey),d=R.editDraft||{};
-  if(it)['bm','fm','km','back','handle','pl'].forEach(k=>{if(d[k]!=null)it.u[k]=d[k]});
-  saveEdit();sv();r();
- };
+ const originalSave=window.rmSaveEdit;if(typeof originalSave==='function')window.rmSaveEdit=function(){const R=S.room||{},it=rmI().find(x=>x.key===R.editKey),d=R.editDraft||{};if(it)['bm','fm','km','back','handle','pl'].forEach(k=>{if(d[k]!=null)it.u[k]=d[k]});originalSave();};
 })();
 </script>
-<style id="HW_ROOM_WIZARD_MATERIAL_HANDLE_OPTIONS_V2_STYLE">
+<style id="HW_ROOM_WIZARD_MATERIAL_HANDLE_OPTIONS_V3_STYLE">
 .hw-wizard-options{margin:10px 0 12px;padding:12px;border:1px solid #e6dccb;border-radius:12px;background:linear-gradient(145deg,#fffdf8,#f4eee3)}
 .hw-wizard-options>b{display:block;margin-bottom:9px;color:#493a27;font-size:13px}
 .hw-wizard-options-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
