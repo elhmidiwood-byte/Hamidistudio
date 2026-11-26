@@ -41,7 +41,7 @@ const { chromium } = require('playwright');
     if(!swatchVisible) throw new Error('Catalog wood finish swatch has no visible texture');
     if(!(await page.locator('#pv svg pattern image').count())) throw new Error('3D material texture is missing');
     await designCategoryButtons.first().evaluate(el=>el.click());await page.waitForTimeout(80);
-    if(await page.locator('.shg').count())await designCategoryButtons.first().evaluate(el=>el.click());
+    if(await page.locator('.shg').count())await page.locator('.cd').filter({hasText:'اختر شكل الوحدة'}).locator('button').filter({hasText:'رجوع'}).evaluate(el=>el.click());
     await page.waitForTimeout(100);
     if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker disappeared on a catalog design');
     const doorCount=()=>page.locator('#pv [data-hw-part^="door"]').count();
