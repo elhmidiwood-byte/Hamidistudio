@@ -1655,8 +1655,17 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const restored=await page.evaluate(()=>({units:S.u.length,conversation:document.querySelector('#shahin-preview-messages')?.innerText.includes('اختبار إنشاء مطبخ كامل')}));
     if(restored.units!==batchApplied.count||!restored.conversation)throw new Error('Kitchen design or Shahin conversation did not survive refresh: '+JSON.stringify(restored));
     // Project archive must be reachable, render asynchronously, save, autosave, duplicate and reopen.
-    await page.locator('#nv button').filter({hasText:'أرشيف المشروعات'}).evaluate(el=>el.click());
-    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('أرشيف المشروعات على هذا الجهاز'),null,{timeout:10000});
+    await page.locator('#nv button').filter({hasText:'الأرشيف والإعدادات'}).evaluate(el=>el.click());
+    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('المشروعات المحفوظة'),null,{timeout:10000});
+    await page.evaluate(()=>window.hwOpenColors('r'));
+    const roomPaletteCount=await page.locator('#hwColorsCard .hw-room-color-swatch').count();
+    if(roomPaletteCount<11)throw new Error('Room color palette is missing ceramic/ocean presets: '+roomPaletteCount);
+    await page.locator('#hwColorsCard .hw-room-color-swatch').filter({hasText:'سيراميك رخامي فاتح'}).click();
+    const roomTexture=await page.evaluate(()=>({wall:S.room.wallTexture,floor:S.room.floorTexture}));
+    if(roomTexture.wall!=='ceramic-marble'||roomTexture.floor!=='ceramic-marble')throw new Error('Ceramic texture preset was not saved: '+JSON.stringify(roomTexture));
+    await page.locator('#hwColorsCard [data-mode="u"]').click();
+    if(await page.locator('#hwColorsCard .hw-room-color-swatch').count()<8)throw new Error('Unit color presets are missing');
+    await page.locator('#hwColorsModal .hw-room-colors-head button').click();
     const archiveEntry=await page.evaluate(async()=>{
       const input=document.querySelector('#hwArchiveName');if(!input)throw new Error('Archive project-name field missing');
       input.value='اختبار أرشيف شامل';input.dispatchEvent(new Event('input',{bubbles:true}));
