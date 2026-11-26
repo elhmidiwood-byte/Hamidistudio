@@ -3520,8 +3520,6 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
    html=html.replace('<div class="hw-room-panel">','<div class="hw-room-panel"><div class="hw-rflow-toolbar"><button type="button" class="hw-rflow-clear" onclick="rmDeleteAllUnits()">حذف كل الوحدات</button></div>');
   }
   if(step!=='room')html=html.replace(/<details class="hw-room-dim-menu">[\s\S]*?<\/details>/,'');
-  html=html.replace(/onclick="rmEditUnit\\('([^']+)'\\)" title="تعديل الوحدة">✎<\\/button><\\/div>/g,
-   function(all,key){return `onclick="rmEditUnit('${key}')" title="تعديل الوحدة">✎</button><button type="button" class="hw-rflow-delete" onclick="rmDeleteUnitByKey('${key}')" title="حذف الوحدة">×</button></div>`});
   return html;
  };
 })();
