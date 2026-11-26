@@ -2386,7 +2386,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   // Reconcile edited panels with their grouped cut-list rows using canonical resolved dimensions.
   const cutRowByPart={left:'جنب',right:'جنب',top:'سقف/قاعدة',bottom:'سقف/قاعدة',back:'ظهر',sliding:'ضلفة سحاب'};
   model.parts.forEach(part=>{
-   if(part.kind==='glass'||(u.ty&&GX[u.ty]&&u.ty!=='free'))return;
+   if(part.kind==='glass')return;
    let row=cutRowByPart[part.id],freeInfo=null;
    if(u.ty==='free'){
     let m;
