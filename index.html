@@ -3863,9 +3863,9 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   const rows=[],ruler=[];let cursor=0;
   parts.forEach(part=>{
    const start=Math.min(length,part.x),end=Math.min(length,start+part.w),gap=Math.max(0,start-cursor);
-   if(gap>.1){rows.push('<div class="hw-room-measure-row"><span>المسافة قبل '+esc(part.label)+'</span><b>'+gap.toFixed(1)+' سم</b></div>');ruler.push('<span class="gap" style="flex:'+gap.toFixed(2)+'" title="فراغ '+gap.toFixed(1)+' سم"></span>')}
-   rows.push('<div class="hw-room-measure-row"><span>عرض '+esc(part.label)+'</span><b>'+(end-start).toFixed(1)+' سم</b></div>');
-   if(end-start>.1)ruler.push('<span class="part" style="flex:'+(end-start).toFixed(2)+'" title="'+esc(part.label)+' '+(end-start).toFixed(1)+' سم">'+esc(part.label)+'</span>');
+   if(gap>.1){rows.push('<div class="hw-room-measure-row"><span>المسافة قبل '+rmSafe(part.label)+'</span><b>'+gap.toFixed(1)+' سم</b></div>');ruler.push('<span class="gap" style="flex:'+gap.toFixed(2)+'" title="فراغ '+gap.toFixed(1)+' سم"></span>')}
+   rows.push('<div class="hw-room-measure-row"><span>عرض '+rmSafe(part.label)+'</span><b>'+(end-start).toFixed(1)+' سم</b></div>');
+   if(end-start>.1)ruler.push('<span class="part" style="flex:'+(end-start).toFixed(2)+'" title="'+rmSafe(part.label)+' '+(end-start).toFixed(1)+' سم">'+rmSafe(part.label)+'</span>');
    cursor=Math.max(cursor,end);
   });
   if(length-cursor>.1){rows.push('<div class="hw-room-measure-row"><span>المسافة حتى الركن الآخر</span><b>'+(length-cursor).toFixed(1)+' سم</b></div>');ruler.push('<span class="gap" style="flex:'+(length-cursor).toFixed(2)+'" title="المسافة حتى الركن الآخر"></span>')}
