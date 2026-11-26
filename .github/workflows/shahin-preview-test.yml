@@ -32,6 +32,8 @@ jobs:
         run: node tests/shahin-preview-smoke.cjs
       - name: Run full Hammidi app with Shahin checks
         run: node tests/shahin-app-preview-smoke.cjs
+      - name: Run 5,000-unit regression and design flow checks
+        run: node tests/preview-smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
