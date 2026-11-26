@@ -498,13 +498,13 @@ try{const s=JSON.parse(localStorage.getItem('hw5_preview')||'null');if(s)S={...S
   const placements=S.room&&S.room.p&&typeof S.room.p==='object'?S.room.p:{};
   const repaired={};
   Object.entries(placements).forEach(([key,value])=>{
-   const match=String(key).match(/^(\\d+):(\\d+)$/);
+   const match=String(key).match(/^(\d+):(\d+)$/);
    if(!match)return;
    const nextIndex=indexMap.get(Number(match[1]));
    if(nextIndex!==undefined)repaired[nextIndex+':'+match[2]]=value;
   });
   if(S.room){S.room.p=repaired;
-   const edit=String(S.room.editKey||'').match(/^(\\d+):(\\d+)$/);
+   const edit=String(S.room.editKey||'').match(/^(\d+):(\d+)$/);
    if(edit){const nextIndex=indexMap.get(Number(edit[1]));S.room.editKey=nextIndex===undefined?null:nextIndex+':'+edit[2]}
   }
   const selected=indexMap.get(Number(S.sel));
