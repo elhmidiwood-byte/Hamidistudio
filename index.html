@@ -3822,6 +3822,53 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   const unitHead='<div class="hw-design-card-head"><b>اختيار وحدة</b><small>اختار القسم والشكل والمقاسات</small></div>';
   return '<div class="hw-room-panel hw-room-panel-v3 hw-design-panel-v4"><section class="hw-design-unit-picker">'+unitHead+inner+'</section>'+settings+(actions?'<div class="hw-design-camera-row">'+actions+'</div>':'')+'</div>';
  };
+ window.hwSetRoomDoor=function(wall){
+  if(!['back','front','left','right'].includes(wall))return;
+  const R=S.room||(S.room={W:400,L:300,H:270,p:{}});
+  R.door=R.door||{width:90,height:210,offset:0};
+  R.door.wall=wall;
+  const length=(wall==='back'||wall==='front'?+R.W:+R.L)||300;
+  R.door.width=Math.min(Math.max(50,+R.door.width||90),Math.max(50,length-1));
+  R.door.height=Math.min(Math.max(180,+R.door.height||210),(+R.H||270)-1);
+  R.door.offset=Math.max(0,Math.min(Math.max(0,length-R.door.width),+R.door.offset||0));
+  sv();window.hwRoom3dRefresh?.();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML?.()||p.outerHTML;
+ };
+ window.hwSetRoomDoorValue=function(key,value){
+  const R=S.room||(S.room={W:400,L:300,H:270,p:{}}),wall=R.door?.wall||'back';
+  if(!['width','height','offset'].includes(key))return;
+  R.door=R.door||{wall,width:90,height:210,offset:0};
+  const length=(wall==='back'||wall==='front'?+R.W:+R.L)||300;
+  const n=Number(value);if(!Number.isFinite(n))return;
+  if(key==='width')R.door.width=Math.min(Math.max(50,n),Math.max(50,length-1));
+  if(key==='height')R.door.height=Math.min(Math.max(180,n),Math.max(180,(+R.H||270)-1));
+  if(key==='offset')R.door.offset=Math.min(Math.max(0,n),Math.max(0,length-(+R.door.width||90)));
+  sv();window.hwRoom3dRefresh?.();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML?.()||p.outerHTML;
+ };
+ window.hwSelectMeasureWall=function(wall){
+  if(!['back','front','left','right'].includes(wall))return;
+  S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.measureWall=wall;S.room.showMeasurements=true;sv();
+  const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML?.()||p.outerHTML;
+ };
+ window.hwToggleRoomMeasures=function(){
+  S.room=S.room||{};S.room.showMeasurements=S.room.showMeasurements===false?true:false;sv();
+  const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML?.()||p.outerHTML;
+ };
+ window.hwRoomMeasureRows=function(R,I){
+  const wall=R.measureWall||'back',length=(wall==='back'||wall==='front'?+R.W:+R.L)||0;
+  const parts=(I||[]).filter(it=>{const p=R.p?.[it.key];return p&&p.wall===wall}).map(it=>({x:Math.max(0,+R.p[it.key].x||0),w:Math.max(0,+rmDim(it).w||+it.u.w||0),label:it.n||'وحدة'}));
+  if(R.door?.wall===wall&&+R.door.width>0)parts.push({x:Math.max(0,+R.door.offset||0),w:+R.door.width,label:'الباب'});
+  parts.sort((a,b)=>a.x-b.x);
+  const rows=[];let cursor=0;
+  parts.forEach(part=>{
+   const start=Math.min(length,part.x),end=Math.min(length,start+part.w),gap=Math.max(0,start-cursor);
+   if(gap>.1)rows.push('<div class="hw-room-measure-row"><span>المسافة قبل '+esc(part.label)+'</span><b>'+gap.toFixed(1)+' سم</b></div>');
+   rows.push('<div class="hw-room-measure-row"><span>عرض '+esc(part.label)+'</span><b>'+(end-start).toFixed(1)+' سم</b></div>');
+   cursor=Math.max(cursor,end);
+  });
+  if(length-cursor>.1)rows.push('<div class="hw-room-measure-row"><span>المسافة حتى الركن الآخر</span><b>'+(length-cursor).toFixed(1)+' سم</b></div>');
+  rows.unshift('<div class="hw-room-measure-total"><span>طول الجنب المحدد</span><b>'+length.toFixed(1)+' سم</b></div>');
+  return rows;
+ };
 })();
 </script>
 <style id="HW_ROOM_DOOR_MEASURE_V1_STYLE">
