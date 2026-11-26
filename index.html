@@ -3858,14 +3858,16 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   const parts=(I||[]).filter(it=>{const p=R.p?.[it.key];return p&&p.wall===wall}).map(it=>({x:Math.max(0,+R.p[it.key].x||0),w:Math.max(0,+rmDim(it).w||+it.u.w||0),label:it.n||'وحدة'}));
   if(R.door?.wall===wall&&+R.door.width>0)parts.push({x:Math.max(0,+R.door.offset||0),w:+R.door.width,label:'الباب'});
   parts.sort((a,b)=>a.x-b.x);
-  const rows=[];let cursor=0;
+  const rows=[],ruler=[];let cursor=0;
   parts.forEach(part=>{
    const start=Math.min(length,part.x),end=Math.min(length,start+part.w),gap=Math.max(0,start-cursor);
-   if(gap>.1)rows.push('<div class="hw-room-measure-row"><span>المسافة قبل '+esc(part.label)+'</span><b>'+gap.toFixed(1)+' سم</b></div>');
+   if(gap>.1){rows.push('<div class="hw-room-measure-row"><span>المسافة قبل '+esc(part.label)+'</span><b>'+gap.toFixed(1)+' سم</b></div>');ruler.push('<span class="gap" style="flex:'+gap.toFixed(2)+'" title="فراغ '+gap.toFixed(1)+' سم"></span>')}
    rows.push('<div class="hw-room-measure-row"><span>عرض '+esc(part.label)+'</span><b>'+(end-start).toFixed(1)+' سم</b></div>');
+   if(end-start>.1)ruler.push('<span class="part" style="flex:'+(end-start).toFixed(2)+'" title="'+esc(part.label)+' '+(end-start).toFixed(1)+' سم">'+esc(part.label)+'</span>');
    cursor=Math.max(cursor,end);
   });
-  if(length-cursor>.1)rows.push('<div class="hw-room-measure-row"><span>المسافة حتى الركن الآخر</span><b>'+(length-cursor).toFixed(1)+' سم</b></div>');
+  if(length-cursor>.1){rows.push('<div class="hw-room-measure-row"><span>المسافة حتى الركن الآخر</span><b>'+(length-cursor).toFixed(1)+' سم</b></div>');ruler.push('<span class="gap" style="flex:'+(length-cursor).toFixed(2)+'" title="المسافة حتى الركن الآخر"></span>')}
+  rows.unshift('<div class="hw-room-ruler" aria-label="تقسيم الجنب إلى وحدات ومسافات">'+ruler.join('')+'</div>');
   rows.unshift('<div class="hw-room-measure-total"><span>طول الجنب المحدد</span><b>'+length.toFixed(1)+' سم</b></div>');
   return rows;
  };
@@ -3880,6 +3882,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 .hw-room-measure-list{display:grid;gap:5px}
 .hw-room-measure-row,.hw-room-measure-total{display:flex;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:7px;background:#f5f1e9;font-size:12px;color:#62543f}
 .hw-room-measure-row b,.hw-room-measure-total{font-weight:800;font-variant-numeric:tabular-nums}
+.hw-room-ruler{display:flex;direction:ltr;gap:2px;min-height:28px;padding:3px;border:1px solid #e3d8c7;border-radius:8px;background:#fff;overflow:hidden}.hw-room-ruler span{display:flex;align-items:center;justify-content:center;min-width:2px;overflow:hidden;white-space:nowrap;font-size:9px}.hw-room-ruler .gap{background:repeating-linear-gradient(135deg,#eee8de,#eee8de 3px,#fff 3px,#fff 6px)}.hw-room-ruler .part{background:#d9c7a8;color:#4e402d;border-radius:3px;padding:0 2px}
 .hw-room-measure-total{background:#eae1d2}
 .hw-room-open-colors{display:none!important}
 </style>
