@@ -4313,7 +4313,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
    if(it){
     const u=it.u,button='<button type="button" class="hw-room-custom-layout-btn" onclick="hwEnableRoomFreeLayout(\''+String(it.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')">＋ تقسيم داخلي حر للقطعة</button>';
     const custom=u.tree?frCard(u):button,save='<button type="button" class="hw-rflow-btn primary" onclick="rmSaveEdit()">حفظ التعديلات وتحديث القطع</button>';
-    if(html.includes(save))html=html.replace(save,custom+save);
+    const saveButton=html.match(/<button\\b[^>]*onclick="rmSaveEdit\\(\\)"[^>]*>/);if(saveButton)html=html.replace(saveButton[0],custom+saveButton[0]);
    }
   }
   return html;
