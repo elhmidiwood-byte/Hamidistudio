@@ -484,14 +484,14 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
 
     // Verify the same edited unit immediately feeds the cutting and costing pages.
     const crossPageSyncAudit=await page.evaluate(()=>{
-      const u=S.u[S.sel],dimensions=u.w+'×'+u.h+'×'+u.d,parts=gen(u,S.sel);
-      hwNavigateTab('c');
+      const u=S.u[S.sel],dimensions=u.w+'×'+u.h+'×'+u.d,parts=gen(u,S.sel),oldCust=S.cust,oldCalculated=S.cutCalculated;
+      S.cutCalculated=true;hwNavigateTab('c');
       const cuttingText=document.querySelector('#m')?.innerText||'';
-      const cuttingUsesDesign=cuttingText.includes('تلقائي من تصميم الوحدات');
-      hwNavigateTab('t');
+      const cuttingUsesDesign=cuttingText.includes('تلقائي من تصميم الوحدات')&&cuttingText.includes('نتيجة التقطيع');
+      S.cust=1;hwNavigateTab('t');
       const costText=document.querySelector('#m')?.innerText||'';
       const costingUsesDimensions=costText.includes(dimensions);
-      hwNavigateTab('u');
+      S.cust=oldCust;S.cutCalculated=oldCalculated;hwNavigateTab('u');
       return {dimensions,partCount:parts.length,cuttingUsesDesign,costingUsesDimensions,returnedToDesign:!!document.querySelector('#pv .hw-room-panel')};
     });
     if(!crossPageSyncAudit.partCount||!crossPageSyncAudit.cuttingUsesDesign||!crossPageSyncAudit.costingUsesDimensions||!crossPageSyncAudit.returnedToDesign)
