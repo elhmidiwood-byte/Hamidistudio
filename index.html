@@ -942,6 +942,9 @@ function hwMyUnitsCatalog(){
 function tUnits(){
  S.room=S.room||{};
  if(!S.room.designWorkspaceSeen){S.room.view=true;S.room.uiStep='room';S.room.designWorkspaceSeen=true;sv()}
+ /* An empty project has no selected unit; always show the room workspace instead of
+    calling the legacy unit editor, which expects U() to return a real unit. */
+ if(!Array.isArray(S.u)||!S.u.length){S.room.view=true;S.room.uiStep='room';S.room.draft=null;S.room.editDraft=null}
  if(!S.room.view)return tUnitsLegacy();
  return `${hwUnitsProjectBar()}<div class="hw-design-topbar"><div><b>التصميم</b><small>صمّم وحداتك ورتّبها داخل الغرفة</small></div><div class="hw-design-actions"><button type="button" class="b" onclick="S.room.view=false;sv();r()" title="تفاصيل التصنيع">تفاصيل التصنيع</button></div></div><div class="cd hw-room-only-preview" id="pv"></div>`;
 }
