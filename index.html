@@ -461,7 +461,7 @@ function rmDraw(){
   for(let j=i+1;j<I.length;j++)if(rmHit(A,rc[I[j].key])){bad[a.key]=1;bad[I[j].key]=1}});
  svg.setAttribute('viewBox',`${-pd} ${-pd} ${W+2*pd} ${L+2*pd}`);
  const floor=R.floorColor||'#f3eadb';
- let s=`<rect x="0" y="0" width="${W}" height="${L}" fill="${floor}" stroke="#111" stroke-width="${fs*.25}"/>`;
+ let s=`<rect x="0" y="0" width="${W}" height="${L}" fill="${floor}" stroke="${R.wallColor||'#d0c4b3'}" stroke-width="${fs*.25}"/>`;
  for(let x=50;x<W;x+=50)s+=`<line x1="${x}" y1="0" x2="${x}" y2="${L}" stroke="#e0cfa6" stroke-width="${fs*.06}"/>`;
  for(let y=50;y<L;y+=50)s+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#e0cfa6" stroke-width="${fs*.06}"/>`;
  s+=`<text x="${W/2}" y="${-fs*.8}" font-size="${fs}" text-anchor="middle" fill="#6b5733">${W} سم</text><text transform="translate(${-fs*.8} ${L/2}) rotate(-90)" font-size="${fs}" text-anchor="middle" fill="#6b5733">${L} سم</text>`;
