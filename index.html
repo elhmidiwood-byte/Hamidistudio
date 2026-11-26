@@ -1079,7 +1079,7 @@ function rmUiEdit(key){rmSel=key;rmUiGo('edit')}
 function rmUiDim(key,k,v){const it=rmI().find(x=>x.key===key);if(!it)return;it.u[k]=Math.max(1,+v||1);const p=S.room?.p?.[key],d=rmDim(it);if(p){const lim=d.floor?S.room.W:(['back','front'].includes(p.wall)?S.room.W:S.room.L);p.x=rmClamp(p.x,lim-d.w);p.z=rmClamp(p.z,(d.floor?S.room.L:S.room.H)-d.h)}sv();rmUpdatePlacement()}
 function rmOpenLibrary(){S.room=S.room||{};S.room.view=true;S.room.uiStep='category';rmSel=null;sv();r()}
 function rmChooseCategory(i){S.cat=+i;S.room.uiStep='shapes';sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()}
-function rmAddLibraryUnit(n){S.u.push(nu(n,TPL[n]));S.sel=S.u.length-1;S.room.view=false;S.room.editing=true;sv();r()}
+function rmAddLibraryUnit(n){S.u.push(nu(n,TPL[n]));S.sel=S.u.length-1;rmSel=S.sel+':0';S.room.view=false;S.room.editing=true;sv();r()}
 function rmEditUnit(key){const it=rmI().find(x=>x.key===key);if(!it)return;rmSel=key;S.sel=it.i;S.room.view=false;S.room.editing=true;sv();r()}
 function rmBackToRoom(){S.room.editing=false;S.room.view=true;sv();r()}
 function rmRoomDimensions(){const d=document.querySelector('#pv .hw-room-dim-menu');if(d){d.open=!d.open;d.scrollIntoView({behavior:'smooth',block:'nearest'})}}
