@@ -378,6 +378,16 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await doorCount()!==0) throw new Error('Doors reappeared in the 3D preview after rerender while hidden');
     const thumbnailState=await page.locator('.hw-room-library-card svg[data-hw-thumbnail]').evaluateAll(nodes=>({count:nodes.length,withDoors:nodes.filter(n=>Number(n.dataset.hwThumbDoorCount)>0).length}));
     if(!thumbnailState.count||!thumbnailState.withDoors) throw new Error('Sequential room-library thumbnails lost their door details while 3D doors were hidden: '+JSON.stringify(thumbnailState));
+    await page.locator('.hw-wizard-shape').first().click();
+    await page.waitForTimeout(100);
+    if(await page.locator('.hw-wizard-options').count()!==1) throw new Error('Room unit wizard is missing its contextual materials and handle options');
+    const roomHandlePicker=page.locator('.hw-wizard-option').filter({hasText:'نوع المقابض'}).locator('select');
+    if(await roomHandlePicker.count()!==1) throw new Error('Handle type selector is missing from the room unit wizard');
+    await roomHandlePicker.selectOption('builtin');
+    const roomWizardHandle=await page.evaluate(()=>S.room?.draft?.data?.handle);
+    if(roomWizardHandle!=='builtin') throw new Error('Room wizard handle selection did not persist to the draft: '+roomWizardHandle);
+    const bodyMaterialPicker=page.locator('.hw-wizard-option').filter({hasText:'خامة الجسم'}).locator('select');
+    if(await bodyMaterialPicker.count()!==1||await bodyMaterialPicker.locator('option').count()<1) throw new Error('Body material selector is missing from the room unit wizard');
     await page.evaluate(()=>{rmBackToRoom();S.room.view=false;sv();r()});await page.waitForTimeout(100);
     await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
     const doorsAfter=await doorCount();
