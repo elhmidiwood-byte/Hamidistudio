@@ -138,6 +138,26 @@ main{padding-bottom:96px}
 .hw-help-block>summary::-webkit-details-marker{display:none}
 .hw-help-block>summary:before{content:'؟';display:inline-flex;width:17px;height:17px;align-items:center;justify-content:center;border:1px solid #a98b57;border-radius:50%;font-size:11px}
 .hw-help-block .hw-help-copy{padding:8px 10px;margin-top:6px;border-radius:8px;background:#faf7f0;color:#655b4b;font-size:12px;line-height:1.7}
+
+.hw-room-wizard{
+ position:fixed!important;left:50%!important;top:50%!important;
+ transform:translate(-50%,-50%)!important;
+ width:min(720px,calc(100vw - 24px))!important;
+ max-width:720px!important;max-height:min(78vh,760px)!important;
+ overflow:auto!important;z-index:10050!important;
+ margin:0!important;padding:20px!important;
+ border:1px solid #d8c7a9!important;border-radius:18px!important;
+ background:#fffdf8!important;
+ box-shadow:0 18px 55px rgba(20,16,10,.28),0 0 0 100vmax rgba(16,18,20,.48)!important;
+ direction:rtl!important;
+}
+.hw-room-wizard .hw-wizard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hw-room-wizard .hw-wizard-shapes{max-height:42vh}
+@media(max-width:600px){
+ .hw-room-wizard{width:calc(100vw - 20px)!important;max-height:82dvh!important;padding:14px!important;border-radius:15px!important}
+ .hw-room-wizard .hw-wizard-grid,.hw-room-wizard .hw-wizard-shapes{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
 </style>
 <style id="HW_STARTUP_GUARD_V1">
 html,body{background:#f5f0e7}
@@ -464,6 +484,36 @@ let hwArchiveAutoSaveTimer=null;
 let showDoors=true;
 let S={mats:[{id:1,n:'كونتر ميلامين',t:18,L:244,W:122,price:1500,k:'b'},{id:2,n:'فايبر ميلامين',t:18,L:244,W:122,price:1500,k:'b'},{id:3,n:'فايبر PVC لامع',t:18,L:244,W:122,price:1500,k:'b'},{id:4,n:'HPL',t:18,L:244,W:122,price:1500,k:'b'},{id:5,n:'MDF',t:18,L:244,W:122,price:1500,k:'b'},{id:6,n:'خشب طبيعي',t:18,L:244,W:122,price:1500,k:'b'},{id:8,n:'خشب زان',t:18,L:244,W:122,price:1500,k:'b'},{id:9,n:'خشب موسكي',t:18,L:244,W:122,price:1500,k:'b'},{id:10,n:'MDF للدهان (دوكو)',t:18,L:244,W:122,price:1500,k:'b'},{id:11,n:'كونتر سادة حور',t:18,L:244,W:122,price:1500,k:'b',pt:1},{id:12,n:'فايبر سادة حور',t:18,L:244,W:122,price:1500,k:'b',pt:1},{id:7,n:'لوح ظهر',t:5,L:244,W:122,price:500,k:'k'}],acc:[{id:1,n:'مفصلة (فراشة)',price:0,rule:'h'},{id:2,n:'مقبض',price:0,rule:'g'},{id:3,n:'مجرى درج (زوج)',price:0,rule:'s'},{id:4,n:'رجل',price:0,rule:'m'},{id:6,n:'مرتبة (سرير)',price:0,rule:'m'},{id:5,n:'مسامير ووصلات',price:0,rule:'u'}],p:{...DEF},u:[],sel:0,tab:'u',plan:0,cust:0,cl:'',clPhone:'',qn:'1',vd:15};
 try{const s=JSON.parse(localStorage.getItem('hw5_preview')||'null');if(s)S={...S,...s,p:{...DEF,...s.p}}}catch(e){}
+/* Recover malformed legacy unit arrays without discarding valid saved units. */
+(function hwRepairSavedUnitArray(){
+ const old=Array.isArray(S.u)?S.u:[];
+ const valid=[],indexMap=new Map();
+ old.forEach((unit,oldIndex)=>{
+  if(unit&&typeof unit==='object'&&!Array.isArray(unit)){
+   indexMap.set(oldIndex,valid.length);
+   valid.push(unit);
+  }
+ });
+ if(valid.length!==old.length||!Array.isArray(S.u)){
+  const placements=S.room&&S.room.p&&typeof S.room.p==='object'?S.room.p:{};
+  const repaired={};
+  Object.entries(placements).forEach(([key,value])=>{
+   const match=String(key).match(/^(\d+):(\d+)$/);
+   if(!match)return;
+   const nextIndex=indexMap.get(Number(match[1]));
+   if(nextIndex!==undefined)repaired[nextIndex+':'+match[2]]=value;
+  });
+  if(S.room){S.room.p=repaired;
+   const edit=String(S.room.editKey||'').match(/^(\d+):(\d+)$/);
+   if(edit){const nextIndex=indexMap.get(Number(edit[1]));S.room.editKey=nextIndex===undefined?null:nextIndex+':'+edit[2]}
+  }
+  const selected=indexMap.get(Number(S.sel));
+  S.sel=selected===undefined?0:selected;
+  S.u=valid;
+ }
+})();
+if(!Array.isArray(S.u))S.u=[];
+if(!Number.isInteger(Number(S.sel))||Number(S.sel)<0||Number(S.sel)>=S.u.length)S.sel=0;
 showDoors=S.hwShowDoors!==false;
 const sv=()=>{try{localStorage.setItem('hw5_preview',JSON.stringify(S))}catch(e){};try{hwArchiveQueueSave()}catch(e){}};
 function hwPriceBookSave(){try{localStorage.setItem('hw_device_pricebook_v1',JSON.stringify({mats:hwArchiveClone(S.mats||[]),acc:hwArchiveClone(S.acc||[]),p:hwArchiveClone(S.p||DEF),updatedAt:new Date().toISOString()}))}catch(e){}}
@@ -980,7 +1030,7 @@ function tPrice(){const p=S.p,F=[['cut','تقطيع اللوح'],['edge','متر
 /* ===== غرفة المطبخ ثلاثية الأبعاد داخل معاينة التصميم ===== */
 let rmSel=null,rmCamera=0;
 const RMC=['#d9b46a','#c9a227','#b98c45','#e0c27a','#a9824a','#8a6a16'];
-const rmI=()=>{const out=[];S.u.forEach((u,i)=>{if(u.ty==='door')return;const q=Math.max(1,Math.min(30,Math.round(+u.q||1)));for(let k=0;k<q;k++)out.push({key:i+':'+k,i,u,n:q>1?u.n+' '+(k+1):u.n})});return out};
+const rmI=()=>{const out=[];(Array.isArray(S.u)?S.u:[]).forEach((u,i)=>{if(!u||typeof u!=='object'||Array.isArray(u)||u.ty==='door')return;const q=Math.max(1,Math.min(30,Math.round(+u.q||1)));for(let k=0;k<q;k++)out.push({key:i+':'+k,i,u,n:q>1?String(u.n||u.tp||'وحدة')+' '+(k+1):String(u.n||u.tp||'وحدة')})});return out};
 const rmClamp=(value,max)=>Math.max(0,Math.min(Math.max(0,max),Number.isFinite(+value)?+value:0));
 function rmCanPlace(key,wall,x,z,rotation){
  const R=S.room||{W:400,L:300,H:270,p:{}},items=rmI(),it=items.find(v=>v.key===key);if(!it)return false;
@@ -3955,7 +4005,15 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  };
  window.hwDesignEditDim=function(key,value){
   const R=S.room||{};R.editDraft=R.editDraft||{};
-  if(['w','h','depth'].includes(key))R.editDraft[key]=value;sv();
+  if(!['w','h','depth'].includes(key))return;
+  R.editDraft[key]=value;
+  const numeric=Number(value),item=rmI().find(x=>x.key===R.editKey);
+  if(item&&Number.isFinite(numeric)&&numeric>0){
+   const modelKey=key==='depth'?'d':key;
+   item.u[modelKey]=numeric;
+   sv();
+   try{window.hwRoom3dRefresh?.()}catch(e){console.warn('Room preview refresh deferred',e)}
+  }else sv();
  };
  const base=window.rmPanelHTML;
  if(typeof base!=='function')return;
@@ -3968,17 +4026,17 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   const header=(title,sub)=>'<div class="hw-wizard-head"><b>'+title+'</b><small>'+sub+'</small><div class="hw-wizard-steps"><span class="'+(step==='category'?'active':'done')+'">1 القسم</span><span class="'+(step==='shapes'?'active':step==='draft'?'done':'')+'">2 الشكل</span><span class="'+(step==='draft'?'active':'')+'">3 المقاسات</span></div></div>';
   if(step==='category'){
    const cards=CAT.map((c,i)=>'<button type="button" class="hw-wizard-category" onclick="rmChooseCategory('+i+')"><span>'+esc(c[0])+'</span><small>'+((c[1]||[]).length)+' أشكال</small></button>').join('');
-   return '<div class="hw-room-panel hw-room-panel-v5 hw-room-wizard">'+header('إضافة وحدة جديدة','اختار نوع الوحدة أولاً')+'<div class="hw-wizard-grid">'+cards+'</div>'+backRoom+'</div>';
+   return '<div class="hw-room-panel hw-room-panel-v5 hw-room-wizard" style="position:fixed!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:calc(100vw - 20px)!important;max-width:720px!important;max-height:82dvh!important;overflow-y:auto!important;overflow-x:hidden!important;z-index:10050!important;margin:0!important;box-sizing:border-box!important;">'+header('إضافة وحدة جديدة','اختار نوع الوحدة أولاً')+'<div class="hw-wizard-grid">'+cards+'</div>'+backRoom+'</div>';
   }
   if(step==='shapes'){
    const ci=Number.isInteger(S.cat)?Math.max(0,Math.min(CAT.length-1,S.cat)):0;
    const cards=(CAT[ci]?.[1]||[]).map(n=>'<button type="button" class="hw-room-library-card hw-wizard-shape" onclick="rmChooseShape(this.dataset.n)" data-n="'+esc(n)+'">'+qprev(nu(n,TPL[n]))+'<span>'+esc(n)+'</span></button>').join('');
-   return '<div class="hw-room-panel hw-room-panel-v5 hw-room-wizard">'+header('اختار شكل الوحدة','القسم: '+esc(CAT[ci]?.[0]||''))+'<div class="hw-wizard-shapes">'+cards+'</div><button type="button" class="hw-rflow-btn hw-wizard-back" onclick="hwDesignWizardBack(\'category\')">رجوع لاختيار القسم</button></div>';
+   return '<div class="hw-room-panel hw-room-panel-v5 hw-room-wizard" style="position:fixed!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:calc(100vw - 20px)!important;max-width:720px!important;max-height:82dvh!important;overflow-y:auto!important;overflow-x:hidden!important;z-index:10050!important;margin:0!important;box-sizing:border-box!important;">'+header('اختار شكل الوحدة','القسم: '+esc(CAT[ci]?.[0]||''))+'<div class="hw-wizard-shapes">'+cards+'</div><button type="button" class="hw-rflow-btn hw-wizard-back" onclick="hwDesignWizardBack(\'category\')">رجوع لاختيار القسم</button></div>';
   }
   if(step==='draft'){
    const d=R.draft||{},u=d.data||nu(d.name,TPL[d.name]||{}),name=d.name||u.tp||'الوحدة';
    const field=(key,label,val)=>'<label>'+label+' (سم)<input type="number" min="1" step="0.1" value="'+val+'" oninput="S.room.draft.'+key+'=this.value"></label>';
-   return '<div class="hw-room-panel hw-room-panel-v5 hw-room-wizard">'+header('مقاسات '+esc(name),'راجع المقاسات قبل إضافة الوحدة للمعاينة')+'<div class="hw-wizard-draft"><div class="hw-rflow-preview">'+qprev(u)+'</div><div class="hw-rflow-dims">'+field('w','العرض',d.w||u.w||60)+field('h','الارتفاع',d.h||u.h||80)+field('depth','العمق',d.depth||u.d||55)+'</div></div><button type="button" class="hw-rflow-btn primary hw-rm-add-main" onclick="window.hwDesignConfirmAddUnit()">إضافة الوحدة إلى المعاينة</button><button type="button" class="hw-rflow-btn hw-wizard-back" onclick="hwDesignWizardBack(\'shapes\')">رجوع لاختيار الشكل</button></div>';
+   return '<div class="hw-room-panel hw-room-panel-v5 hw-room-wizard" style="position:fixed!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:calc(100vw - 20px)!important;max-width:720px!important;max-height:82dvh!important;overflow-y:auto!important;overflow-x:hidden!important;z-index:10050!important;margin:0!important;box-sizing:border-box!important;">'+header('مقاسات '+esc(name),'راجع المقاسات قبل إضافة الوحدة للمعاينة')+'<div class="hw-wizard-draft"><div class="hw-rflow-preview">'+qprev(u)+'</div><div class="hw-rflow-dims">'+field('w','العرض',d.w||u.w||60)+field('h','الارتفاع',d.h||u.h||80)+field('depth','العمق',d.depth||u.d||55)+'</div></div><button type="button" class="hw-rflow-btn primary hw-rm-add-main" onclick="window.hwDesignConfirmAddUnit()">إضافة الوحدة إلى المعاينة</button><button type="button" class="hw-rflow-btn hw-wizard-back" onclick="hwDesignWizardBack(\'shapes\')">رجوع لاختيار الشكل</button></div>';
   }
   if(step==='room'){
    const list='<section class="hw-room-unit-list"><div class="hw-room-unit-head"><b>وحدات المشروع</b><span>'+I.length+' وحدة</span>'+(S.u.length?'<button type="button" class="hw-rflow-clear" onclick="rmDeleteAllUnits()">حذف الكل</button>':'')+'</div>'+(I.map(x=>'<div class="hw-room-unit-row"><button type="button" data-rm-select="'+esc(x.key)+'" class="hw-rm-unit-select '+(x.key===rmSel?'on':'')+'"><b>'+esc(x.n)+'</b><small>'+x.u.w+' × '+x.u.h+' × '+FD(x.u)+' سم</small></button><button type="button" class="hw-rflow-pen" onclick="rmEditUnit(\''+esc(x.key)+'\')" aria-label="تعديل '+esc(x.n)+'" title="تعديل الوحدة">✎</button><button type="button" class="hw-rflow-delete" onclick="rmDeleteUnitByKey(\''+esc(x.key)+'\')" aria-label="حذف '+esc(x.n)+'" title="حذف الوحدة">×</button></div>').join('')||'<p class="hw-rflow-empty">الغرفة لسه فاضية. اضغط إضافة وحدة للبدء.</p>')+'</section>';
@@ -4070,8 +4128,26 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  .hw3d-real:has(.hw-room-panel-v5)>.hw3d-real-stage{grid-row:2!important}
  .hw3d-real:has(.hw-room-panel-v5)>.hw-room-panel-v5{grid-row:3!important}
 }
-</style>
 
+.hw-room-wizard{
+ position:fixed!important;left:50%!important;top:50%!important;
+ transform:translate(-50%,-50%)!important;
+ width:min(720px,calc(100vw - 24px))!important;
+ max-width:720px!important;max-height:min(78vh,760px)!important;
+ overflow:auto!important;z-index:10050!important;
+ margin:0!important;padding:20px!important;
+ border:1px solid #d8c7a9!important;border-radius:18px!important;
+ background:#fffdf8!important;
+ box-shadow:0 18px 55px rgba(20,16,10,.28),0 0 0 100vmax rgba(16,18,20,.48)!important;
+ direction:rtl!important;
+}
+.hw-room-wizard .hw-wizard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hw-room-wizard .hw-wizard-shapes{max-height:42vh}
+@media(max-width:600px){
+ .hw-room-wizard{width:calc(100vw - 20px)!important;max-height:82dvh!important;padding:14px!important;border-radius:15px!important}
+ .hw-room-wizard .hw-wizard-grid,.hw-room-wizard .hw-wizard-shapes{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
 
 <script id="HW_DESIGN_LIVE_SYNC_V51">
 (function(){
@@ -4111,7 +4187,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 </script>
 
 <style id="HW_DESIGN_SEQUENTIAL_UNIT_WIZARD_V6">
-.hw-room-wizard{display:flex!important;flex-direction:column!important;grid-template-columns:1fr!important;gap:14px!important;max-height:min(70vh,720px);overflow:auto!important}
+.hw-room-wizard{display:flex!important;flex-direction:column!important;grid-template-columns:1fr!important;gap:14px!important;max-height:min(78vh,760px)!important;overflow:auto!important}
 .hw-wizard-head{display:flex;flex-direction:column;gap:6px;padding:4px 2px 12px;border-bottom:1px solid #e9dfd0}
 .hw-wizard-head>b{font-size:16px;color:#3f3425;font-weight:850}
 .hw-wizard-head>small{font-size:12px;color:#887b68}
@@ -4133,7 +4209,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 .hw-wizard-back{align-self:flex-start;min-height:38px;padding:8px 14px}
 .hw-room-panel-v5 .hw-design-unit-picker .hw-rm-add-main{margin-bottom:10px!important}
 @media(max-width:600px){
- .hw-room-wizard{max-height:none;overflow:visible!important}
+ .hw-room-wizard{max-height:82dvh!important;overflow:auto!important}
  .hw-wizard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .hw-wizard-shapes{grid-template-columns:repeat(2,minmax(0,1fr));max-height:52vh}
  .hw-wizard-draft .hw-rflow-dims{grid-template-columns:repeat(3,minmax(0,1fr))!important}
