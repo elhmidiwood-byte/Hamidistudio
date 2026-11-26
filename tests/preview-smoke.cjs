@@ -1910,7 +1910,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
 
     // Regression: each base unit appears once, and the last unit can be deleted.
     await page.evaluate(()=>{
-      const name=CAT[0][1][0];S.u=[nu(name,TPL[name])];S.sel=0;
+      const name=CAT[0][1][0];S.tab='u';S.u=[nu(name,TPL[name])];S.sel=0;
       S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.p={};rmSel='0:0';sv();r();
     });
     const deleteUi=await page.evaluate(()=>({
@@ -1925,7 +1925,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(lastDelete.units!==0||lastDelete.roomItems!==0||!lastDelete.empty)
       throw new Error('Deleting the final unit must leave a valid empty room: '+JSON.stringify(lastDelete));
     await page.evaluate(()=>{
-      const name=CAT[0][1][0];S.u=[nu(name,TPL[name]),nu(name,TPL[name])];S.sel=0;
+      const name=CAT[0][1][0];S.tab='u';S.u=[nu(name,TPL[name]),nu(name,TPL[name])];S.sel=0;
       S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.p={};rmSel='0:0';sv();r();
     });
     await page.locator('.hw-room-panel .hw-rflow-clear').click();
@@ -1936,7 +1936,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
 
     // Regression: room-editor dimensions must feed the manufacturing part generator.
     const linkedDimensions=await page.evaluate(()=>{
-      const name=CAT[0][1][0],unit=nu(name,TPL[name]);S.u=[unit];S.sel=0;
+      const name=CAT[0][1][0],unit=nu(name,TPL[name]);S.tab='u';S.u=[unit];S.sel=0;
       S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.p={};rmSel='0:0';
       S.room.editKey='0:0';S.room.editDraft={w:123,h:88,depth:61};rmSaveEdit();
       const parts=gen(S.u[0],0),side=parts.find(p=>p.n==='جنب');
