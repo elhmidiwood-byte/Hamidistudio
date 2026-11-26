@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   try {
-    await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
+    await page.goto('http://127.0.0.1:4173/shahin-app-preview/index.html',{waitUntil:'networkidle',timeout:60000});
     if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
     await page.waitForFunction(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(Boolean),null,{timeout:15000});
     await page.waitForSelector('#hw-update-announcement', {timeout:15000});
@@ -20,10 +20,10 @@ const { chromium } = require('playwright');
     await page.reload({waitUntil:'networkidle'});
     if(await page.locator('#hw-update-announcement').count())throw new Error('Update announcement appeared more than once');
     await page.waitForSelector('#m', {timeout:15000});
-    await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
+    await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});\n    if(await page.locator('.shg').count())throw new Error('Unit shape catalogue must be hidden until Add Unit is pressed');\n    if(!(await page.locator('.hw-unit-list').count()))throw new Error('Unit list panel is missing');
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
     if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish picker missing from units page');
-    await page.locator('button').filter({hasText:'إضافة وحدة'}).first().evaluate(el=>el.click());await page.waitForTimeout(80);
+    await page.locator('.hw-unit-list-head button').evaluate(el=>el.click());await page.waitForTimeout(80);
     const designCategoryButtons=page.locator('.cd').filter({hasText:'إضافة وحدة — اختر القسم'}).locator('.row .chip');
     await designCategoryButtons.last().evaluate(el=>el.click());await page.waitForTimeout(100);
     if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker missing from free-design page');
@@ -581,6 +581,33 @@ const { chromium } = require('playwright');
     await page.waitForTimeout(120);
     const restoredUnit=await page.evaluate(()=>({count:S.u.length,selected:!!U(),preview:!!document.querySelector('#pv svg'),form:!!document.querySelector('#uf')}));
     if(restoredUnit.count!==1||!restoredUnit.selected||!restoredUnit.preview||!restoredUnit.form)throw new Error('Adding a new unit after empty state failed: '+JSON.stringify(restoredUnit));
+    // Stress-test 5,000 distinct unit configurations and their 3D, cut and cost outputs.
+    const stress5000=await page.evaluate(()=>{
+      const savedUnits=S.u,savedSel=S.sel,errors=[],names=CAT.flatMap(c=>c[1]);let partsChecked=0,cutsChecked=0,costsChecked=0;
+      try{for(let i=0;i<5000;i++){
+        const name=names[i%names.length],tpl=TPL[name];if(!tpl){errors.push('missing template '+name);continue}
+        const u=nu(name,tpl);u.w=35+(i*37%265);u.h=35+(i*53%265);u.d=20+(i*19%100);u.doors=i%7;u.shelves=i%9;u.drawers=i%6;u.divs=i%4;u.q=1+i%5;if(u.ty==='corner')u.w2=40+(i*29%180);
+        S.u=[u];S.sel=0;const model=window.hwGetDesignModel(u),cut=u.ty==='door'?gen0(u,0):gen(u,0),cost=calc();
+        const badParts=(model.parts||[]).filter(p=>![p.x,p.y,p.z,p.width,p.height,p.depth].every(Number.isFinite)||p.width<=0||p.height<=0||p.depth<=0);
+        const badCuts=cut.filter(p=>![p.l,p.w,p.q].every(Number.isFinite)||p.l<=0||p.w<=0||p.q<=0);const total=cost.rows.reduce((a,x)=>a+x.cost,0);
+        if(!model.parts.length||badParts.length)errors.push('3D '+i+' '+name);if(badCuts.length)errors.push('cut '+i+' '+name);
+        if(!Number.isFinite(cost.cost)||!Number.isFinite(cost.sell)||Math.abs(total-cost.cost)>.05)errors.push('cost '+i+' '+name);
+        partsChecked+=model.parts.length;cutsChecked+=cut.length;costsChecked++;if(errors.length>20)break;
+      }}finally{S.u=savedUnits;S.sel=savedSel;sv();r()}
+      return {cases:5000,errors,partsChecked,cutsChecked,costsChecked};
+    });
+    if(stress5000.costsChecked!==5000||stress5000.errors.length)throw new Error('5,000-unit stress audit failed: '+JSON.stringify(stress5000));
+    // Deleting the final unit must persist an empty project and permit adding a fresh unit.
+    const emptyState=await page.evaluate(()=>{while(S.u.length){S.sel=S.u.length-1;hwDeleteUnit()}return {count:S.u.length,allowed:S.allowEmptyUnits,visible:document.body.innerText.includes('لا توجد وحدات مضافة')}});
+    if(emptyState.count!==0||!emptyState.allowed||!emptyState.visible)throw new Error('Final-unit deletion failed: '+JSON.stringify(emptyState));
+    await page.reload({waitUntil:'networkidle'});
+    const persisted=await page.evaluate(()=>({count:S.u.length,allowed:S.allowEmptyUnits,visible:document.body.innerText.includes('لا توجد وحدات مضافة')}));
+    if(persisted.count!==0||!persisted.allowed||!persisted.visible)throw new Error('Empty project did not persist after reload: '+JSON.stringify(persisted));
+    await page.locator('.hw-empty-units button').evaluate(el=>el.click());await page.waitForTimeout(80);
+    await page.locator('.cd').filter({hasText:'إضافة وحدة — اختر القسم'}).locator('.row .chip').first().evaluate(el=>el.click());await page.waitForTimeout(80);
+    await page.locator('.shp').first().evaluate(el=>el.click());await page.waitForTimeout(120);
+    const restored=await page.evaluate(()=>({count:S.u.length,form:!!document.querySelector('#uf'),preview:!!document.querySelector('#pv svg')}));
+    if(restored.count!==1||!restored.form||!restored.preview)throw new Error('Re-adding after empty state failed: '+JSON.stringify(restored));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,browserErrors:errors.length}));
   } finally {
