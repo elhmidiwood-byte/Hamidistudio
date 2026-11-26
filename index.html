@@ -4255,8 +4255,9 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   let html=base(),R=S.room||{},step=R.uiStep||'room';
   if(step==='draft'&&R.draft?.data){
    const options=window.hwRoomWizardOptionsHTML(R.draft.data,'draft');
-   const needle='<button type="button" class="hw-rflow-btn primary" onclick="rmSaveDraft()">';
+   const needle='<button type="button" class="hw-rflow-btn primary hw-rm-add-main" onclick="window.hwDesignConfirmAddUnit()">';
    if(html.includes(needle))html=html.replace(needle,options+needle);
+   else{const match=html.match(/<button\\b[^>]*onclick="window\\.hwDesignConfirmAddUnit\\(\\)"[^>]*>/);if(match)html=html.replace(match[0],options+match[0]);}
   }else if(step==='edit'){
    const it=rmI().find(x=>x.key===R.editKey);if(it){
     R.editDraft=R.editDraft||{w:it.u.w,h:it.u.h,depth:FD(it.u)};
