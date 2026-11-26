@@ -25,6 +25,26 @@ const { chromium } = require('playwright');
     if (apiUrl !== 'https://mock-shahin.test/chat') throw new Error('Shahin API URL override was not read by the widget');
     if (!(await page.title()).includes('برنامج التسعير الذكي')) throw new Error('Original Hammidi Studio title missing');
     if (!(await page.locator('header').count())) throw new Error('Original app header missing');
+    // Room designer regression checks: unit chooser, room settings and live colors/dimensions.
+    await page.evaluate(() => window.hwNavigateTab('g'));
+    await page.waitForSelector('.hw-room-picker');
+    await page.waitForSelector('.hw-room-settings');
+    if (!(await page.locator('.hw-room-dimensions input').count() === 2)) throw new Error('Room dimensions controls are missing');
+    await page.locator('.hw-room-cats button').filter({ hasText: 'مكاتب' }).click();
+    await page.locator('.hw-room-unit').filter({ hasText: 'مكتب مدير' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('#rmv [data-k]').length > 0);
+    await page.locator('.hw-room-dimensions input').nth(0).fill('450');
+    await page.locator('input[aria-label="لون الأرضية"]').fill('#d8c4a5');
+    await page.locator('input[aria-label="لون الحائط"]').fill('#d7dce4');
+    const roomCheck = await page.evaluate(() => ({
+      width: S.room.W,
+      floor: document.querySelector('#rmv rect')?.getAttribute('fill'),
+      wall: document.querySelector('#rmv rect')?.getAttribute('stroke'),
+      hasUnit: document.querySelectorAll('#rmv [data-k]').length > 0
+    }));
+    if (roomCheck.width !== 450 || roomCheck.floor !== '#d8c4a5' || roomCheck.wall !== '#d7dce4' || !roomCheck.hasUnit) throw new Error('Room settings did not update the live room preview: ' + JSON.stringify(roomCheck));
+    await page.evaluate(() => window.hwNavigateTab('u'));
+
     if (!(await page.locator('#shahin-preview-fab').isVisible())) throw new Error('Floating Shahin button is not visible');
     await page.waitForFunction(() => { const img=document.querySelector('#shahin-preview-fab img'); return !!img && img.complete && img.naturalWidth > 0; }, { timeout: 10000 });
     if (!((await page.locator('#shahin-preview-fab img').getAttribute('src') || '').endsWith('shahin-avatar.svg'))) throw new Error('Shahin is not using the supplied SVG avatar asset');
