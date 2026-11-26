@@ -694,7 +694,7 @@ door:(u,P,t)=>{const W=+u.w||90,H=+u.h||210,fw=+u.d||10,ft=(+u.ft||1.5)*2.54,lt=
  if(cd)P('تجليد ضلفة',lh,lw,(+u.cs===1?1:2),'c',0,0,cd.id,cd.t/10);
  return P.o}};
 const DF=u=>{const T=TY[u.ty];return T?fl('w',T.lab.w)+fl('h',T.lab.h)+fl('d',T.lab.d):fl('w','العرض سم')+fl('h','الارتفاع سم')+fl('d','العمق سم')};
-const CF=u=>{if(u.ty==='free')return'';const T=TY[u.ty];if(T)return T.ex.map(x=>fl(x[0],x[1])).join('');
+const CF=u=>{if(u.ty==='free'||u.tree)return'';const T=TY[u.ty];if(T)return T.ex.map(x=>fl(x[0],x[1])).join('');
  return fl('doors','عدد الضلف')+`<label>نوع الضلف<select onchange="upd('sd',this.value);r()"><option value="0" ${+u.sd?'':'selected'}>مفصلي (فراشة)</option><option value="1" ${+u.sd?'selected':''}>سحاب</option></select></label>`+fl('divs','عدد القوائم الرأسية (فواصل)')+fl('shelves','عدد الأرفف (في كل خانة)')+fl('drawers','عدد الأدراج')+fl('dh','ارتفاع الدرج سم (0 = '+S.p.dh+')')+fl('pl','ارتفاع الوزرة سم (0 = بدون)')+apForm(u)};
 function pvX(u){const w=u.w,h=u.h,d=u.d,T=u.ty,t=MT(u.bm,'b').t/10,sh=u.sh||25,lg=u.lg||12,fh=u.fh==null?35:+u.fh,dr=u.drawers||0,sv_=u.shelves||0,tt=Math.max(t,3),mir=T=='desk'?Math.max(+u.mir||0,0):0;let F,Sd,Tp,B=w+2*t,HH=h;
  if(T=='bed'){const my=h-lg-sh-22,pw=Math.min(B*.42,60);
@@ -721,7 +721,7 @@ function pvX(u){const w=u.w,h=u.h,d=u.d,T=u.ty,t=MT(u.bm,'b').t/10,sh=u.sh||25,l
 const COUNT_FIELDS=new Set(['q','doors','drawers','shelves','divs','sl','mr']);
 function gen(u,i){if(u&&typeof u==='object'){COUNT_FIELDS.forEach(k=>{const n=Number(u[k]);u[k]=Math.max(k==='q'?1:0,Math.floor(Number.isFinite(n)?n:(k==='q'?1:0)))});['w','h','d'].forEach(k=>{if(u[k]!=null){const n=Number(u[k]);u[k]=Number.isFinite(n)&&n>0?Math.max(10,n):10}})}const o=[],t=MT(u.bm,'b').t/10,dh=DH(u),dz=(u.drawers||0)*dh,bodyH=Math.max(10,+u.h-Math.max(0,+u.pl||0));
  const P=(n,a,b,q,m,ea,eb,mid,th)=>{if(q>0&&a>0&&b>0)o.push({u:i,n,l:Math.max(a,b),w:Math.min(a,b),grainAlongL:a>=b,q:q*u.q,m,mid:mid||MT(m==='b'?u.bm:u.km,m).id,E:ea*a+eb*b,th})};
- P.o=o;if(u.ty&&GX[u.ty])return GX[u.ty](u,P,t);
+ P.o=o;if(u.tree&&GX.free)return GX.free(u,P,t);if(u.ty&&GX[u.ty])return GX[u.ty](u,P,t);
  const dv=Math.max(0,Math.round(+u.divs||0)),iw=u.w-2*t,pl=Math.max(0,+u.pl||0),hh=u.h-pl,fm=fmid(u),ap=apInfo(u),bw=(iw-dv*t)/(dv+1)-.2;
   P('جنب',bodyH,u.d,2,'b',1,0);
   const topQty=(ap&&ap.floor&&dv==0)?1:2,bodyBoard=MT(u.bm,'b'),usableBoardLength=bodyBoard.L-2*S.p.trim;
@@ -778,7 +778,7 @@ function verify(r){
  return e;
 }
 const MT=(id,k)=>S.mats.find(x=>x.id==id)||S.mats.find(x=>x.k==(k||'b'))||S.mats[0];
-const autoQ=(r,u)=>{if(u.ty==='free'){const s=frStat(u);return r==='h'?s.hinges:r==='g'?(u.handle==='builtin'||u.handle==='none'?0:s.handles):r==='bi'?(u.handle==='builtin'?s.handles:0):r==='s'?s.drawers:r==='u'?1:0}if(u.ty==='door')return r==='h'?(u.h>220?4:3):r==='g'||r==='bi'?1:r==='u'?1:0;
+const autoQ=(r,u)=>{if(u.ty==='free'||u.tree){const s=frStat(u);return r==='h'?s.hinges:r==='g'?(u.handle==='builtin'||u.handle==='none'?0:s.handles):r==='bi'?(u.handle==='builtin'?s.handles:0):r==='s'?s.drawers:r==='u'?1:0}if(u.ty==='door')return r==='h'?(u.h>220?4:3):r==='g'||r==='bi'?1:r==='u'?1:0;
  const hh=u.h-(u.drawers||0)*DH(u),sl=!!(+u.sd)&&!u.ty,adds=Array.isArray(u.hw3dAdds)?u.hw3dAdds:[],extraDoors=adds.reduce((n,a)=>n+(a.type==='door2'?2:(a.type==='door'||a.type==='glass'?1:0)),0),extraDrawers=adds.filter(a=>a.type==='drawer').length,handles=(Math.max(0,+u.doors||0)+Math.max(0,+u.drawers||0)+extraDoors+extraDrawers),extraHinges=adds.reduce((n,a)=>{const count=a.type==='door2'?2:(a.type==='door'||a.type==='glass'?1:0),h=+a.height||u.h;return n+count*(h<=100?2:h<=180?3:4)},0);
  return r==='h'?(sl?0:u.doors*(hh<=100?2:hh<=180?3:4)+extraHinges):r==='g'?((u.handle||'normal')==='normal'?handles:0):r==='bi'?(u.handle==='builtin'?handles:0):r==='s'?u.drawers+extraDrawers:r==='u'?1:r==='sl'?(sl?u.doors:0):0};
 const accL=u=>S.acc.map(a=>{const raw=u.ao&&u.ao[a.id]!=null?u.ao[a.id]:autoQ(a.rule,u),n=Number(raw),q=Number.isFinite(n)?Math.max(0,Math.floor(n)):0;return{a,q,t:q*a.price}}).filter(x=>x.q>0||x.a.rule==='g'||x.a.rule==='bi');
@@ -855,7 +855,7 @@ function applyTpl(n){const u=U(),keep={},old=u.tp,T=TPL[n],isD=T.ty==='door';
  const nm=(!old||u.n===old)?n:u.n,x=nu(n,T);Object.keys(u).forEach(k=>delete u[k]);Object.assign(u,x,keep,{n:nm});sv();r()}
 function rp(){const el=document.getElementById('pv');if(!el)return;if(!S.u.length){if(S.room?.view)requestAnimationFrame(()=>window.hwRoom3dRefresh?.());else el.innerHTML='<div class="hw-rflow-empty">لا توجد وحدات في المشروع حالياً. أضف وحدة لعرض القطع والتكلفة.</div>';return}const u=U(),D=u.ty==='door',pa=D?gen0(u,S.sel):gen(u,S.sel),E=extra(u,S.sel);
  const mn=x=>x.m==='b'?'جسم':x.m==='k'?'ظهر':x.m==='w'?((SM(x.mid)||{}).n||'خشب'):'تجليد '+((SM(x.mid)||{}).n||'');
- el.innerHTML=prev(u)+(D?'':apChk(u).concat(u.ty==='free'?frWarn(u):[]).map(s=>`<div class="er">⚠ ${s}</div>`).join(''))+(D?doorSum(u,pa):'')+`<div class="w"><table><tr><th>القطعة</th><th>الطول</th><th>العرض</th>${D?'<th>السمك (بوصة)</th>':''}<th>الكمية</th>${D?'':'<th>شريط (م)</th>'}<th>الخامة</th></tr>${pa.map(x=>`<tr><td>${x.n}</td><td>${f1(x.l)}</td><td>${f1(x.w)}</td>${D?`<td>${x.m==='w'?Math.round(x.th/2.54*100)/100:''}</td>`:''}<td>${x.q}</td>${D?'':`<td>${f1(x.E*x.q/100)}</td>`}<td>${mn(x)}</td></tr>`).join('')}</table></div>`
+ el.innerHTML=prev(u)+(D?'':apChk(u).concat((u.ty==='free'||u.tree)?frWarn(u):[]).map(s=>`<div class="er">⚠ ${s}</div>`).join(''))+(D?doorSum(u,pa):'')+`<div class="w"><table><tr><th>القطعة</th><th>الطول</th><th>العرض</th>${D?'<th>السمك (بوصة)</th>':''}<th>الكمية</th>${D?'':'<th>شريط (م)</th>'}<th>الخامة</th></tr>${pa.map(x=>`<tr><td>${x.n}</td><td>${f1(x.l)}</td><td>${f1(x.w)}</td>${D?`<td>${x.m==='w'?Math.round(x.th/2.54*100)/100:''}</td>`:''}<td>${x.q}</td>${D?'':`<td>${f1(x.E*x.q/100)}</td>`}<td>${mn(x)}</td></tr>`).join('')}</table></div>`
  +(E.L.length?`<div class="w"><table><tr><th>خامة خاصة</th><th>الكمية</th><th>التكلفة</th></tr>${E.L.map(x=>`<tr><td>${x.key}</td><td>${fq(x.qty,x.unit)} ${x.unit}</td><td>${f(x.cost)}</td></tr>`).join('')}</table></div>`:'');if(S.room?.view)requestAnimationFrame(()=>window.hwRoom3dRefresh?.())}
 
 function hwUnitsProjectBar(){
@@ -1236,7 +1236,7 @@ function extra(u,i){
   else if(typeof window.hwGetDesignModel!=='function'){
    const gc=+u.sd?0:gcnt(u);
    if(gc&&!u.ty){const dw=u.w/Math.max(u.doors,1),dh=u.h-u.drawers*DH(u),fw=am?(+am.sw||3):3;al+=gc*2*(dw+dh)/100*q;const a=gc*Math.max(dw-2*fw,0)*Math.max(dh-2*fw,0)/1e4*q;if(gm)ln(pre('زجاج',gm.n),a,'م²',a*gm.price,1);else ln('زجاج (ضيف خامة زجاج من تبويب الخامات)',a,'م²',0,1)}
-   if(u.ty==='free'){const gl=frStat(u).gl;if(gl.length){const fw=am?(+am.sw||3):3;let a=0;gl.forEach(g=>{al+=2*(g.w+g.h)/100*q;a+=Math.max(g.w-2*fw,0)*Math.max(g.h-2*fw,0)/1e4*q});if(gm)ln(pre('زجاج',gm.n),a,'م²',a*gm.price,1);else ln('زجاج (ضيف خامة زجاج من تبويب الخامات)',a,'م²',0,1)}}
+   if(u.ty==='free'||u.tree){const gl=frStat(u).gl;if(gl.length){const fw=am?(+am.sw||3):3;let a=0;gl.forEach(g=>{al+=2*(g.w+g.h)/100*q;a+=Math.max(g.w-2*fw,0)*Math.max(g.h-2*fw,0)/1e4*q});if(gm)ln(pre('زجاج',gm.n),a,'م²',a*gm.price,1);else ln('زجاج (ضيف خامة زجاج من تبويب الخامات)',a,'م²',0,1)}}
   }
   if(u.ty=='desk'&&+u.mir>0&&gm){const a=Math.max(u.w-6,0)*(+u.mir)/1e4*q;ln('مراية ('+gm.n+')',a,'م²',a*gm.price,1)}
   if(sl>0&&sm){const m=sl*(1+p.sw/100);ln(pre('عيدان',sm.n),m,'متر',m*sm.price,1)}
@@ -1253,7 +1253,7 @@ calc=function(){const c=calc0(),p=S.p,G={};
  c.accT.forEach(x=>{if(x.q!==''&&x.q>0&&!(x.t>0))W.push('سعر «'+x.n+'» غير مكتوب (تبويب الخامات)')});
  ex.forEach(x=>{if(x.ord&&x.qty>0&&!(x.cost>0))W.push('سعر «'+x.key+'» غير مكتوب (تبويب الخامات)')});
  Object.keys(c.A).forEach(id=>{const rr=c.A[id],nm=MT(id).n;if(rr.un.length)W.push('قطع أكبر من اللوح في «'+nm+'»: '+rr.un.map(x=>x.n+' '+f1(x.l)+'×'+f1(x.w)).join('، '));if(verify(rr))W.push('خطأ في توزيع قطع «'+nm+'» — غيّر الخطة من تبويب التقطيع')});
- S.u.forEach(u=>{if(u.ty!=='door')apChk(u).forEach(s=>W.push('«'+u.n+'»: '+s))});S.u.forEach(u=>{if(u.ty==='free')frWarn(u).forEach(s=>W.push('«'+u.n+'»: '+s))});c.warn=W;return c};
+ S.u.forEach(u=>{if(u.ty!=='door')apChk(u).forEach(s=>W.push('«'+u.n+'»: '+s))});S.u.forEach(u=>{if(u.ty==='free'||u.tree)frWarn(u).forEach(s=>W.push('«'+u.n+'»: '+s))});c.warn=W;return c};
 const catalogPreview=prev;
 const qprev=input=>{const prior=showDoors;try{const u=typeof input==='string'?(TPL[input]?nu(input,TPL[input]):null):input;if(!u||typeof u!=='object')throw new Error('Invalid unit data for thumbnail');showDoors=true;FRQ=1;const renderer=window.hwUnifiedThumbnailRenderer||catalogPreview;const rendered=renderer(u);const m=rendered.match(/<svg[\s\S]*?<\/svg>/);if(!m)return'';return m[0].replace('<svg','<svg data-hw-thumbnail="true" data-hw-thumb-door-count="'+Math.max(0,Math.round(+u.doors||0))+'"').replace(/ onclick="togD\(\d+\)"/g,'').replace(/cursor:pointer/g,'')}catch(e){try{const currentRenderer=window.hwUnifiedThumbnailRenderer||catalogPreview;if(currentRenderer){const fallback=String(currentRenderer(u)||'');const a=fallback.indexOf('<svg'),b=fallback.indexOf('</svg>',a);if(a>=0&&b>a)return fallback.slice(a,b+6).replace('<svg','<svg data-hw-thumbnail="true"').replace(/class="hw-part selected"/g,'class="hw-part"');}}catch(fallbackError){console.error('Unit thumbnail render failed',e,fallbackError)}console.error('Unit thumbnail render failed',e);return '<svg data-hw-thumbnail="true" viewBox="0 0 160 110" role="img" aria-label="تعذر رسم المعاينة"><rect x="8" y="8" width="144" height="94" rx="5" fill="#eadfc9" stroke="#806747" stroke-width="3"/><path d="M20 25H140M20 55H140M20 85H140" stroke="#9b8060" stroke-width="2"/></svg>'}finally{FRQ=0;showDoors=prior}};
 
@@ -1269,7 +1269,7 @@ const tMats0=tMats;tMats=()=>tMats0()+tSpec();
 const XP=[['stk','أقصى عرض للقطعة عشان تتحسب عود خشب (سم)'],['sw','هالك عيدان الخشب %'],['aw','هالك الألومنيوم %'],['wst','هالك الخشب في الأبواب %'],['dl','مصنعية الباب للمتر المربع ج']];
 const tPrice0=tPrice;tPrice=()=>tPrice0()+`<div class="cd"><h3>أسعار العيدان والألومنيوم والأبواب</h3><div class="g">${XP.map(a=>`<label>${a[1]}<input type="number" step="any" value="${S.p[a[0]]}" onchange="setP('${a[0]}',this.value)"></label>`).join('')}</div></div>`;
 const opt2=(k,cur)=>S.mats.filter(x=>x.k==k).map(x=>`<option value="${x.id}" ${(SM(cur)||firstK(k))&&(SM(cur)||firstK(k)).id==x.id?'selected':''}>${x.n} — ${f(x.price)} ج</option>`).join('');
-const xCard=u=>{if(u.ty==='free')return frX(u);const cab=!u.ty&&!+u.sd&&(+u.doors>0),dk=u.ty=='desk',stk=!!u.ty&&u.ty!=='door'&&u.ty!=='corner';if(!cab&&!dk&&!stk)return'';
+const xCard=u=>{if(u.ty==='free'||u.tree)return frX(u);const cab=!u.ty&&!+u.sd&&(+u.doors>0),dk=u.ty=='desk',stk=!!u.ty&&u.ty!=='door'&&u.ty!=='corner';if(!cab&&!dk&&!stk)return'';
  const sel=(lab,k,kind)=>`<label>${lab}<select onchange="upd('${k}',this.value);r()">${opt2(kind,u[k])}</select></label>`;
  return `<div class="cd"><h3>ألومنيوم وزجاج وعيدان — "${u.n}"</h3><div class="g">${cab?sel('قطاع الألومنيوم (إطار ضلف الزجاج)','am','a')+sel('الزجاج / المراية','gm','g'):''}${dk?sel('زجاج / مراية التسريحة','gm','g'):''}${stk?sel('عيدان الخشب (الأجزاء الرفيعة)','sm','s'):''}</div>
 <p class="mu">${cab?'لتحويل ضلفة من خشب لزجاج (أو العكس): اضغط عليها في الرسم. ضلف الزجاج إطارها قطاع ألومنيوم بالمتر الطولي (مش خشب) والزجاج بالمتر المربع. ':''}${dk?'مراية التسريحة بتتحسب من خامة الزجاج. ':''}${stk?'القطع الرفيعة في الأسرّة والترابيزات بتتحسب عيدان خشب بالمتر مش ألواح.':''}</p></div>`};
@@ -1507,8 +1507,8 @@ function frPrev(u){const W=+u.w||100,H=+u.h||200,F=frLay(u),t=F.t,fs=Math.max(W,
  }}
  s+=T(W/2,-fs*.6,f1(W)+' سم')+T(W+fs*1.8,H/2,f1(H)+' سم',fs,1);
  return `<svg viewBox="${-m} ${-fs*2} ${W+2*m} ${H+fs*4.6}" style="width:100%;max-height:380px;${live&&frDrag?'touch-action:none;user-select:none':''}" ${live&&frDrag?'onpointerdown="frDragPointerDown(event)" onpointermove="frDragPointerMove(event)" onpointerup="frDragPointerUp(event)" onpointercancel="frDragPointerUp(event)"':''}>${s}</svg><div class="mu">الوحدة ${f1(W)}×${f1(H)}×${f1(+u.d||0)} سم — ${F.lv.length} خانة</div>`}
-const frPrev0=prev;prev=function(u){return u.ty==='free'?frPrev(u):frPrev0(u)};
-const frUnit=()=>{const u=U();return u&&u.ty==='free'?u:null};
+const frPrev0=prev;prev=function(u){return (u.ty==='free'||u.tree)?frPrev(u):frPrev0(u)};
+const frUnit=()=>{const u=U();return u&&(u.ty==='free'||u.tree)?u:null};
 function frRef(){const u=frUnit(),e=document.getElementById('frc');if(!u)return;if(e)e.outerHTML=frCard(u);rp()}
 function frSel(p){frS=p;frRef();const e=document.getElementById('frc');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'nearest'})}
 function frSplitNode(u,path,d,a){const F=frLay(u),l=F.lv.find(x=>x.p===path),n=frGet(u,path);if(!l||!n||n.k!=='c')return false;const full=d==='v'?l.w:l.h;if(!(a>=1&&a<=full-F.t-1))return false;const old=frCp(n);Object.keys(n).forEach(k=>delete n[k]);Object.assign(n,{k:'s',d,a,A:old,B:frNew()});frS=frCh(path,'A');sv();r();return true}
@@ -1583,7 +1583,7 @@ function frCard(u){const F=frLay(u);let l=F.lv.find(x=>x.p===frS);if(!l){l=F.lv[
  h+=`<div class="mu" style="margin-top:6px">الضلف والأدراج بتغطي الخانة من برّه، والأرفف والفواصل سمكها سمك خامة الجسم. كل تعديل بيتحسب في القطع والتقطيع والتكلفة وعرض السعر.</div></div>`;return h}
 const frX=u=>{const s=frStat(u);if(!s.gl.length)return'';const sel=(lab,k,kind)=>`<label>${lab}<select onchange="upd('${k}',this.value);r()">${opt2(kind,u[k])}</select></label>`;
  return `<div class="cd"><h3>ألومنيوم وزجاج — "${u.n}"</h3><div class="g">${sel('قطاع الألومنيوم (إطار ضلف الزجاج)','am','a')+sel('الزجاج','gm','g')}</div><p class="mu">عندك ${s.gl.length} ضلفة زجاج: الإطار ألومنيوم بالمتر الطولي والزجاج بالمتر المربع.</p></div>`};
-const frT0=tUnits;tUnits=function(){const u=U(),h=frT0();return u&&u.ty==='free'?h.replace('<div class="two">',frCard(u)+'<div class="two">'):h};
+const frT0=tUnits;tUnits=function(){const u=U(),h=frT0();return u&&(u.ty==='free'||u.tree)?h.replace('<div class="two">',frCard(u)+'<div class="two">'):h};
 const FRT0=(a,b,c,d)=>({ty:'free',w:a,h:b,d:c,doors:0,shelves:0,drawers:0,acc:d,back:1});
 const fE=()=>({k:'c',c:'empty'}),fO=n=>({k:'c',c:'open',n}),fD=(n,hs,dh)=>({k:'c',c:'drawers',n,dh:dh||0,...(hs?{hs}:{})}),fR=hd=>({k:'c',c:'door',hd:hd||'r'}),f2=()=>({k:'c',c:'door2'}),fG=()=>({k:'c',c:'glass',hd:'r'}),fA=ap=>({k:'c',c:'app',ap}),fV=(a,A,B)=>({k:'s',d:'v',a,A,B}),fH=(a,A,B)=>({k:'s',d:'h',a,A,B});
 const FRP=[
@@ -1687,6 +1687,8 @@ CAT.push(['مخازن وتنظيم',[
 ]]);
 
 
+CAT.push(['لايڤ دريسنج',['لايڤ دريسنج (تصميم حر)']]);
+TPL['لايڤ دريسنج (تصميم حر)']={ty:'free',w:180,h:220,d:55,doors:0,shelves:0,drawers:0,acc:450,back:1,tree:fE()};
 function hwArchiveClone(v){return JSON.parse(JSON.stringify(v))}
 function hwArchiveEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function hwArchiveOpenDB(){
@@ -2197,7 +2199,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   const W=Math.max(10,+u.w||120),H=Math.max(10,+u.h||200),D=Math.max(10,+u.d||55);
   const t=Math.max(.8,Math.min(3.2,(+MT(u.bm,'b').t||18)/10)),kt=Math.max(.5,Math.min(2,(+MT(u.km,'k').t||6)/10));
   const dr=Math.max(0,+u.drawers||0),dh=dr?Math.min(H*.3,+DH(u)||20):0,pl=Math.max(0,+u.pl||0),bodyH=Math.max(10,H-pl),doorH=Math.max(0,bodyH-2*t-dr*dh);
-  const dv=Math.max(0,Math.round(+u.divs||0)),shelves=Math.max(0,Math.round(+u.shelves||0)),rm=removed(u),boards=[],free=u.ty==='free'?frLay(u):null,zones=[];if(!free){const zx=-W/2+t,zy=t+dr*dh,zw=Math.max(0,W-2*t),zh=Math.max(0,bodyH-2*t-dr*dh),cols=dv+1,cw=Math.max(0,(zw-dv*t)/cols),rows=shelves+1,rh=zh/rows;for(let c=0;c<cols;c++)for(let r=0;r<rows;r++)zones.push({id:'zone-'+c+'-'+r,x:zx+c*(cw+t),y:zy+r*rh,w:cw,h:rh,col:c,row:r})}
+  const dv=Math.max(0,Math.round(+u.divs||0)),shelves=Math.max(0,Math.round(+u.shelves||0)),rm=removed(u),boards=[],free=(u.ty==='free'||u.tree)?frLay(u):null,zones=[];if(!free){const zx=-W/2+t,zy=t+dr*dh,zw=Math.max(0,W-2*t),zh=Math.max(0,bodyH-2*t-dr*dh),cols=dv+1,cw=Math.max(0,(zw-dv*t)/cols),rows=shelves+1,rh=zh/rows;for(let c=0;c<cols;c++)for(let r=0;r<rows;r++)zones.push({id:'zone-'+c+'-'+r,x:zx+c*(cw+t),y:zy+r*rh,w:cw,h:rh,col:c,row:r})}
   const add=(id,label,x,y,z,w,h,d,kind,handle)=>{const edit=u.hw3dDims&&u.hw3dDims[id];if(edit){const nw=Number.isFinite(+edit.width)&&+edit.width>0?Math.min(W,+edit.width):w,nh=Number.isFinite(+edit.height)&&+edit.height>0?Math.min(H,+edit.height):h,nd=Number.isFinite(+edit.depth)&&+edit.depth>0?Math.min(D,+edit.depth):d;w=nw;h=nh;d=nd;x=Math.max(-W/2+t,Math.min(W/2-t-w,x));y=Math.max(0,Math.min(bodyH-h,y));z=Math.max(-t,Math.min(D-d,z))}if(w>0.1&&h>0.1&&d>0.1&&!rm[id])boards.push({id,label,x,y,z,w,h,d,kind,handle})};
   if(u.ty==='desk'){
    const topT=t,sideH=Math.max(10,H-topT),drawerN=Math.max(0,Math.round(+u.drawers||0)),drawerH=drawerN?Math.max(8,Math.min(22,+DH(u)||18)):0,pedW=drawerN?Math.max(30,Math.min(52,W*.38)):0,frontZ=-t*.62;
@@ -4296,3 +4298,27 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  };
 })();
 </script>
+
+<script id="HW_ROOM_CUSTOM_INTERIOR_LAYOUT_V1">
+(function(){
+ if(window.__HW_ROOM_CUSTOM_INTERIOR_LAYOUT_V1)return;window.__HW_ROOM_CUSTOM_INTERIOR_LAYOUT_V1=true;
+ window.hwEnableFreeLayout=function(){const u=U();if(!u)return;if(!u.tree)u.tree=frNew();frS='';sv();r();const card=document.getElementById('frc');if(card)card.scrollIntoView({behavior:'smooth',block:'center'});};
+ const base=window.rmPanelHTML;
+ if(typeof base==='function')window.rmPanelHTML=function(){
+  let html=base(),R=S.room||{};
+  if(R.uiStep==='edit'){
+   const it=rmI().find(x=>x.key===R.editKey);
+   if(it){
+    const u=it.u,button='<button type="button" class="hw-room-custom-layout-btn" onclick="hwEnableRoomFreeLayout(\''+String(it.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')">＋ تقسيم داخلي حر للقطعة</button>';
+    const custom=u.tree?frCard(u):button,save='<button class="hw-rflow-btn primary" onclick="rmSaveEdit()">حفظ التعديل</button>';
+    if(html.includes(save))html=html.replace(save,custom+save);
+   }
+  }
+  return html;
+ };
+ window.hwEnableRoomFreeLayout=function(key){const it=rmI().find(x=>x.key===key);if(!it)return;S.sel=it.i;rmSel=key;if(!it.u.tree)it.u.tree=frNew();frS='';sv();r();};
+})();
+</script>
+<style id="HW_ROOM_CUSTOM_INTERIOR_LAYOUT_V1_STYLE">
+.hw-room-custom-layout-btn{display:block;width:100%;margin:10px 0;padding:11px 14px;border:1px solid #c6a66a;border-radius:10px;background:linear-gradient(135deg,#fffaf0,#efe3cd);color:#5b421d;font-weight:800}
+</style>
