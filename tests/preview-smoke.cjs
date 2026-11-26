@@ -321,8 +321,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
     if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish picker missing from design page');
-    const designCategoryButtons=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip');
-    await designCategoryButtons.last().evaluate(el=>el.click());await page.waitForTimeout(100);
+    await page.evaluate(()=>{S.cat=CAT.length-1;sv();r()});await page.waitForTimeout(100);
     if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker missing from free-design page');
     const trigger=page.locator('.hw-f-trigger');
     if(await page.locator('.hw-f-tray .hw-f-btn:visible').count()) throw new Error('Finish swatches should be hidden until opening picker');
@@ -339,7 +338,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!swatchVisible) throw new Error('Catalog wood finish swatch has no visible texture');
     if(!(await page.locator('#pv svg pattern image').count())) throw new Error('3D material texture is missing');
     await designCategoryButtons.first().evaluate(el=>el.click());await page.waitForTimeout(80);
-    if(await page.locator('.shg').count())await designCategoryButtons.first().evaluate(el=>el.click());
+    if(await page.locator('#m .shg').count())throw new Error('Legacy unit editor must not render a duplicate catalog');
     await page.waitForTimeout(100);
     if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker disappeared on a catalog design');
     const doorCount=()=>page.locator('#pv [data-hw-part^="door"]').count();
@@ -373,12 +372,13 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const doorsBefore=await doorCount();
     await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
     const doorsHidden=await doorCount();
-    const firstCategory=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip').first();
-    await firstCategory.evaluate(el=>el.click());
+    await page.evaluate(()=>rmOpenLibrary());await page.waitForTimeout(80);
+    await page.locator('#pv .hw-room-panel .hw-rflow-grid button').first().click();
     await page.waitForTimeout(120);
     if(await doorCount()!==0) throw new Error('Doors reappeared in the 3D preview after rerender while hidden');
-    const thumbnailState=await page.locator('.shp svg[data-hw-thumbnail]').evaluateAll(nodes=>({count:nodes.length,withDoors:nodes.filter(n=>Number(n.dataset.hwThumbDoorCount)>0).length}));
-    if(!thumbnailState.count||!thumbnailState.withDoors) throw new Error('Library thumbnails lost their doors while 3D doors were hidden: '+JSON.stringify(thumbnailState));
+    const thumbnailState=await page.locator('.hw-room-library-card svg[data-hw-thumbnail]').evaluateAll(nodes=>({count:nodes.length,withDoors:nodes.filter(n=>Number(n.dataset.hwThumbDoorCount)>0).length}));
+    if(!thumbnailState.count||!thumbnailState.withDoors) throw new Error('Sequential room-library thumbnails lost their door details while 3D doors were hidden: '+JSON.stringify(thumbnailState));
+    await page.evaluate(()=>{rmBackToRoom();S.room.view=false;sv();r()});await page.waitForTimeout(100);
     await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
     const doorsAfter=await doorCount();
     if(doorsBefore===0||doorsHidden!==0||doorsAfter===0) throw new Error('Door visibility toggle failed: '+JSON.stringify({doorsBefore,doorsHidden,doorsAfter,thumbnailState}));
@@ -1284,7 +1284,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     // Selecting a 3D component must never leak its gold selection state into catalog thumbnails.
     await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
     await page.locator('[data-hw-pick="left"]').evaluate(el=>el.click());
-    const leakedSelection=await page.locator('.shp svg[data-hw-thumbnail]').evaluateAll(nodes=>nodes.filter(n=>n.querySelector('.hw-part.selected')).length);
+    const leakedSelection=await page.locator('.hw-room-library-card svg[data-hw-thumbnail]').evaluateAll(nodes=>nodes.filter(n=>n.querySelector('.hw-part.selected')).length);
     if(leakedSelection)throw new Error('3D selected-part highlight leaked into '+leakedSelection+' library drawings');
     // A 50x50 nightstand must expose both sides, top, base, optional back and drawers, with no timber-rod extra.
     const nightstandAudit=await page.evaluate(()=>{
