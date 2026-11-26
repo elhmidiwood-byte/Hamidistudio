@@ -1251,30 +1251,36 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='التصميم');if(!el)throw new Error('Design tab missing before catalog tests');el.click()});
     await page.waitForTimeout(180);
 
-    const categoryButtons=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip');
-    const categoryCount=await categoryButtons.count();
-    const seenNames=new Set(),duplicateNames=[];
-    let thumbnailDoors=0,templateCards=0;
-    for(let i=0;i<categoryCount;i++){
-      await categoryButtons.nth(i).evaluate(el=>el.click());
-      await page.waitForTimeout(60);
-      const cards=page.locator('.shp');
-      templateCards+=await cards.count();
-      const names=await cards.locator('span').allTextContents();
-      for(const name of names){if(seenNames.has(name))duplicateNames.push(name);seenNames.add(name)}
-      thumbnailDoors+=await cards.locator('svg[data-hw-thumbnail]').evaluateAll(nodes=>nodes.filter(n=>Number(n.dataset.hwThumbDoorCount)>0).length);
-    }
-    if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker missing after category changes');
-    if(templateCards<45) throw new Error('Unit library unexpectedly small: '+templateCards);
-    if(duplicateNames.length) throw new Error('Duplicate catalog entries remain: '+duplicateNames.join(','));
-    if(thumbnailDoors<4) throw new Error('Door details are missing from catalog thumbnails: '+thumbnailDoors);
-    // Catalog category behaves as an accordion: clicking the active label hides its cards.
-    const activeCategory=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip').first();
-    await activeCategory.evaluate(el=>el.click());await page.waitForTimeout(60);
-    await activeCategory.evaluate(el=>el.click());await page.waitForTimeout(80);
-    if(await page.locator('.shg').count())throw new Error('Active catalog category did not collapse');
-    await activeCategory.evaluate(el=>el.click());await page.waitForTimeout(80);
-    if(!(await page.locator('.shg .shp').count()))throw new Error('Catalog category did not expand again');
+    // Legacy unit details must no longer duplicate the catalog above the dimensions.
+    await page.evaluate(()=>{S.room=S.room||{};S.room.view=false;sv();r()});
+    await page.waitForTimeout(120);
+    const legacyPickerAudit=await page.evaluate(()=>({
+      oldCatalog:!![...document.querySelectorAll('#m h3')].find(x=>x.textContent.includes('اختار شكل الوحدة')),
+      addButtons:[...document.querySelectorAll('#m button')].filter(x=>x.textContent.includes('إضافة وحدة')).length,
+      toolbar:!!document.querySelector('#m .hw-units-toolbar'),
+      dimensions:!!document.querySelector('#m .hw-unit-dimensions')
+    }));
+    if(legacyPickerAudit.oldCatalog||!legacyPickerAudit.toolbar||!legacyPickerAudit.addButtons||!legacyPickerAudit.dimensions)
+      throw new Error('Legacy details page must show one add action and one dimensions panel, not a duplicate catalog: '+JSON.stringify(legacyPickerAudit));
+    await page.locator('#m .hw-units-toolbar button').click();
+    await page.waitForTimeout(100);
+    if(!(await page.locator('#pv .hw-room-panel .hw-rflow-grid').count()))throw new Error('Add unit must open the dedicated room category step');
+    const categoryIndex=await page.evaluate(()=>CAT.findIndex(c=>c[1].includes('وحدة أرضية ضلفتين')));
+    await page.locator('#pv .hw-room-panel .hw-rflow-grid button').nth(categoryIndex).click();
+    await page.waitForTimeout(80);
+    const sequentialPickerAudit=await page.evaluate(()=>({
+      categoryStep:S.room.uiStep,
+      shapes:document.querySelectorAll('#pv .hw-room-library-card').length,
+      categoryList:document.querySelectorAll('#pv .hw-rflow-grid').length,
+      labeledShapes:document.querySelectorAll('#pv .hw-room-library-card svg').length
+    }));
+    if(sequentialPickerAudit.categoryStep!=='shapes'||!sequentialPickerAudit.shapes||sequentialPickerAudit.categoryList)
+      throw new Error('Choosing a category must replace the list with only its unit shapes: '+JSON.stringify(sequentialPickerAudit));
+    await page.evaluate(()=>rmBackToRoom());
+    await page.waitForTimeout(80);
+    await page.evaluate(()=>{S.room.view=false;sv();r()});
+    await page.waitForTimeout(100);
+    if(!(await page.locator('#m .hw-unit-dimensions').count()))throw new Error('Returning to unit details must restore the dimension editor');
     // Selecting a 3D component must never leak its gold selection state into catalog thumbnails.
     await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
     await page.locator('[data-hw-pick="left"]').evaluate(el=>el.click());
