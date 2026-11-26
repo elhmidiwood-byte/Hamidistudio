@@ -1992,6 +1992,32 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     console.log('ROOM_DIMENSIONS_LINKED_PARTS_REGRESSION '+JSON.stringify(linkedDimensions));
 
 
+
+    // Regression: unit selection and room settings must be adjacent, with one source of room dimensions.
+    await page.evaluate(()=>{
+      const name=CAT[0][1][0];S.tab='u';S.u=[nu(name,TPL[name])];S.sel=0;
+      S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.p={};S.room.W=420;S.room.L=310;S.room.H=275;
+      S.room.wallColor='#d8d0c2';S.room.floorColor='#806448';rmSel='0:0';sv();r();
+    });
+    await page.waitForFunction(()=>!!document.querySelector('#pv .hw-design-panel-v4 .hw-design-unit-picker')&&!!document.querySelector('#pv .hw-design-panel-v4 .hw-design-room-settings'));
+    const roomLayoutAudit=await page.evaluate(()=>{
+      const panel=document.querySelector('#pv .hw-design-panel-v4'),unit=panel?.querySelector('.hw-design-unit-picker'),room=panel?.querySelector('.hw-design-room-settings');
+      return {unitCard:!!unit,roomCard:!!room,unitHeading:unit?.innerText.includes('اختيار وحدة'),roomHeading:room?.innerText.includes('إعدادات الغرفة'),
+        dimensions:room?.querySelectorAll('input[type=number]').length||0,colors:room?.querySelectorAll('input[type=color]').length||0,
+        duplicateDimensionMenus:panel?.querySelectorAll('.hw-room-dim-menu').length??-1,
+        duplicateTopbarAdd:[...document.querySelectorAll('.hw-design-topbar button')].some(b=>b.textContent.includes('إضافة وحدة')),
+        gridColumns:getComputedStyle(panel).gridTemplateColumns};
+    });
+    if(!roomLayoutAudit.unitCard||!roomLayoutAudit.roomCard||!roomLayoutAudit.unitHeading||!roomLayoutAudit.roomHeading||
+       roomLayoutAudit.dimensions!==3||roomLayoutAudit.colors!==2||roomLayoutAudit.duplicateDimensionMenus!==0||roomLayoutAudit.duplicateTopbarAdd)
+      throw new Error('Unit picker and room settings must be side by side with unique dimensions and both room finish controls: '+JSON.stringify(roomLayoutAudit));
+    await page.locator('#pv .hw-design-room-settings input[aria-label="لون الحيطان"]').evaluate(el=>{el.value='#c9d4df';el.dispatchEvent(new Event('input',{bubbles:true}))});
+    await page.locator('#pv .hw-design-room-settings input[aria-label="لون الأرضية"]').evaluate(el=>{el.value='#6e563f';el.dispatchEvent(new Event('input',{bubbles:true}))});
+    const roomColors=await page.evaluate(()=>({wall:S.room.wallColor,floor:S.room.floorColor,state:window.hwRoom3dState?.()}));
+    if(roomColors.wall!=='#c9d4df'||roomColors.floor!=='#6e563f'||roomColors.state?.wallColor!=='#c9d4df'||roomColors.state?.floorColor!=='#6e563f')
+      throw new Error('Room wall/floor color controls must update the persisted room and 3D renderer state: '+JSON.stringify(roomColors));
+    console.log('ROOM_SETUP_LAYOUT_AND_FINISH_REGRESSION '+JSON.stringify({roomLayoutAudit,colors:{wall:roomColors.wall,floor:roomColors.floor}}));
+
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
