@@ -243,8 +243,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(catalogParityAudit.categories!==10||catalogParityAudit.templateCount<180||catalogParityAudit.visibleCount!==catalogParityAudit.templateCount||catalogParityAudit.missing.length||catalogParityAudit.duplicates.length)
       throw new Error('Unit catalog parity failed: '+JSON.stringify(catalogParityAudit));
     const myUnitsLibraryAudit=await page.evaluate(()=>{
-      const key=HW_MY_UNITS_KEY,old={u:S.u,sel:S.sel,cat:S.cat,catOpen:S.catOpen,storage:localStorage.getItem(key),confirm:window.confirm};
+      const key=HW_MY_UNITS_KEY,old={u:S.u,sel:S.sel,cat:S.cat,catOpen:S.catOpen,roomView:S.room?.view,storage:localStorage.getItem(key),confirm:window.confirm};
       try{
+        if(S.room)S.room.view=false;
         S.u=[nu('وحدة اختبار وحداتي',{...TPL['وحدة أرضية ضلفتين'],w:123,drawers:2})];S.sel=0;
         U().hw3dDims={back:{width:77,height:66,depth:5}};
         hwMyUnitsSaveCurrent();
@@ -257,7 +258,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         window.confirm=()=>true;hwMyUnitsDelete(first.id);
         return {saved:true,visible,copiedDimensions,storedUnaffected,deleted:hwMyUnitsRead().length===0};
       }finally{
-        S.u=old.u;S.sel=old.sel;S.cat=old.cat;S.catOpen=old.catOpen;window.confirm=old.confirm;
+        S.u=old.u;S.sel=old.sel;S.cat=old.cat;S.catOpen=old.catOpen;if(S.room)S.room.view=old.roomView;window.confirm=old.confirm;
         if(old.storage===null)localStorage.removeItem(key);else localStorage.setItem(key,old.storage);
         sv();r();
       }
