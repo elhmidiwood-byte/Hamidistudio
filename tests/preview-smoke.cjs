@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   try {
-    await page.goto('http://127.0.0.1:4173/shahin-app-preview/index.html',{waitUntil:'networkidle',timeout:60000});
+    await page.goto('http://127.0.0.1:4173/index.html',{waitUntil:'networkidle',timeout:60000});
     if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
     await page.waitForFunction(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(Boolean),null,{timeout:15000});
     await page.waitForSelector('#hw-update-announcement', {timeout:15000});
