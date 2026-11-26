@@ -1807,7 +1807,7 @@ function hwArchiveImportFile(input){
 async function tArchive(){
  const all=(await hwArchiveAll()).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
  const current=all.find(x=>x.id===hwArchiveCurrentId);
- return `<div class="cd"><h3>الأرشيف والإعدادات</h3><div class="row" style="margin:8px 0"><button class="b" type="button" onclick="S.tab=&quot;p&quot;;r()">⚙ إعدادات الأسعار والتصنيع</button></div>
+ return `<div class="cd"><h3>الأرشيف والإعدادات</h3><div class="row" style="margin:8px 0"><button class="b" type="button" onclick="S.tab=&quot;p&quot;;r()">⚙ إعدادات الأسعار والتصنيع</button></div><div class="row" style="margin:8px 0;flex-wrap:wrap"><button class="b g2" type="button" onclick="hwOpenColors('r')">ألوان الحوائط والأرضيات</button><button class="b" type="button" onclick="hwOpenColors('u')">ألوان الوحدات</button></div>
  <p class="mu">كل مشروع بيتحفظ بكل الوحدات والتصميم وبيانات التقطيع والاستراتيجية والأسعار والتكاليف والعميل. الأرشيف محلي على الجهاز ده فقط، ومفيش تسجيل دخول أو رفع للسحابة.</p>
  <label>اسم المشروع<input id="hwArchiveName" value="${hwArchiveEsc(S.projectName||S.cl||'')}" placeholder="مثال: مطبخ أ/ أحمد"></label>
  <div class="row" style="margin-top:10px;flex-wrap:wrap">
@@ -4248,7 +4248,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 <script id="HW_DESIGN_POLISH_V2">
 (function(){
  if(window.__HW_DESIGN_POLISH_V2)return;window.__HW_DESIGN_POLISH_V2=true;
- const rp=[{n:'بيج دافئ',w:'#e9e3d7',f:'#98734f'},{n:'أوف وايت وخشب',w:'#f3efe7',f:'#b18a5e'},{n:'رمادي هادئ',w:'#d9dcda',f:'#77736c'},{n:'كريمي طبيعي',w:'#e8dcc8',f:'#a58a69'},{n:'زيتي راقٍ',w:'#d8ded1',f:'#756b50'},{n:'فحمي عصري',w:'#777773',f:'#4b4741'}];
+ const rp=[{n:'بيج دافئ',w:'#e9e3d7',f:'#98734f'},{n:'أوف وايت وخشب',w:'#f3efe7',f:'#b18a5e'},{n:'رمادي هادئ',w:'#d9dcda',f:'#77736c'},{n:'كريمي طبيعي',w:'#e8dcc8',f:'#a58a69'},{n:'زيتي راقٍ',w:'#d8ded1',f:'#756b50'},{n:'فحمي عصري',w:'#777773',f:'#4b4741'},{n:'سيراميك رخامي فاتح',w:'#e6e2dc',f:'#b9b5ad'},{n:'سيراميك رملي',w:'#d9c7a8',f:'#a88b67'},{n:'محيط أزرق هادئ',w:'#d6e3e8',f:'#668c9b'},{n:'محيط فيروزي',w:'#c6e0dc',f:'#4c8f8c'},{n:'محيط عميق',w:'#aabdc5',f:'#385d70'}];
  const up=[{n:'بلوط طبيعي',c:['#b58a5c','#785538','#d8b383']},{n:'جوز داكن',c:['#75513a','#493226','#a77c55']},{n:'بيج فاتح',c:['#d9c7aa','#aa967a','#eee2cf']},{n:'رمادي مودرن',c:['#9da09d','#666b69','#c9ccca']},{n:'أبيض دافئ',c:['#e9dfcd','#bcae99','#fff8eb']},{n:'أسود وخشب',c:['#4d4944','#292724','#817568']},{n:'عسلي',c:['#bd925d','#87613a','#e0b77e']},{n:'رمادي بيج',c:['#aaa092','#766e63','#d0c5b4']}];
  const room=()=>S.room||(S.room={W:400,L:300,H:270,p:{}}),uc=()=>Array.isArray(room().unitColors)&&room().unitColors.length===3?room().unitColors:['#a77b50','#735034','#d0a574'];
  const old=window.hwRoom3dState;if(typeof old==='function'&&!window.__HW_COLOR_STATE){window.__HW_COLOR_STATE=true;window.hwRoom3dState=function(){const x=old()||{};x.finish={...(x.finish||{}),colors:uc()};return x}}
