@@ -1928,7 +1928,6 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const name=CAT[0][1][0];S.u=[nu(name,TPL[name]),nu(name,TPL[name])];S.sel=0;
       S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.p={};rmSel='0:0';sv();r();
     });
-    page.once('dialog',dialog=>dialog.accept());
     await page.locator('.hw-room-panel .hw-rflow-clear').click();
     const clearAll=await page.evaluate(()=>({units:S.u.length,roomItems:window.hwRoom3dState?.().items?.length||0}));
     if(clearAll.units!==0||clearAll.roomItems!==0)
