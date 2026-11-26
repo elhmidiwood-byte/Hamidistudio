@@ -1140,7 +1140,7 @@ function rm3dMarkup(){
  const R=S.room||{W:400,L:300,H:270};
  return '<div class="hw-room-svg" data-room-scene style="position:relative;height:clamp(420px,76vh,900px);min-height:420px;overflow:hidden;background:#eee9df"><div data-room-canvas style="position:absolute;inset:0"></div>'+rmRoomSvgMarkup()+'<div class="hw-room-size-label">'+R.W+' × '+R.L+' × '+R.H+' سم</div><div class="hw-room-view-controls" role="group" aria-label="التحكم في معاينة الغرفة"><button type="button" data-room-control="zoom-out" aria-label="تصغير المعاينة" title="تصغير">−</button><button type="button" data-room-control="zoom-in" aria-label="تكبير المعاينة" title="تكبير">+</button><button type="button" data-room-control="home" aria-label="إعادة ضبط زاوية وحجم المعاينة" title="إعادة ضبط">↺</button><button type="button" data-room-control="toggle-doors" aria-label="إظهار أو إخفاء الضلف لعرض الداخل" title="عرض الداخل">'+(showDoors?'عرض الداخل':'إظهار الضلف')+'</button><button type="button" data-room-control="fullscreen" aria-label="تكبير مساحة المعاينة" title="ملء الشاشة">⛶</button></div><span style="display:none">'+R.W+' × '+R.L+' × '+R.H+' سم</span></div>';
 }
-window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),finish=window.hwGetRoomFinishData?.()||{key:'5085',texture:null,colors:['#a77b50','#735034','#d0a574']};return {W:R.W,L:R.L,H:R.H,selected:rmSel,finish,items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0},model=window.hwGetDesignModel?.(it.u),dims=model?.dimensions||{width:+it.u.w||60,height:+it.u.h||80,depth:+FD(it.u)||55};return {key:it.key,name:it.n,w:dims.width,h:dims.height,d:dims.depth,parts:model?.parts||[],floor:it.u.ty==='bed',wall:p.wall||'back',x:+p.x||0,y:+p.z||0,rotation:+p.rot||0,projectId:it.u.hwKitchenLayout?.projectId||null}})}};
+window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),finish=window.hwGetRoomFinishData?.()||{key:'5085',texture:null,colors:['#a77b50','#735034','#d0a574']};return {W:R.W,L:R.L,H:R.H,wallColor:R.wallColor||'#e9e3d7',floorColor:R.floorColor||'#d7cdbb',openings:(Array.isArray(R.openings)?R.openings:[]).map(o=>({...o})),selected:rmSel,finish,items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0},model=window.hwGetDesignModel?.(it.u),dims=model?.dimensions||{width:+it.u.w||60,height:+it.u.h||80,depth:+FD(it.u)||55};return {key:it.key,name:it.n,w:dims.width,h:dims.height,d:dims.depth,parts:model?.parts||[],floor:it.u.ty==='bed',wall:p.wall||'back',x:+p.x||0,y:+p.z||0,rotation:+p.rot||0,projectId:it.u.hwKitchenLayout?.projectId||null}})}};
 window.hwRoom3dSelect=key=>{rmSel=key;const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()};
 window.hwRoom3dCanPlace=(key,wall,along,height,rotation)=>rmCanPlace(key,wall,Math.max(0,+along||0),Math.max(0,+height||0),rotation);
 window.hwRoom3dMove=(key,wall,along,height,rotation)=>{const R=S.room||{},p=R.p?.[key],it=rmI().find(x=>x.key===key);if(!p||!it)return;const rot=Number.isFinite(+rotation)?((+rotation%360)+360)%360:(+p.rot||0),dims=rmDim(it),floor=dims.floor,nextWall=floor?'floor':(['back','front','left','right'].includes(wall)?wall:'back');let x=+along||0,z=Number.isFinite(+height)?+height:(+p.z||0);if(floor){const baseW=Math.max(1,+it.u.w||60),baseH=Math.max(1,+FD(it.u)||+it.u.d||200),swap=Math.abs(rot%180)===90,w=swap?baseH:baseW,h=swap?baseW:baseH;x=rmClamp(x,R.W-w);z=rmClamp(z,R.L-h)}else{const limit=(nextWall==='back'||nextWall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-dims.w)/2));x=Math.max(edge,Math.min(Math.max(edge,limit-dims.w-edge),x));z=rmClamp(z,R.H-dims.h);if(z<8)z=0}if(!rmCanPlace(key,nextWall,x,z,rot))return;p.rot=rot;p.wall=nextWall;p.x=x;p.z=z;p.manual=true;rmUpdatePlacement()};
@@ -3092,15 +3092,24 @@ function mount(root){
  scene.add(new THREE.HemisphereLight(0xffffff,0xb4a58d,2.1));
  const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-4,7,5);sun.castShadow=true;sun.shadow.mapSize.set(512,512);scene.add(sun);
  const mat=(color,rough=.82)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0});
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(state.W/100,state.L/100),mat(state.floorColor||'#98734f',.88));floor.rotation.x=-Math.PI/2;floor.position.set(state.W/200,0,state.L/200);floor.receiveShadow=true;scene.add(floor);
+ const tileCanvas=document.createElement('canvas');tileCanvas.width=tileCanvas.height=512;const tileCtx=tileCanvas.getContext('2d');tileCtx.fillStyle='#c9c0b3';tileCtx.fillRect(0,0,512,512);for(let ty=0;ty<4;ty++)for(let tx=0;tx<4;tx++){const x=tx*128,y=ty*128;tileCtx.fillStyle=state.floorColor||'#d7cdbb';tileCtx.fillRect(x+4,y+4,120,120);const glaze=tileCtx.createLinearGradient(x,y,x+128,y+128);glaze.addColorStop(0,'rgba(255,255,255,.24)');glaze.addColorStop(.55,'rgba(255,255,255,.04)');glaze.addColorStop(1,'rgba(70,58,43,.13)');tileCtx.fillStyle=glaze;tileCtx.fillRect(x+4,y+4,120,120);for(let n=0;n<22;n++){const px=x+12+((n*37+tx*17+ty*11)%104),py=y+12+((n*53+tx*13+ty*19)%104);tileCtx.fillStyle=n%2?'rgba(255,255,255,.055)':'rgba(75,65,54,.035)';tileCtx.fillRect(px,py,2+(n%3),1+(n%2));}}const tileMap=new THREE.CanvasTexture(tileCanvas);tileMap.colorSpace=THREE.SRGBColorSpace;tileMap.wrapS=THREE.RepeatWrapping;tileMap.wrapT=THREE.RepeatWrapping;tileMap.repeat.set(Math.max(.2,roomW/2.4),Math.max(.2,roomL/2.4));const floor=new THREE.Mesh(new THREE.PlaneGeometry(state.W/100,state.L/100),new THREE.MeshStandardMaterial({map:tileMap,roughness:.58,metalness:0}));floor.rotation.x=-Math.PI/2;floor.position.set(state.W/200,0,state.L/200);floor.receiveShadow=true;scene.add(floor);
  const wallMat=new THREE.MeshStandardMaterial({color:state.wallColor||'#e9e3d7',roughness:.92,side:THREE.DoubleSide});
  const wallMat2=new THREE.MeshStandardMaterial({color:state.wallColor||'#ded7c9',roughness:.92,side:THREE.DoubleSide});
  const wallObjects=[];
- const wall=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);wallObjects.push(o);return o};
- wall(state.W/100,state.H/100,.035,state.W/200,state.H/200,-.0175,wallMat);
- wall(state.W/100,state.H/100,.035,state.W/200,state.H/200,state.L/100+.0175,wallMat);
- wall(.035,state.H/100,state.L/100,-.0175,state.H/200,state.L/200,wallMat2);
- wall(.035,state.H/100,state.L/100,state.W/100+.0175,state.H/200,state.L/200,wallMat2);
+ const frameMat=mat('#eee5d7',.62),doorLeafMat=mat('#8b6747',.7),openingGlassMat=new THREE.MeshStandardMaterial({color:'#a9cfdf',roughness:.2,metalness:.08,transparent:true,opacity:.72});
+ const wall=(name,length,m,position,yaw)=>{
+  const shape=new THREE.Shape();shape.moveTo(0,0);shape.lineTo(length,0);shape.lineTo(length,roomH);shape.lineTo(0,roomH);shape.closePath();
+  const valid=(Array.isArray(state.openings)?state.openings:[]).filter(o=>o&&o.wall===name).map(o=>{const width=Math.min(Math.max(.3,length-.05),Math.max(.3,(+o.width||90)/100)),height=Math.min(roomH,Math.max(.5,(+o.height||(o.type==='window'?110:210))/100)),bottom=o.type==='window'?THREE.MathUtils.clamp((+o.sill||90)/100,0,Math.max(0,roomH-height)):0,worldAlong=THREE.MathUtils.clamp((+o.along||0)/100,0,Math.max(0,length-width)),along=(name==='front'||name==='left')?length-worldAlong-width:worldAlong;return {...o,width,height,bottom,top:bottom+height,along}});
+  valid.forEach(o=>{const hole=new THREE.Path();hole.moveTo(o.along,o.bottom);hole.lineTo(o.along,o.top);hole.lineTo(o.along+o.width,o.top);hole.lineTo(o.along+o.width,o.bottom);hole.closePath();shape.holes.push(hole)});
+  const group=new THREE.Group(),geometry=new THREE.ExtrudeGeometry(shape,{depth:.035,bevelEnabled:false,curveSegments:1}),panel=new THREE.Mesh(geometry,m);panel.position.z=-.035;panel.receiveShadow=true;panel.castShadow=true;group.add(panel);
+  const addBox=(w,h,d,x,y,z,material)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.005,w),Math.max(.005,h),Math.max(.005,d)),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh)};
+  valid.forEach(o=>{const z=.045,cx=o.along+o.width/2,cy=o.bottom+o.height/2;addBox(.04,o.height,.06,o.along+.02,cy,z,frameMat);addBox(.04,o.height,.06,o.along+o.width-.02,cy,z,frameMat);addBox(o.width,.04,.06,cx,o.top-.02,z,frameMat);if(o.type==='window'){addBox(o.width,.055,.075,cx,o.bottom+.0275,z,frameMat);addBox(o.width-.085,o.height-.085,.012,cx,cy,z+.012,openingGlassMat);addBox(.018,o.height-.1,.026,cx,cy,z+.026,frameMat);addBox(o.width-.08,.018,.026,cx,cy,z+.026,frameMat)}else{addBox(o.width-.085,o.height-.085,.022,cx,cy,z+.012,doorLeafMat);addBox(.018,.075,.026,o.along+o.width*.82,o.bottom+o.height*.52,z+.035,frameMat)}});
+  group.position.copy(position);group.rotation.y=yaw;scene.add(group);wallObjects.push(group);return group;
+ };
+ wall('back',roomW,wallMat,new THREE.Vector3(0,0,-.035),0);
+ wall('front',roomW,wallMat,new THREE.Vector3(roomW,0,roomL+.035),Math.PI);
+ wall('left',roomL,wallMat2,new THREE.Vector3(-.035,0,roomL),Math.PI/2);
+ wall('right',roomL,wallMat2,new THREE.Vector3(roomW+.035,0,0),-Math.PI/2);
  // Open the two camera-facing sides; keep the opposite perpendicular walls as an L-shaped room.
  const updateCameraSideWall=()=>{
   const dx=camera.position.x-state.W/200,dz=camera.position.z-state.L/200;
@@ -3822,6 +3831,86 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  if(typeof baseRoomState==='function')window.hwRoom3dState=function(){showDoors=S.hwShowDoors!==false;return baseRoomState.apply(this,arguments)};
 })();
 </script>
+
+<script id="HW_ROOM_OPENINGS_AND_REAL_ROOM_FINISH_V1">
+(function(){
+ if(window.__HW_ROOM_OPENINGS_AND_REAL_ROOM_FINISH_V1)return;
+ window.__HW_ROOM_OPENINGS_AND_REAL_ROOM_FINISH_V1=true;
+ const wallNames=[['back','الخلفية'],['right','اليمنى'],['front','الأمامية'],['left','اليسرى']];
+ const floorPresets=[['ivory','سيراميك عاجي 60×60','#d7cdbb'],['beige','سيراميك بيج رملي 60×60','#c5b397'],['greige','بورسلين جريج 60×60','#b9b5ad'],['stone','حجر طبيعي دافئ 60×60','#a99a84'],['grey','سيراميك رمادي فاتح 60×60','#bfc3c3'],['marble','رخام أبيض بعروق هادئة 60×60','#d9d6ce']];
+ const wallPresets=[['warm','أوف وايت دافئ','#e9e3d7'],['sand','بيج رملي','#d9cbb7'],['greige','جريج فاتح','#c9c2b7'],['grey','رمادي ضبابي','#d8dcdd'],['sage','أخضر مريمي هادئ','#cbd3c7']];
+ window.hwRoomSetPreset=function(which,key){
+  const R=S.room||(S.room={W:400,L:300,H:270,p:{}}),list=which==='floor'?floorPresets:wallPresets,item=list.find(x=>x[0]===key);if(!item)return;
+  if(which==='floor'){R.floorPreset=key;R.floorColor=item[2]}else{R.wallPreset=key;R.wallColor=item[2]}
+  sv();r();
+ };
+ window.hwRoomOpeningEditorHTML=function(){
+  const R=S.room||{},items=Array.isArray(R.openings)?R.openings:[];
+  const rows=items.map((o,i)=>{
+   const type=o.type==='window'?'window':'door',label=type==='window'?'شباك':'باب';
+   return '<article class="hw-room-opening-row"><div class="hw-room-opening-row-head"><b>'+label+' '+(i+1)+'</b><button type="button" aria-label="حذف '+label+'" onclick="hwRoomOpeningRemove('+i+')">حذف</button></div><div class="hw-room-opening-fields"><label>الحيطة<select onchange="hwRoomOpeningUpdate('+i+',\'wall\',this.value)">'+wallNames.map(w=>'<option value="'+w[0]+'" '+(o.wall===w[0]?'selected':'')+'>'+w[1]+'</option>').join('')+'</select></label><label>العرض (سم)<input type="number" min="30" step="1" value="'+(+o.width||90)+'" onchange="hwRoomOpeningUpdate('+i+',\'width\',this.value)"></label><label>الارتفاع (سم)<input type="number" min="50" step="1" value="'+(+o.height||(type==='window'?110:210))+'" onchange="hwRoomOpeningUpdate('+i+',\'height\',this.value)"></label><label>المسافة من طرف الحيطة (سم)<input type="number" min="0" step="1" value="'+(+o.along||0)+'" onchange="hwRoomOpeningUpdate('+i+',\'along\',this.value)"></label>'+(type==='window'?'<label>ارتفاع جلسة الشباك (سم)<input type="number" min="0" step="1" value="'+(+o.sill||90)+'" onchange="hwRoomOpeningUpdate('+i+',\'sill\',this.value)"></label>':'')+'</div></article>';
+  }).join('');
+  return '<details class="hw-room-opening-menu"><summary>الأبواب والشبابيك <small>إضافة وتعديل الفتحات في أي حائط</small></summary><div class="hw-room-opening-list">'+(rows||'<p class="hw-room-opening-empty">لم تتم إضافة أبواب أو شبابيك بعد.</p>')+'</div><div class="hw-room-opening-actions"><button type="button" onclick="hwRoomOpeningAdd(\'door\')">＋ إضافة باب</button><button type="button" onclick="hwRoomOpeningAdd(\'window\')">＋ إضافة شباك</button></div><small class="hw-room-opening-note">المقاسات بالسنتيمتر. يتم منع تداخل الفتحات وتحديث معاينة الغرفة مباشرة.</small></details>';
+ };
+ const collides=(a,b)=>{
+  const ax=+a.along||0,bx=+b.along||0,aw=+a.width||0,bw=+b.width||0,ab=a.type==='window'?(+a.sill||90):0,bb=b.type==='window'?(+b.sill||90):0,ah=+a.height||0,bh=+b.height||0;
+  return a.wall===b.wall&&ax<bx+bw&&bx<ax+aw&&ab<bb+bh&&bb<ab+ah;
+ };
+ window.hwRoomOpeningAdd=function(type){
+  const R=S.room||(S.room={W:400,L:300,H:270,p:{}});R.openings=Array.isArray(R.openings)?R.openings:[];
+  const kind=type==='window'?'window':'door',width=kind==='window'?120:90,height=kind==='window'?110:210,sill=kind==='window'?90:0;
+  let placed=null;
+  for(const wall of wallNames){const length=(wall[0]==='back'||wall[0]==='front'?+R.W:+R.L);for(let along=20;along<=length-width-10;along+=10){const candidate={type:kind,wall:wall[0],width,height,sill,along};if(!R.openings.some(o=>collides(candidate,o))){placed=candidate;break}}if(placed)break}
+  if(!placed){alert('لا توجد مساحة كافية لإضافة الفتحة بالمقاس الافتراضي. احذف فتحة أو غيّر مقاساتها أولاً.');return}
+  R.openings.push({...placed,id:'opening-'+Date.now().toString(36)});sv();r();
+ };
+ window.hwRoomOpeningUpdate=function(index,key,value){
+  const R=S.room||{},o=R.openings?.[index];if(!o||!['wall','type','width','height','along','sill'].includes(key))return;
+  const next={...o};
+  if(key==='wall'){if(!wallNames.some(w=>w[0]===value))return;next.wall=value}
+  else if(key==='type'){next.type=value==='window'?'window':'door';if(next.type==='door')next.sill=0;else if(!(+next.sill))next.sill=90}
+  else next[key]=Number(value);
+  const length=(next.wall==='back'||next.wall==='front'?+R.W:+R.L),width=Math.min(length,Math.max(30,Number(next.width)||90)),height=Math.min(+R.H,Math.max(50,Number(next.height)||100));
+  next.width=width;next.height=height;next.along=Math.max(0,Math.min(length-width,Number(next.along)||0));
+  next.sill=next.type==='window'?Math.max(0,Math.min(+R.H-height,Number(next.sill)||0)):0;
+  if(R.openings.some((other,i)=>i!==index&&collides(next,other))){alert('الفتحة تتداخل مع باب أو شباك آخر على نفس الحائط. غيّر موضعها أو مقاسها.');r();return}
+  R.openings[index]=next;sv();r();
+ };
+ window.hwRoomOpeningRemove=function(index){const R=S.room||{};if(!Array.isArray(R.openings))return;R.openings.splice(index,1);sv();r()};
+ const finishHTML=()=>{
+  const R=S.room||{};
+  return '<div class="hw-room-finish-presets"><label>نموذج الأرضية<select aria-label="نموذج الأرضية" onchange="hwRoomSetPreset(\'floor\',this.value)">'+floorPresets.map(x=>'<option value="'+x[0]+'" '+((R.floorPreset||'ivory')===x[0]?'selected':'')+'>'+x[1]+'</option>').join('')+'</select></label><label>نموذج الحوائط<select aria-label="نموذج الحوائط" onchange="hwRoomSetPreset(\'wall\',this.value)">'+wallPresets.map(x=>'<option value="'+x[0]+'" '+((R.wallPreset||'warm')===x[0]?'selected':'')+'>'+x[1]+'</option>').join('')+'</select></label></div>';
+ };
+ const base=window.rmPanelHTML;
+ if(typeof base==='function')window.rmPanelHTML=function(){
+  let html=base.apply(this,arguments);
+  if((S.room?.uiStep||'room')==='room'&&html.includes('class="hw-design-room-settings"')){
+   const start=html.indexOf('class="hw-design-room-settings"'),end=html.indexOf('</details></section>',start);
+   if(end>=0)html=html.slice(0,end+10)+finishHTML()+window.hwRoomOpeningEditorHTML()+html.slice(end+10);
+  }
+  return html;
+ };
+})();
+</script>
+<style id="HW_ROOM_OPENINGS_AND_REAL_ROOM_FINISH_V1_STYLE">
+.hw-room-opening-menu{margin-top:10px;padding:10px;border:1px solid #e3d8c8;border-radius:11px;background:#fffdf8}
+.hw-room-opening-menu>summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer;font-size:12px;font-weight:800;color:#57452e;list-style:none}
+.hw-room-opening-menu>summary::-webkit-details-marker{display:none}
+.hw-room-opening-menu>summary:after{content:"＋";color:#9b7842}
+.hw-room-opening-menu>summary small{font-size:10px;font-weight:500;color:#897b68}
+.hw-room-opening-row{margin-top:10px;padding:10px;border:1px solid #eee5d8;border-radius:9px;background:#faf7f0}
+.hw-room-opening-row-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:#5a4933}
+.hw-room-opening-row-head button,.hw-room-opening-actions button{border:1px solid #d7c8b1;border-radius:8px;padding:7px 10px;background:#fff;color:#6c5332;font-size:11px;font-weight:700}
+.hw-room-opening-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hw-room-opening-fields label{display:flex;flex-direction:column;gap:4px;font-size:10px;font-weight:700;color:#786b58}
+.hw-room-opening-fields input,.hw-room-opening-fields select,.hw-room-finish-presets select{min-width:0;width:100%;min-height:36px;border:1px solid #ded4c4;border-radius:8px;background:#fff;padding:6px 8px;font:inherit;font-size:11px}
+.hw-room-opening-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.hw-room-opening-empty,.hw-room-opening-note{font-size:10px;color:#887b69;line-height:1.6}
+.hw-room-opening-note{display:block;margin-top:8px}
+.hw-room-finish-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
+.hw-room-finish-presets label{display:flex;flex-direction:column;gap:4px;font-size:10px;font-weight:700;color:#786b58}
+@media(max-width:520px){.hw-room-opening-fields,.hw-room-finish-presets{grid-template-columns:minmax(0,1fr)}}
+</style>
 </body>
 </html>
 
