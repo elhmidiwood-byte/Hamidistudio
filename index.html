@@ -1056,9 +1056,9 @@ function rmRoomSvgMarkup(){
  const pts=a=>a.map(v=>{const p=project(v[0],v[1],v[2]||0);return p.map(n=>n.toFixed(1)).join(',')}).join(' ');
  const poly=(a,fill,stroke='#806d54',sw=1)=>'<polygon points="'+pts(a)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
  let out='<svg class="hw-room-svg-fallback" data-room-svg-fallback viewBox="0 0 760 500" role="img" aria-label="معاينة الغرفة ثلاثية الأبعاد">';
- out+=poly([[0,0,0],[W,0,0],[W,L,0],[0,L,0]],'#cfc7ba','#a89b87',1.5);
- out+=poly([[0,0,0],[W,0,0],[W,0,H],[0,0,H]],'#eee9df','#b9ad9c',1.5);
- out+=poly([[W,0,0],[W,L,0],[W,L,H],[W,0,H]],'#e5dfd4','#b9ad9c',1.5);
+ out+=poly([[0,0,0],[W,0,0],[W,L,0],[0,L,0]],R.floorColor||'#cfc7ba','#a89b87',1.5);
+ out+=poly([[0,0,0],[W,0,0],[W,0,H],[0,0,H]],R.wallColor||'#eee9df','#b9ad9c',1.5);
+ out+=poly([[W,0,0],[W,L,0],[W,L,H],[W,0,H]],R.wallColor||'#e5dfd4','#b9ad9c',1.5);
  out+=poly([[0,0,0],[W,0,0],[W,0,5],[0,0,5]],'#c5b9a7','none',0);
  out+=poly([[W,0,0],[W,L,0],[W,L,5],[W,0,5]],'#b9ad9c','none',0);
  I.forEach((it,i)=>{
@@ -3037,9 +3037,9 @@ function mount(root){
  scene.add(new THREE.HemisphereLight(0xffffff,0xb4a58d,2.1));
  const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-4,7,5);sun.castShadow=true;sun.shadow.mapSize.set(512,512);scene.add(sun);
  const mat=(color,rough=.82)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0});
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(state.W/100,state.L/100),mat('#98734f',.88));floor.rotation.x=-Math.PI/2;floor.position.set(state.W/200,0,state.L/200);floor.receiveShadow=true;scene.add(floor);
- const wallMat=new THREE.MeshStandardMaterial({color:'#e9e3d7',roughness:.92,side:THREE.DoubleSide});
- const wallMat2=new THREE.MeshStandardMaterial({color:'#ded7c9',roughness:.92,side:THREE.DoubleSide});
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(state.W/100,state.L/100),mat(state.floorColor||'#98734f',.88));floor.rotation.x=-Math.PI/2;floor.position.set(state.W/200,0,state.L/200);floor.receiveShadow=true;scene.add(floor);
+ const wallMat=new THREE.MeshStandardMaterial({color:state.wallColor||'#e9e3d7',roughness:.92,side:THREE.DoubleSide});
+ const wallMat2=new THREE.MeshStandardMaterial({color:state.wallColor||'#ded7c9',roughness:.92,side:THREE.DoubleSide});
  const wallObjects=[];
  const wall=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);wallObjects.push(o);return o};
  wall(state.W/100,state.H/100,.035,state.W/200,state.H/200,-.0175,wallMat);
@@ -3674,6 +3674,85 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 .hw-room-panel-v3 .hw-room-actions{display:flex;gap:7px;flex-wrap:wrap}
 .hw-room-panel-v3 .hw-room-actions button{flex:1;min-height:36px;border:1px solid #e5dccd;border-radius:8px;background:#fff;color:#64543d;font-size:11px}
 @media(max-width:600px){.hw-room-panel-v3{padding:11px!important;gap:10px!important}.hw-room-panel-v3 .hw-room-library-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.hw-room-panel-v3 .hw-room-library-card{min-height:118px!important;padding:7px!important}.hw-room-panel-v3 .hw-room-library-card svg{height:72px!important;max-height:72px!important}.hw-room-panel-v3 .hw-room-dims,.hw-room-panel-v3 .hw-rflow-dims{gap:5px!important}.hw-room-panel-v3 input{font-size:12px!important}}
+</style>
+<script id="HW_DESIGN_LAYOUT_ROOM_SETTINGS_V4">
+(function(){
+ if(window.__hwDesignLayoutRoomSettingsV4)return;
+ window.__hwDesignLayoutRoomSettingsV4=true;
+ const baseState=window.hwRoom3dState;
+ if(typeof baseState==='function')window.hwRoom3dState=function(){
+  const state=baseState()||{},room=S.room||{};
+  state.wallColor=room.wallColor||'#e9e3d7';
+  state.floorColor=room.floorColor||'#98734f';
+  return state;
+ };
+ window.rmSetRoomColor=function(which,value){
+  if(!['wallColor','floorColor'].includes(which)||!/^#[0-9a-f]{6}$/i.test(String(value)))return;
+  S.room=S.room||{};S.room[which]=value;sv();
+  requestAnimationFrame(()=>window.hwRoom3dRefresh?.());
+ };
+ const original=window.rmPanelHTML;
+ if(typeof original!=='function')return;
+ window.rmPanelHTML=function(){
+  const raw=original();
+  const open='<div class="hw-room-panel hw-room-panel-v3">';
+  const start=raw.indexOf(open);
+  if(start<0)return raw;
+  let inner=raw.slice(start+open.length);
+  if(inner.endsWith('</div>'))inner=inner.slice(0,-6);
+  let actions='';
+  const actionsStart=inner.indexOf('<div class="hw-room-actions">');
+  if(actionsStart>=0){
+   const actionsEnd=inner.indexOf('</div>',actionsStart);
+   if(actionsEnd>=0){actions=inner.slice(actionsStart,actionsEnd+6);inner=inner.slice(0,actionsStart)+inner.slice(actionsEnd+6)}
+  }
+  const dimsStart=inner.indexOf('<details class="hw-room-dim-menu">');
+  if(dimsStart>=0){
+   const dimsEnd=inner.indexOf('</details>',dimsStart);
+   if(dimsEnd>=0)inner=inner.slice(0,dimsStart)+inner.slice(dimsEnd+10);
+  }
+  inner=inner.replace('＋ إضافة وحدة','＋ اختيار وحدة');
+  const R=S.room||(S.room={W:400,L:300,H:270,p:{}});
+  const settings=`<section class="hw-design-room-settings"><div class="hw-design-card-head"><b>إعدادات الغرفة</b><small>الأبعاد والتشطيب</small></div><div class="hw-design-room-dims"><label>العرض (سم)<input type="number" min="100" value="${+R.W||400}" onchange="rmSetDim('W',this.value)"></label><label>الطول (سم)<input type="number" min="100" value="${+R.L||300}" onchange="rmSetDim('L',this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="${+R.H||270}" onchange="rmSetDim('H',this.value)"></label></div><div class="hw-design-color-row"><label><span>لون الحيطان</span><input aria-label="لون الحيطان" type="color" value="${R.wallColor||'#e9e3d7'}" oninput="rmSetRoomColor('wallColor',this.value)"></label><label><span>لون الأرضية</span><input aria-label="لون الأرضية" type="color" value="${R.floorColor||'#98734f'}" oninput="rmSetRoomColor('floorColor',this.value)"></label></div></section>`;
+  const unitHead='<div class="hw-design-card-head"><b>اختيار وحدة</b><small>اختار القسم والشكل والمقاسات</small></div>';
+  return '<div class="hw-room-panel hw-room-panel-v3 hw-design-panel-v4"><section class="hw-design-unit-picker">'+unitHead+inner+'</section>'+settings+(actions?'<div class="hw-design-camera-row">'+actions+'</div>':'')+'</div>';
+ };
+})();
+</script>
+<style id="HW_DESIGN_LAYOUT_ROOM_SETTINGS_V4_STYLE">
+.hw3d-real:has(.hw-room-panel){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:auto auto minmax(560px,76vh)!important;gap:12px!important}
+.hw3d-real:has(.hw-room-panel)>.hw3d-real-head{grid-column:1/-1!important;grid-row:1!important}
+.hw3d-real:has(.hw-room-panel)>.hw-room-panel{grid-column:1/-1!important;grid-row:2!important;display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr)!important;grid-template-rows:auto auto!important;align-items:start!important;gap:12px!important;max-height:none!important;overflow:visible!important;padding:13px!important;background:#f8f6f1!important}
+.hw3d-real:has(.hw-room-panel)>.hw3d-real-stage{grid-column:1/-1!important;grid-row:3!important;width:100%!important;height:76vh!important;min-height:560px!important;max-height:920px!important}
+.hw-design-unit-picker,.hw-design-room-settings{min-width:0;padding:14px;border:1px solid #e4dac9;border-radius:14px;background:linear-gradient(180deg,#fffefa,#f8f4ec);box-shadow:0 3px 12px #4937190a}
+.hw-design-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;padding-bottom:9px;border-bottom:1px solid #eee5d8}
+.hw-design-card-head b{font-size:14px;font-weight:800;color:#493a27}
+.hw-design-card-head small{font-size:10px;color:#968875}
+.hw-design-room-dims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hw-design-room-dims label,.hw-design-color-row label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:11px;font-weight:700;color:#75664f}
+.hw-design-room-dims input{width:100%;min-width:0;min-height:42px;padding:8px;border:1px solid #dcd1c0;border-radius:9px;background:white;color:#352d22;font:inherit}
+.hw-design-color-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.hw-design-color-row label{padding:9px;border:1px solid #e9e0d2;border-radius:10px;background:#fff}
+.hw-design-color-row input[type=color]{width:100%;height:38px;min-height:38px;padding:2px;border:1px solid #e4dacb;border-radius:7px;background:#fff;cursor:pointer}
+.hw-design-panel-v4 .hw-room-unit-list{margin:0}
+.hw-design-panel-v4 .hw-rm-add-main{margin-top:10px}
+.hw-design-panel-v4 .hw-rflow-grid,.hw-design-panel-v4 .hw-room-library-grid{margin-top:10px}
+.hw-design-panel-v4 .hw-design-camera-row{grid-column:1/-1}
+.hw-design-panel-v4 .hw-room-actions{display:flex;gap:7px;flex-wrap:wrap}
+.hw-design-panel-v4 .hw-room-actions button{flex:1;min-height:38px;border:1px solid #e5dccd;border-radius:9px;background:#fff;color:#64543d;font-size:11px}
+.hw-design-panel-v4 .hw-rm-step-title{margin-bottom:10px}
+.hw-design-panel-v4 .hw-rflow-preview{margin-top:10px}
+@media(max-width:850px){
+ .hw3d-real:has(.hw-room-panel){grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto minmax(340px,55vh)!important}
+ .hw3d-real:has(.hw-room-panel)>.hw-room-panel{grid-template-columns:minmax(0,1fr)!important;grid-row:2!important;padding:10px!important}
+ .hw3d-real:has(.hw-room-panel)>.hw3d-real-stage{grid-row:3!important;height:55vh!important;min-height:340px!important}
+ .hw-design-unit-picker,.hw-design-room-settings{padding:12px}
+}
+@media(max-width:520px){
+ .hw-design-room-dims{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .hw-design-room-dims input{min-height:39px;padding:6px;font-size:12px}
+ .hw-design-card-head{align-items:flex-start;flex-direction:column;gap:3px}
+}
 </style>
 </body>
 </html>
