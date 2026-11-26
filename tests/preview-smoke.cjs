@@ -245,7 +245,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const myUnitsLibraryAudit=await page.evaluate(()=>{
       const key=HW_MY_UNITS_KEY,old={u:S.u,sel:S.sel,cat:S.cat,catOpen:S.catOpen,roomView:S.room?.view,storage:localStorage.getItem(key),confirm:window.confirm};
       try{
-        if(S.room)S.room.view=false;
+        S.room=S.room||{};S.room.designWorkspaceSeen=true;S.room.view=false;
         S.u=[nu('وحدة اختبار وحداتي',{...TPL['وحدة أرضية ضلفتين'],w:123,drawers:2})];S.sel=0;
         U().hw3dDims={back:{width:77,height:66,depth:5}};
         hwMyUnitsSaveCurrent();
