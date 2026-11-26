@@ -2017,9 +2017,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.p={};S.room.W=420;S.room.L=310;S.room.H=275;
       S.room.wallColor='#d8d0c2';S.room.floorColor='#806448';rmSel='0:0';sv();r();
     });
-    await page.waitForFunction(()=>!!document.querySelector('#pv .hw-design-panel-v4 .hw-design-unit-picker')&&!!document.querySelector('#pv .hw-design-panel-v4 .hw-design-room-settings'));
+    await page.waitForFunction(()=>!!document.querySelector('#pv .hw-room-panel-v5 .hw-design-unit-picker')&&!!document.querySelector('#pv .hw-room-panel-v5 .hw-design-room-settings'));
     const roomLayoutAudit=await page.evaluate(()=>{
-      const panel=document.querySelector('#pv .hw-design-panel-v4'),unit=panel?.querySelector('.hw-design-unit-picker'),room=panel?.querySelector('.hw-design-room-settings');
+      const panel=document.querySelector('#pv .hw-room-panel-v5'),unit=panel?.querySelector('.hw-design-unit-picker'),room=panel?.querySelector('.hw-design-room-settings');
       return {unitCard:!!unit,roomCard:!!room,unitHeading:unit?.innerText.includes('اختيار وحدة'),roomHeading:room?.innerText.includes('إعدادات الغرفة'),
         dimensions:room?.querySelectorAll('input[type=number]').length||0,colors:room?.querySelectorAll('input[type=color]').length||0,
         duplicateDimensionMenus:panel?.querySelectorAll('.hw-room-dim-menu').length??-1,
