@@ -451,33 +451,29 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.cardsBeside||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
       throw new Error('Room studio must show a compact room list and a single add action, without an always-open duplicate library: '+JSON.stringify(roomStudioAudit));
-    // Exercise the new category → shape → dimensions → add flow.
-    await page.locator('.hw-room-panel .hw-rflow-btn').filter({hasText:'اختيار وحدة'}).click();
-    await page.locator('.hw-room-panel .hw-rflow-grid button').first().click();
-    const shapeCards=page.locator('.hw-room-panel .hw-room-library-card');
-    if(await shapeCards.count()<1)throw new Error('Choosing a unit category must reveal its shape cards.');
-    const firstShape=shapeCards.first();
-    if(await firstShape.locator('svg').count()<1)throw new Error('Unit shape cards must include a visual preview.');
-    await firstShape.click();
+    // Exercise the compact dropdown toolbar: category → shape → dimensions → add.
+    const pickerCategory=page.locator('.hw-room-panel .hw-design-select[aria-label="نوع الوحدة"]').first();
+    const pickerShape=page.locator('.hw-room-panel .hw-design-select[aria-label="شكل الوحدة"]').first();
+    if(await pickerCategory.count()!==1||await pickerShape.count()!==1)throw new Error('Unit picker must expose one category dropdown and one shape dropdown.');
+    await pickerCategory.selectOption({index:0});
+    await page.locator('.hw-room-panel .hw-design-select[aria-label="شكل الوحدة"]').first().selectOption({index:0});
     const draftInputs=page.locator('.hw-room-panel .hw-rflow-dims input');
-    if(await draftInputs.count()!==3)throw new Error('New unit step must ask for width, height and depth.');
+    if(await draftInputs.count()!==3)throw new Error('Unit picker must expose width, height and depth once.');
     await draftInputs.nth(0).fill('91');
-    await page.locator('.hw-room-panel .hw-rflow-btn.primary').click();
+    await page.locator('.hw-room-panel .hw-rflow-btn.primary').filter({hasText:'اختيار وحدة'}).click();
     const addedAudit=await page.evaluate(()=>({items:window.hwRoom3dState?.().items?.length||0,rows:document.querySelectorAll('.hw-room-unit-row').length,libraryOpen:!!document.querySelector('.hw-room-library-grid'),view:S.room?.view,step:S.room?.uiStep,tab:S.tab,panel:!!document.querySelector('#pv .hw-room-panel'),panelText:document.querySelector('#pv')?.innerText?.slice(0,350),unitNames:S.u.map(x=>x.n)}));
     if(addedAudit.items<1||addedAudit.rows<1||addedAudit.libraryOpen)throw new Error('Adding a unit must return to the room with a compact unit list: '+JSON.stringify(addedAudit));
-    // The pencil opens a focused unit preview/editor and returns to the room.
+    // The pencil opens a focused editor with dropdowns and linked dimensions.
     await page.locator('.hw-room-unit-row .hw-rflow-pen').last().click();
     const editAudit=await page.evaluate(()=>({preview:!!document.querySelector('.hw-room-panel .hw-rflow-preview svg'),dimensions:document.querySelectorAll('.hw-room-panel .hw-rflow-dims input').length,back:[...(document.querySelectorAll('.hw-room-panel button'))].some(x=>x.textContent.includes('الغرفة'))}));
-    if(!editAudit.preview||editAudit.dimensions!==3||!editAudit.back)throw new Error('Pencil must open a dedicated unit preview with editable dimensions and a room return: '+JSON.stringify(editAudit));
-    const changeShape=page.locator('.hw-room-panel .hw-rflow-btn').filter({hasText:'تغيير شكل الوحدة'});
-    if(await changeShape.count()!==1)throw new Error('Unit edit view must offer a focused shape-change action.');
-    await changeShape.click();
-    await page.locator('.hw-room-panel .hw-rflow-grid button').first().click();
-    await page.locator('.hw-room-panel .hw-room-library-card').first().click();
-    if(!(await page.locator('.hw-room-panel .hw-rflow-preview svg').count())||await page.locator('.hw-room-panel .hw-rflow-dims input').count()!==3)throw new Error('Choosing a replacement shape must return to the focused editor with dimensions.');
+    if(!editAudit.preview||editAudit.dimensions!==3||!editAudit.back)throw new Error('Pencil must open a focused unit editor with dimensions and a room return: '+JSON.stringify(editAudit));
+    const editCategory=page.locator('.hw-room-panel .hw-design-select[aria-label="نوع الوحدة"]').first();
+    await editCategory.selectOption({index:0});
+    await page.locator('.hw-room-panel .hw-design-select[aria-label="شكل الوحدة"]').first().selectOption({index:0});
+    if(!(await page.locator('.hw-room-panel .hw-rflow-preview svg').count())||await page.locator('.hw-room-panel .hw-rflow-dims input').count()!==3)throw new Error('Changing the unit dropdown shape must retain its preview and dimensions.');
     const editDimensions=page.locator('.hw-room-panel .hw-rflow-dims input');
     await editDimensions.nth(0).fill('111');await editDimensions.nth(1).fill('74');await editDimensions.nth(2).fill('60');
-    await page.locator('.hw-room-panel .hw-rflow-btn.primary').click();
+    await page.locator('.hw-room-panel .hw-rflow-btn.primary').filter({hasText:'حفظ التعديلات'}).click();
     const dimensionLinkAudit=await page.evaluate(()=>{
       const u=S.u[S.sel];u.hw3dDims={...(u.hw3dDims||{}),left:{height:62,depth:57},right:{height:60,depth:55}};const model=window.hwGetDesignModel(u),cuts=gen(u,S.sel),sides=model.parts.filter(p=>p.id==='left'||p.id==='right');
       const linked=sides.map(p=>{const row=cuts.find(x=>x.hwPartId===p.id);return !!row&&Math.abs(row.l-Math.max(p.height,p.depth))<.001&&Math.abs(row.w-Math.min(p.height,p.depth))<.001});
