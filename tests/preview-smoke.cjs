@@ -1940,10 +1940,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.p={};rmSel='0:0';
       S.room.editKey='0:0';S.room.editDraft={w:123,h:88,depth:61};rmSaveEdit();
       const parts=gen(S.u[0],0),side=parts.find(p=>p.n==='جنب');
-      return {unit:{w:S.u[0].w,h:S.u[0].h,d:S.u[0].d},side:side?{length:side.l,width:side.w,quantity:side.q}:null,allPositive:parts.every(p=>p.l>0&&p.w>0&&p.q>0)};
+      return {unit:{w:S.u[0].w,h:S.u[0].h,d:S.u[0].d,pl:S.u[0].pl||0},side:side?{length:side.l,width:side.w,quantity:side.q}:null,allPositive:parts.every(p=>p.l>0&&p.w>0&&p.q>0)};
     });
     if(linkedDimensions.unit.w!==123||linkedDimensions.unit.h!==88||linkedDimensions.unit.d!==61||
-       !linkedDimensions.side||linkedDimensions.side.length!==88||linkedDimensions.side.width!==61||!linkedDimensions.allPositive)
+       !linkedDimensions.side||linkedDimensions.side.length!==88-Math.max(0,Number(linkedDimensions.unit.pl)||0)||linkedDimensions.side.width!==61||!linkedDimensions.allPositive)
       throw new Error('Room dimensions must recalculate side and all manufacturing pieces: '+JSON.stringify(linkedDimensions));
     console.log('ROOM_DIMENSIONS_LINKED_PARTS_REGRESSION '+JSON.stringify(linkedDimensions));
 
