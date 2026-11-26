@@ -1821,6 +1821,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     desktopPage.on('pageerror',e=>desktopErrors.push(e.message));
     desktopPage.on('console',m=>{if(m.type()==='error')desktopErrors.push(m.text())});
     await desktopPage.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
+    await desktopPage.waitForFunction(()=>!!document.querySelector('#m')?.innerHTML.trim(),null,{timeout:15000});
+    // The first-page startup audit already verifies the splash lifecycle. Reveal the independently opened
+    // desktop test page after its app markup has rendered so the responsive checks measure the real layout.
+    await desktopPage.evaluate(()=>document.body.classList.add('hw-app-ready'));
     await desktopPage.waitForSelector('#m',{timeout:15000});
     await desktopPage.evaluate(()=>{S.u=[nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين'])];S.sel=0;S.room=S.room||{};S.room.view=true;sv();r()});
     await desktopPage.locator('.hw-design-topbar button').filter({hasText:'تفاصيل التصنيع'}).click();
