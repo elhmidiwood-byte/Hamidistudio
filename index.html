@@ -3094,11 +3094,37 @@ function mount(root){
  const wallMat=new THREE.MeshStandardMaterial({color:state.wallColor||'#e9e3d7',roughness:.92,side:THREE.DoubleSide});
  const wallMat2=new THREE.MeshStandardMaterial({color:state.wallColor||'#ded7c9',roughness:.92,side:THREE.DoubleSide});
  const wallObjects=[];
- const wall=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);wallObjects.push(o);return o};
- wall(state.W/100,state.H/100,.035,state.W/200,state.H/200,-.0175,wallMat);
- wall(state.W/100,state.H/100,.035,state.W/200,state.H/200,state.L/100+.0175,wallMat);
- wall(.035,state.H/100,state.L/100,-.0175,state.H/200,state.L/200,wallMat2);
- wall(.035,state.H/100,state.L/100,state.W/100+.0175,state.H/200,state.L/200,wallMat2);
+ const wall=(w,h,d,x,y,z,m)=>{const group=new THREE.Group(),o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;group.add(o);scene.add(group);wallObjects.push(group);return group};
+ const addDoorWall=(name,length,alongX,x,y,z,material)=>{
+  const group=new THREE.Group(),door=state.door&&state.door.wall===name?state.door:null,H=roomH,L=length;
+  const valid=door&&Number(door.width)>0&&Number(door.height)>0&&Number(door.width)<L&&Number(door.height)<H;
+  const width=valid?THREE.MathUtils.clamp(Number(door.width)/100,.5,L-.1):0;
+  const height=valid?THREE.MathUtils.clamp(Number(door.height)/100,.5,H-.1):0;
+  const start=valid?THREE.MathUtils.clamp(Number(door.offset||0)/100,0,L-width):0;
+  const add=(a,b,c,px,py,pz)=>{if(a<=.001||b<=.001||c<=.001)return;const mesh=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),material);mesh.position.set(px,py,pz);mesh.receiveShadow=true;group.add(mesh)};
+  const put=(a,b,c,along,up)=>alongX?add(a,b,c,x+along,y+up,z):add(c,b,a,x,y+up,z+along);
+  if(!valid)put(L,H,.035,L/2,H/2);
+  else{
+   put(start,H,.035,start/2,H/2);
+   put(L-start-width,H,.035,start+width+(L-start-width)/2,H/2);
+   put(width,H-height,.035,start+width/2,height+(H-height)/2);
+   const frame=mat('#f4eee3',.55),leaf=mat('#8a6240',.7),t=.045;
+   if(alongX){
+    const slab=new THREE.Mesh(new THREE.BoxGeometry(width-.035,height-.025,.025),leaf);slab.position.set(x+start+width/2,y+height/2,z);group.add(slab);
+    for(const xx of [start+t/2,start+width-t/2]){const q=new THREE.Mesh(new THREE.BoxGeometry(t,H>0?height:.1,.055),frame);q.position.set(x+xx,y+height/2,z);group.add(q)}
+    const q=new THREE.Mesh(new THREE.BoxGeometry(width,.045,.055),frame);q.position.set(x+start+width/2,y+height-.02,z);group.add(q);
+   }else{
+    const slab=new THREE.Mesh(new THREE.BoxGeometry(.025,height,width-.035),leaf);slab.position.set(x,y+height/2,z+start+width/2);group.add(slab);
+    for(const zz of [start+t/2,start+width-t/2]){const q=new THREE.Mesh(new THREE.BoxGeometry(.055,height,t),frame);q.position.set(x,y+height/2,z+zz);group.add(q)}
+    const q=new THREE.Mesh(new THREE.BoxGeometry(.055,.045,width),frame);q.position.set(x,y+height-.02,z+start+width/2);group.add(q);
+   }
+  }
+  scene.add(group);wallObjects.push(group);return group;
+ };
+ addDoorWall('back',roomW,true,0,0,-.0175,wallMat);
+ addDoorWall('front',roomW,true,0,0,roomL+.0175,wallMat);
+ addDoorWall('left',roomL,false,-.0175,0,0,wallMat2);
+ addDoorWall('right',roomL,false,roomW+.0175,0,0,wallMat2);
  // Open the two camera-facing sides; keep the opposite perpendicular walls as an L-shaped room.
  const updateCameraSideWall=()=>{
   const dx=camera.position.x-state.W/200,dz=camera.position.z-state.L/200;
@@ -3737,8 +3763,14 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   const state=baseState()||{},room=S.room||{};
   state.wallColor=room.wallColor||'#e9e3d7';
   state.floorColor=room.floorColor||'#98734f';
+  state.door=room.door||null;
   return state;
  };
+ window.hwSetRoomDoor=function(wall){if(!['back','front','left','right'].includes(wall))return;S.room=S.room||{};S.room.door={...(S.room.door||{width:90,height:210,offset:0}),wall};sv();window.hwRoom3dRefresh?.();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML()};
+ window.hwSetRoomDoorValue=function(key,value){if(!['width','height','offset'].includes(key))return;S.room=S.room||{};const d=S.room.door||(S.room.door={wall:'back',width:90,height:210,offset:0});d[key]=Math.max(0,Number(value)||0);sv();window.hwRoom3dRefresh?.()};
+ window.hwSelectMeasureWall=function(wall){if(!['back','front','left','right'].includes(wall))return;S.room.measureWall=wall;const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML()};
+ window.hwToggleRoomMeasures=function(){S.room.showMeasurements=S.room.showMeasurements===false;const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML()};
+ window.hwRoomMeasureRows=function(R,I){const wall=R.measureWall||'back',limit=(wall==='back'||wall==='front'?Number(R.W):Number(R.L)),items=I.filter(it=>R.p?.[it.key]?.wall===wall).map(it=>({name:it.n,x:Number(R.p[it.key].x)||0,w:Number(rmDim(it).w)||0})).sort((a,b)=>a.x-b.x);if(!items.length)return ['<p class="mu">مفيش وحدات على الجنب ده. طول الحيطة: '+limit+' سم.</p>'];const rows=[];let cursor=0;items.forEach(it=>{const gap=Math.max(0,it.x-cursor);rows.push('<div class="hw-room-measure-row"><span>المسافة قبل '+rmSafe(it.name)+'</span><b>'+Math.round(gap)+' سم</b></div>');rows.push('<div class="hw-room-measure-row"><span>عرض '+rmSafe(it.name)+'</span><b>'+Math.round(it.w)+' سم</b></div>');cursor=Math.max(cursor,it.x+it.w)});rows.push('<div class="hw-room-measure-row"><span>المسافة لنهاية الحيطة</span><b>'+Math.round(Math.max(0,limit-cursor))+' سم</b></div>');rows.unshift('<div class="hw-room-measure-total">إجمالي الجنب: '+limit+' سم</div>');return rows};
  window.rmSetRoomColor=function(which,value){
   if(!['wallColor','floorColor'].includes(which)||!/^#[0-9a-f]{6}$/i.test(String(value)))return;
   S.room=S.room||{};S.room[which]=value;sv();
@@ -3766,12 +3798,24 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   }
   inner=inner.replace('＋ إضافة وحدة','＋ اختيار وحدة');
   const R=S.room||(S.room={W:400,L:300,H:270,p:{}});
-  const settings=`<section class="hw-design-room-settings"><div class="hw-design-card-head"><b>إعدادات الغرفة</b><small>الأبعاد والتشطيب</small></div><div class="hw-design-room-dims hw-room-dims"><label>العرض (سم)<input type="number" min="100" value="${+R.W||400}" onchange="rmSetDim('W',this.value)"></label><label>الطول (سم)<input type="number" min="100" value="${+R.L||300}" onchange="rmSetDim('L',this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="${+R.H||270}" onchange="rmSetDim('H',this.value)"></label></div><div class="hw-design-color-row"><label><span>لون الحيطان</span><input aria-label="لون الحيطان" type="color" value="${R.wallColor||'#e9e3d7'}" oninput="rmSetRoomColor('wallColor',this.value)"></label><label><span>لون الأرضية</span><input aria-label="لون الأرضية" type="color" value="${R.floorColor||'#98734f'}" oninput="rmSetRoomColor('floorColor',this.value)"></label></div></section>`;
+  const settings=`<section class="hw-design-room-settings"><div class="hw-design-card-head"><b>إعدادات الغرفة</b><small>الأبعاد والتشطيب</small></div><div class="hw-design-room-dims hw-room-dims"><label>العرض (سم)<input type="number" min="100" value="${+R.W||400}" onchange="rmSetDim('W',this.value)"></label><label>الطول (سم)<input type="number" min="100" value="${+R.L||300}" onchange="rmSetDim('L',this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="${+R.H||270}" onchange="rmSetDim('H',this.value)"></label></div><div class="hw-design-color-row"><label><span>لون الحيطان</span><input aria-label="لون الحيطان" type="color" value="${R.wallColor||'#e9e3d7'}" oninput="rmSetRoomColor('wallColor',this.value)"></label><label><span>لون الأرضية</span><input aria-label="لون الأرضية" type="color" value="${R.floorColor||'#98734f'}" oninput="rmSetRoomColor('floorColor',this.value)"></label></div><div class="hw-room-door-settings"><b>باب الغرفة</b><div class="hw-door-wall-choices">${[['back','الخلفي'],['front','الأمامي'],['right','اليمين'],['left','الشمال']].map(([v,n])=>'<button type="button" class="'+((R.door?.wall||'back')===v?'on':'')+'" onclick="hwSetRoomDoor(\''+v+'\')">'+n+'</button>').join('')}</div><div class="hw-design-room-dims"><label>عرض الباب (سم)<input type="number" min="50" max="180" value="${R.door?.width||90}" onchange="hwSetRoomDoorValue('width',this.value)"></label><label>ارتفاع الباب (سم)<input type="number" min="180" max="240" value="${R.door?.height||210}" onchange="hwSetRoomDoorValue('height',this.value)"></label><label>بعده عن الركن (سم)<input type="number" min="0" value="${R.door?.offset||0}" onchange="hwSetRoomDoorValue('offset',this.value)"></label></div></div><div class="hw-room-measure-tools"><b>قياسات الحوائط</b><div class="hw-door-wall-choices">${[['back','الخلفي'],['front','الأمامي'],['right','اليمين'],['left','الشمال']].map(([v,n])=>'<button type="button" class="'+((R.measureWall||'back')===v?'on':'')+'" onclick="hwSelectMeasureWall(\''+v+'\')">'+n+'</button>').join('')}</div><button type="button" class="hw-rflow-btn" onclick="hwToggleRoomMeasures()">${R.showMeasurements===false?'إظهار القياسات':'إخفاء القياسات'}</button>${R.showMeasurements===false?'':'<div class="hw-room-measure-list">'+hwRoomMeasureRows(R,I).join('')+'</div>'}</div></section>`;
   const unitHead='<div class="hw-design-card-head"><b>اختيار وحدة</b><small>اختار القسم والشكل والمقاسات</small></div>';
   return '<div class="hw-room-panel hw-room-panel-v3 hw-design-panel-v4"><section class="hw-design-unit-picker">'+unitHead+inner+'</section>'+settings+(actions?'<div class="hw-design-camera-row">'+actions+'</div>':'')+'</div>';
  };
 })();
 </script>
+<style id="HW_ROOM_DOOR_MEASURE_V1_STYLE">
+.hw-room-door-settings,.hw-room-measure-tools{display:grid;gap:8px;margin-top:12px;padding:12px;border:1px solid #e8dfd0;border-radius:12px;background:#fffdf8}
+.hw-room-door-settings>b,.hw-room-measure-tools>b{font-size:13px;color:#51432f}
+.hw-door-wall-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.hw-door-wall-choices button{min-height:34px;border:1px solid #e4d9c7;border-radius:8px;background:#fff;color:#5c4b34;font-size:12px}
+.hw-door-wall-choices button.on{border-color:#a9824a;background:#f4ecdf;font-weight:700}
+.hw-room-measure-list{display:grid;gap:5px}
+.hw-room-measure-row,.hw-room-measure-total{display:flex;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:7px;background:#f5f1e9;font-size:12px;color:#62543f}
+.hw-room-measure-row b,.hw-room-measure-total{font-weight:800;font-variant-numeric:tabular-nums}
+.hw-room-measure-total{background:#eae1d2}
+.hw-room-open-colors{display:none!important}
+</style>
 <style id="HW_DESIGN_LAYOUT_ROOM_SETTINGS_V4_STYLE">
 .hw3d-real:has(.hw-room-panel){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:auto auto minmax(560px,76vh)!important;gap:12px!important}
 .hw3d-real:has(.hw-room-panel)>.hw3d-real-head{grid-column:1/-1!important;grid-row:1!important}
