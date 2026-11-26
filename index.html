@@ -460,7 +460,8 @@ function rmDraw(){
  I.forEach((a,i)=>{const A=rc[a.key];if(A.x<-.01||A.y<-.01||A.x+A.w>W+.01||A.y+A.h>L+.01)bad[a.key]=1;
   for(let j=i+1;j<I.length;j++)if(rmHit(A,rc[I[j].key])){bad[a.key]=1;bad[I[j].key]=1}});
  svg.setAttribute('viewBox',`${-pd} ${-pd} ${W+2*pd} ${L+2*pd}`);
- let s=`<rect x="0" y="0" width="${W}" height="${L}" fill="#fffdf9" stroke="#111" stroke-width="${fs*.25}"/>`;
+ const floor=R.floorColor||'#f3eadb';
+ let s=`<rect x="0" y="0" width="${W}" height="${L}" fill="${floor}" stroke="#111" stroke-width="${fs*.25}"/>`;
  for(let x=50;x<W;x+=50)s+=`<line x1="${x}" y1="0" x2="${x}" y2="${L}" stroke="#e0cfa6" stroke-width="${fs*.06}"/>`;
  for(let y=50;y<L;y+=50)s+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#e0cfa6" stroke-width="${fs*.06}"/>`;
  s+=`<text x="${W/2}" y="${-fs*.8}" font-size="${fs}" text-anchor="middle" fill="#6b5733">${W} سم</text><text transform="translate(${-fs*.8} ${L/2}) rotate(-90)" font-size="${fs}" text-anchor="middle" fill="#6b5733">${L} سم</text>`;
@@ -496,12 +497,19 @@ function rmBind(){
    if(nx<c.x+c.w&&nx+f.w>c.x){if(Math.abs(ny-(c.y+c.h))<5)ny=c.y+c.h;if(Math.abs(ny+f.h-c.y)<5)ny=c.y-f.h}});
   p.x=Math.max(0,Math.min(R.W-f.w,nx));p.y=Math.max(0,Math.min(R.L-f.h,ny));rmDraw();rmXY()};
  svg.onpointerup=()=>{if(rmDrag){rmDrag=null;sv()}}}
+function rmRoomColor(k,v){S.room[k]=v;sv();rmDraw()}
+function rmAddUnit(n){addT(n);rmCtl();rmDraw()}
 function tRoom(){const R=S.room=S.room||{W:400,L:300,p:{}};R.p=R.p||{};if(rmSel&&!R.p[rmSel])rmSel=null;
- return `<div class="cd"><h3>ترتيب الوحدات في الغرفة (منظر من فوق)</h3>
- <div class="g"><label>عرض الغرفة سم<input type="number" value="${R.W}" oninput="rmSetRoom('W',this.value)"></label><label>طول الغرفة سم<input type="number" value="${R.L}" oninput="rmSetRoom('L',this.value)"></label><label>&nbsp;<button class="b g2" onclick="rmAutoBtn()">ترتيب تلقائي</button></label></div>
- <div class="mu" style="margin:6px 0">اسحب أي وحدة لمكانها، وهتلزق في الحيطة وفي الوحدات اللي جنبها. لو عايز أكتر من وحدة من نفس النوع غيّر (عدد الوحدات) في تبويب الوحدات.</div>
+ const ci=Math.max(0,Math.min(CAT.length-1,+R.cat||0)),cat=CAT[ci];
+ return `<div class="cd hw-room-workspace">
+ <div class="hw-room-top"><div><h3>تصميم الغرفة</h3><p class="mu">اختار الوحدة واضبط مقاس الغرفة وألوانها من نفس المكان</p></div><button class="b g2" onclick="rmAutoBtn()">ترتيب تلقائي</button></div>
+ <div class="hw-room-settings">
+ <div class="hw-room-setting"><b>إعدادات الغرفة</b><div class="g"><label>العرض (سم)<input type="number" min="50" value="${R.W}" oninput="rmSetRoom('W',this.value)"></label><label>الطول (سم)<input type="number" min="50" value="${R.L}" oninput="rmSetRoom('L',this.value)"></label><label>لون الأرضية<input type="color" value="${R.floorColor||'#f3eadb'}" onchange="rmRoomColor('floorColor',this.value)"></label><label>لون الحائط<input type="color" value="${R.wallColor||'#e9e3d9'}" onchange="rmRoomColor('wallColor',this.value)"></label></div></div>
+ <div class="hw-room-setting"><b>اختار وحدة</b><div class="hw-room-cats">${CAT.map((c,i)=>`<button class="chip ${i===ci?'on':''}" onclick="S.room.cat=${i};sv();r()">${c[0]}</button>`).join('')}</div><div class="hw-room-units">${cat[1].map(n=>`<button class="hw-room-unit" data-unit="${n.replace(/"/g,'&quot;')}" onclick="rmAddUnit(this.dataset.unit)">${qprev(nu(n,TPL[n]))}<span>${n}</span><small>إضافة للغرفة</small></button>`).join('')}</div></div>
+ </div>
+ <div class="mu" style="margin:8px 0">اسحب الوحدات داخل الغرفة لتغيير مكانها. اضغط على أي وحدة لتعديل موضعها أو تدويرها، وتظهر الوحدات المتداخلة باللون الأحمر.</div>
  <div class="row np" id="rmch"></div><div id="rmc"></div>
- <svg id="rmv" style="width:100%;max-height:75vh;touch-action:none;background:#f6f0e1;border-radius:8px"></svg></div><div class="cd" id="rms"></div>`}
+ <div class="hw-room-canvas"><svg id="rmv" style="width:100%;max-height:75vh;touch-action:none;border-radius:12px"></svg></div></div><div class="cd" id="rms"></div>`}
 
 /* ===== طلب خامات من الحميدي (واتساب) ===== */
 const WA_NO='201013495803';
@@ -1573,7 +1581,27 @@ r();
 .shg{overflow:hidden;transition:max-height .2s ease,opacity .2s ease}
 .shp{min-height:148px}
 .hw-door-overlay{shape-rendering:geometricPrecision}
-</style></body>
+</style><style id="HW_ROOM_WORKSPACE_V2">
+.hw-room-workspace{padding:16px;border:1px solid #e4dacb;border-radius:16px;background:#fff}
+.hw-room-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.hw-room-top h3{margin:0 0 4px}.hw-room-top p{margin:0}
+.hw-room-settings{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.5fr);gap:12px;align-items:start}
+.hw-room-setting{min-width:0;padding:13px;border:1px solid #e9e1d5;border-radius:13px;background:#fcfaf6}
+.hw-room-setting>b{display:block;margin-bottom:10px;color:#493a27}
+.hw-room-setting .g{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.hw-room-setting input[type=color]{width:100%;height:39px;padding:3px;cursor:pointer}
+.hw-room-cats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.hw-room-units{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;max-height:290px;overflow:auto;padding:2px}
+.hw-room-unit{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:5px;min-width:0;min-height:112px;padding:7px;border:1px solid #e5dccd;border-radius:10px;background:#fff;color:#332b20;cursor:pointer}
+.hw-room-unit:hover{border-color:#b68b48;background:#faf5eb}
+.hw-room-unit svg{width:100%;height:66px;max-height:66px}
+.hw-room-unit span{font-size:12px;font-weight:700;text-align:center}
+.hw-room-unit small{font-size:10px;color:#8b6b37}
+.hw-room-canvas{margin-top:12px;padding:10px;border:1px solid #e5dccd;border-radius:13px;background:#f5f0e7;overflow:auto}
+@media(max-width:760px){.hw-room-settings{grid-template-columns:1fr}.hw-room-units{grid-template-columns:repeat(3,minmax(0,1fr));max-height:250px}.hw-room-workspace{padding:10px}.hw-room-top{align-items:flex-start}.hw-room-unit{min-height:100px}}
+@media(max-width:420px){.hw-room-units{grid-template-columns:repeat(2,minmax(0,1fr))}.hw-room-setting{padding:10px}}
+</style>
+</body>
 </html>
 
 <style id="HW_DESIGN_PAGE_LAYOUT_POLISH_V1">
