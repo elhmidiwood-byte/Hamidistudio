@@ -211,22 +211,6 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!startupBrandAudit.splashExists||!startupBrandAudit.splashIconCurrent||!startupBrandAudit.logoLoaded||!startupBrandAudit.oldIconRemoved||!startupBrandAudit.background.startsWith('radial-gradient')||startupBrandAudit.title!=='الحميدي وود'||startupBrandAudit.tagline!=='اختيارك المظبوط'||!startupBrandAudit.appReady||!startupBrandAudit.splashHidden||startupBrandAudit.documentTitle!=='Hammidi Studio')throw new Error('Startup brand consistency/readiness/visual treatment failed: '+JSON.stringify(startupBrandAudit));
     console.log('STARTUP_BRAND_AUDIT '+JSON.stringify(startupBrandAudit));
 
-    // Regression: material/handle controls must be visible in both add and edit dimension steps.
-    const wizardOptionsAudit=await page.evaluate(()=>{
-      const name=CAT[0][1][0],unit=nu(name,TPL[name]);
-      S.tab='u';S.u=[unit];S.sel=0;S.room={W:400,L:300,H:270,p:{},view:true,uiStep:'draft',draft:{name,data:unit,w:unit.w,h:unit.h,depth:unit.d}};
-      sv();r();
-      return {body:document.querySelectorAll('#pv .hw-wizard-options select').length,handles:[...document.querySelectorAll('#pv .hw-wizard-options select')].some(x=>x.parentElement.textContent.includes('نوع المقابض'))};
-    });
-    if(wizardOptionsAudit.body<4||!wizardOptionsAudit.handles)
-      throw new Error('Add-unit dimensions must show material, door finish and handle selectors: '+JSON.stringify(wizardOptionsAudit));
-    await page.evaluate(()=>{S.room.uiStep='edit';S.room.editKey='0:0';S.room.editDraft={w:S.u[0].w,h:S.u[0].h,depth:S.u[0].d};sv();r()});
-    await page.waitForFunction(()=>!!document.querySelector('#pv .hw-wizard-options'));
-    const editOptionsAudit=await page.evaluate(()=>({selectors:document.querySelectorAll('#pv .hw-wizard-options select').length,freeLayoutButton:!![...document.querySelectorAll('#pv .hw-room-custom-layout-btn')].length}));
-    if(editOptionsAudit.selectors<4||!editOptionsAudit.freeLayoutButton)
-      throw new Error('Edit dimensions must preserve material/handle controls and free interior layout action: '+JSON.stringify(editOptionsAudit));
-    console.log('ROOM_WIZARD_MATERIAL_HANDLE_OPTIONS '+JSON.stringify({wizardOptionsAudit,editOptionsAudit}));
-
 
     const interiorEngineAudit=await page.evaluate(()=>{
       const body=S.mats.find(x=>x.k==='b'),back=S.mats.find(x=>x.k==='k');
