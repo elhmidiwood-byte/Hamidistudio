@@ -4255,7 +4255,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   let html=base(),R=S.room||{},step=R.uiStep||'room';
   if(step==='draft'&&R.draft?.data){
    const options=window.hwRoomWizardOptionsHTML(R.draft.data,'draft');
-   const needle='<button class="hw-rflow-btn primary" onclick="rmSaveDraft()">';
+   const needle='<button type="button" class="hw-rflow-btn primary hw-rm-add-main" onclick="window.hwDesignConfirmAddUnit()">';
    if(html.includes(needle))html=html.replace(needle,options+needle);
   }else if(step==='edit'){
    const it=rmI().find(x=>x.key===R.editKey);if(it){
@@ -4311,7 +4311,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
    const it=rmI().find(x=>x.key===R.editKey);
    if(it){
     const u=it.u,button='<button type="button" class="hw-room-custom-layout-btn" onclick="hwEnableRoomFreeLayout(\''+String(it.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')">＋ تقسيم داخلي حر للقطعة</button>';
-    const custom=u.tree?frCard(u):button,save='<button class="hw-rflow-btn primary" onclick="rmSaveEdit()">حفظ التعديل</button>';
+    const custom=u.tree?frCard(u):button,save='<button type="button" class="hw-rflow-btn primary" onclick="rmSaveEdit()">حفظ التعديلات وتحديث التصميم والتقطيع</button>';
     if(html.includes(save))html=html.replace(save,custom+save);
    }
   }
