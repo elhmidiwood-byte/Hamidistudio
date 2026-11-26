@@ -227,7 +227,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Empty design workspace or duplicate controls regression: '+JSON.stringify(emptyWorkspaceAudit));
     const addTestUnit=async()=>{
       const categoryIndex=await page.evaluate(()=>CAT.findIndex(c=>c[1].includes('وحدة أرضية ضلفتين')));
-      await page.locator('.hw-rm-add-main').click();
+      await page.locator('.hw-room-preview-tools .hw-room-add-unit-top').click();
       if(await page.locator('.hw-wizard-category').count()<1)throw new Error('Add unit must open the category chooser as a separate step');
       await page.locator('.hw-wizard-category').nth(categoryIndex).click();
       if(!(await page.locator('.hw-wizard-shape').count()))throw new Error('Category selection must replace the category list with its shapes');
@@ -461,12 +461,20 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       return {stageFound:!!stage,panelFound:!!panel,stageTop:a?.top,panelBottom:b?.bottom,controlsAboveStage:!!a&&!!b&&a.top>=b.bottom-5,
         unitCard:!!unit,roomCard:!!settings,cardsBeside:!!unit&&!!settings&&Math.abs(unit.top-settings.top)<12&&Math.abs(unit.left-settings.left)>50,
         panelDirection:panel?getComputedStyle(panel).direction:null,roomList:!!panel?.querySelector('.hw-room-unit-list'),
-        noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:[...(panel?.querySelectorAll('button')||[])].some(x=>x.textContent.includes('إضافة وحدة'))};
+        noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:!!stage?.querySelector('.hw-room-preview-tools .hw-room-add-unit-top')};
     });
     if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.cardsBeside||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
       throw new Error('Room studio must show a compact room list and a single add action, without an always-open duplicate library: '+JSON.stringify(roomStudioAudit));
+    await page.locator('.hw-room-open-colors').click();
+    await page.locator('#hwRoomColors [data-mode="unit"]').click();
+    if(await page.locator('#hwRoomColors .hw-room-color-swatch').count()!==8||await page.locator('#hwRoomColors input[type="color"]').count()!==3)throw new Error('Unit color palette must show eight presets and three editable unit surfaces.');
+    await page.locator('#hwRoomColors .hw-room-color-swatch').first().click();
+    if(await page.evaluate(()=>!Array.isArray(S.room?.unitColors)||S.room.unitColors.length!==3))throw new Error('Choosing a unit color preset must persist three unit surface colors.');
+    await page.locator('#hwRoomColors [data-mode="room"]').click();
+    if(await page.locator('#hwRoomColors input[type="color"]').count()!==2)throw new Error('Room color palette must expose wall and floor colors.');
+    await page.locator('#hwRoomColors button').first().click();
     // Exercise the sequential wizard: add → category → shape → dimensions → preview.
-    await page.locator('.hw-room-panel .hw-rm-add-main').click();
+    await page.locator('.hw-room-preview-tools .hw-room-add-unit-top').click();
     if(await page.locator('.hw-wizard-category').count()<1)throw new Error('Add unit must open a dedicated category step.');
     await page.locator('.hw-wizard-category').first().click();
     if(!(await page.locator('.hw-wizard-shape').count()))throw new Error('Choosing a category must replace the chooser with its shapes.');
