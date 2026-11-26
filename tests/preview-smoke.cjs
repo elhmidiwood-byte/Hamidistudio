@@ -343,6 +343,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await page.locator('#m .shg').count())throw new Error('Legacy unit editor must not render a duplicate catalog');
     await page.waitForTimeout(100);
     if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker disappeared on a catalog design');
+    // Establish a deterministic door-bearing unit before checking the SVG door overlays.
+    await page.evaluate(()=>{applyTpl('وحدة أرضية ضلفتين');const u=U();u.doors=2;u.drawers=1;u.handle='normal';u.ao={};S.hwShowDoors=true;sv();r()});
+    await page.waitForTimeout(120);
     const doorCount=()=>page.locator('#pv [data-hw-part^="door"]').count();
     const overlaysBefore=await page.locator('#pv .hw-door-overlay').count();
     if(overlaysBefore===0) throw new Error('3D door outlines and handles are missing');
