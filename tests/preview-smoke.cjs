@@ -477,7 +477,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await editDimensions.nth(0).fill('111');await editDimensions.nth(1).fill('74');await editDimensions.nth(2).fill('60');
     await page.locator('.hw-room-panel .hw-rflow-btn.primary').click();
     const dimensionLinkAudit=await page.evaluate(()=>{
-      const u=S.u[S.sel],model=window.hwGetDesignModel(u),cuts=gen(u,S.sel),sides=model.parts.filter(p=>p.id==='left'||p.id==='right');
+      const u=S.u[S.sel];u.hw3dDims={...(u.hw3dDims||{}),left:{height:62,depth:57},right:{height:60,depth:55}};const model=window.hwGetDesignModel(u),cuts=gen(u,S.sel),sides=model.parts.filter(p=>p.id==='left'||p.id==='right');
       const linked=sides.map(p=>{const row=cuts.find(x=>x.hwPartId===p.id);return !!row&&Math.abs(row.l-Math.max(p.height,p.depth))<.001&&Math.abs(row.w-Math.min(p.height,p.depth))<.001});
       return {dimensions:model.dimensions,unit:{w:u.w,h:u.h,d:u.d,ty:u.ty,n:u.n,q:u.q},sideCount:sides.length,sides:sides.map(p=>({id:p.id,width:p.width,height:p.height,depth:p.depth,kind:p.kind})),allCutRows:cuts.map(x=>({n:x.n,l:x.l,w:x.w,q:x.q,id:x.hwPartId||null})),sideRows:cuts.filter(x=>x.hwPartId==='left'||x.hwPartId==='right').map(x=>({id:x.hwPartId,l:x.l,w:x.w,q:x.q,n:x.n})),namedSides:cuts.filter(x=>x.n==='جنب').map(x=>({l:x.l,w:x.w,q:x.q,hwPartId:x.hwPartId})),linked};
     });
