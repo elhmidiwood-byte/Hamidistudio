@@ -1921,7 +1921,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(deleteUi.rows!==1||deleteUi.deleteButtons!==1||!deleteUi.clearButton)
       throw new Error('Each room unit must have its own delete action and a clear-all action: '+JSON.stringify(deleteUi));
     await page.locator('.hw-room-panel .hw-rflow-delete').first().click();
-    const lastDelete=await page.evaluate(()=>({units:S.u.length,roomItems:window.hwRoom3dState?.().items?.length||0,empty:!!document.querySelector('.hw-rflow-empty')}));
+    const lastDelete=await page.evaluate(()=>({units:S.u.length,roomItems:window.hwRoom3dState?.().items?.length||0,empty:rmPanelHTML().includes('hw-rflow-empty')}));
     if(lastDelete.units!==0||lastDelete.roomItems!==0||!lastDelete.empty)
       throw new Error('Deleting the final unit must leave a valid empty room: '+JSON.stringify(lastDelete));
     await page.evaluate(()=>{
