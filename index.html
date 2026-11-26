@@ -3960,7 +3960,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  const base=window.rmPanelHTML;
  if(typeof base!=='function')return;
  window.rmPanelHTML=function(){
-  const R=S.room||(S.room={W:400,L:300,H:270,p:{}}),I=rmInit(),step=R.uiStep||'room';
+  const R=S.room||(S.room={W:400,L:300,H:270,p:{}}),I=rmInit();let step=R.uiStep||'room';if(!['room','edit'].includes(step)||(step==='edit'&&!R.editKey)){R.uiStep='room';step='room';}
   const currentCat=categoryIndex(R.pickerCategory??S.cat??0);
   const currentShape=shapeFor(currentCat,R.pickerShape);
   const pickerDims=R.pickerDims||pickerDefaults(currentShape);
