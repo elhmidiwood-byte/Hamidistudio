@@ -210,6 +210,19 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const startupBrandAudit=await page.evaluate(()=>{const splash=document.querySelector('#hw-startup-splash'),splashLogo=splash?.querySelector('img'),headerLogo=document.querySelector('#hl'),style=splash?getComputedStyle(splash):null;return {splashExists:!!splash,splashIconCurrent:!!splashLogo&&splashLogo.getAttribute('src')==='./pwa-icon.svg?v=22',logoLoaded:!!splashLogo&&splashLogo.complete&&splashLogo.naturalWidth>0,oldIconRemoved:!splashLogo?.getAttribute('src')?.endsWith('/icon.svg')&&splashLogo?.getAttribute('src')!=='./icon.svg',background:style?.backgroundImage||'',title:splash?.querySelector('strong')?.textContent||'',tagline:splash?.querySelector('span')?.textContent||'',appReady:document.body.classList.contains('hw-app-ready'),splashHidden:splash?.classList.contains('hw-startup-hidden')||false,documentTitle:document.title}});
     if(!startupBrandAudit.splashExists||!startupBrandAudit.splashIconCurrent||!startupBrandAudit.logoLoaded||!startupBrandAudit.oldIconRemoved||!startupBrandAudit.background.startsWith('radial-gradient')||startupBrandAudit.title!=='الحميدي وود'||startupBrandAudit.tagline!=='اختيارك المظبوط'||!startupBrandAudit.appReady||!startupBrandAudit.splashHidden||startupBrandAudit.documentTitle!=='Hammidi Studio')throw new Error('Startup brand consistency/readiness/visual treatment failed: '+JSON.stringify(startupBrandAudit));
     console.log('STARTUP_BRAND_AUDIT '+JSON.stringify(startupBrandAudit));
+
+    const interiorEngineAudit=await page.evaluate(()=>{
+      const body=S.mats.find(x=>x.k==='b'),back=S.mats.find(x=>x.k==='k');
+      const u={ty:'free',w:120,h:200,d:55,bm:body.id,km:back.id,back:1,tree:{k:'s',d:'h',a:100,A:{k:'c',c:'open',n:3},B:{k:'c',c:'drawers',n:2}}};
+      const model=hwGetDesignModel(u),cut=gen(u,0);
+      return {shelfMeshes:model.parts.filter(p=>/^رف \\d+$/.test(p.label)).length,drawerMeshes:model.parts.filter(p=>/^وش درج/.test(p.label)).length,
+        shelfCutQty:cut.filter(p=>p.n==='رف').reduce((s,p)=>s+p.q,0),drawerFrontQty:cut.filter(p=>p.n==='وش درج').reduce((s,p)=>s+p.q,0),
+        liveDressingCategory:CAT.some(c=>c[0]==='لايڤ دريسنج'&&c[1].includes('لايڤ دريسنج (تصميم حر)'))};
+    });
+    if(interiorEngineAudit.shelfMeshes!==3||interiorEngineAudit.drawerMeshes!==2||interiorEngineAudit.shelfCutQty!==3||interiorEngineAudit.drawerFrontQty!==2||!interiorEngineAudit.liveDressingCategory)
+      throw new Error('Custom interior shelves, drawers, cut quantities and Live Dressing category must stay synchronized: '+JSON.stringify(interiorEngineAudit));
+    console.log('CUSTOM_INTERIOR_ENGINE_AUDIT '+JSON.stringify(interiorEngineAudit));
+
     const initialDesignAudit=await page.evaluate(()=>({tab:[...document.querySelectorAll('#nv button')].find(x=>x.classList.contains('on'))?.textContent.trim(),room:!!document.querySelector('#pv .hw-room-svg[data-room-scene]'),topbar:!!document.querySelector('.hw-design-topbar')}));
     if(initialDesignAudit.tab!=='التصميم'||!initialDesignAudit.room||!initialDesignAudit.topbar)throw new Error('Design workspace must open by default with the room preview and compact controls: '+JSON.stringify(initialDesignAudit));
     // A previously visited manufacturing-details view with an empty project must recover to the room workspace.
