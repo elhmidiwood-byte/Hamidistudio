@@ -3570,6 +3570,15 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  window.rmChooseCategory=function(i){S.cat=Math.max(0,Math.min(CAT.length-1,+i||0));S.room.uiStep='shapes';sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML()};
  window.rmChooseShape=function(n){if(!TPL[n])return;const u=nu(n,TPL[n]);S.room.draft={name:n,data:u,w:+u.w||80,h:+u.h||72,depth:+u.d||55};S.room.uiStep='draft';sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML()};
  window.rmEditUnit=function(key){const it=rmI().find(x=>x.key===key);if(!it)return;rmSel=key;S.sel=it.i;S.room.editKey=key;S.room.editDraft={w:it.u.w||60,h:it.u.h||80,depth:FD(it.u)||55};S.room.uiStep='edit';sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML()};
+
+ window.rmEditChooseCategory=function(i){S.cat=Math.max(0,Math.min(CAT.length-1,+i||0));S.room.uiStep='edit-shapes';sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML()};
+ window.rmEditChooseShape=function(n){
+  const it=rmI().find(x=>x.key===S.room?.editKey);if(!it||!TPL[n])return;
+  const old=it.u,keep={};['bm','km','fm','q','acc','back','handle','wm','sm','am','gm'].forEach(k=>{if(old[k]!=null)keep[k]=old[k]});
+  const next=nu(n,TPL[n]);Object.assign(next,keep,{w:+old.w||+next.w,h:+old.h||+next.h,d:+old.d||+next.d});
+  S.u[it.i]=next;S.room.editDraft={w:next.w||60,h:next.h||80,depth:FD(next)||55};S.room.uiStep='edit';sv();
+  const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML();
+ };
  window.rmBackToRoom=function(){S.room.uiStep='room';S.room.editDraft=null;S.room.draft=null;S.room.view=true;sv();r()};
  window.rmSaveDraft=function(){
   const R=S.room,d=R?.draft;if(!d||!TPL[d.name])return;
