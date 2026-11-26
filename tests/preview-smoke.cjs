@@ -337,7 +337,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     }
     const swatchVisible=await page.locator('[data-hw-finish="5085"] .hw-f-chip').evaluate(el=>{const bg=getComputedStyle(el).backgroundImage;return !!bg&&bg!=='none'});
     if(!swatchVisible) throw new Error('Catalog wood finish swatch has no visible texture');
-    if(!(await page.locator('#pv svg pattern image').count())) throw new Error('3D material texture is missing');
+    const materialTexture=await page.evaluate(()=>window.hwGetRoomFinishData?.()?.texture||'');
+    if(typeof materialTexture!=='string'||materialTexture.length<100) throw new Error('3D material texture data is missing');
     await page.evaluate(()=>{S.cat=0;sv();r()});await page.waitForTimeout(80);
     if(await page.locator('#m .shg').count())throw new Error('Legacy unit editor must not render a duplicate catalog');
     await page.waitForTimeout(100);
