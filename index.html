@@ -459,7 +459,7 @@ function rmDraw(){
  const rc={},bad={};I.forEach(x=>rc[x.key]=rmRect(x,R.p[x.key]));
  I.forEach((a,i)=>{const A=rc[a.key];if(A.x<-.01||A.y<-.01||A.x+A.w>W+.01||A.y+A.h>L+.01)bad[a.key]=1;
   for(let j=i+1;j<I.length;j++)if(rmHit(A,rc[I[j].key])){bad[a.key]=1;bad[I[j].key]=1}});
- svg.setAttribute('viewBox',`${-pd} ${-pd} ${W+2*pd} ${L+2*pd}`);
+ const zoom=Math.max(.65,Math.min(1.6,+R.zoom||1)),vw=W+2*pd,vh=L+2*pd;svg.setAttribute('viewBox',`${-pd+(vw-vw/zoom)/2} ${-pd+(vh-vh/zoom)/2} ${vw/zoom} ${vh/zoom}`);
  const floor=R.floorColor||'#f3eadb';
  let s=`<rect x="0" y="0" width="${W}" height="${L}" fill="${floor}" stroke="${R.wallColor||'#d0c4b3'}" stroke-width="${fs*.25}"/>`;
  for(let x=50;x<W;x+=50)s+=`<line x1="${x}" y1="0" x2="${x}" y2="${L}" stroke="#e0cfa6" stroke-width="${fs*.06}"/>`;
@@ -499,6 +499,7 @@ function rmBind(){
   p.x=Math.max(0,Math.min(R.W-f.w,nx));p.y=Math.max(0,Math.min(R.L-f.h,ny));rmDraw();rmXY()};
  svg.onpointerup=()=>{if(rmDrag){rmDrag=null;sv()}}}
 function rmRoomColor(k,v){S.room[k]=v;sv();rmDraw()}
+function rmZoom(d){const R=S.room;R.zoom=d===0?1:Math.max(.65,Math.min(1.6,(+R.zoom||1)+d));sv();rmDraw()}
 function rmAddUnit(n){addT(n);rmCtl();rmDraw()}
 function tRoom(){
  const R=S.room=S.room||{W:400,L:300,p:{}};R.p=R.p||{};R.wallColor=R.wallColor||'#e9e2d6';R.floorColor=R.floorColor||'#f5eddf';if(rmSel&&!R.p[rmSel])rmSel=null;
@@ -510,7 +511,7 @@ function tRoom(){
  h+='</div></section><section class="cd hw-room-settings"><div class="hw-room-card-head"><div><h3>إعدادات الغرفة</h3><small>المقاسات والألوان بتتحدث مباشرة</small></div><span class="hw-room-step">02 / الغرفة</span></div>';
  h+='<div class="hw-room-dimensions"><label>عرض الغرفة <span>سم</span><input type="number" min="50" max="2000" value="'+R.W+'" oninput="rmSetRoom(\'W\',this.value)"></label><label>طول الغرفة <span>سم</span><input type="number" min="50" max="2000" value="'+R.L+'" oninput="rmSetRoom(\'L\',this.value)"></label></div>';
  h+='<div class="hw-room-colors"><label><span>لون الحائط</span><input aria-label="لون الحائط" type="color" value="'+R.wallColor+'" oninput="rmSetRoomColor(\'wallColor\',this.value)"></label><label><span>لون الأرضية</span><input aria-label="لون الأرضية" type="color" value="'+R.floorColor+'" oninput="rmSetRoomColor(\'floorColor\',this.value)"></label></div><button class="b g2 hw-room-auto" onclick="rmAutoBtn()">ترتيب الوحدات تلقائياً</button></section></div>';
- h+='<div class="cd hw-room-layout"><div class="hw-room-layout-head"><div><h3>معاينة توزيع الوحدات</h3><p class="mu">اسحب الوحدة لتغيير مكانها، أو اضغط عليها لتعديل المسافات والتدوير</p></div><span class="hw-room-step">03 / المعاينة</span></div><div class="row np" id="rmch"></div><div id="rmc"></div><svg id="rmv" style="width:100%;max-height:75vh;touch-action:none;background:'+R.wallColor+';border-radius:12px"></svg></div><div class="cd" id="rms"></div>';
+ h+='<div class="cd hw-room-layout"><div class="hw-room-layout-head"><div><h3>معاينة توزيع الوحدات</h3><p class="mu">اسحب الوحدة لتغيير مكانها، أو اضغط عليها لتعديل المسافات والتدوير</p></div><div class="hw-room-zoom"><button type="button" aria-label="تصغير" onclick="rmZoom(-.1)">−</button><button type="button" aria-label="إعادة الحجم" onclick="rmZoom(0)">100%</button><button type="button" aria-label="تكبير" onclick="rmZoom(.1)">＋</button></div><span class="hw-room-step">03 / المعاينة</span></div><div class="row np" id="rmch"></div><div id="rmc"></div><svg id="rmv" style="width:100%;max-height:75vh;touch-action:none;background:'+R.wallColor+';border-radius:12px"></svg></div><div class="cd" id="rms"></div>';
  return h;
 }
 
@@ -1643,7 +1644,13 @@ r();
 .hw-room-layout-head .mu{margin:0}
 .hw-room-layout #rmv{display:block;width:100%;min-height:340px;margin-top:12px;border:1px solid #d9cebd}
 @media(max-width:760px){.hw-room-top{grid-template-columns:1fr!important;gap:10px!important}.hw-room-top>.cd,.hw-room-layout{padding:12px}.hw-room-unit-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:240px}.hw-room-layout #rmv{min-height:280px}}
-</style></body>
+</style><style id="HW_ROOM_ZOOM_CONTROLS_V1">
+.hw-room-zoom{display:flex;gap:5px;align-items:center}
+.hw-room-zoom button{height:34px;min-width:36px;border:1px solid #ded2c0;border-radius:9px;background:#fff;color:#4d3d27;font-weight:700;cursor:pointer}
+.hw-room-zoom button:nth-child(2){min-width:52px;font-size:11px}
+@media(max-width:600px){.hw-room-layout-head{flex-wrap:wrap}.hw-room-zoom{margin-inline-start:auto}}
+</style>
+</body>
 </html>
 
 <style id="HW_DESIGN_PAGE_LAYOUT_POLISH_V1">
