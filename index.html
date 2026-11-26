@@ -3654,7 +3654,6 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 (function(){
  if(window.__hwDesignLayoutRoomSettingsV4)return;
  window.__hwDesignLayoutRoomSettingsV4=true;
- const esc=window.rmSafe||((v)=>String(v??''));
  const baseState=window.hwRoom3dState;
  if(typeof baseState==='function')window.hwRoom3dState=function(){
   const state=baseState()||{},room=S.room||{};
@@ -3676,12 +3675,20 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   if(start<0)return raw;
   let inner=raw.slice(start+open.length);
   if(inner.endsWith('</div>'))inner=inner.slice(0,-6);
-  const actionsMatch=inner.match(/<div class="hw-room-actions">[\\s\\S]*?<\\/div>/);
-  const actions=actionsMatch?actionsMatch[0]:'';
-  if(actionsMatch)inner=inner.replace(actionsMatch[0],'');
-  inner=inner.replace(/<details class="hw-room-dim-menu">[\\s\\S]*?<\\/details>/,'');
+  let actions='';
+  const actionsStart=inner.indexOf('<div class="hw-room-actions">');
+  if(actionsStart>=0){
+   const actionsEnd=inner.indexOf('</div>',actionsStart);
+   if(actionsEnd>=0){actions=inner.slice(actionsStart,actionsEnd+6);inner=inner.slice(0,actionsStart)+inner.slice(actionsEnd+6)}
+  }
+  const dimsStart=inner.indexOf('<details class="hw-room-dim-menu">');
+  if(dimsStart>=0){
+   const dimsEnd=inner.indexOf('</details>',dimsStart);
+   if(dimsEnd>=0)inner=inner.slice(0,dimsStart)+inner.slice(dimsEnd+10);
+  }
+  inner=inner.replace('＋ إضافة وحدة','＋ اختيار وحدة');
   const R=S.room||(S.room={W:400,L:300,H:270,p:{}});
-  const settings='<section class="hw-design-room-settings"><div class="hw-design-card-head"><b>إعدادات الغرفة</b><small>الأبعاد والتشطيب</small></div><div class="hw-design-room-dims"><label>العرض (سم)<input type="number" min="100" value="'+(+R.W||400)+'" onchange="rmSetDim(\\'W\\',this.value)"></label><label>الطول (سم)<input type="number" min="100" value="'+(+R.L||300)+'" onchange="rmSetDim(\\'L\\',this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="'+(+R.H||270)+'" onchange="rmSetDim(\\'H\\',this.value)"></label></div><div class="hw-design-color-row"><label><span>لون الحيطان</span><input aria-label="لون الحيطان" type="color" value="'+(R.wallColor||'#e9e3d7')+'" oninput="rmSetRoomColor(\\'wallColor\\',this.value)"></label><label><span>لون الأرضية</span><input aria-label="لون الأرضية" type="color" value="'+(R.floorColor||'#98734f')+'" oninput="rmSetRoomColor(\\'floorColor\\',this.value)"></label></div></section>';
+  const settings=`<section class="hw-design-room-settings"><div class="hw-design-card-head"><b>إعدادات الغرفة</b><small>الأبعاد والتشطيب</small></div><div class="hw-design-room-dims"><label>العرض (سم)<input type="number" min="100" value="${+R.W||400}" onchange="rmSetDim('W',this.value)"></label><label>الطول (سم)<input type="number" min="100" value="${+R.L||300}" onchange="rmSetDim('L',this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="${+R.H||270}" onchange="rmSetDim('H',this.value)"></label></div><div class="hw-design-color-row"><label><span>لون الحيطان</span><input aria-label="لون الحيطان" type="color" value="${R.wallColor||'#e9e3d7'}" oninput="rmSetRoomColor('wallColor',this.value)"></label><label><span>لون الأرضية</span><input aria-label="لون الأرضية" type="color" value="${R.floorColor||'#98734f'}" oninput="rmSetRoomColor('floorColor',this.value)"></label></div></section>`;
   const unitHead='<div class="hw-design-card-head"><b>اختيار وحدة</b><small>اختار القسم والشكل والمقاسات</small></div>';
   return '<div class="hw-room-panel hw-room-panel-v3 hw-design-panel-v4"><section class="hw-design-unit-picker">'+unitHead+inner+'</section>'+settings+(actions?'<div class="hw-design-camera-row">'+actions+'</div>':'')+'</div>';
  };
