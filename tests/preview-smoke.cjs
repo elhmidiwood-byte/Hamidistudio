@@ -488,7 +488,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.cardsBeside||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
       throw new Error('Room studio must show a compact room list and a single add action, without an always-open duplicate library: '+JSON.stringify(roomStudioAudit));
     await page.evaluate(()=>hwNavigateTab('a'));
-    await page.locator('button').filter({hasText:'ألوان الحوائط والأرضيات'}).click();
+    const roomPaletteSettingsButton=page.locator('button').filter({hasText:'ألوان الحوائط والأرضيات'});
+    if(await roomPaletteSettingsButton.count()!==1)throw new Error('Room color palettes must be available in the settings page.');
+    if(!(await roomPaletteSettingsButton.first().getAttribute('onclick'))?.includes('hwOpenColors'))throw new Error('Room palette settings action is not wired to the color editor.');
+    await page.evaluate(()=>window.hwOpenColors('r'));
     await page.locator('#hwColorsModal [data-mode="u"]').click();
     if(await page.locator('#hwColorsModal .hw-room-color-swatch').count()!==8||await page.locator('#hwColorsModal input[type="color"]').count()!==3)throw new Error('Unit color palette must show eight presets and three editable unit surfaces.');
     await page.locator('#hwColorsModal .hw-room-color-swatch').first().click();
