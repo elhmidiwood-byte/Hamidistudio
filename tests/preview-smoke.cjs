@@ -398,7 +398,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await page.locator('[data-room-svg-fallback]').count()!==1||await page.locator('[data-room-svg-fallback]').isVisible())throw new Error('SVG fallback must be retained but hidden after the interactive 3D canvas mounts');
     const roomHead=await page.locator('.hw3d-real-head').innerText();
     if(!roomHead.includes('معاينة الغرفة ثلاثية الأبعاد')||roomHead.includes('المطبخ'))throw new Error('Room preview heading must be generic for all room types: '+roomHead);
-    if(await page.locator('[data-hw-room-toggle]').count()!==0)throw new Error('Room mode must not show a duplicate toggle beside the existing manufacturing-details navigation');
+    if(await page.locator('[data-hw-room-toggle]').count()!==1)throw new Error('Room mode must retain one navigation control to return to the unit preview');
     const roomDimInputs=page.locator('#pv .hw-design-room-dims input[type="number"]');
     if(await roomDimInputs.count()!==3) throw new Error('Room width, length and height controls are missing');
     await page.locator('#pv .hw-design-settings-menu summary').click();
@@ -450,20 +450,20 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       return {stageFound:!!stage,panelFound:!!panel,stageTop:a?.top,panelBottom:b?.bottom,controlsAboveStage:!!a&&!!b&&a.top>=b.bottom-5,
         unitCard:!!unit,roomCard:!!settings,cardsBeside:!!unit&&!!settings&&Math.abs(unit.top-settings.top)<12&&Math.abs(unit.left-settings.left)>50,
         panelDirection:panel?getComputedStyle(panel).direction:null,roomList:!!panel?.querySelector('.hw-room-unit-list'),
-        noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:[...(panel?.querySelectorAll('button')||[])].some(x=>x.textContent.includes('اختيار وحدة'))};
+        noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:[...(panel?.querySelectorAll('button')||[])].some(x=>x.textContent.includes('إضافة وحدة'))};
     });
     if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.cardsBeside||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
       throw new Error('Room studio must show a compact room list and a single add action, without an always-open duplicate library: '+JSON.stringify(roomStudioAudit));
-    // Exercise the compact dropdown toolbar: category → shape → dimensions → add.
-    const pickerCategory=page.locator('.hw-room-panel .hw-design-select[aria-label="نوع الوحدة"]').first();
-    const pickerShape=page.locator('.hw-room-panel .hw-design-select[aria-label="شكل الوحدة"]').first();
-    if(await pickerCategory.count()!==1||await pickerShape.count()!==1)throw new Error('Unit picker must expose one category dropdown and one shape dropdown.');
-    await pickerCategory.selectOption({index:0});
-    await page.locator('.hw-room-panel .hw-design-select[aria-label="شكل الوحدة"]').first().selectOption({index:0});
-    const draftInputs=page.locator('.hw-room-panel .hw-rflow-dims input');
-    if(await draftInputs.count()!==3)throw new Error('Unit picker must expose width, height and depth once.');
+    // Exercise the sequential wizard: add → category → shape → dimensions → preview.
+    await page.locator('.hw-room-panel .hw-rm-add-main').click();
+    if(await page.locator('.hw-wizard-category').count()!==CAT.length)throw new Error('Add unit must open a dedicated category step.');
+    await page.locator('.hw-wizard-category').first().click();
+    if(!(await page.locator('.hw-wizard-shape').count()))throw new Error('Choosing a category must replace the chooser with its shapes.');
+    await page.locator('.hw-wizard-shape').first().click();
+    const draftInputs=page.locator('.hw-wizard-draft .hw-rflow-dims input');
+    if(await draftInputs.count()!==3)throw new Error('Choosing a shape must show only its three dimensions.');
     await draftInputs.nth(0).fill('91');
-    await page.locator('.hw-room-panel .hw-rflow-btn.primary').filter({hasText:'اختيار وحدة'}).click();
+    await page.locator('.hw-room-panel .hw-rm-add-main').click();
     const addedAudit=await page.evaluate(()=>({items:window.hwRoom3dState?.().items?.length||0,rows:document.querySelectorAll('.hw-room-unit-row').length,libraryOpen:!!document.querySelector('.hw-room-library-grid'),view:S.room?.view,step:S.room?.uiStep,tab:S.tab,panel:!!document.querySelector('#pv .hw-room-panel'),panelText:document.querySelector('#pv')?.innerText?.slice(0,350),unitNames:S.u.map(x=>x.n)}));
     if(addedAudit.items<1||addedAudit.rows<1||addedAudit.libraryOpen)throw new Error('Adding a unit must return to the room with a compact unit list: '+JSON.stringify(addedAudit));
     // The pencil opens a focused editor with dropdowns and linked dimensions.
@@ -2026,7 +2026,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForFunction(()=>!!document.querySelector('#pv .hw-room-panel-v5 .hw-design-unit-picker')&&!!document.querySelector('#pv .hw-room-panel-v5 .hw-design-room-settings'));
     const roomLayoutAudit=await page.evaluate(()=>{
       const panel=document.querySelector('#pv .hw-room-panel-v5'),unit=panel?.querySelector('.hw-design-unit-picker'),room=panel?.querySelector('.hw-design-room-settings');
-      return {unitCard:!!unit,roomCard:!!room,unitHeading:unit?.innerText.includes('اختيار وحدة'),roomHeading:room?.innerText.includes('إعدادات الغرفة'),
+      return {unitCard:!!unit,roomCard:!!room,unitHeading:unit?.innerText.includes('إضافة وحدة'),roomHeading:room?.innerText.includes('إعدادات الغرفة'),
         dimensions:room?.querySelectorAll('input[type=number]').length||0,colors:room?.querySelectorAll('input[type=color]').length||0,
         duplicateDimensionMenus:panel?.querySelectorAll('.hw-room-dim-menu').length??-1,
         duplicateTopbarAdd:[...document.querySelectorAll('.hw-design-topbar button')].some(b=>b.textContent.includes('إضافة وحدة')),
