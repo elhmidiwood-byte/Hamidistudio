@@ -3516,8 +3516,14 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  window.rmPanelHTML=function(){
   let html=original();
   const step=S.room&&S.room.uiStep||'room';
-  if(step==='room'&&S.u.length){
-   html=html.replace('<div class="hw-room-panel">','<div class="hw-room-panel"><div class="hw-rflow-toolbar"><button type="button" class="hw-rflow-clear" onclick="rmDeleteAllUnits()">حذف كل الوحدات</button></div>');
+  if(step==='room'){
+   const q=String.fromCharCode(39);
+   const rows=S.u.map(function(u,i){
+    const key=i+':0';
+    return '<div class="hw-room-unit-row"><button type="button" data-rm-select="'+key+'">'+rmSafe(u.n)+' <small>'+u.w+'×'+u.h+'×'+FD(u)+' سم</small></button><button type="button" class="hw-rflow-pen" onclick="rmEditUnit('+q+key+q+')" title="تعديل الوحدة">✎</button><button type="button" class="hw-rflow-delete" onclick="rmDeleteUnitByKey('+q+key+q+')" title="حذف الوحدة">×</button></div>';
+   }).join('');
+   const list='<section class="hw-room-unit-list"><div class="hw-room-unit-head"><b>وحدات المشروع <small>'+S.u.length+'</small></b>'+(S.u.length?'<button type="button" class="hw-rflow-clear" onclick="rmDeleteAllUnits()">حذف الكل</button>':'')+'</div>'+(rows||'<p class="hw-rflow-empty">لسه مفيش وحدات. اضغط «إضافة وحدة» وابدأ تصميمك.</p>')+'</section>';
+   html=html.replace(/<section class="hw-room-unit-list">[\s\S]*?<\/section>/,list);
   }
   if(step!=='room')html=html.replace(/<details class="hw-room-dim-menu">[\s\S]*?<\/details>/,'');
   return html;
