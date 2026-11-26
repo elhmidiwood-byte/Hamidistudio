@@ -1083,7 +1083,14 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         const result=results[0].result,placed=result.s.flatMap(sh=>sh.pl),all=[...placed.map(x=>x.p),...result.un];
         const ids=all.map(x=>x.cutId),uniqueIds=new Set(ids);
         const dimensionTypes=new Set(all.map(x=>x.l+'x'+x.w));
-        return {expected:10000,placed:placed.length,unfit:result.un.length,seenIds:uniqueIds.size,allIds:ids.length,dimensionTypes:dimensionTypes.size,boards:result.s.length,verifyErrors:verify(result),elapsedMs};
+        let freeRegionErrors=0,freeRegions=0;
+        result.s.forEach(sh=>sh.f.forEach((q,i)=>{
+          freeRegions++;
+          if(q.x< -1e-6||q.y< -1e-6||q.w<=0||q.h<=0||q.x+q.w>result.UL+1e-6||q.y+q.h>result.UW+1e-6)freeRegionErrors++;
+          sh.pl.forEach(p=>{if(Math.min(q.x+q.w,p.x+p.w)-Math.max(q.x,p.x)>1e-6&&Math.min(q.y+q.h,p.y+p.h)-Math.max(q.y,p.y)>1e-6)freeRegionErrors++});
+          sh.f.slice(i+1).forEach(other=>{if(Math.min(q.x+q.w,other.x+other.w)-Math.max(q.x,other.x)>1e-6&&Math.min(q.y+q.h,other.y+other.h)-Math.max(q.y,other.y)>1e-6)freeRegionErrors++});
+        }));
+        return {expected:10000,placed:placed.length,unfit:result.un.length,seenIds:uniqueIds.size,allIds:ids.length,dimensionTypes:dimensionTypes.size,boards:result.s.length,verifyErrors:verify(result),freeRegions,freeRegionErrors,elapsedMs};
       }finally{
         S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.p.kerf=saved.kerf;S.p.trim=saved.trim;S.p.first=saved.first;S.cutManual=saved.manual;S.cutCalculated=saved.calculated;S.cutOutput=saved.output;S.tab=saved.tab;
       }
@@ -1091,6 +1098,20 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(stressCuttingAudit.error||stressCuttingAudit.placed!==10000||stressCuttingAudit.unfit!==0||stressCuttingAudit.allIds!==10000||stressCuttingAudit.seenIds!==10000||stressCuttingAudit.dimensionTypes<6||stressCuttingAudit.verifyErrors!==0)
       throw new Error('10,000-piece cutting stress test failed: '+JSON.stringify(stressCuttingAudit));
     console.log('CUTTING_10K_STRESS_OK '+JSON.stringify(stressCuttingAudit));
+
+    const offcutVisualAudit=await page.evaluate(()=>{
+      const saved={mode:S.cutMode,strategy:S.cutStrategy,mat:S.cutMat,kerf:S.p.kerf,trim:S.p.trim,first:S.p.first,manual:S.cutManual};
+      try{
+        S.cutMode='manual';S.cutStrategy='waste';S.cutMat=1;S.p.kerf=.3;S.p.trim=1;S.p.first='H';
+        S.cutManual=[{width:111,height:50,qty:1}];
+        const result=cutBuildResults()[0]?.result;if(!result)return {error:'No visual audit result'};
+        const svg=sheetSvg(result.s[0],0,result);
+        return {pieceCount:result.s[0].pl.length,hasBoardDimensions:svg.includes(' سم — الصافي'),hasReusableOffcut:svg.includes('fill=\"#ccebd5\"'),hasSmallOffcut:svg.includes('fill=\"#ffe3ad\"'),hasPieceDimensions:svg.includes('111×50')};
+      }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.p.kerf=saved.kerf;S.p.trim=saved.trim;S.p.first=saved.first;S.cutManual=saved.manual}
+    });
+    if(offcutVisualAudit.error||offcutVisualAudit.pieceCount!==1||!offcutVisualAudit.hasBoardDimensions||!offcutVisualAudit.hasReusableOffcut||!offcutVisualAudit.hasSmallOffcut||!offcutVisualAudit.hasPieceDimensions)
+      throw new Error('Cutting board/offcut visualization audit failed: '+JSON.stringify(offcutVisualAudit));
+    console.log('CUTTING_OFFCUT_VISUAL_OK '+JSON.stringify(offcutVisualAudit));
     const autoFreshness=await page.evaluate(()=>{
       const saved={u:S.u,sel:S.sel,mode:S.cutMode,strategy:S.cutStrategy,calculated:S.cutCalculated,output:S.cutOutput,tab:S.tab};
       try{
