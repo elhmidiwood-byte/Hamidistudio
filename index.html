@@ -4058,3 +4058,41 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  .hw3d-real:has(.hw-room-panel-v5)>.hw-room-panel-v5{grid-row:3!important}
 }
 </style>
+
+
+<script id="HW_DESIGN_LIVE_SYNC_V51">
+(function(){
+ if(window.__HW_DESIGN_LIVE_SYNC_V51)return;
+ window.__HW_DESIGN_LIVE_SYNC_V51=true;
+ const previewPicker=function(){
+  const R=S.room||{},name=R.pickerShape,u=name&&TPL[name]?nu(name,TPL[name]):null,d=R.pickerDims||{};
+  if(!u)return;u.w=Number(d.w)||u.w;u.h=Number(d.h)||u.h;u.d=Number(d.depth)||u.d;
+  const host=document.querySelector('.hw-room-panel-v5 .hw-design-unit-picker .hw-rflow-preview');
+  if(host)host.innerHTML=qprev(u);
+ };
+ window.hwDesignPickerDim=function(key,value){
+  const R=S.room||(S.room={W:400,L:300,H:270,p:{}});R.pickerDims=R.pickerDims||{w:80,h:72,depth:55};
+  if(['w','h','depth'].includes(key))R.pickerDims[key]=value;
+  sv();previewPicker();
+ };
+ window.hwDesignEditDim=function(key,value){
+  const R=S.room||{};R.editDraft=R.editDraft||{};
+  if(!['w','h','depth'].includes(key))return;
+  R.editDraft[key]=value;
+  const n=Number(value),it=rmI().find(x=>x.key===R.editKey);
+  if(!it||!Number.isFinite(n)||n<=0){sv();return}
+  if(key==='w')it.u.w=n;else if(key==='h')it.u.h=n;else it.u.d=n;
+  const pos=R.p?.[R.editKey];
+  if(pos){
+   const dim=rmDim(it),limit=dim.floor?R.W:(['back','front'].includes(pos.wall)?R.W:R.L);
+   pos.x=rmClamp(pos.x,limit-dim.w);pos.z=rmClamp(pos.z,(dim.floor?R.L:R.H)-dim.h);
+  }
+  const row=[...document.querySelectorAll('.hw-room-unit-row')].find(el=>el.querySelector('[data-rm-select]')?.dataset.rmSelect===R.editKey);
+  const small=row?.querySelector('[data-rm-select] small');
+  if(small)small.textContent=it.u.w+' × '+it.u.h+' × '+FD(it.u)+' سم';
+  const host=document.querySelector('.hw-room-panel-v5 .hw-rflow-preview');
+  if(host)host.innerHTML=qprev(it.u);
+  sv();requestAnimationFrame(()=>window.hwRoom3dRefresh?.());
+ };
+})();
+</script>
