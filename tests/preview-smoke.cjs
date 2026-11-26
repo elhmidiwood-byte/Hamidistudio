@@ -215,11 +215,11 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const body=S.mats.find(x=>x.k==='b'),back=S.mats.find(x=>x.k==='k');
       const u={ty:'wardrobe',w:120,h:200,d:55,bm:body.id,km:back.id,back:1,tree:{k:'s',d:'h',a:100,A:{k:'c',c:'open',n:3},B:{k:'c',c:'drawers',n:2}}};
       const model=hwGetDesignModel(u),cut=gen(u,0);
-      return {shelfMeshes:model.parts.filter(p=>String(p.label||'').startsWith('رف ')&&!String(p.label||'').includes('ثابت')).length,drawerMeshes:model.parts.filter(p=>String(p.label||'').startsWith('وش درج')).length,partLabels:model.parts.map(p=>p.label),freeLeafCount:frLay(u).lv.length,
+      return {shelfMeshes:model.parts.filter(p=>/^رف \\d+$/.test(String(p.label||''))).length,fixedShelfMeshes:model.parts.filter(p=>String(p.label||'').startsWith('رف ثابت')).length,drawerMeshes:model.parts.filter(p=>String(p.label||'').startsWith('وش درج')).length,partLabels:model.parts.map(p=>p.label),freeLeafCount:frLay(u).lv.length,
         shelfCutQty:cut.filter(p=>p.n==='رف').reduce((s,p)=>s+p.q,0),drawerFrontQty:cut.filter(p=>p.n==='وش درج').reduce((s,p)=>s+p.q,0),
         liveDressingCategory:CAT.some(c=>c[0]==='لايڤ دريسنج'&&c[1].includes('لايڤ دريسنج (تصميم حر)'))};
     });
-    if(interiorEngineAudit.shelfMeshes!==4||interiorEngineAudit.drawerMeshes!==2||interiorEngineAudit.shelfCutQty!==3||interiorEngineAudit.drawerFrontQty!==2||!interiorEngineAudit.liveDressingCategory)
+    if(interiorEngineAudit.shelfMeshes!==3||interiorEngineAudit.fixedShelfMeshes!==1||interiorEngineAudit.drawerMeshes!==2||interiorEngineAudit.shelfCutQty!==3||interiorEngineAudit.drawerFrontQty!==2||!interiorEngineAudit.liveDressingCategory)
       throw new Error('Custom interior shelves, drawers, cut quantities and Live Dressing category must stay synchronized: '+JSON.stringify(interiorEngineAudit));
     console.log('CUSTOM_INTERIOR_ENGINE_AUDIT '+JSON.stringify(interiorEngineAudit));
 
