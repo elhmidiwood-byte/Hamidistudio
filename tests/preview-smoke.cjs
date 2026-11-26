@@ -217,9 +217,13 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Empty design workspace or duplicate controls regression: '+JSON.stringify(emptyWorkspaceAudit));
     const addTestUnit=async()=>{
       const categoryIndex=await page.evaluate(()=>CAT.findIndex(c=>c[1].includes('وحدة أرضية ضلفتين')));
-      await page.locator('.hw-room-panel .hw-design-select[aria-label="نوع الوحدة"]').first().selectOption(String(categoryIndex));
-      await page.locator('.hw-room-panel .hw-design-select[aria-label="شكل الوحدة"]').first().selectOption({label:'وحدة أرضية ضلفتين'});
-      const inputs=page.locator('.hw-rflow-dims input');
+      await page.locator('.hw-rm-add-main').click();
+      if(await page.locator('.hw-wizard-category').count()!==CAT.length)throw new Error('Add unit must open the category chooser as a separate step');
+      await page.locator('.hw-wizard-category').nth(categoryIndex).click();
+      if(!(await page.locator('.hw-wizard-shape').count()))throw new Error('Category selection must replace the category list with its shapes');
+      await page.locator('.hw-wizard-shape[data-n="وحدة أرضية ضلفتين"]').click();
+      if(await page.locator('.hw-wizard-draft .hw-rflow-dims input').count()!==3)throw new Error('Shape selection must open only the selected unit dimensions');
+      const inputs=page.locator('.hw-wizard-draft .hw-rflow-dims input');
       await inputs.nth(0).fill('100');await inputs.nth(1).fill('72');await inputs.nth(2).fill('58');
       await page.locator('.hw-rm-add-main').click();
       await page.waitForFunction(()=>S.u.length===1&&document.querySelectorAll('#pv .hw-room-unit-row').length===1);
