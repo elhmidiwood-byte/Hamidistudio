@@ -1276,7 +1276,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForTimeout(100);
     if(!(await page.locator('#pv .hw-room-panel .hw-rflow-grid').count()))throw new Error('Add unit must open the dedicated room category step');
     const categoryIndex=await page.evaluate(()=>CAT.findIndex(c=>c[1].includes('وحدة أرضية ضلفتين')));
-    await page.locator('#pv .hw-room-panel .hw-rflow-grid button').nth(categoryIndex).click();
+    await page.locator('#pv .hw-wizard-category').nth(categoryIndex).click();
     await page.waitForTimeout(80);
     const sequentialPickerAudit=await page.evaluate(()=>({
       categoryStep:S.room.uiStep,
