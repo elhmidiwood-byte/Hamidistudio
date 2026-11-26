@@ -424,6 +424,13 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await page.locator('[data-room-svg-fallback]').count()!==1||await page.locator('[data-room-svg-fallback]').isVisible())throw new Error('SVG fallback must be retained but hidden after the interactive 3D canvas mounts');
     const roomHead=await page.locator('.hw3d-real-head').innerText();
     if(!roomHead.includes('معاينة الغرفة ثلاثية الأبعاد')||roomHead.includes('المطبخ'))throw new Error('Room preview heading must be generic for all room types: '+roomHead);
+    const doorMeasureAudit=await page.evaluate(()=>{
+      hwSetRoomDoor('right');hwSetRoomDoorValue('width',90);hwSetRoomDoorValue('height',210);hwSetRoomDoorValue('offset',25);hwSelectMeasureWall('right');
+      const rows=window.hwRoomMeasureRows(S.room,rmInit()).join('');
+      return {door:S.room.door,wall:S.room.measureWall,rows};
+    });
+    if(doorMeasureAudit.door?.wall!=='right'||doorMeasureAudit.door?.width!==90||doorMeasureAudit.door?.offset!==25||doorMeasureAudit.wall!=='right'||!doorMeasureAudit.rows.includes('الباب')||!doorMeasureAudit.rows.includes('طول الجنب المحدد'))
+      throw new Error('Room door placement or wall segment measurements failed: '+JSON.stringify(doorMeasureAudit));
     if(await page.locator('[data-hw-room-toggle]').count()!==1)throw new Error('Room mode must retain one navigation control to return to the unit preview');
     const roomDimInputs=page.locator('#pv .hw-design-room-dims input[type="number"]');
     if(await roomDimInputs.count()!==3) throw new Error('Room width, length and height controls are missing');
