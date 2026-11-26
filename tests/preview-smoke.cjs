@@ -417,11 +417,12 @@ const { chromium } = require('playwright');
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing before catalog tests');el.click()});
     await page.waitForTimeout(180);
 
-    const categoryButtons=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip');
+    await page.locator('.hw-unit-list-head button').evaluate(el=>el.click());await page.waitForTimeout(60);\n    const categoryButtons=page.locator('.cd').filter({hasText:'إضافة وحدة — اختر القسم'}).locator('.row .chip');
     const categoryCount=await categoryButtons.count();
     const seenNames=new Set(),duplicateNames=[];
     let thumbnailDoors=0,templateCards=0;
     for(let i=0;i<categoryCount;i++){
+      if(i>0)await page.locator('.cd').filter({hasText:'اختر شكل الوحدة'}).locator('button').filter({hasText:'رجوع'}).evaluate(el=>el.click());
       await categoryButtons.nth(i).evaluate(el=>el.click());
       await page.waitForTimeout(60);
       const cards=page.locator('.shp');
@@ -434,13 +435,11 @@ const { chromium } = require('playwright');
     if(templateCards<45) throw new Error('Unit library unexpectedly small: '+templateCards);
     if(duplicateNames.length) throw new Error('Duplicate catalog entries remain: '+duplicateNames.join(','));
     if(thumbnailDoors<4) throw new Error('Door details are missing from catalog thumbnails: '+thumbnailDoors);
-    // Catalog category behaves as an accordion: clicking the active label hides its cards.
-    const activeCategory=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip').first();
-    await activeCategory.evaluate(el=>el.click());await page.waitForTimeout(60);
-    await activeCategory.evaluate(el=>el.click());await page.waitForTimeout(80);
-    if(await page.locator('.shg').count())throw new Error('Active catalog category did not collapse');
-    await activeCategory.evaluate(el=>el.click());await page.waitForTimeout(80);
-    if(!(await page.locator('.shg .shp').count()))throw new Error('Catalog category did not expand again');
+    // The new flow shows one level at a time and returns to categories explicitly.
+    await page.locator('.cd').filter({hasText:'اختر شكل الوحدة'}).locator('button').filter({hasText:'رجوع'}).evaluate(el=>el.click());await page.waitForTimeout(80);
+    if(await page.locator('.shg').count()||await categoryButtons.count()!==categoryCount)throw new Error('Category back-navigation did not restore the category list');
+    await categoryButtons.last().evaluate(el=>el.click());await page.waitForTimeout(80);
+    if(!(await page.locator('.shg .shp').count()))throw new Error('Category selection did not reopen its unit shapes');
     // Selecting a 3D component must never leak its gold selection state into catalog thumbnails.
     await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
     await page.locator('[data-hw-pick="left"]').evaluate(el=>el.click());
