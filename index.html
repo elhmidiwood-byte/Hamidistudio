@@ -1649,7 +1649,7 @@ r();
    const catBoundary='</div>\n <div class="cd"><div class="row">';
    const catEnd=catStart>=0?html.indexOf(catBoundary,catStart):-1;
    if(catStart>=0&&catEnd>catStart){
-    const inner=html.slice(catStart+'<div class="cd">'.length,catEnd).replace('اختار شكل الوحدة','اختار نوع الوحدة');
+    const inner=html.slice(catStart+'<div class="cd">'.length,catEnd);
     const R=room(),open=!!S.designPickerOpen;
     const roomCard='<div class="cd hw-room-settings"><h3>إعدادات الغرفة</h3><div class="hw-room-fields">'+
      '<label>العرض (سم)<input type="number" min="50" max="1200" value="'+R.W+'" onchange="hwSetDesignRoom(\'W\',this.value)"></label>'+
