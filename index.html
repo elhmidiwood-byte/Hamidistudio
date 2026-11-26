@@ -3824,85 +3824,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 
 
 
-<script id="HW_ROOM_OPENINGS_AND_REAL_ROOM_FINISH_V1">
-(function(){
- if(window.__HW_ROOM_OPENINGS_AND_REAL_ROOM_FINISH_V1)return;
- window.__HW_ROOM_OPENINGS_AND_REAL_ROOM_FINISH_V1=true;
- const wallNames=[['back','الخلفية'],['right','اليمنى'],['front','الأمامية'],['left','اليسرى']];
- const floorPresets=[['ivory','سيراميك عاجي 60×60','#d7cdbb'],['beige','سيراميك بيج رملي 60×60','#c5b397'],['greige','بورسلين جريج 60×60','#b9b5ad'],['stone','حجر طبيعي دافئ 60×60','#a99a84'],['grey','سيراميك رمادي فاتح 60×60','#bfc3c3'],['marble','رخام أبيض بعروق هادئة 60×60','#d9d6ce']];
- const wallPresets=[['warm','أوف وايت دافئ','#e9e3d7'],['sand','بيج رملي','#d9cbb7'],['greige','جريج فاتح','#c9c2b7'],['grey','رمادي ضبابي','#d8dcdd'],['sage','أخضر مريمي هادئ','#cbd3c7']];
- window.hwRoomSetPreset=function(which,key){
-  const R=S.room||(S.room={W:400,L:300,H:270,p:{}}),list=which==='floor'?floorPresets:wallPresets,item=list.find(x=>x[0]===key);if(!item)return;
-  if(which==='floor'){R.floorPreset=key;R.floorColor=item[2]}else{R.wallPreset=key;R.wallColor=item[2]}
-  sv();r();
- };
- window.hwRoomOpeningEditorHTML=function(){
-  const R=S.room||{},items=Array.isArray(R.openings)?R.openings:[];
-  const rows=items.map((o,i)=>{
-   const type=o.type==='window'?'window':'door',label=type==='window'?'شباك':'باب';
-   return '<article class="hw-room-opening-row"><div class="hw-room-opening-row-head"><b>'+label+' '+(i+1)+'</b><button type="button" aria-label="حذف '+label+'" onclick="hwRoomOpeningRemove('+i+')">حذف</button></div><div class="hw-room-opening-fields"><label>الحيطة<select onchange="hwRoomOpeningUpdate('+i+',\'wall\',this.value)">'+wallNames.map(w=>'<option value="'+w[0]+'" '+(o.wall===w[0]?'selected':'')+'>'+w[1]+'</option>').join('')+'</select></label><label>العرض (سم)<input type="number" min="30" step="1" value="'+(+o.width||90)+'" onchange="hwRoomOpeningUpdate('+i+',\'width\',this.value)"></label><label>الارتفاع (سم)<input type="number" min="50" step="1" value="'+(+o.height||(type==='window'?110:210))+'" onchange="hwRoomOpeningUpdate('+i+',\'height\',this.value)"></label><label>المسافة من طرف الحيطة (سم)<input type="number" min="0" step="1" value="'+(+o.along||0)+'" onchange="hwRoomOpeningUpdate('+i+',\'along\',this.value)"></label>'+(type==='window'?'<label>ارتفاع جلسة الشباك (سم)<input type="number" min="0" step="1" value="'+(+o.sill||90)+'" onchange="hwRoomOpeningUpdate('+i+',\'sill\',this.value)"></label>':'')+'</div></article>';
-  }).join('');
-  return '<details class="hw-room-opening-menu"><summary>الأبواب والشبابيك <small>إضافة وتعديل الفتحات في أي حائط</small></summary><div class="hw-room-opening-list">'+(rows||'<p class="hw-room-opening-empty">لم تتم إضافة أبواب أو شبابيك بعد.</p>')+'</div><div class="hw-room-opening-actions"><button type="button" onclick="hwRoomOpeningAdd(\'door\')">＋ إضافة باب</button><button type="button" onclick="hwRoomOpeningAdd(\'window\')">＋ إضافة شباك</button></div><small class="hw-room-opening-note">المقاسات بالسنتيمتر. يتم منع تداخل الفتحات وتحديث معاينة الغرفة مباشرة.</small></details>';
- };
- const collides=(a,b)=>{
-  const ax=+a.along||0,bx=+b.along||0,aw=+a.width||0,bw=+b.width||0,ab=a.type==='window'?(+a.sill||90):0,bb=b.type==='window'?(+b.sill||90):0,ah=+a.height||0,bh=+b.height||0;
-  return a.wall===b.wall&&ax<bx+bw&&bx<ax+aw&&ab<bb+bh&&bb<ab+ah;
- };
- window.hwRoomOpeningAdd=function(type){
-  const R=S.room||(S.room={W:400,L:300,H:270,p:{}});R.openings=Array.isArray(R.openings)?R.openings:[];
-  const kind=type==='window'?'window':'door',width=kind==='window'?120:90,height=kind==='window'?110:210,sill=kind==='window'?90:0;
-  let placed=null;
-  for(const wall of wallNames){const length=(wall[0]==='back'||wall[0]==='front'?+R.W:+R.L);for(let along=20;along<=length-width-10;along+=10){const candidate={type:kind,wall:wall[0],width,height,sill,along};if(!R.openings.some(o=>collides(candidate,o))){placed=candidate;break}}if(placed)break}
-  if(!placed){alert('لا توجد مساحة كافية لإضافة الفتحة بالمقاس الافتراضي. احذف فتحة أو غيّر مقاساتها أولاً.');return}
-  R.openings.push({...placed,id:'opening-'+Date.now().toString(36)});sv();r();
- };
- window.hwRoomOpeningUpdate=function(index,key,value){
-  const R=S.room||{},o=R.openings?.[index];if(!o||!['wall','type','width','height','along','sill'].includes(key))return;
-  const next={...o};
-  if(key==='wall'){if(!wallNames.some(w=>w[0]===value))return;next.wall=value}
-  else if(key==='type'){next.type=value==='window'?'window':'door';if(next.type==='door')next.sill=0;else if(!(+next.sill))next.sill=90}
-  else next[key]=Number(value);
-  const length=(next.wall==='back'||next.wall==='front'?+R.W:+R.L),width=Math.min(length,Math.max(30,Number(next.width)||90)),height=Math.min(+R.H,Math.max(50,Number(next.height)||100));
-  next.width=width;next.height=height;next.along=Math.max(0,Math.min(length-width,Number(next.along)||0));
-  next.sill=next.type==='window'?Math.max(0,Math.min(+R.H-height,Number(next.sill)||0)):0;
-  if(R.openings.some((other,i)=>i!==index&&collides(next,other))){alert('الفتحة تتداخل مع باب أو شباك آخر على نفس الحائط. غيّر موضعها أو مقاسها.');r();return}
-  R.openings[index]=next;sv();r();
- };
- window.hwRoomOpeningRemove=function(index){const R=S.room||{};if(!Array.isArray(R.openings))return;R.openings.splice(index,1);sv();r()};
- const finishHTML=()=>{
-  const R=S.room||{};
-  return '<div class="hw-room-finish-presets"><label>نموذج الأرضية<select aria-label="نموذج الأرضية" onchange="hwRoomSetPreset(\'floor\',this.value)">'+floorPresets.map(x=>'<option value="'+x[0]+'" '+((R.floorPreset||'ivory')===x[0]?'selected':'')+'>'+x[1]+'</option>').join('')+'</select></label><label>نموذج الحوائط<select aria-label="نموذج الحوائط" onchange="hwRoomSetPreset(\'wall\',this.value)">'+wallPresets.map(x=>'<option value="'+x[0]+'" '+((R.wallPreset||'warm')===x[0]?'selected':'')+'>'+x[1]+'</option>').join('')+'</select></label></div>';
- };
- const base=window.rmPanelHTML;
- if(typeof base==='function')window.rmPanelHTML=function(){
-  let html=base.apply(this,arguments);
-  if((S.room?.uiStep||'room')==='room'&&html.includes('class="hw-design-room-settings"')){
-   const start=html.indexOf('class="hw-design-room-settings"'),end=html.indexOf('</details></section>',start);
-   if(end>=0)html=html.slice(0,end+10)+finishHTML()+window.hwRoomOpeningEditorHTML()+html.slice(end+10);
-  }
-  return html;
- };
-})();
-</script>
-<style id="HW_ROOM_OPENINGS_AND_REAL_ROOM_FINISH_V1_STYLE">
-.hw-room-opening-menu{margin-top:10px;padding:10px;border:1px solid #e3d8c8;border-radius:11px;background:#fffdf8}
-.hw-room-opening-menu>summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer;font-size:12px;font-weight:800;color:#57452e;list-style:none}
-.hw-room-opening-menu>summary::-webkit-details-marker{display:none}
-.hw-room-opening-menu>summary:after{content:"＋";color:#9b7842}
-.hw-room-opening-menu>summary small{font-size:10px;font-weight:500;color:#897b68}
-.hw-room-opening-row{margin-top:10px;padding:10px;border:1px solid #eee5d8;border-radius:9px;background:#faf7f0}
-.hw-room-opening-row-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:#5a4933}
-.hw-room-opening-row-head button,.hw-room-opening-actions button{border:1px solid #d7c8b1;border-radius:8px;padding:7px 10px;background:#fff;color:#6c5332;font-size:11px;font-weight:700}
-.hw-room-opening-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.hw-room-opening-fields label{display:flex;flex-direction:column;gap:4px;font-size:10px;font-weight:700;color:#786b58}
-.hw-room-opening-fields input,.hw-room-opening-fields select,.hw-room-finish-presets select{min-width:0;width:100%;min-height:36px;border:1px solid #ded4c4;border-radius:8px;background:#fff;padding:6px 8px;font:inherit;font-size:11px}
-.hw-room-opening-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.hw-room-opening-empty,.hw-room-opening-note{font-size:10px;color:#887b69;line-height:1.6}
-.hw-room-opening-note{display:block;margin-top:8px}
-.hw-room-finish-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
-.hw-room-finish-presets label{display:flex;flex-direction:column;gap:4px;font-size:10px;font-weight:700;color:#786b58}
-@media(max-width:520px){.hw-room-opening-fields,.hw-room-finish-presets{grid-template-columns:minmax(0,1fr)}}
-</style>
+
 </body>
 </html>
 
@@ -4428,3 +4350,83 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  };
 })();
 </script>
+
+<script id="HW_ROOM_OPENINGS_AND_REAL_ROOM_FINISH_V1">
+(function(){
+ if(window.__HW_ROOM_OPENINGS_AND_REAL_ROOM_FINISH_V1)return;
+ window.__HW_ROOM_OPENINGS_AND_REAL_ROOM_FINISH_V1=true;
+ const wallNames=[['back','الخلفية'],['right','اليمنى'],['front','الأمامية'],['left','اليسرى']];
+ const floorPresets=[['ivory','سيراميك عاجي 60×60','#d7cdbb'],['beige','سيراميك بيج رملي 60×60','#c5b397'],['greige','بورسلين جريج 60×60','#b9b5ad'],['stone','حجر طبيعي دافئ 60×60','#a99a84'],['grey','سيراميك رمادي فاتح 60×60','#bfc3c3'],['marble','رخام أبيض بعروق هادئة 60×60','#d9d6ce']];
+ const wallPresets=[['warm','أوف وايت دافئ','#e9e3d7'],['sand','بيج رملي','#d9cbb7'],['greige','جريج فاتح','#c9c2b7'],['grey','رمادي ضبابي','#d8dcdd'],['sage','أخضر مريمي هادئ','#cbd3c7']];
+ window.hwRoomSetPreset=function(which,key){
+  const R=S.room||(S.room={W:400,L:300,H:270,p:{}}),list=which==='floor'?floorPresets:wallPresets,item=list.find(x=>x[0]===key);if(!item)return;
+  if(which==='floor'){R.floorPreset=key;R.floorColor=item[2]}else{R.wallPreset=key;R.wallColor=item[2]}
+  sv();r();
+ };
+ window.hwRoomOpeningEditorHTML=function(){
+  const R=S.room||{},items=Array.isArray(R.openings)?R.openings:[];
+  const rows=items.map((o,i)=>{
+   const type=o.type==='window'?'window':'door',label=type==='window'?'شباك':'باب';
+   return '<article class="hw-room-opening-row"><div class="hw-room-opening-row-head"><b>'+label+' '+(i+1)+'</b><button type="button" aria-label="حذف '+label+'" onclick="hwRoomOpeningRemove('+i+')">حذف</button></div><div class="hw-room-opening-fields"><label>الحيطة<select onchange="hwRoomOpeningUpdate('+i+',\'wall\',this.value)">'+wallNames.map(w=>'<option value="'+w[0]+'" '+(o.wall===w[0]?'selected':'')+'>'+w[1]+'</option>').join('')+'</select></label><label>العرض (سم)<input type="number" min="30" step="1" value="'+(+o.width||90)+'" onchange="hwRoomOpeningUpdate('+i+',\'width\',this.value)"></label><label>الارتفاع (سم)<input type="number" min="50" step="1" value="'+(+o.height||(type==='window'?110:210))+'" onchange="hwRoomOpeningUpdate('+i+',\'height\',this.value)"></label><label>المسافة من طرف الحيطة (سم)<input type="number" min="0" step="1" value="'+(+o.along||0)+'" onchange="hwRoomOpeningUpdate('+i+',\'along\',this.value)"></label>'+(type==='window'?'<label>ارتفاع جلسة الشباك (سم)<input type="number" min="0" step="1" value="'+(+o.sill||90)+'" onchange="hwRoomOpeningUpdate('+i+',\'sill\',this.value)"></label>':'')+'</div></article>';
+  }).join('');
+  return '<details class="hw-room-opening-menu"><summary>الأبواب والشبابيك <small>إضافة وتعديل الفتحات في أي حائط</small></summary><div class="hw-room-opening-list">'+(rows||'<p class="hw-room-opening-empty">لم تتم إضافة أبواب أو شبابيك بعد.</p>')+'</div><div class="hw-room-opening-actions"><button type="button" onclick="hwRoomOpeningAdd(\'door\')">＋ إضافة باب</button><button type="button" onclick="hwRoomOpeningAdd(\'window\')">＋ إضافة شباك</button></div><small class="hw-room-opening-note">المقاسات بالسنتيمتر. يتم منع تداخل الفتحات وتحديث معاينة الغرفة مباشرة.</small></details>';
+ };
+ const collides=(a,b)=>{
+  const ax=+a.along||0,bx=+b.along||0,aw=+a.width||0,bw=+b.width||0,ab=a.type==='window'?(+a.sill||90):0,bb=b.type==='window'?(+b.sill||90):0,ah=+a.height||0,bh=+b.height||0;
+  return a.wall===b.wall&&ax<bx+bw&&bx<ax+aw&&ab<bb+bh&&bb<ab+ah;
+ };
+ window.hwRoomOpeningAdd=function(type){
+  const R=S.room||(S.room={W:400,L:300,H:270,p:{}});R.openings=Array.isArray(R.openings)?R.openings:[];
+  const kind=type==='window'?'window':'door',width=kind==='window'?120:90,height=kind==='window'?110:210,sill=kind==='window'?90:0;
+  let placed=null;
+  for(const wall of wallNames){const length=(wall[0]==='back'||wall[0]==='front'?+R.W:+R.L);for(let along=20;along<=length-width-10;along+=10){const candidate={type:kind,wall:wall[0],width,height,sill,along};if(!R.openings.some(o=>collides(candidate,o))){placed=candidate;break}}if(placed)break}
+  if(!placed){alert('لا توجد مساحة كافية لإضافة الفتحة بالمقاس الافتراضي. احذف فتحة أو غيّر مقاساتها أولاً.');return}
+  R.openings.push({...placed,id:'opening-'+Date.now().toString(36)});sv();r();
+ };
+ window.hwRoomOpeningUpdate=function(index,key,value){
+  const R=S.room||{},o=R.openings?.[index];if(!o||!['wall','type','width','height','along','sill'].includes(key))return;
+  const next={...o};
+  if(key==='wall'){if(!wallNames.some(w=>w[0]===value))return;next.wall=value}
+  else if(key==='type'){next.type=value==='window'?'window':'door';if(next.type==='door')next.sill=0;else if(!(+next.sill))next.sill=90}
+  else next[key]=Number(value);
+  const length=(next.wall==='back'||next.wall==='front'?+R.W:+R.L),width=Math.min(length,Math.max(30,Number(next.width)||90)),height=Math.min(+R.H,Math.max(50,Number(next.height)||100));
+  next.width=width;next.height=height;next.along=Math.max(0,Math.min(length-width,Number(next.along)||0));
+  next.sill=next.type==='window'?Math.max(0,Math.min(+R.H-height,Number(next.sill)||0)):0;
+  if(R.openings.some((other,i)=>i!==index&&collides(next,other))){alert('الفتحة تتداخل مع باب أو شباك آخر على نفس الحائط. غيّر موضعها أو مقاسها.');r();return}
+  R.openings[index]=next;sv();r();
+ };
+ window.hwRoomOpeningRemove=function(index){const R=S.room||{};if(!Array.isArray(R.openings))return;R.openings.splice(index,1);sv();r()};
+ const finishHTML=()=>{
+  const R=S.room||{};
+  return '<div class="hw-room-finish-presets"><label>نموذج الأرضية<select aria-label="نموذج الأرضية" onchange="hwRoomSetPreset(\'floor\',this.value)">'+floorPresets.map(x=>'<option value="'+x[0]+'" '+((R.floorPreset||'ivory')===x[0]?'selected':'')+'>'+x[1]+'</option>').join('')+'</select></label><label>نموذج الحوائط<select aria-label="نموذج الحوائط" onchange="hwRoomSetPreset(\'wall\',this.value)">'+wallPresets.map(x=>'<option value="'+x[0]+'" '+((R.wallPreset||'warm')===x[0]?'selected':'')+'>'+x[1]+'</option>').join('')+'</select></label></div>';
+ };
+ const base=window.rmPanelHTML;
+ if(typeof base==='function')window.rmPanelHTML=function(){
+  let html=base.apply(this,arguments);
+  if((S.room?.uiStep||'room')==='room'&&html.includes('class="hw-design-room-settings"')){
+   const start=html.indexOf('class="hw-design-room-settings"'),end=html.indexOf('</details></section>',start);
+   if(end>=0)html=html.slice(0,end+10)+finishHTML()+window.hwRoomOpeningEditorHTML()+html.slice(end+10);
+  }
+  return html;
+ };
+})();
+</script>
+<style id="HW_ROOM_OPENINGS_AND_REAL_ROOM_FINISH_V1_STYLE">
+.hw-room-opening-menu{margin-top:10px;padding:10px;border:1px solid #e3d8c8;border-radius:11px;background:#fffdf8}
+.hw-room-opening-menu>summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer;font-size:12px;font-weight:800;color:#57452e;list-style:none}
+.hw-room-opening-menu>summary::-webkit-details-marker{display:none}
+.hw-room-opening-menu>summary:after{content:"＋";color:#9b7842}
+.hw-room-opening-menu>summary small{font-size:10px;font-weight:500;color:#897b68}
+.hw-room-opening-row{margin-top:10px;padding:10px;border:1px solid #eee5d8;border-radius:9px;background:#faf7f0}
+.hw-room-opening-row-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:#5a4933}
+.hw-room-opening-row-head button,.hw-room-opening-actions button{border:1px solid #d7c8b1;border-radius:8px;padding:7px 10px;background:#fff;color:#6c5332;font-size:11px;font-weight:700}
+.hw-room-opening-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hw-room-opening-fields label{display:flex;flex-direction:column;gap:4px;font-size:10px;font-weight:700;color:#786b58}
+.hw-room-opening-fields input,.hw-room-opening-fields select,.hw-room-finish-presets select{min-width:0;width:100%;min-height:36px;border:1px solid #ded4c4;border-radius:8px;background:#fff;padding:6px 8px;font:inherit;font-size:11px}
+.hw-room-opening-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.hw-room-opening-empty,.hw-room-opening-note{font-size:10px;color:#887b69;line-height:1.6}
+.hw-room-opening-note{display:block;margin-top:8px}
+.hw-room-finish-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
+.hw-room-finish-presets label{display:flex;flex-direction:column;gap:4px;font-size:10px;font-weight:700;color:#786b58}
+@media(max-width:520px){.hw-room-opening-fields,.hw-room-finish-presets{grid-template-columns:minmax(0,1fr)}}
+</style>
