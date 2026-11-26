@@ -392,7 +392,7 @@ const { chromium } = require('playwright');
     const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
     if(addState.type!=='shelf'||addState.previews!==2)throw new Error('Shelf placement or the two live previews failed: '+JSON.stringify(addState));
 
-    const tabChecks=[['التقطيع','تقطيع'],['الغرفة','الغرفة'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الخامات والألواح'],['الوحدات','اختار شكل الوحدة']];
+    const tabChecks=[['التقطيع','تقطيع'],['الغرفة','الغرفة'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الخامات والألواح'],['الوحدات','اختر شكل الوحدة']];
     for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='الوحدات'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='الوحدات'){if(!(await page.locator('#m .hw3d-real-stage svg').count()))throw new Error('3D preview missing from units')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing');el.click()});
     await page.waitForTimeout(250);
@@ -583,10 +583,10 @@ const { chromium } = require('playwright');
     });
     if(stress5000.costsChecked!==5000||stress5000.errors.length)throw new Error('5,000-unit stress audit failed: '+JSON.stringify(stress5000));
     // Verify that the last unit can be deleted and the empty state survives reload.
-    const emptyState=await page.evaluate(()=>{
-      while(S.u.length){S.sel=S.u.length-1;hwDeleteUnit()}
-      return {count:S.u.length,allowed:S.allowEmptyUnits,emptyVisible:document.body.innerText.includes('لا توجد وحدات مضافة')};
-    });
+    const deleteLastButton=page.locator('.hw-unit-list button').filter({hasText:'حذف الوحدة'});
+    if(!(await deleteLastButton.count()))throw new Error('Delete action is missing from the last unit');
+    await deleteLastButton.evaluate(el=>el.click());
+    const emptyState=await page.evaluate(()=>({count:S.u.length,allowed:S.allowEmptyUnits,emptyVisible:document.body.innerText.includes('لا توجد وحدات مضافة')}));
     if(emptyState.count!==0||!emptyState.allowed||!emptyState.emptyVisible)throw new Error('Deleting the last unit failed: '+JSON.stringify(emptyState));
     await page.reload({waitUntil:'networkidle'});
     const persistedEmpty=await page.evaluate(()=>({count:S.u.length,allowed:S.allowEmptyUnits,emptyVisible:document.body.innerText.includes('لا توجد وحدات مضافة')}));
