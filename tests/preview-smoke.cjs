@@ -547,7 +547,7 @@ const { chromium } = require('playwright');
     const dimensionState=await page.evaluate(()=>({w:U().w,h:U().h,d:U().d,model:window.hwGetDesignModel(U()).parts.length,cut:(U().ty==='door'?gen0(U(),S.sel):gen(U(),S.sel)).length,cost:calc().cost}));
     if(dimensionState.w!==137||dimensionState.h!==211||dimensionState.d!==57||!dimensionState.model||!dimensionState.cut||!Number.isFinite(dimensionState.cost))throw new Error('Dimension changes did not propagate to model/cut/cost: '+JSON.stringify(dimensionState));
     await page.locator('#nv button').filter({hasText:'التقطيع'}).click();await page.waitForTimeout(80);
-    if(!(await page.locator('#m .w table').count()))throw new Error('Cutting page did not render generated piece dimensions');
+    if(!(await page.locator('#m .cd svg').count())||!(await page.locator('#m .cd svg text').count()))throw new Error('Cutting page did not render the board layout and piece labels');
     await page.evaluate(()=>{S.cust=1;sv();r()});
     await page.locator('#nv button').filter({hasText:'التكلفة'}).click();await page.waitForTimeout(80);
     if(!(await page.locator('#m').innerText()).includes('137×211×57'))throw new Error('Customer quotation does not show the updated unit dimensions');
