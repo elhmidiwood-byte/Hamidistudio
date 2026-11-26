@@ -2443,7 +2443,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   model.parts.forEach(part=>{
    if(part.kind==='glass')return;
    let row=cutRowByPart[part.id],freeInfo=null;
-   if(u.ty==='free'){
+   if(u.ty==='free'||u.tree){
     let m;
     if((m=/^free-sep-(\d+)$/.exec(part.id))){const fp=geom.free&&geom.free.pt[+m[1]];if(fp){row=fp.d==='v'?'قائم رأسي (فاصل)':'رف ثابت (فاصل أفقي)';freeInfo={axis:fp.d==='v'?'height':'width',offset:0}}}
     else if(/^free-\d+-shelf-\d+$/.test(part.id)){row='رف';freeInfo={axis:'width',offset:.2}}
