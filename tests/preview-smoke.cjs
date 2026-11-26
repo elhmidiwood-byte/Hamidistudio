@@ -261,7 +261,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(lastUnitDeleteAudit.count!==0||!lastUnitDeleteAudit.empty||!lastUnitDeleteAudit.room)
       throw new Error('Deleting the final unit individually must leave a persistent empty project: '+JSON.stringify(lastUnitDeleteAudit));
     await addTestUnit();
-    await page.locator('.hw-design-topbar button').filter({hasText:'تفاصيل التصنيع'}).click();
+    if(await page.locator('.hw-design-topbar button').filter({hasText:'تفاصيل التصنيع'}).count()) throw new Error('Removed manufacturing-details button must not reappear in the design topbar');
     await page.waitForTimeout(100);
     if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
     await page.waitForFunction(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(Boolean),null,{timeout:15000});
