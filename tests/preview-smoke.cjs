@@ -216,18 +216,18 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(emptyWorkspaceAudit.units!==0||!emptyWorkspaceAudit.room||!emptyWorkspaceAudit.emptyMessage||emptyWorkspaceAudit.unitLists!==1||emptyWorkspaceAudit.roomDims!==3||emptyWorkspaceAudit.topbarAdd||emptyWorkspaceAudit.topbarDims)
       throw new Error('Empty design workspace or duplicate controls regression: '+JSON.stringify(emptyWorkspaceAudit));
     const addTestUnit=async()=>{
-      await page.locator('.hw-rm-add-main').click();
-      await page.locator('.hw-rm-category-grid button').first().click();
-      await page.locator('.hw-room-library-card[data-n="وحدة أرضية ضلفتين"]').click();
+      const categoryIndex=await page.evaluate(()=>CAT.findIndex(c=>c[1].includes('وحدة أرضية ضلفتين')));
+      await page.locator('.hw-room-panel .hw-design-select[aria-label="نوع الوحدة"]').first().selectOption(String(categoryIndex));
+      await page.locator('.hw-room-panel .hw-design-select[aria-label="شكل الوحدة"]').first().selectOption({label:'وحدة أرضية ضلفتين'});
       const inputs=page.locator('.hw-rflow-dims input');
       await inputs.nth(0).fill('100');await inputs.nth(1).fill('72');await inputs.nth(2).fill('58');
-      await page.getByRole('button',{name:'اعتماد المقاسات وعرض الوحدة'}).click();
+      await page.locator('.hw-rm-add-main').click();
       await page.waitForFunction(()=>S.u.length===1&&document.querySelectorAll('#pv .hw-room-unit-row').length===1);
-      return page.evaluate(()=>({count:S.u.length,w:S.u[0].w,h:S.u[0].h,d:S.u[0].d,room:!!document.querySelector('#pv [data-room-scene]'),draft:!!document.querySelector('.hw-rflow-dims'),list:document.querySelectorAll('#pv .hw-room-unit-list').length}));
+      return page.evaluate(()=>({count:S.u.length,w:S.u[0].w,h:S.u[0].h,d:S.u[0].d,room:!!document.querySelector('#pv [data-room-scene]'),picker:!!document.querySelector('.hw-design-unit-picker'),list:document.querySelectorAll('#pv .hw-room-unit-list').length}));
     };
     const firstAddAudit=await addTestUnit();
-    if(firstAddAudit.count!==1||firstAddAudit.w!==100||firstAddAudit.h!==72||firstAddAudit.d!==58||!firstAddAudit.room||firstAddAudit.draft||firstAddAudit.list!==1)
-      throw new Error('Category → shape → dimensions → room preview flow failed: '+JSON.stringify(firstAddAudit));
+    if(firstAddAudit.count!==1||firstAddAudit.w!==100||firstAddAudit.h!==72||firstAddAudit.d!==58||!firstAddAudit.room||!firstAddAudit.picker||firstAddAudit.list!==1)
+      throw new Error('Dropdown category → shape → dimensions → room preview flow failed: '+JSON.stringify(firstAddAudit));
     await page.locator('.hw-rflow-clear').click();
     await page.waitForFunction(()=>S.u.length===0&&document.querySelector('.hw-rflow-empty'));
     await page.reload({waitUntil:'networkidle',timeout:60000});
