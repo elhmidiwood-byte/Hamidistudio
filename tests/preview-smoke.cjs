@@ -210,6 +210,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const startupBrandAudit=await page.evaluate(()=>{const splash=document.querySelector('#hw-startup-splash'),splashLogo=splash?.querySelector('img'),headerLogo=document.querySelector('#hl'),style=splash?getComputedStyle(splash):null;return {splashExists:!!splash,splashIconCurrent:!!splashLogo&&splashLogo.getAttribute('src')==='./pwa-icon.svg?v=22',logoLoaded:!!splashLogo&&splashLogo.complete&&splashLogo.naturalWidth>0,oldIconRemoved:!splashLogo?.getAttribute('src')?.endsWith('/icon.svg')&&splashLogo?.getAttribute('src')!=='./icon.svg',background:style?.backgroundImage||'',title:splash?.querySelector('strong')?.textContent||'',tagline:splash?.querySelector('span')?.textContent||'',appReady:document.body.classList.contains('hw-app-ready'),splashHidden:splash?.classList.contains('hw-startup-hidden')||false,documentTitle:document.title}});
     if(!startupBrandAudit.splashExists||!startupBrandAudit.splashIconCurrent||!startupBrandAudit.logoLoaded||!startupBrandAudit.oldIconRemoved||!startupBrandAudit.background.startsWith('radial-gradient')||startupBrandAudit.title!=='الحميدي وود'||startupBrandAudit.tagline!=='اختيارك المظبوط'||!startupBrandAudit.appReady||!startupBrandAudit.splashHidden||startupBrandAudit.documentTitle!=='Hammidi Studio')throw new Error('Startup brand consistency/readiness/visual treatment failed: '+JSON.stringify(startupBrandAudit));
     console.log('STARTUP_BRAND_AUDIT '+JSON.stringify(startupBrandAudit));
+    const initialDesignAudit=await page.evaluate(()=>({tab:[...document.querySelectorAll('#nv button')].find(x=>x.classList.contains('on'))?.textContent.trim(),room:!!document.querySelector('#pv .hw-room-svg[data-room-scene]'),topbar:!!document.querySelector('.hw-design-topbar')}));
+    if(initialDesignAudit.tab!=='التصميم'||!initialDesignAudit.room||!initialDesignAudit.topbar)throw new Error('Design workspace must open by default with the room preview and compact controls: '+JSON.stringify(initialDesignAudit));
+    await page.locator('.hw-design-topbar button').filter({hasText:'تفاصيل التصنيع'}).click();
+    await page.waitForTimeout(100);
     if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
     await page.waitForFunction(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(Boolean),null,{timeout:15000});
     if(await page.locator('#hw-update-announcement').count())throw new Error('Blocking startup announcement must not cover the app');
@@ -243,8 +247,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(catalogParityAudit.categories!==10||catalogParityAudit.templateCount<180||catalogParityAudit.visibleCount!==catalogParityAudit.templateCount||catalogParityAudit.missing.length||catalogParityAudit.duplicates.length)
       throw new Error('Unit catalog parity failed: '+JSON.stringify(catalogParityAudit));
     const myUnitsLibraryAudit=await page.evaluate(()=>{
-      const key=HW_MY_UNITS_KEY,old={u:S.u,sel:S.sel,cat:S.cat,catOpen:S.catOpen,storage:localStorage.getItem(key),confirm:window.confirm};
+      const key=HW_MY_UNITS_KEY,old={u:S.u,sel:S.sel,cat:S.cat,catOpen:S.catOpen,roomView:S.room?.view,storage:localStorage.getItem(key),confirm:window.confirm};
       try{
+        S.room=S.room||{};S.room.designWorkspaceSeen=true;S.room.view=false;
         S.u=[nu('وحدة اختبار وحداتي',{...TPL['وحدة أرضية ضلفتين'],w:123,drawers:2})];S.sel=0;
         U().hw3dDims={back:{width:77,height:66,depth:5}};
         hwMyUnitsSaveCurrent();
@@ -257,7 +262,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         window.confirm=()=>true;hwMyUnitsDelete(first.id);
         return {saved:true,visible,copiedDimensions,storedUnaffected,deleted:hwMyUnitsRead().length===0};
       }finally{
-        S.u=old.u;S.sel=old.sel;S.cat=old.cat;S.catOpen=old.catOpen;window.confirm=old.confirm;
+        S.u=old.u;S.sel=old.sel;S.cat=old.cat;S.catOpen=old.catOpen;if(S.room)S.room.view=old.roomView;window.confirm=old.confirm;
         if(old.storage===null)localStorage.removeItem(key);else localStorage.setItem(key,old.storage);
         sv();r();
       }
@@ -266,7 +271,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('My Units save/reuse/isolation/delete regression failed: '+JSON.stringify(myUnitsLibraryAudit));
     await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
-    if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish picker missing from units page');
+    if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish picker missing from design page');
     const designCategoryButtons=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip');
     await designCategoryButtons.last().evaluate(el=>el.click());await page.waitForTimeout(100);
     if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker missing from free-design page');
@@ -428,7 +433,14 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('.hw-room-unit-row .hw-rflow-pen').last().click();
     const editAudit=await page.evaluate(()=>({preview:!!document.querySelector('.hw-room-panel .hw-rflow-preview svg'),dimensions:document.querySelectorAll('.hw-room-panel .hw-rflow-dims input').length,back:[...(document.querySelectorAll('.hw-room-panel button'))].some(x=>x.textContent.includes('الغرفة'))}));
     if(!editAudit.preview||editAudit.dimensions!==3||!editAudit.back)throw new Error('Pencil must open a dedicated unit preview with editable dimensions and a room return: '+JSON.stringify(editAudit));
-    await page.locator('.hw-room-panel .hw-rflow-btn').filter({hasText:'الغرفة'}).first().click();
+    const changeShape=page.locator('.hw-room-panel .hw-rflow-btn').filter({hasText:'تغيير شكل الوحدة'});
+    if(await changeShape.count()!==1)throw new Error('Unit edit view must offer a focused shape-change action.');
+    await changeShape.click();
+    await page.locator('.hw-room-panel .hw-rflow-grid button').first().click();
+    await page.locator('.hw-room-panel .hw-room-library-card').first().click();
+    if(!(await page.locator('.hw-room-panel .hw-rflow-preview svg').count())||await page.locator('.hw-room-panel .hw-rflow-dims input').count()!==3)throw new Error('Choosing a replacement shape must return to the focused editor with dimensions.');
+    await page.locator('.hw-room-panel .hw-rflow-btn.primary').click();
+
     const desktopControlsAudit=await page.evaluate(()=>{
       const panel=document.querySelector('.hw3d-real:has(.hw-room-panel)>.hw-room-panel'),list=panel?.querySelector('.hw-room-unit-list'),pens=panel?.querySelectorAll('.hw-rflow-pen').length||0;
       const style=el=>el?getComputedStyle(el):null;
@@ -1042,10 +1054,14 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
     if(addState.type!=='shelf'||addState.previews!==3)throw new Error('Shelf placement or the three live previews failed: '+JSON.stringify(addState));
 
-    const tabChecks=[['التقطيع','تقطيع'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الخامات والألواح'],['الوحدات','اختار شكل الوحدة']];
-    for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='الوحدات'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='الوحدات'){if(!(await page.locator('#m .hw3d-real-stage svg').count()))throw new Error('3D preview missing from units')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
-    await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing');el.click()});
+    await page.evaluate(()=>{S.room=S.room||{};S.room.view=true;S.room.uiStep='room';sv();r()});
+    await page.waitForTimeout(120);
+    const tabChecks=[['التقطيع','تقطيع'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الخامات والألواح'],['التصميم','معاينة الغرفة']];
+    for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='التصميم'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='التصميم'){if(!(await page.locator('#m .hw3d-real-stage svg').count()))throw new Error('3D preview missing from units')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
+    await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='التصميم');if(!el)throw new Error('Design tab missing');el.click()});
     await page.waitForTimeout(250);
+    await page.locator('.hw-design-topbar button').filter({hasText:'تفاصيل التصنيع'}).click();
+    await page.waitForTimeout(120);
     await page.locator('#uf').evaluate(el=>{el.open=true});
     const handleSelect=page.locator('#uf label').filter({hasText:'نوع المقابض'}).locator('select');
     if(!(await handleSelect.count())) throw new Error('Handle type selector missing from unit editor');
@@ -1158,7 +1174,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForTimeout(120);
     if(await page.locator('#nv button').filter({hasText:'الخامات'}).count()) throw new Error('Legacy separate materials tab is still visible');
     if(await page.locator('#m .hw3d-real-stage').count()) throw new Error('3D preview should be absent from the unified prices page');
-    await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الوحدات');if(!el)throw new Error('Units tab missing before catalog tests');el.click()});
+    await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='التصميم');if(!el)throw new Error('Design tab missing before catalog tests');el.click()});
     await page.waitForTimeout(180);
 
     const categoryButtons=page.locator('.cd').filter({hasText:'اختار شكل الوحدة'}).locator('.row .chip');
@@ -1745,6 +1761,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     desktopPage.on('console',m=>{if(m.type()==='error')desktopErrors.push(m.text())});
     await desktopPage.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
     await desktopPage.waitForSelector('#m',{timeout:15000});
+    await desktopPage.locator('.hw-design-topbar button').filter({hasText:'تفاصيل التصنيع'}).click();
     await desktopPage.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
     const responsiveAudits=[];
     for(const viewport of [{width:768,height:1024},{width:1440,height:900}]){
