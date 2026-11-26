@@ -506,7 +506,7 @@ function tRoom(){
  let h='<div class="hw-room-top"><section class="cd hw-room-picker"><div class="hw-room-card-head"><div><h3>اختار وحدة</h3><small>اختار القسم الأول، وبعدها اختار شكل الوحدة</small></div><span class="hw-room-step">01 / الوحدات</span></div><div class="row hw-room-cats">';
  h+=R.catalogOpen===false?'<div class="hw-room-category-selected"><span>القسم المختار: <b>'+CAT[ci][0]+'</b></span><button type="button" class="chip" onclick="S.room.catalogOpen=true;sv();r()">تغيير القسم</button></div>':CAT.map((c,i)=>'<button type="button" class="chip '+(i===ci?'on':'')+'" onclick="S.room.catalogCat='+i+';S.room.catalogOpen=false;sv();r()">'+c[0]+'</button>').join('');
  h+='</div><div class="hw-room-unit-grid" style="display:'+(R.catalogOpen===false?'grid':'none')+'">';
- h+=CAT[ci][1].map(n=>'<button type="button" class="hw-room-unit" data-room-unit="'+n.replace(/"/g,'&quot;')+'" onclick="addT(this.dataset.roomUnit)"><span class="hw-room-unit-icon">＋</span><span>'+n+'</span></button>').join('');
+ h+=CAT[ci][1].map(n=>'<button type="button" class="hw-room-unit" data-room-unit="'+n.replace(/"/g,'&quot;')+'" onclick="addT(this.dataset.roomUnit)"><span class="hw-room-unit-thumb">'+qprev(nu(n,TPL[n]))+'</span><span>'+n+'</span><small>اضغط للإضافة</small></button>').join('');
  h+='</div></section><section class="cd hw-room-settings"><div class="hw-room-card-head"><div><h3>إعدادات الغرفة</h3><small>المقاسات والألوان بتتحدث مباشرة</small></div><span class="hw-room-step">02 / الغرفة</span></div>';
  h+='<div class="hw-room-dimensions"><label>عرض الغرفة <span>سم</span><input type="number" min="50" max="2000" value="'+R.W+'" oninput="rmSetRoom(\'W\',this.value)"></label><label>طول الغرفة <span>سم</span><input type="number" min="50" max="2000" value="'+R.L+'" oninput="rmSetRoom(\'L\',this.value)"></label></div>';
  h+='<div class="hw-room-colors"><label><span>لون الحائط</span><input aria-label="لون الحائط" type="color" value="'+R.wallColor+'" oninput="rmSetRoomColor(\'wallColor\',this.value)"></label><label><span>لون الأرضية</span><input aria-label="لون الأرضية" type="color" value="'+R.floorColor+'" oninput="rmSetRoomColor(\'floorColor\',this.value)"></label></div><button class="b g2 hw-room-auto" onclick="rmAutoBtn()">ترتيب الوحدات تلقائياً</button></section></div>';
@@ -1610,6 +1610,13 @@ r();
 .hw-room-unit-grid{max-height:270px;overflow:auto}
 .hw-room-picker .hw-room-cats{min-height:36px}
 @media(max-width:600px){.hw-room-category-selected{font-size:13px}.hw-room-unit-grid{max-height:240px}}
+</style>
+<style id="HW_ROOM_UNIT_THUMBNAILS_V1">
+.hw-room-unit{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;padding:7px;min-height:118px}
+.hw-room-unit-thumb{height:76px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:linear-gradient(145deg,#f7f3ec,#ece4d8);border-radius:7px}
+.hw-room-unit-thumb svg{width:100%;height:100%;max-height:76px;object-fit:contain}
+.hw-room-unit>span:last-of-type{font-size:12px;font-weight:700;line-height:1.35;text-align:center}
+.hw-room-unit small{font-size:10px;color:#97733d;text-align:center}
 </style>
 </body>
 </html>
