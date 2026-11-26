@@ -889,9 +889,9 @@ function sheetSvg(sh,i,r){
   if(q.w<=3||q.h<=3)return;
   const reusable=q.w>=10&&q.h>=10,fill=reusable?'#ccebd5':'#ffe3ad',stroke=reusable?'#23834b':'#bd8427';
   s+='<rect x="'+q.x+'" y="'+q.y+'" width="'+q.w+'" height="'+q.h+'" fill="'+fill+'" fill-opacity=".88" stroke="'+stroke+'" stroke-width=".65" stroke-dasharray="2 1" vector-effect="non-scaling-stroke"/>';
-  if(q.w>=18&&q.h>=10){
-   const fs=Math.max(2,Math.min(4,q.h/3,q.w/20));
-   s+='<text x="'+(q.x+q.w/2)+'" y="'+(q.y+q.h/2+fs*.35)+'" font-size="'+fs+'" text-anchor="middle" fill="'+(reusable?'#14532d':'#854d0e')+'">'+(reusable?'متبقي ':'باقي ')+f1(q.w)+'×'+f1(q.h)+'</text>';
+  if(q.w>=10&&q.h>=10){
+   const fs=Math.max(1.5,Math.min(3.5,q.h/3,q.w/5));
+   s+='<text x="'+(q.x+q.w/2)+'" y="'+(q.y+q.h/2+fs*.35)+'" font-size="'+fs+'" text-anchor="middle" fill="'+(reusable?'#14532d':'#854d0e')+'">'+f1(q.w)+'×'+f1(q.h)+'</text>';
   }
  });
  sh.pl.forEach(x=>{
@@ -941,7 +941,7 @@ function tCut(){
  h+=`<div id="cut-print-area">${cutViewTools()}<div class="cd"><h3>نتيجة التقطيع — ${manual?'إدخال يدوي':'من تصميم الوحدات'}</h3><div class="k"><span>طريقة التقطيع</span><b>${S.cutStrategy==='grain'?'الحفاظ التلقائي على العروق':'أقل هالك مع السماح بالتدوير'}</b></div></div>`;
  results.forEach(({id,mt,result})=>{const r=result,total=r.s.length*r.UL*r.UW,used=r.s.reduce((sum,sh)=>sum+sh.pl.reduce((a,p)=>a+p.w*p.h,0),0),v=verify(r);
   h+=`<div class="cd"><h3>${mt.n} — اللوح ${mt.L}×${mt.W} سم</h3><div class="k"><span>عدد الألواح</span><b>${r.s.length}</b></div><div class="k"><span>نسبة استغلال الألواح</span><b>${f1(total?used/total*100:0)}%</b></div><div class="k"><span>نسبة الهالك</span><b>${f1(total?100-used/total*100:0)}%</b></div><div class="k"><span>فحص العروق والتداخل والخلوص والحدود وعدد القطع</span><b class="${v?'er':'ok'}">${v?v+' خطأ':'✓ سليم'}</b></div>${r.un.length?`<p class="er">قطع لم تتسع على اللوح: ${r.un.map(x=>x.n+' '+f1(x.l)+'×'+f1(x.w)).join('، ')}</p>`:''}</div>`;
-  r.s.forEach((sh,i)=>{const area=sh.pl.reduce((a,p)=>a+p.w*p.h,0),largest=sh.f.filter(q=>q.w>20&&q.h>20).sort((a,b)=>b.w*b.h-a.w*a.h)[0];h+=`<div class="cd cut-sheet"><b>لوح ${i+1}</b> — استغلال ${f1(area/(r.UL*r.UW)*100)}% — ${sh.pl.length} قطعة${largest?' — أكبر متبقٍ: '+f1(largest.w)+'×'+f1(largest.h)+' سم':''}${sheetSvg(sh,i,r)}</div>`})
+  r.s.forEach((sh,i)=>{const area=sh.pl.reduce((a,p)=>a+p.w*p.h,0),reusable=sh.f.filter(q=>q.w>=10&&q.h>=10).sort((a,b)=>b.w*b.h-a.w*a.h),small=sh.f.filter(q=>q.w<10||q.h<10);h+=`<div class="cd cut-sheet"><b>لوح ${i+1}</b> — استغلال ${f1(area/(r.UL*r.UW)*100)}% — ${sh.pl.length} قطعة${sheetSvg(sh,i,r)}<div class="mu" style="margin-top:7px"><b>المتبقي القابل للاستغلال (${reusable.length}):</b> ${reusable.length?reusable.map(q=>f1(q.w)+'×'+f1(q.h)+' سم').join(' · '):'لا يوجد'}<br><b>البواقي الصغيرة (${small.length}):</b> ${small.length?small.map(q=>f1(q.w)+'×'+f1(q.h)+' سم').join(' · '):'لا يوجد'}</div></div>`})
  });
  return h+'</div>';
 }
