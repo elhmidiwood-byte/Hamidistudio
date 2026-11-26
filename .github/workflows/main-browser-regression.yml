@@ -2,7 +2,7 @@ name: Main browser regression tests
 on:
   push:
     branches:
-      - main
+      - main\n      - shahin-smart-carpenter-preview
   workflow_dispatch:
 permissions:
   contents: read
