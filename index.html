@@ -3069,6 +3069,7 @@ window.__shahinGetAppContext=appContext;window.__shahinWidgetReady=true;
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 const mounts=new WeakMap();
+const roomSignature=s=>JSON.stringify([s?.W,s?.L,s?.H,s?.wallColor,s?.floorColor,s?.wallTexture,s?.floorTexture,s?.door||null]);
 function mount(root){
  if(!root||mounts.has(root))return;
  const host=root.querySelector('[data-room-canvas]');if(!host)return;
@@ -3496,10 +3497,10 @@ function mount(root){
   controls.update();updateCameraSideWall();renderer.render(scene,camera);
   rafId=requestAnimationFrame(tick);
  };
- mounts.set(root,{scene,camera,controls,renderer,ro,host,sync,dispose});tick();
+ mounts.set(root,{scene,camera,controls,renderer,ro,host,sync,dispose,signature:roomSignature(state)});tick();
 }
 window.hwRoom3dMount=mount;
-window.hwRoom3dRefresh=()=>{const root=document.querySelector('#pv [data-room-scene]');if(!root)return;const mounted=mounts.get(root);if(mounted?.sync)mounted.sync();else mount(root)};
+window.hwRoom3dRefresh=()=>{const root=document.querySelector('#pv [data-room-scene]');if(!root)return;const fresh=window.hwRoom3dState?.()||{},mounted=mounts.get(root);if(mounted&&mounted.signature!==roomSignature(fresh)){const cameraState={position:mounted.camera.position.clone(),target:mounted.controls.target.clone(),up:mounted.camera.up.clone()};mounted.dispose();mount(root);const next=mounts.get(root);if(next){next.camera.position.copy(cameraState.position);next.camera.up.copy(cameraState.up);next.controls.target.copy(cameraState.target);next.controls.update()}return}if(mounted?.sync)mounted.sync();else mount(root)};
 window.hwRoom3dControl=(action,dir)=>{
  const root=document.querySelector('#pv [data-room-scene]'),m=root&&mounts.get(root);if(!m)return;
  const s=window.hwRoom3dState?.()||{W:400,L:300,H:270},w=s.W/100,l=s.L/100,h=s.H/100,span=Math.max(w,l,h),target=new THREE.Vector3(w*.5,h*.42,l*.5);
