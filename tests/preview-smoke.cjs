@@ -428,6 +428,13 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('.hw-room-unit-row .hw-rflow-pen').last().click();
     const editAudit=await page.evaluate(()=>({preview:!!document.querySelector('.hw-room-panel .hw-rflow-preview svg'),dimensions:document.querySelectorAll('.hw-room-panel .hw-rflow-dims input').length,back:[...(document.querySelectorAll('.hw-room-panel button'))].some(x=>x.textContent.includes('الغرفة'))}));
     if(!editAudit.preview||editAudit.dimensions!==3||!editAudit.back)throw new Error('Pencil must open a dedicated unit preview with editable dimensions and a room return: '+JSON.stringify(editAudit));
+    const changeShape=page.locator('.hw-room-panel .hw-rflow-btn').filter({hasText:'تغيير شكل الوحدة'});
+    if(await changeShape.count()!==1)throw new Error('Unit edit view must offer a focused shape-change action.');
+    await changeShape.click();
+    await page.locator('.hw-room-panel .hw-rflow-grid button').first().click();
+    await page.locator('.hw-room-panel .hw-room-library-card').first().click();
+    if(!(await page.locator('.hw-room-panel .hw-rflow-preview svg').count())||await page.locator('.hw-room-panel .hw-rflow-dims input').count()!==3)throw new Error('Choosing a replacement shape must return to the focused editor with dimensions.');
+    await page.locator('.hw-room-panel .hw-rflow-btn.primary').click();
     await page.locator('.hw-room-panel .hw-rflow-btn').filter({hasText:'الغرفة'}).first().click();
     const desktopControlsAudit=await page.evaluate(()=>{
       const panel=document.querySelector('.hw3d-real:has(.hw-room-panel)>.hw-room-panel'),list=panel?.querySelector('.hw-room-unit-list'),pens=panel?.querySelectorAll('.hw-rflow-pen').length||0;
