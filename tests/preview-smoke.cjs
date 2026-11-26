@@ -229,7 +229,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       await page.locator('.hw-wizard-category').nth(categoryIndex).click();
       if(!(await page.locator('.hw-wizard-shape').count()))throw new Error('Category selection must replace the category list with its shapes');
       await page.locator('.hw-wizard-shape[data-n="وحدة أرضية ضلفتين"]').click();
-      if(await page.locator('.hw-wizard-draft .hw-rflow-dims input').count()!==3)throw new Error('Shape selection must open only the selected unit dimensions');
+      await page.waitForFunction(()=>S.room?.uiStep==='draft'&&!!document.querySelector('#pv .hw-room-wizard .hw-rflow-dims'));
+      const shapeDraftAudit=await page.evaluate(()=>({step:S.room?.uiStep,draftName:S.room?.draft?.name,modal:document.querySelector('#pv .hw-room-wizard')?.innerText||'',dimensions:document.querySelectorAll('#pv .hw-room-wizard .hw-rflow-dims input').length}));
+      if(shapeDraftAudit.dimensions!==3)throw new Error('Shape selection must open only the selected unit dimensions: '+JSON.stringify(shapeDraftAudit));
       const inputs=page.locator('.hw-wizard-draft .hw-rflow-dims input');
       await inputs.nth(0).fill('100');await inputs.nth(1).fill('72');await inputs.nth(2).fill('58');
       await page.locator('.hw-rm-add-main').click();
