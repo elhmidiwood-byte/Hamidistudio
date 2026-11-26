@@ -3901,3 +3901,11 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 
 .hw-rflow-btn{display:block;width:100%;min-height:40px;margin:8px 0;padding:8px 12px;border:1px solid #e3d8c6;border-radius:9px;background:#fff;color:#5b472b;font-weight:700}.hw-rflow-btn.primary{background:#f3eadb;border-color:#b99a65}.hw-rflow-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}.hw-rflow-grid button{min-height:42px;border:1px solid #e5dccf;border-radius:8px;background:#fbf8f2;color:#51432f}.hw-rflow-dims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.hw-rflow-dims label{display:flex;flex-direction:column;gap:4px;font-size:11px}.hw-rflow-dims input{width:100%;min-width:0;min-height:38px;border:1px solid #ddd2c0;border-radius:7px;padding:6px}.hw-rflow-preview{max-height:190px;overflow:hidden;text-align:center;border:1px solid #eee7dc;border-radius:8px;background:#fff;padding:6px}.hw-rflow-preview svg{max-height:175px}.hw-rflow-pen{width:36px;flex:0 0 36px;border:1px solid #dfd3c0;border-radius:8px;background:#fff;color:#765b32;font-size:19px}.hw-room-unit-row>[data-rm-select]{flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:right;padding:8px;border:1px solid #e8e0d4;border-radius:8px;background:#fbfaf7;color:#51432f}.hw-room-unit-row{display:flex;gap:5px;margin:5px 0}
 </style>
+
+<style id="HW_DESIGN_MOBILE_STAGE_FIRST_V1">
+/* On phones, show the room preview first and keep its controls directly below it. */
+@media(max-width:850px){
+ .hw3d-real:has(.hw-room-panel)>.hw3d-real-stage{grid-column:1/-1!important;grid-row:2!important;}
+ .hw3d-real:has(.hw-room-panel)>.hw-room-panel{grid-column:1/-1!important;grid-row:3!important;}
+}
+</style>
