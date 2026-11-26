@@ -1804,6 +1804,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     desktopPage.on('console',m=>{if(m.type()==='error')desktopErrors.push(m.text())});
     await desktopPage.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
     await desktopPage.waitForSelector('#m',{timeout:15000});
+    await desktopPage.evaluate(()=>{S.u=[nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين'])];S.sel=0;S.room=S.room||{};S.room.view=true;sv();r()});
     await desktopPage.locator('.hw-design-topbar button').filter({hasText:'تفاصيل التصنيع'}).click();
     await desktopPage.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
     const responsiveAudits=[];
