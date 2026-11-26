@@ -4172,7 +4172,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   }
   return base();
  };
- window.rmOpenLibrary=function(){S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.view=true;S.room.uiStep='category';S.room.draft=null;sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML()};
+ window.rmOpenLibrary=function(){S.tab='u';S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.view=true;S.room.uiStep='category';S.room.draft=null;sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML();else{r();rmMountEmptyRoomWorkspace()}};
  window.rmChooseCategory=function(i){S.cat=+i;S.room.uiStep='shapes';sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML()};
  window.rmChooseShape=function(n){if(!TPL[n])return;S.room.draft={name:n,data:nu(n,TPL[n])};S.room.uiStep='draft';sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML()};
  window.hwDesignConfirmAddUnit=function(){const R=S.room,d=R?.draft;if(!d||!d.data)return;const u=d.data;u.w=Math.max(1,+d.w||+u.w||60);u.h=Math.max(1,+d.h||+u.h||80);u.d=Math.max(1,+d.depth||+u.d||55);S.u.push(u);S.sel=S.u.length-1;rmSel=S.sel+':0';R.draft=null;R.uiStep='room';R.view=true;sv();r()};
