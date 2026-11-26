@@ -4225,3 +4225,38 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  .hw-wizard-draft .hw-rflow-dims{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
 </style>
+
+<style id="HW_ROOM_PREVIEW_ADD_UNIT_TOP_V1">
+.hw3d-real-stage>.hw-room-add-unit-top{display:flex!important;align-items:center;justify-content:flex-start;width:100%;margin:0 0 10px;padding:9px 14px;min-height:42px;border:0;border-radius:10px;background:linear-gradient(135deg,#365f43,#24452f);color:#fff;font:800 13px 'Tajawal',Tahoma,sans-serif;cursor:pointer;box-shadow:0 3px 10px #24452f22}
+.hw3d-real-stage>.hw-room-add-unit-top:active{transform:translateY(1px)}
+.hw-room-panel-v5:not(.hw-room-wizard) .hw-design-unit-picker>.hw-rm-add-main{display:none!important}
+.hw-design-topbar .hw-design-actions{display:none!important}
+@media(max-width:600px){.hw3d-real-stage>.hw-room-add-unit-top{min-height:40px;margin-bottom:8px;padding:8px 12px;font-size:12px}}
+</style>
+<script id="HW_ROOM_PREVIEW_ADD_UNIT_TOP_V1">
+(function(){
+ if(window.__HW_ROOM_PREVIEW_ADD_UNIT_TOP_V1)return;
+ window.__HW_ROOM_PREVIEW_ADD_UNIT_TOP_V1=true;
+ function apply(){
+  document.querySelectorAll('.hw-design-topbar .hw-design-actions').forEach(el=>{
+   if(el.textContent.includes('تفاصيل التصنيع'))el.remove();
+  });
+  document.querySelectorAll('.hw3d-real-stage').forEach(stage=>{
+   let button=stage.querySelector(':scope > .hw-room-add-unit-top');
+   if(!button){
+    button=document.createElement('button');
+    button.type='button';
+    button.className='hw-room-add-unit-top';
+    button.textContent='＋ إضافة وحدة';
+    button.setAttribute('aria-label','إضافة وحدة إلى معاينة الغرفة');
+    button.addEventListener('click',function(){
+     if(typeof window.rmOpenLibrary==='function')window.rmOpenLibrary();
+    });
+    stage.insertBefore(button,stage.firstChild);
+   }
+  });
+ }
+ const start=()=>{apply();const observer=new MutationObserver(apply);observer.observe(document.documentElement,{childList:true,subtree:true});};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
