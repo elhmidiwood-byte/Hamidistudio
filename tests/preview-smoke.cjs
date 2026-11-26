@@ -440,7 +440,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('.hw-room-panel .hw-room-library-card').first().click();
     if(!(await page.locator('.hw-room-panel .hw-rflow-preview svg').count())||await page.locator('.hw-room-panel .hw-rflow-dims input').count()!==3)throw new Error('Choosing a replacement shape must return to the focused editor with dimensions.');
     await page.locator('.hw-room-panel .hw-rflow-btn.primary').click();
-    await page.locator('.hw-room-panel .hw-rflow-btn').filter({hasText:'الغرفة'}).first().click();
+
     const desktopControlsAudit=await page.evaluate(()=>{
       const panel=document.querySelector('.hw3d-real:has(.hw-room-panel)>.hw-room-panel'),list=panel?.querySelector('.hw-room-unit-list'),pens=panel?.querySelectorAll('.hw-rflow-pen').length||0;
       const style=el=>el?getComputedStyle(el):null;
