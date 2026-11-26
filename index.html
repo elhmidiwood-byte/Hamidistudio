@@ -3593,6 +3593,17 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   S.sel=Math.max(0,Math.min(Math.max(0,S.u.length-1),S.sel>removed?S.sel-1:S.sel));
   sv();r();
  };
+
+ const previousRoomPreviewRender=rp;
+ rp=function(){
+  const host=document.getElementById('pv');
+  if(!S.u.length&&S.room?.view&&host){
+   host.innerHTML='<section class="hw3d-real"><div class="hw3d-real-head"><span>معاينة الغرفة ثلاثية الأبعاد</span><span class="hw3d-angle">مساحة التصميم</span></div><div class="hw3d-real-stage" data-hw-stage>'+rm3dMarkup()+'</div>'+rmPanelHTML()+'</section>';
+   requestAnimationFrame(()=>window.hwRoom3dRefresh?.());
+   return;
+  }
+  return previousRoomPreviewRender();
+ };
  window.rmDeleteAllUnits=function(){
   if(S.u.length&&!confirm('متأكد إنك عايز تحذف كل وحدات المشروع؟'))return;
   S.u=[];S.sel=0;rmSel=null;S.room=S.room||{};S.room.p={};S.room.draft=null;S.room.editDraft=null;S.room.editKey=null;S.room.uiStep='room';S.room.view=true;sv();r();
