@@ -2028,10 +2028,14 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         dimensions:room?.querySelectorAll('input[type=number]').length||0,colors:room?.querySelectorAll('input[type=color]').length||0,
         duplicateDimensionMenus:panel?.querySelectorAll('.hw-room-dim-menu').length??-1,
         duplicateTopbarAdd:[...document.querySelectorAll('.hw-design-topbar button')].some(b=>b.textContent.includes('إضافة وحدة')),
-        gridColumns:getComputedStyle(panel).gridTemplateColumns};
+        gridColumns:getComputedStyle(panel).gridTemplateColumns,
+        secondaryUnitPreview:document.querySelectorAll('#pv > svg.hw3d-ortho-view').length,
+        roomModeToggle:panel?.querySelectorAll('[data-hw-room-toggle]').length??-1,
+        roomSceneCount:document.querySelectorAll('#pv [data-room-scene]').length};
     });
     if(!roomLayoutAudit.unitCard||!roomLayoutAudit.roomCard||!roomLayoutAudit.unitHeading||!roomLayoutAudit.roomHeading||
-       roomLayoutAudit.dimensions!==3||roomLayoutAudit.colors!==2||roomLayoutAudit.duplicateDimensionMenus!==0||roomLayoutAudit.duplicateTopbarAdd)
+       roomLayoutAudit.dimensions!==3||roomLayoutAudit.colors!==2||roomLayoutAudit.duplicateDimensionMenus!==0||roomLayoutAudit.duplicateTopbarAdd||
+       roomLayoutAudit.secondaryUnitPreview!==0||roomLayoutAudit.roomModeToggle!==0||roomLayoutAudit.roomSceneCount!==1)
       throw new Error('Unit picker and room settings must be side by side with unique dimensions and both room finish controls: '+JSON.stringify(roomLayoutAudit));
     await page.locator('#pv .hw-design-room-settings input[aria-label="لون الحيطان"]').evaluate(el=>{el.value='#c9d4df';el.dispatchEvent(new Event('input',{bubbles:true}))});
     await page.locator('#pv .hw-design-room-settings input[aria-label="لون الأرضية"]').evaluate(el=>{el.value='#6e563f';el.dispatchEvent(new Event('input',{bubbles:true}))});
