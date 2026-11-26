@@ -346,9 +346,14 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     // Establish a deterministic door-bearing unit before checking the SVG door overlays.
     await page.evaluate(()=>{applyTpl('وحدة أرضية ضلفتين');const u=U();u.doors=2;u.drawers=1;u.handle='normal';u.ao={};S.hwShowDoors=true;sv();r()});
     await page.waitForTimeout(120);
-    const doorCount=()=>page.locator('#pv [data-hw-part^="door"]').count();
-    const overlaysBefore=await page.locator('#pv .hw-door-overlay').count();
-    if(overlaysBefore===0) throw new Error('3D door outlines and handles are missing');
+    const doorAudit=()=>page.evaluate(()=>{
+      const svg=window.hwUnifiedThumbnailRenderer?.(U());
+      if(typeof svg!=='string')throw new Error('Canonical door preview renderer is unavailable');
+      return {parts:(svg.match(/data-hw-part="door/g)||[]).length,overlays:(svg.match(/class="hw-door-overlay"/g)||[]).length};
+    });
+    const overlaysBefore=(await doorAudit()).overlays;
+    if(overlaysBefore===0) throw new Error('Canonical 3D door outlines and handles are missing: '+JSON.stringify(await doorAudit()));
+    const doorCount=async()=>(await doorAudit()).parts;
     // Handle selection must preserve its string value, update the actual 3D model,
     // and charge the correct per-piece price for the selected type only.
     const handlePricingRegressionResult=await page.evaluate(()=>{
@@ -380,14 +385,14 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>rmOpenLibrary());await page.waitForTimeout(80);
     await page.locator('#pv .hw-room-panel .hw-rflow-grid button').first().click();
     await page.waitForTimeout(120);
-    if(await doorCount()!==0) throw new Error('Doors reappeared in the 3D preview after rerender while hidden');
+    if(await doorCount()!==0) throw new Error('Doors reappeared in the canonical 3D preview after rerender while hidden: '+JSON.stringify(await doorAudit()));
     const thumbnailState=await page.locator('.hw-room-library-card svg[data-hw-thumbnail]').evaluateAll(nodes=>({count:nodes.length,withDoors:nodes.filter(n=>Number(n.dataset.hwThumbDoorCount)>0).length}));
     if(!thumbnailState.count||!thumbnailState.withDoors) throw new Error('Sequential room-library thumbnails lost their door details while 3D doors were hidden: '+JSON.stringify(thumbnailState));
     await page.evaluate(()=>{rmBackToRoom();S.room.view=false;sv();r()});await page.waitForTimeout(100);
     await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
     const doorsAfter=await doorCount();
     if(doorsBefore===0||doorsHidden!==0||doorsAfter===0) throw new Error('Door visibility toggle failed: '+JSON.stringify({doorsBefore,doorsHidden,doorsAfter,thumbnailState}));
-    if(await page.locator('#pv .hw-door-overlay').count()===0) throw new Error('Door overlay did not return after enabling doors');
+    if((await doorAudit()).overlays===0) throw new Error('Door overlay did not return after enabling doors: '+JSON.stringify(await doorAudit()));
     const partsToggle=page.locator('[data-hw-parts-toggle]');
     if(!(await partsToggle.count())) throw new Error('Parts toolbar is missing');
     if(await page.locator('.hw3d-real-parts-panel button:visible').count()) throw new Error('Parts toolbar should start collapsed');
