@@ -399,6 +399,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(parseFloat(roomToggleStyle.fontSize)>11||roomToggleStyle.height>34)throw new Error('Room/unit preview toggle is not compact: '+JSON.stringify(roomToggleStyle));
     const roomDimInputs=page.locator('#pv .hw-design-room-dims input[type="number"]');
     if(await roomDimInputs.count()!==3) throw new Error('Room width, length and height controls are missing');
+    await page.locator('#pv .hw-design-settings-menu summary').click();
     await roomDimInputs.nth(0).fill('420');
     await roomDimInputs.nth(0).press('Tab');
     if(!(await page.locator('.hw-room-svg').evaluate(el=>el.textContent)).includes('420')) throw new Error('Room width did not update in the 3D scene');
