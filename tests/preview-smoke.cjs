@@ -1907,6 +1907,47 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(normalizedTemplate.count!==beforePersianTemplate+1||normalizedTemplate.width!==140||normalizedTemplate.height!==120||normalizedTemplate.depth!==200)
       throw new Error('Arabic/Persian template spelling normalization did not create the expected bed: '+JSON.stringify(normalizedTemplate));
     console.log('SHAHIN_TEMPLATE_NORMALIZATION_TEST '+JSON.stringify(normalizedTemplate));
+
+    // Regression: each base unit appears once, and the last unit can be deleted.
+    await page.evaluate(()=>{
+      const name=CAT[0][1][0];S.tab='u';S.u=[nu(name,TPL[name])];S.sel=0;
+      S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.p={};rmSel='0:0';sv();r();
+    });
+    const deleteUi=await page.evaluate(()=>({
+      rows:document.querySelectorAll('.hw-room-panel .hw-room-unit-row').length,
+      deleteButtons:document.querySelectorAll('.hw-room-panel .hw-rflow-delete').length,
+      clearButton:!!document.querySelector('.hw-room-panel .hw-rflow-clear')
+    }));
+    if(deleteUi.rows!==1||deleteUi.deleteButtons!==1||!deleteUi.clearButton)
+      throw new Error('Each room unit must have its own delete action and a clear-all action: '+JSON.stringify(deleteUi));
+    await page.locator('.hw-room-panel .hw-rflow-delete').first().click();
+    const lastDelete=await page.evaluate(()=>({units:S.u.length,roomItems:window.hwRoom3dState?.().items?.length||0,empty:rmPanelHTML().includes('hw-rflow-empty')}));
+    if(lastDelete.units!==0||lastDelete.roomItems!==0||!lastDelete.empty)
+      throw new Error('Deleting the final unit must leave a valid empty room: '+JSON.stringify(lastDelete));
+    await page.evaluate(()=>{
+      const name=CAT[0][1][0];S.tab='u';S.u=[nu(name,TPL[name]),nu(name,TPL[name])];S.sel=0;
+      S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.p={};rmSel='0:0';sv();r();
+    });
+    await page.locator('.hw-room-panel .hw-rflow-clear').click();
+    const clearAll=await page.evaluate(()=>({units:S.u.length,roomItems:window.hwRoom3dState?.().items?.length||0}));
+    if(clearAll.units!==0||clearAll.roomItems!==0)
+      throw new Error('Clear all must remove every unit and placement: '+JSON.stringify(clearAll));
+    console.log('ROOM_UNIT_DELETE_REGRESSION '+JSON.stringify({deleteUi,lastDelete,clearAll}));
+
+    // Regression: room-editor dimensions must feed the manufacturing part generator.
+    const linkedDimensions=await page.evaluate(()=>{
+      const name=CAT[0][1][0],unit=nu(name,TPL[name]);S.tab='u';S.u=[unit];S.sel=0;
+      S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.p={};rmSel='0:0';
+      S.room.editKey='0:0';S.room.editDraft={w:123,h:88,depth:61};rmSaveEdit();
+      const parts=gen(S.u[0],0),side=parts.find(p=>p.n==='جنب');
+      return {unit:{w:S.u[0].w,h:S.u[0].h,d:S.u[0].d,pl:S.u[0].pl||0},side:side?{length:side.l,width:side.w,quantity:side.q}:null,allPositive:parts.every(p=>p.l>0&&p.w>0&&p.q>0)};
+    });
+    if(linkedDimensions.unit.w!==123||linkedDimensions.unit.h!==88||linkedDimensions.unit.d!==61||
+       !linkedDimensions.side||linkedDimensions.side.length!==88-Math.max(0,Number(linkedDimensions.unit.pl)||0)||linkedDimensions.side.width!==61||!linkedDimensions.allPositive)
+      throw new Error('Room dimensions must recalculate side and all manufacturing pieces: '+JSON.stringify(linkedDimensions));
+    console.log('ROOM_DIMENSIONS_LINKED_PARTS_REGRESSION '+JSON.stringify(linkedDimensions));
+
+
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
