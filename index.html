@@ -4023,10 +4023,9 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
    if(!b){b=document.createElement('button');b.type='button';b.className='hw-room-back-preview';b.setAttribute('data-hw-room-toggle','');top.appendChild(b)}
    const label=S.room?.view?'↩ معاينة الوحدة':'↩ معاينة الغرفة';
    if(b.textContent!==label)b.textContent=label;
-   b.classList.toggle('hw-room-unit-preview',!!S.room?.view);
    b.onclick=()=>{S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.view=!S.room.view;sv();r()};
   });
-  document.querySelectorAll('.hw-room-preview-tools,.hw-room-add-unit-top,.hw-room-unit-preview').forEach(e=>e.remove());
+  document.querySelectorAll('.hw-room-preview-tools,.hw-room-add-unit-top').forEach(e=>e.remove());
  }
  const start=()=>{apply();new MutationObserver(apply).observe(document.documentElement,{childList:true,subtree:true})};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
