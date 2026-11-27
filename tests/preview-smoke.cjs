@@ -1314,7 +1314,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(['waste','grain'].some(k=>strategyParity[k].some(x=>x.shown!==x.cost||x.unfit||x.errors)))
       throw new Error('Displayed cutting plan and cost board count disagree: '+JSON.stringify(strategyParity));
-    await page.locator('#nv button').filter({hasText:'الأسعار'}).evaluate(el=>el.click());
+    await page.locator('#nv button').filter({hasText:'الإعدادات'}).evaluate(el=>el.click());await page.waitForTimeout(100);await page.getByRole('button',{name:'فتح إعدادات الأسعار والتصنيع'}).click();
     await page.waitForTimeout(120);
     if(await page.locator('#nv button').filter({hasText:'الخامات'}).count()) throw new Error('Legacy separate materials tab is still visible');
     if(await page.locator('#m .hw3d-real-stage').count()) throw new Error('3D preview should be absent from the unified prices page');
