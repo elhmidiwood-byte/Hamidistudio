@@ -8,6 +8,12 @@ assert(appSource.includes('<html lang="ar" dir="rtl" data-theme="light">'), 'Ham
 assert(!appSource.includes('new THREE.EdgesGeometry(geo)'), 'Room furniture should not draw a wireframe outline around every board');
 assert(appSource.includes('function rmStep(delta){') && appSource.includes('const d=rmDim(it),floor=d.floor,rot=+p.rot||0,limit='), 'Room placement step controls must preserve the selected unit rotation without an undefined variable');
 assert(appSource.includes('map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span))') && appSource.includes('map.offset.set((part.x+item.w/2)/span,part.y/span)'), 'Wood grain must use stable unit-space coordinates across adjacent boards');
+assert(!appSource.includes('${u.n}') && !appSource.includes('${x.u.n}') && !appSource.includes('value="${u.n}"'), 'Unit names must always be HTML-escaped before rendering into text or quoted attributes');
+assert(appSource.includes('rmSafe(u.n)') && appSource.includes('rmSafe(x.u.n)'), 'Unit name output must pass through the shared HTML escape helper');
+assert(appSource.includes('hwFreeWoodGrain_') && appSource.includes('hw3dWoodGrain_') && !appSource.includes('id="hwWoodGrain"'), 'Repeated unit previews must use unique SVG wood-grain IDs');
+assert(appSource.includes('data-fr-drag-line') && appSource.includes('data-fr-drag-handle'), 'Free-layout drag controls must be scoped to their SVG instead of duplicate document IDs');
+assert(appSource.includes('window.hwRoomShowEditCategories=function') && appSource.includes('window.hwRoomShowEditCategories()'), 'Changing a unit shape must use the deterministic room-editor category transition');
+assert(!appSource.includes('window.rmSetRoomColor=function'), 'Room color changes must not leave an unused setter in the design workspace');
 assert(appSource.includes('wallClearance') && appSource.includes('faceQ'), 'Wall placement must anchor transformed bounds to the wall plane without rotating through it');
 assert(!appSource.includes('stroke="#e7d4b3"') && !appSource.includes('stroke="#d9e8ed"') && !appSource.includes('stroke="#f5e7ce"'), 'Preview and library must not render the unwanted pale/white door lines');
 assert(appSource.includes('stroke="none" stroke-width="0"') && appSource.includes('shape-rendering:crispEdges'), 'Furniture faces must render without board-outline strokes or antialias seams');
@@ -210,6 +216,18 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const startupBrandAudit=await page.evaluate(()=>{const splash=document.querySelector('#hw-startup-splash'),splashLogo=splash?.querySelector('img'),headerLogo=document.querySelector('#hl'),style=splash?getComputedStyle(splash):null;return {splashExists:!!splash,splashIconCurrent:!!splashLogo&&splashLogo.getAttribute('src')==='./pwa-icon.svg?v=23',logoLoaded:!!splashLogo&&splashLogo.complete&&splashLogo.naturalWidth>0,oldIconRemoved:!splashLogo?.getAttribute('src')?.endsWith('/icon.svg')&&splashLogo?.getAttribute('src')!=='./icon.svg',background:style?.backgroundImage||'',title:splash?.querySelector('strong')?.textContent||'',tagline:splash?.querySelector('span')?.textContent||'',appReady:document.body.classList.contains('hw-app-ready'),splashHidden:splash?.classList.contains('hw-startup-hidden')||false,documentTitle:document.title}});
     if(!startupBrandAudit.splashExists||!startupBrandAudit.splashIconCurrent||!startupBrandAudit.logoLoaded||!startupBrandAudit.oldIconRemoved||!startupBrandAudit.background.startsWith('radial-gradient')||startupBrandAudit.title!=='الحميدي وود'||startupBrandAudit.tagline!=='اختيارك المظبوط'||!startupBrandAudit.appReady||!startupBrandAudit.splashHidden||startupBrandAudit.documentTitle!=='Hammidi Studio')throw new Error('Startup brand consistency/readiness/visual treatment failed: '+JSON.stringify(startupBrandAudit));
     console.log('STARTUP_BRAND_AUDIT '+JSON.stringify(startupBrandAudit));
+    const unitNameSafetyAudit=await page.evaluate(()=>{
+      const name='دولاب 60" & <img src=x onerror=window.__hwUnitNamePwned=1>';
+      const template=CAT[0][1][0],unit=nu(template,TPL[template]);unit.n=name;
+      S.u=[unit];S.sel=0;S.tab='u';S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.view=false;r();
+      const field=document.querySelector('#uf input'),chips=[...document.querySelectorAll('#m .chip')];
+      return {expected:name,value:field?.value||null,injectedImage:!!document.querySelector('#m img[onerror]'),injectedScript:!!document.querySelector('#m script'),chipPreserved:chips.some(x=>x.textContent===name)};
+    });
+    if(unitNameSafetyAudit.value!==unitNameSafetyAudit.expected||unitNameSafetyAudit.injectedImage||unitNameSafetyAudit.injectedScript||!unitNameSafetyAudit.chipPreserved)
+      throw new Error('Unit names containing quotes, ampersands or HTML must remain intact and inert: '+JSON.stringify(unitNameSafetyAudit));
+    await page.evaluate(()=>{S.room.view=true;r()});
+    console.log('UNIT_NAME_HTML_SAFETY_AUDIT '+JSON.stringify(unitNameSafetyAudit));
+
 
 
     console.log('BROWSER_ERRORS_BEFORE_INTERIOR '+JSON.stringify(errors));
