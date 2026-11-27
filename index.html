@@ -965,7 +965,7 @@ function tUnits(){
  if(!S.room.view)return tUnitsLegacy();
  return `${hwUnitsProjectBar()}<div class="hw-design-topbar"><div><b>التصميم</b><small>صمّم وحداتك ورتّبها داخل الغرفة</small></div><div class="hw-design-actions"><button type="button" class="b" onclick="S.room.view=false;sv();r()" title="تفاصيل التصنيع">تفاصيل التصنيع</button></div></div><div class="cd hw-room-only-preview" id="pv"></div>`;
 }
-function tUnitsLegacy(){if(S.room?.view)return `${hwUnitsProjectBar()}<div class="hw-room-topbar"><b>معاينة الغرفة</b><button class="b g2" onclick="rmOpenLibrary()">＋ إضافة وحدة</button><button class="b" onclick="rmRoomDimensions()">مقاسات الغرفة</button></div><div class="cd hw-room-only-preview" id="pv"></div>`;const u=U(),D=u.ty==='door';
+function tUnitsLegacy(){if(S.room?.view)return `${hwUnitsProjectBar()}<div class="hw-room-topbar"><b>معاينة الغرفة</b><button class="b g2" onclick="rmOpenLibrary()">＋ إضافة وحدة</button></div><div class="cd hw-room-only-preview" id="pv"></div>`;const u=U(),D=u.ty==='door';
  return `${hwUnitsProjectBar()}${S.room?.editing?'<div class="hw-room-editbar"><button class="b" onclick="rmBackToRoom()">← رجوع للغرفة</button><span>تعديل الوحدة: '+rmSafe(u.n)+'</span></div>':''}<div class="cd hw-units-toolbar"><div class="row" style="justify-content:space-between;align-items:center"><div><h3>وحدات المشروع (${S.u.length})</h3><small class="mu">أضف وحدة جديدة من خلال خطوات الاختيار المتتالية</small></div><button type="button" class="b g2" onclick="rmOpenLibrary()">＋ إضافة وحدة</button></div></div>
  <div class="cd"><div class="row">${S.u.map((x,i)=>`<button class="chip ${i==S.sel?'on':''}" onclick="S.sel=${i};r()">${x.n}</button>`).join('')}</div>
  <div class="row"><button class="b" onclick="S.u.push({...U(),dg:(U().dg||[]).slice(),ao:{...(U().ao||{})},hwRemoved:{...(U().hwRemoved||{})},...(U().tree?{tree:JSON.parse(JSON.stringify(U().tree))}:{})});S.sel=S.u.length-1;sv();r()">نسخ</button><button class="b" onclick="hwMyUnitsSaveCurrent()">حفظ في وحداتي</button><button class="b r" onclick="hwDeleteCurrentUnit()">حذف الوحدة</button></div></div>
@@ -4587,3 +4587,24 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 .hw-room-finish-presets label{display:flex;flex-direction:column;gap:4px;font-size:10px;font-weight:700;color:#786b58}
 @media(max-width:520px){.hw-room-opening-fields,.hw-room-finish-presets{grid-template-columns:minmax(0,1fr)}}
 </style>
+
+<script id="HW_SETTINGS_SINGLE_SOURCE_OF_TRUTH_V1">
+(function(){
+ if(window.__HW_SETTINGS_SINGLE_SOURCE_OF_TRUTH_V1)return;
+ window.__HW_SETTINGS_SINGLE_SOURCE_OF_TRUTH_V1=true;
+ /* Room dimensions, finishes, colors, doors and windows live only in Settings.
+    Keep the design workspace focused on adding/editing furniture and preview. */
+ const roomPanel=window.rmPanelHTML;
+ if(typeof roomPanel==='function')window.rmPanelHTML=function(){
+  let html=roomPanel.apply(this,arguments);
+  html=html.replace(/<details class="hw-room-dim-menu">[\\s\\S]*?<\\/details>/g,'');
+  html=html.replace(/<details class="hw-room-opening-menu">[\\s\\S]*?<\\/details>/g,'');
+  html=html.replace(/<div class="hw-room-finish-presets">[\\s\\S]*?<\\/div>/g,'');
+  return html;
+ };
+ const legacy=window.tUnitsLegacy;
+ if(typeof legacy==='function')window.tUnitsLegacy=function(){
+  return legacy.apply(this,arguments).replace(/<button class="b" onclick="rmRoomDimensions\\(\\)">مقاسات الغرفة<\\/button>/g,'');
+ };
+})();
+</script>
