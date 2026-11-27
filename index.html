@@ -3871,7 +3871,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 <style id="HW_DESIGN_TOOLBAR_COLORS_V1">
 .hw3d-real-stage{position:relative!important}.hw-room-preview-tools{position:absolute;z-index:12;top:9px;right:9px;left:9px;display:flex;gap:7px;pointer-events:none}
 .hw-room-preview-tools button{pointer-events:auto;min-height:36px;padding:7px 12px;border:1px solid #d8c8ad;border-radius:9px;background:#fffdf8;color:#493a27;font:700 12px 'Tajawal',Tahoma,sans-serif;box-shadow:0 2px 6px #00000012}
-.hw-room-preview-tools .hw-room-add-unit-top{background:#365f43;color:#fff;border-color:#365f43}
+.hw-room-preview-tools .hw-room-add-unit-top{background:#365f43;color:#fff;border-color:#365f43}.hw-room-back-preview{margin-inline-start:auto;min-height:34px;padding:6px 11px;border:1px solid #d8c8ad;border-radius:8px;background:#fffdf8;color:#493a27;font:700 11px 'Tajawal',Tahoma,sans-serif}
 .hw-room-colors-dialog{position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;padding:14px;background:#17140f70}
 .hw-room-colors-card{width:min(460px,100%);max-height:86dvh;overflow:auto;padding:15px;border:1px solid #e5dac8;border-radius:16px;background:#fffdf8;box-shadow:0 18px 60px #0004;direction:rtl;color:#3f3528}
 .hw-room-colors-head,.hw-room-colors-tabs{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:12px}.hw-room-colors-head button{border:0;background:transparent;font-size:20px}
@@ -3937,12 +3937,14 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  };
  function apply(){
   document.querySelectorAll('.hw-design-topbar .hw-design-actions').forEach(e=>{if(e.textContent.includes('تفاصيل التصنيع'))e.remove()});
+  if(S.room?.view===false)document.querySelectorAll('.hw-design-topbar').forEach(top=>{if(!top.querySelector('.hw-room-back-preview')){const b=document.createElement('button');b.type='button';b.className='hw-room-back-preview';b.textContent='↩ معاينة الغرفة';b.onclick=()=>{S.room.view=true;sv();r()};top.appendChild(b)}});
   document.querySelectorAll('.hw3d-real-stage').forEach(stage=>{
    let bar=stage.querySelector(':scope > .hw-room-preview-tools');
    if(!bar){bar=document.createElement('div');bar.className='hw-room-preview-tools';stage.insertBefore(bar,stage.firstChild)}
    const legacy=stage.querySelector(':scope > .hw-room-add-unit-top');if(legacy&&!bar.contains(legacy))bar.appendChild(legacy);
    if(!bar.querySelector('.hw-room-add-unit-top')){const b=document.createElement('button');b.type='button';b.className='hw-room-add-unit-top';b.textContent='＋ إضافة وحدة';b.onclick=()=>window.rmOpenLibrary?.();bar.appendChild(b)}
    if(!bar.querySelector('.hw-room-open-colors')){const b=document.createElement('button');b.type='button';b.className='hw-room-open-colors';b.textContent='◉ الألوان';b.onclick=()=>window.hwOpenColors('room');bar.appendChild(b)}
+   if(!bar.querySelector('.hw-room-unit-preview')){const b=document.createElement('button');b.type='button';b.className='hw-room-unit-preview';b.textContent='معاينة الوحدة';b.onclick=()=>{S.room.view=false;sv();r()};bar.appendChild(b)}
   });
  }
  const start=()=>{apply();new MutationObserver(apply).observe(document.documentElement,{childList:true,subtree:true})};
