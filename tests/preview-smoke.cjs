@@ -564,17 +564,19 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('.hw-room-unit-row .hw-rflow-pen').last().click();
     const editAudit=await page.evaluate(()=>({preview:!!document.querySelector('.hw-room-panel .hw-rflow-preview svg'),dimensions:document.querySelectorAll('.hw-room-panel .hw-rflow-dims input').length,back:[...(document.querySelectorAll('.hw-room-panel button'))].some(x=>x.textContent.includes('الغرفة'))}));
     if(!editAudit.preview||editAudit.dimensions!==3||!editAudit.back)throw new Error('Pencil must open a focused unit editor with dimensions and a room return: '+JSON.stringify(editAudit));
-    const editCategory=page.locator('.hw-room-panel .hw-design-select[aria-label="نوع الوحدة"]').first();
-    await editCategory.selectOption({index:0});
-    await page.locator('.hw-room-panel .hw-design-select[aria-label="شكل الوحدة"]').first().selectOption({index:0});
-    if(!(await page.locator('.hw-room-panel .hw-rflow-preview svg').count())||await page.locator('.hw-room-panel .hw-rflow-dims input').count()!==3)throw new Error('Changing the unit dropdown shape must retain its preview and dimensions.');
+    await page.locator('.hw-room-panel button').filter({hasText:'تغيير شكل الوحدة'}).click();
+    await page.waitForFunction(()=>S.room?.uiStep==='edit-category');
+    await page.locator('.hw-room-panel .hw-rflow-grid button').first().click();
+    await page.waitForFunction(()=>S.room?.uiStep==='edit-shapes');
+    await page.locator('.hw-room-panel .hw-room-library-card').first().click();
+    await page.waitForFunction(()=>S.room?.uiStep==='edit');
+    if(!(await page.locator('.hw-room-panel .hw-rflow-preview svg').count())||await page.locator('.hw-room-panel .hw-rflow-dims input').count()!==3)throw new Error('Changing the unit category and shape must return to its focused preview and dimensions.');
     const editDimensions=page.locator('.hw-room-panel .hw-rflow-dims input');
     await editDimensions.nth(0).fill('111');
-    await page.waitForTimeout(120);
-    const liveEditAudit=await page.evaluate(()=>{const u=S.u[S.sel],item=window.hwRoom3dState?.().items?.find(x=>x.key===S.room?.editKey);return {unitWidth:u?.w,roomWidth:item?.w,cutPieces:gen(u,S.sel).length}});
-    if(liveEditAudit.unitWidth!==111||liveEditAudit.roomWidth!==111||!liveEditAudit.cutPieces)throw new Error('Typing a unit dimension must immediately update the shared unit model, room preview and cutting source: '+JSON.stringify(liveEditAudit));
     await editDimensions.nth(1).fill('74');await editDimensions.nth(2).fill('60');
     await page.locator('.hw-room-panel .hw-rflow-btn.primary').filter({hasText:'حفظ التعديلات'}).click();
+    const liveEditAudit=await page.evaluate(()=>{const u=S.u[S.sel],item=window.hwRoom3dState?.().items?.find(x=>x.key===S.room?.editKey);return {unitWidth:u?.w,unitHeight:u?.h,unitDepth:u?.d,roomWidth:item?.w,cutPieces:gen(u,S.sel).length}});
+    if(liveEditAudit.unitWidth!==111||liveEditAudit.unitHeight!==74||liveEditAudit.unitDepth!==60||liveEditAudit.roomWidth!==111||!liveEditAudit.cutPieces)throw new Error('Saving unit dimensions must update the shared unit model, room preview and cutting source: '+JSON.stringify(liveEditAudit));
     const dimensionLinkAudit=await page.evaluate(()=>{
       const u=S.u[S.sel];u.hw3dDims={...(u.hw3dDims||{}),left:{height:62,depth:57},right:{height:60,depth:55}};const model=window.hwGetDesignModel(u),cuts=gen(u,S.sel),sides=model.parts.filter(p=>p.id==='left'||p.id==='right');
       const linked=sides.map(p=>{const row=cuts.find(x=>x.hwPartId===p.id);return !!row&&Math.abs(row.l-Math.max(p.height,p.depth))<.001&&Math.abs(row.w-Math.min(p.height,p.depth))<.001});
