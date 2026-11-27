@@ -27,5 +27,16 @@ jobs:
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/app-server.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/index.html >/dev/null && break || sleep 1; done
+      - name: Syntax-check main application script
+        run: |
+          python3 - <<'PY'
+          import re
+          source = open('index.html', encoding='utf-8').read()
+          scripts = re.findall(r'<script\b[^>]*>([\s\S]*?)</script\s*>', source, re.I)
+          if len(scripts) < 2:
+              raise SystemExit('Main application script was not found')
+          open('/tmp/hammidi-main.js', 'w', encoding='utf-8').write(scripts[1])
+          PY
+          node --check /tmp/hammidi-main.js
       - name: Run browser regression suite against main
         run: node tests/preview-smoke.cjs
