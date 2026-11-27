@@ -4352,6 +4352,10 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 @media(max-width:520px){.hw-room-opening-fields,.hw-room-finish-presets{grid-template-columns:minmax(0,1fr)}}
 </style>
 
+<style id="HW_ROOM_EDIT_DIALOG_STYLE">
+#pv .hw-room-edit-dialog{position:fixed!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(720px,calc(100vw - 24px))!important;max-width:720px!important;max-height:min(82dvh,780px)!important;overflow:auto!important;z-index:13001!important;margin:0!important;padding:18px!important;border:1px solid #e4d8c4!important;border-radius:17px!important;background:#fffdf8!important;box-shadow:0 18px 55px rgba(20,16,10,.28),0 0 0 100vmax rgba(16,18,20,.48)!important;direction:rtl!important}
+@media(max-width:560px){#pv .hw-room-edit-dialog{width:calc(100vw - 16px)!important;max-height:86dvh!important;padding:12px!important;border-radius:14px!important}}
+</style>
 <script id="HW_SETTINGS_SINGLE_SOURCE_OF_TRUTH_V1">
 (function(){
  if(window.__HW_SETTINGS_SINGLE_SOURCE_OF_TRUTH_V1)return;
@@ -4365,7 +4369,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   html=html.replace(/<details class="hw-room-opening-menu">[\s\S]*?<\/details>/g,'');
   html=html.replace(/<div class="hw-room-finish-presets">[\s\S]*?<\/div>/g,'');
   const step=S.room?.uiStep||'room';
-  if(step!=='room')html=html.replace('<div class="hw-room-panel','<div class="hw-room-panel hw-room-wizard" role="dialog" aria-modal="true" aria-label="اختيار وتعديل الوحدة"');
+  if(['edit','edit-category','edit-shapes'].includes(step))html=html.replace('<div class="hw-room-panel','<div class="hw-room-panel hw-room-edit-dialog" role="dialog" aria-modal="true" aria-label="تعديل الوحدة"');
   return html;
  };
  const legacy=window.tUnitsLegacy;
