@@ -882,48 +882,6 @@ function hwUnitsProjectBar(){
   </div>
  </div>`;
 }
-async function hwUnitsToggleRecent(){
- const panel=document.getElementById('hwUnitsRecent');if(!panel)return;
- const opening=panel.hidden;panel.hidden=!opening;if(!opening)return;
- const host=document.getElementById('hwUnitsRecentItems');if(!host)return;
- try{
-  const all=(await hwArchiveAll()).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
-  host.innerHTML=all.length?all.slice(0,12).map(p=>`<button class="hw-project-recent-item" onclick="hwArchiveOpen('${hwArchiveEsc(p.id)}')"><b>${hwArchiveEsc(p.name||'مشروع بدون اسم')}</b><span>${hwArchiveEsc(p.customer||'بدون عميل')} · ${hwArchiveEsc((p.updatedAt||'').replace('T',' ').slice(0,16))}</span></button>`).join(''):'<span class="mu">مفيش مشروعات محفوظة على الجهاز لسه.</span>';
- }catch(e){host.innerHTML='<span class="mu">تعذر تحميل المشروعات. جرّب تاني.</span>'}
-}
-function hwUnitsShowNew(){
- if(document.getElementById('hwUnitsNewModal'))return;
- const wrap=document.createElement('div');wrap.id='hwUnitsNewModal';wrap.className='hw-project-modal';
- wrap.innerHTML=`<div class="hw-project-dialog" role="dialog" aria-modal="true" aria-labelledby="hwUnitsNewTitle">
-  <div class="hw-project-dialog-head"><b id="hwUnitsNewTitle">مشروع جديد</b><button type="button" class="b" onclick="document.getElementById('hwUnitsNewModal').remove()">✕</button></div>
-  <p class="mu">اكتب بيانات المشروع والعميل بسرعة، وبعدها هتفتح لك صفحة الوحدات بكل خانات التعديل.</p>
-  <label>اسم المشروع<input id="hwNewProjectName" placeholder="مثال: مطبخ أ/ أحمد" autocomplete="off"></label>
-  <label>اسم العميل<input id="hwNewProjectCustomer" placeholder="اسم العميل" autocomplete="off"></label>
-  <label>رقم موبايل العميل<input id="hwNewProjectPhone" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
-  <div class="hw-project-dialog-actions"><button class="b" onclick="document.getElementById('hwUnitsNewModal').remove()">إلغاء</button><button class="b g2" onclick="hwUnitsCreateNew()">ابدأ المشروع</button></div>
- </div>`;
- document.body.appendChild(wrap);setTimeout(()=>document.getElementById('hwNewProjectName')?.focus(),40);
-}
-async function hwUnitsCreateNew(){
- const name=(document.getElementById('hwNewProjectName')?.value||'').trim();
- const customer=(document.getElementById('hwNewProjectCustomer')?.value||'').trim();
- const phone=(document.getElementById('hwNewProjectPhone')?.value||'').trim();
- if(!name){alert('اكتب اسم المشروع الأول');document.getElementById('hwNewProjectName')?.focus();return}
- const btn=document.querySelector('#hwUnitsNewModal .hw-project-dialog-actions .g2');if(btn){btn.disabled=true;btn.textContent='جاري تجهيز المشروع…'}
- try{
-  await hwArchivePersistCurrent();
-  const base=hwArchiveClone(S),book=hwPriceBookRead();
-  if(book){base.mats=hwArchiveClone(book.mats);base.acc=hwArchiveClone(book.acc);base.p={...DEF,...book.p}}
-  base.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];base.sel=0;base.tab='u';base.cust=0;
-  base.cl=customer;base.clPhone=phone;base.qn='1';base.vd=15;base.projectName=name;base._archiveId='';
-  base.cutCalculated=false;base.cutOutput=[];base.cutManual=[{width:'',height:'',qty:1}];base.cutMode='auto';base.cutStrategy='waste';base.cutMat=base.mats?.find(x=>x.k==='b')?.id;
-  delete base.room;delete base.cutResult;delete base.cutResults;
-  S=base;hwArchiveCurrentId='';localStorage.removeItem('hw_archive_current_id');sv();
-  await hwArchiveSave(false);
-  S.tab='u';document.getElementById('hwUnitsNewModal')?.remove();r();window.scrollTo({top:0,behavior:'smooth'});
- }catch(e){console.error(e);alert('حصلت مشكلة أثناء إنشاء المشروع. بيانات المشروع الحالي لم يتم حذفها.');if(btn){btn.disabled=false;btn.textContent='ابدأ المشروع'}}
-}
-
 const HW_MY_UNITS_KEY='hw_my_units_v1';
 function hwMyUnitsRead(){
  try{const value=JSON.parse(localStorage.getItem(HW_MY_UNITS_KEY)||'[]');return Array.isArray(value)?value.filter(x=>x&&typeof x.id==='string'&&/^mu-[a-z0-9-]{1,80}$/.test(x.id)&&x.data&&typeof x.data==='object'):[]}
