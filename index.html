@@ -469,6 +469,21 @@ body:not(.hw-app-ready)>header,body:not(.hw-app-ready)>nav,body:not(.hw-app-read
 .hw-room-panel .hw-rflow-btn{min-height:40px;border-radius:10px}
 @media(max-width:520px){.hw-design-topbar{align-items:flex-start}.hw-design-actions{flex-wrap:wrap;justify-content:flex-end}.hw-design-actions .b{font-size:11px;padding:7px 9px}.hw-room-panel .hw-rflow-dims{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+<style id="HW_SIMPLE_DESIGN_CONTROLS_V1">
+/* Keep one clear preview switch: the stage toolbar is the primary control. */
+#pv .hw3d-real-head .hw-room-toggle{display:none!important}
+#pv .hw3d-real-head{gap:8px}
+#pv .hw3d-real-head .hw3d-angle{margin-inline-start:auto}
+#pv .hw-room-panel .hw-room-actions{display:flex;flex-wrap:wrap;gap:6px}
+#pv .hw-room-panel .hw-room-actions button{min-height:38px;border-radius:9px}
+#pv .hw-room-panel details{margin:7px 0}
+#pv .hw-room-panel details>summary{cursor:pointer;padding:9px 11px;border:1px solid #e5dccb;border-radius:9px;background:#fffdf8}
+@media(max-width:520px){
+ #pv .hw3d-real-head{flex-wrap:wrap;align-items:center}
+ #pv .hw3d-real-head>span:first-child{font-size:14px}
+ #pv .hw3d-real-head .hw3d-angle{font-size:11px}
+}
+</style>
 </head><body>
 <div id="hw-startup-splash" role="status" aria-live="polite"><img src="./pwa-icon.svg?v=22" alt="شعار الحميدي وود"><div id="hw-startup-message"><strong>الحميدي وود</strong><span>اختيارك المظبوط</span></div></div>
 <script>
@@ -1207,7 +1222,7 @@ function rmSetDim(k,v){S.room=S.room||{};const R=S.room;R[k]=Math.max(k==='H'?20
 function rmSetPos(k,v){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;let wall=p.wall,x=+p.x||0,z=+p.z||0;if(k==='wall'&&it.u.ty!=='bed'){wall=v;x=0}else if(k==='x')x=+v||0;else if(k==='z')z=+v||0;else return;const d=rmDim(it),floor=d.floor,rot=+p.rot||0;if(floor){x=rmClamp(x,S.room.W-d.w);z=rmClamp(z,S.room.L-d.h)}else{const limit=(wall==='back'||wall==='front')?S.room.W:S.room.L,edge=Math.min(5,Math.max(0,(limit-d.w)/2));x=Math.max(edge,Math.min(Math.max(edge,limit-d.w-edge),x));z=rmClamp(z,S.room.H-d.h)}if(!rmCanPlace(rmSel,wall,x,z,rot))return;p.wall=wall;p.x=x;p.z=z;p.manual=true;rmUpdatePlacement()}
 function rmStep(delta){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;const d=rmDim(it),floor=d.floor,rot=+p.rot||0,limit=floor?S.room.W:(['back','front'].includes(p.wall)?S.room.W:S.room.L),edge=floor?0:Math.min(5,Math.max(0,(limit-d.w)/2)),x=Math.max(edge,Math.min(Math.max(edge,limit-d.w-edge),(+p.x||0)+delta));if(!rmCanPlace(rmSel,p.wall,x,+p.z||0,rot))return;p.x=x;p.manual=true;rmUpdatePlacement()}
 function rmSetWall(wall){rmSetPos('wall',wall)}
-function rmAutoBtn(){const R=S.room,I=rmInit(),walls=['back','right','front','left'],used={back:0,right:0,front:0,left:0},floorUsed=[];R.p={};let wi=0;I.forEach(it=>{const d=rmDim(it),w=d.w;if(d.floor){let placed=null;for(let z=0;z<=R.L-d.h&&!placed;z+=5)for(let x=0;x<=R.W-w&&!placed;x+=5)if(!floorUsed.some(o=>!(x+w+2<=o.x||o.x+o.w+2<=x||z+d.h+2<=o.z||o.z+o.h+2<=z)))placed={wall:'floor',x,z};R.p[it.key]=placed||{wall:'floor',x:0,z:0,overlap:true};floorUsed.push({x:R.p[it.key].x,z:R.p[it.key].z,w,h:d.h});return}let tries=0;while(tries<4){const wall=walls[wi%4],limit=(wall==='back'||wall==='front'?R.W:R.L);if(used[wall]+w<=limit){R.p[it.key]={wall,x:used[wall],z:0};used[wall]+=w+2;break}wi++;tries++}if(!R.p[it.key])R.p[it.key]={wall:walls[wi%4],x:0,z:0};});rmSel=I[0]?.key||null;rmUpdatePlacement()}
+function rmAutoBtn(){const R=S.room||(S.room={W:400,L:300,H:270,p:{}});R.p={};rmInit();const I=rmI();rmSel=I[0]?.key||null;rmUpdatePlacement()}
 function rmSelect(k){rmSel=k;rmUpdatePlacement()}
 function rmRotateSelected(){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;const step=it.u.ty==='bed'?90:180,rot=(((+p.rot||0)+step)%360);if(!rmCanPlace(rmSel,p.wall,+p.x||0,+p.z||0,rot))return;p.rot=rot;p.manual=true;rmUpdatePlacement()}
 /* ===== طلب خامات من الحميدي (واتساب) ===== */
