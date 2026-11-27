@@ -451,14 +451,16 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await page.locator('.hw-room-svg').count()!==1) throw new Error('3D room view did not replace the preview stage');
     try{await page.waitForSelector('[data-room-canvas] canvas',{timeout:15000})}catch(e){throw new Error('3D room canvas did not mount. Browser errors: '+JSON.stringify(errors)+'; module state: '+JSON.stringify(await page.evaluate(()=>({THREE:typeof THREE,scene:!!document.querySelector('[data-room-canvas] canvas'),fallback:document.querySelector('[data-room-svg-fallback]')?.hidden}))))}
     await page.waitForFunction(()=>{const fallback=document.querySelector('[data-room-svg-fallback]');return !!fallback&&fallback.hidden},{timeout:5000});
-    if(await page.locator('.hw-room-opening-menu').count()!==1)throw new Error('Room settings are missing the door/window editor');
-    await page.locator('.hw-room-opening-menu summary').click();
+    await page.locator('#nv button').filter({hasText:'الإعدادات'}).click();
+    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الأرضية"]').selectOption('grey');
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الحوائط"]').selectOption('sand');
-    // Preset changes re-render the room settings panel; reopen the details before using its controls.
-    if(!(await page.locator('.hw-room-opening-menu').evaluate(el=>el.open))) await page.locator('.hw-room-opening-menu summary').click();
     const finishPresetAudit=await page.evaluate(()=>({floor:S.room.floorColor,wall:S.room.wallColor}));
     if(finishPresetAudit.floor!=='#bfc3c3'||finishPresetAudit.wall!=='#d9cbb7')throw new Error('Room finish presets did not update the saved room materials: '+JSON.stringify(finishPresetAudit));
+    await page.locator('#nv button').filter({hasText:'التصميم'}).click();
+    await page.waitForFunction(()=>document.querySelector('.hw-room-opening-menu'));
+    if(await page.locator('.hw-room-opening-menu').count()!==1)throw new Error('Room designer is missing the door/window editor');
+    await page.locator('.hw-room-opening-menu summary').click();
     await page.locator('.hw-room-opening-actions button').filter({hasText:'إضافة باب'}).click();
     await page.waitForFunction(()=>Array.isArray(S.room?.openings)&&S.room.openings.length===1);
     await page.evaluate(()=>hwRoomOpeningUpdate(0,'width','95'));
