@@ -1037,19 +1037,48 @@ const rmI=()=>{const out=[];(Array.isArray(S.u)?S.u:[]).forEach((u,i)=>{if(!u||t
 const rmClamp=(value,max)=>Math.max(0,Math.min(Math.max(0,max),Number.isFinite(+value)?+value:0));
 function rmDoorBlocks(wall,x,z,w,h,floor=false){
  const R=S.room||{},door=R.door;if(!door||!['back','front','left','right'].includes(door.wall))return false;
- const dw=Math.max(50,+door.width||90),dh=Math.max(180,+door.height||210),offset=Math.max(0,+door.offset||0),gap=80;
- if(!floor)return wall===door.wall&&x<offset+dw&&x+w>offset&&z<dh;
- if(door.wall==='back')return x<offset+dw&&x+w>offset&&z<gap;
- if(door.wall==='front')return x<offset+dw&&x+w>offset&&z+h>R.L-gap;
- if(door.wall==='left')return z<offset+dw&&z+h>offset&&x<gap;
- return z<offset+dw&&z+h>offset&&x+w>R.W-gap;
+ const dw=Math.max(50,+door.width||90),dh=Math.max(180,+door.height||210),offset=Math.max(0,+door.offset||0);
+ const doorStart=Math.min(Math.max(0,offset),Math.max(0,(door.wall==='back'||door.wall==='front'?+R.W||400:+R.L||300)-dw));
+ const overlaps=(a,b,c,d)=>a<c+d-.001&&a+b>c+.001;
+ if(!floor)return wall===door.wall&&overlaps(x,w,doorStart,dw)&&z<dh-.001;
+ // Reserve the complete inward door-swing zone, not only the opening line.
+ const swing=Math.min(90,Math.max(75,dw));
+ if(door.wall==='back')return overlaps(x,w,doorStart,dw)&&overlaps(z,h,0,swing);
+ if(door.wall==='front')return overlaps(x,w,doorStart,dw)&&overlaps(z,h,(+R.L||300)-swing,swing);
+ if(door.wall==='left')return overlaps(z,h,doorStart,dw)&&overlaps(x,w,0,swing);
+ return overlaps(z,h,doorStart,dw)&&overlaps(x,w,(+R.W||400)-swing,swing);
+}
+function rmPlacementBox(it,wall,x,z,rotation){
+ const R=S.room||{W:400,L:300,H:270},d=rmDim(it,rotation);
+ if(d.floor){const mh=Math.max(1,+window.hwGetDesignModel?.(it.u)?.dimensions?.height||+it.u.h||12);return {minX:x,maxX:x+d.w,minY:0,maxY:mh,minZ:z,maxZ:z+d.h}}
+ if(wall==='back')return {minX:x,maxX:x+d.w,minY:0,maxY:d.d,minZ:z,maxZ:z+d.h};
+ if(wall==='front')return {minX:x,maxX:x+d.w,minY:(+R.L||300)-d.d,maxY:+R.L||300,minZ:z,maxZ:z+d.h};
+ if(wall==='right')return {minX:(+R.W||400)-d.d,maxX:+R.W||400,minY:x,maxY:x+d.w,minZ:z,maxZ:z+d.h};
+ return {minX:0,maxX:d.d,minY:x,maxY:x+d.w,minZ:z,maxZ:z+d.h};
+}
+function rmBoxesOverlap(a,b,gap=2){
+ return a.minX<b.maxX+gap-.001&&a.maxX+gap>b.minX+.001&&a.minY<b.maxY+gap-.001&&a.maxY+gap>b.minY+.001&&a.minZ<b.maxZ+gap-.001&&a.maxZ+gap>b.minZ+.001;
 }
 function rmCanPlace(key,wall,x,z,rotation){
  const R=S.room||{W:400,L:300,H:270,p:{}},items=rmI(),it=items.find(v=>v.key===key);if(!it)return false;
- const floor=it.u.ty==='bed',rot=((Number(rotation)||0)%360+360)%360,dim=rmDim(it,rot),w=dim.w,h=dim.h;
- if(floor){if(x<5-.001||z<5-.001||x+w>R.W-5+.001||z+h>R.L-5+.001)return false;if(rmDoorBlocks('floor',x,z,w,h,true))return false}
- else{if(!['back','front','left','right'].includes(wall))return false;const limit=(wall==='back'||wall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-w)/2));if(x<edge-.001||x+w>limit-edge+.001||z<-.001||z+h>R.H+.001)return false}
- for(const other of items){if(other.key===key)continue;const op=R.p?.[other.key];if(!op)continue;const od=rmDim(other,op.rot),ofloor=od.floor;if(floor!==ofloor||(!floor&&op.wall!==wall))continue;const same=!!it.u.hwKitchenLayout?.projectId&&it.u.hwKitchenLayout.projectId===other.u.hwKitchenLayout?.projectId,gap=same?0:2,ow=od.w,oh=od.h;if(!(x+w+gap<=op.x+.001||op.x+ow+gap<=x+.001||z+h+gap<=op.z+.001||op.z+oh+gap<=z+.001))return false}
+ const floor=it.u.ty==='bed',rot=((Number(rotation)||0)%360+360)%360,dim=rmDim(it,rot),w=dim.w,h=dim.h,d=dim.d;
+ if(!Number.isFinite(x)||!Number.isFinite(z)||x<-.001||z<-.001)return false;
+ if(floor){
+  if(x<5-.001||z<5-.001||x+w>(+R.W||400)-5+.001||z+h>(+R.L||300)-5+.001)return false;
+  if(rmDoorBlocks('floor',x,z,w,h,true))return false;
+ }else{
+  if(!['back','front','left','right'].includes(wall))return false;
+  const along=(wall==='back'||wall==='front')?(+R.W||400):(+R.L||300),depth=(wall==='back'||wall==='front')?(+R.L||300):(+R.W||400);
+  if(w>along+.001||h>(+R.H||270)+.001||d>depth-.2+.001||x+w>along-.2+.001||z+h>(+R.H||270)+.001)return false;
+  if(rmDoorBlocks(wall,x,z,w,h,false))return false;
+ }
+ const box=rmPlacementBox(it,floor?'floor':wall,x,z,rot);
+ for(const other of items){
+  if(other.key===key)continue;const op=R.p?.[other.key];if(!op||op.overlap)continue;
+  const od=rmDim(other,op.rot),ob=rmPlacementBox(other,od.floor?'floor':op.wall,+op.x||0,+op.z||0,op.rot);
+  const same=!!it.u.hwKitchenLayout?.projectId&&it.u.hwKitchenLayout.projectId===other.u.hwKitchenLayout?.projectId;
+  if(rmBoxesOverlap(box,ob,same?0:2))return false;
+ }
  return true;
 }
 function rmInit(){
@@ -1064,7 +1093,7 @@ function rmInit(){
   if(floor){if(x<5-.001||z<5-.001||x+w>R.W-5+.001||z+h>R.L-5+.001)return false;if(rmDoorBlocks('floor',x,z,w,h,true))return false;return !occupied.floor.some(o=>{const g=clearance(o);return !(x+w+g<=o.x||o.x+o.w+g<=x||z+h+g<=o.z||o.z+o.h+g<=z)})}
   const limit=(wall==='back'||wall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-w)/2));
   if(x<edge-.001||z<-.001||x+w>limit-edge+.001||z+h>R.H+.001)return false;
-  if(rmDoorBlocks(wall,x,z,w,h,false))return false;if(rmDoorBlocks(wall,x,z,w,h,false))return false;
+  if(rmDoorBlocks(wall,x,z,w,h,false))return false;
   return !occupied[wall].some(o=>{const g=clearance(o);return !(x+w+g<=o.x||o.x+o.w+g<=x||z+h+g<=o.z||o.z+o.h+g<=z)});
  };
  const findFree=(w,h,preferred,floor=false,current=null)=>{
@@ -1153,7 +1182,7 @@ window.hwRoom3dSelect=key=>{rmSel=key;const p=document.querySelector('#pv .hw-ro
 window.hwRoom3dCanPlace=(key,wall,along,height,rotation)=>rmCanPlace(key,wall,Math.max(0,+along||0),Math.max(0,+height||0),rotation);
 window.hwRoom3dDoorBlocks=(wall,x,z,w,h,floor=false)=>rmDoorBlocks(wall,x,z,w,h,floor);
 window.hwRoom3dPlacementDimensions=key=>{const it=rmI().find(x=>x.key===key);return it?rmDim(it):null};
-window.hwRoom3dMove=(key,wall,along,height,rotation)=>{const R=S.room||{},p=R.p?.[key],it=rmI().find(x=>x.key===key);if(!p||!it)return;const rot=Number.isFinite(+rotation)?((+rotation%360)+360)%360:(+p.rot||0),dims=rmDim(it),floor=dims.floor,nextWall=floor?'floor':(['back','front','left','right'].includes(wall)?wall:'back');let x=+along||0,z=Number.isFinite(+height)?+height:(+p.z||0);if(floor){const baseW=Math.max(1,+it.u.w||60),baseH=Math.max(1,+FD(it.u)||+it.u.d||200),swap=Math.abs(rot%180)===90,w=swap?baseH:baseW,h=swap?baseW:baseH;x=Math.max(5,Math.min(Math.max(5,R.W-w-5),x));z=Math.max(5,Math.min(Math.max(5,R.L-h-5),z))}else{const limit=(nextWall==='back'||nextWall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-dims.w)/2));x=Math.max(edge,Math.min(Math.max(edge,limit-dims.w-edge),x));z=rmClamp(z,R.H-dims.h);if(z<8)z=0}if(!rmCanPlace(key,nextWall,x,z,rot))return;p.rot=rot;p.wall=nextWall;p.x=x;p.z=z;p.manual=true;rmUpdatePlacement()};
+window.hwRoom3dMove=(key,wall,along,height,rotation)=>{const R=S.room||{},p=R.p?.[key],it=rmI().find(x=>x.key===key);if(!p||!it)return;const rot=Number.isFinite(+rotation)?((+rotation%360)+360)%360:(+p.rot||0),dims=rmDim(it,rot),floor=dims.floor,nextWall=floor?'floor':(['back','front','left','right'].includes(wall)?wall:'back');let x=+along||0,z=Number.isFinite(+height)?+height:(+p.z||0);if(floor){const baseW=Math.max(1,+it.u.w||60),baseH=Math.max(1,+FD(it.u)||+it.u.d||200),swap=Math.abs(rot%180)===90,w=swap?baseH:baseW,h=swap?baseW:baseH;x=Math.max(5,Math.min(Math.max(5,R.W-w-5),x));z=Math.max(5,Math.min(Math.max(5,R.L-h-5),z))}else{const limit=(nextWall==='back'||nextWall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-dims.w)/2));x=Math.max(edge,Math.min(Math.max(edge,limit-dims.w-edge),x));z=rmClamp(z,R.H-dims.h);if(z<8)z=0}if(!rmCanPlace(key,nextWall,x,z,rot))return;p.rot=rot;p.wall=nextWall;p.x=x;p.z=z;p.manual=true;rmUpdatePlacement()};
 function rmUi(){return S.roomUi||(S.roomUi={step:'room',cat:0,name:'',draft:{}})}
 function rmUiGo(step){rmUi().step=step;sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()}
 function rmUiCat(i){rmUi().cat=+i||0;rmUiGo('shapes')}
@@ -1197,7 +1226,27 @@ function rmSetDim(k,v){S.room=S.room||{};const R=S.room;R[k]=Math.max(k==='H'?20
 function rmSetPos(k,v){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;let wall=p.wall,x=+p.x||0,z=+p.z||0;if(k==='wall'&&it.u.ty!=='bed'){wall=v;x=0}else if(k==='x')x=+v||0;else if(k==='z')z=+v||0;else return;const d=rmDim(it),floor=d.floor,rot=+p.rot||0;if(floor){x=rmClamp(x,S.room.W-d.w);z=rmClamp(z,S.room.L-d.h)}else{const limit=(wall==='back'||wall==='front')?S.room.W:S.room.L,edge=Math.min(5,Math.max(0,(limit-d.w)/2));x=Math.max(edge,Math.min(Math.max(edge,limit-d.w-edge),x));z=rmClamp(z,S.room.H-d.h)}if(!rmCanPlace(rmSel,wall,x,z,rot))return;p.wall=wall;p.x=x;p.z=z;p.manual=true;rmUpdatePlacement()}
 function rmStep(delta){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;const d=rmDim(it),floor=d.floor,rot=+p.rot||0,limit=floor?S.room.W:(['back','front'].includes(p.wall)?S.room.W:S.room.L),edge=floor?0:Math.min(5,Math.max(0,(limit-d.w)/2)),x=Math.max(edge,Math.min(Math.max(edge,limit-d.w-edge),(+p.x||0)+delta));if(!rmCanPlace(rmSel,p.wall,x,+p.z||0,rot))return;p.x=x;p.manual=true;rmUpdatePlacement()}
 function rmSetWall(wall){rmSetPos('wall',wall)}
-function rmAutoBtn(){const R=S.room,I=rmInit(),walls=R.dressingMode?(({single:['back'],L:['back','right'],U:['back','right','left'],parallel:['back','front']}[R.dressingLayout])||['back']):['back','right','front','left'],used={back:0,right:0,front:0,left:0},floorUsed=[];R.p={};let wi=0;I.forEach(it=>{const d=rmDim(it),w=d.w;if(d.floor){let placed=null;for(let z=5;z<=R.L-d.h-5&&!placed;z+=5)for(let x=5;x<=R.W-w-5&&!placed;x+=5)if(!rmDoorBlocks('floor',x,z,w,d.h,true)&&!floorUsed.some(o=>!(x+w+2<=o.x||o.x+o.w+2<=x||z+d.h+2<=o.z||o.z+o.h+2<=z)))placed={wall:'floor',x,z};R.p[it.key]=placed||{wall:'floor',x:0,z:0,overlap:true};floorUsed.push({x:R.p[it.key].x,z:R.p[it.key].z,w,h:d.h});return}let tries=0;while(tries<walls.length){const wall=walls[wi%walls.length],limit=(wall==='back'||wall==='front'?R.W:R.L);if(used[wall]+w<=limit&&!rmDoorBlocks(wall,used[wall],0,w,d.h,false)){R.p[it.key]={wall,x:used[wall],z:0};used[wall]+=w+2;break}wi++;tries++}if(!R.p[it.key])R.p[it.key]={wall:walls[wi%walls.length],x:0,z:0};});rmSel=I[0]?.key||null;rmUpdatePlacement()}
+function rmAutoBtn(){
+ const R=S.room,I=rmI(),walls=R.dressingMode?(({single:['back'],L:['back','right'],U:['back','right','left'],parallel:['back','front']}[R.dressingLayout])||['back']):['back','right','front','left'];
+ R.p={};let placed=0,failed=[];
+ for(const it of I){
+  const d=rmDim(it),floor=d.floor,order=floor?['floor']:walls;let found=null;
+  for(const wall of order){
+   const maxAlong=floor?(+R.W||400)-d.w-5:((wall==='back'||wall==='front')?(+R.W||400):(+R.L||300))-d.w;
+   const maxZ=floor?(+R.L||300)-d.h-5:(+R.H||270)-d.h;
+   for(let z=floor?5:0;z<=maxZ+.001&&!found;z+=5){
+    for(let x=floor?5:0;x<=maxAlong+.001&&!found;x+=5){
+     if(rmCanPlace(it.key,wall,x,z,0))found={wall,x,z};
+    }
+   }
+   if(found)break;
+  }
+  if(found){R.p[it.key]=found;placed++}
+  else{R.p[it.key]={wall:floor?'floor':walls[0],x:0,z:0,overlap:true};failed.push(it.n)}
+ }
+ rmSel=I[0]?.key||null;sv();rmUpdatePlacement();
+ if(failed.length)alert('تم توزيع '+placed+' وحدة. لم يتم وضع '+failed.length+' وحدة لعدم وجود مساحة صالحة: '+failed.join('، '));
+}
 function rmSelect(k){rmSel=k;rmUpdatePlacement()}
 function rmRotateSelected(){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;const step=it.u.ty==='bed'?90:180,rot=(((+p.rot||0)+step)%360);if(!rmCanPlace(rmSel,p.wall,+p.x||0,+p.z||0,rot))return;p.rot=rot;p.manual=true;rmUpdatePlacement()}
 /* ===== طلب خامات من الحميدي (واتساب) ===== */
