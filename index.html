@@ -1114,6 +1114,27 @@ function rmInit(){
   if(o.wall!==wall||o.type!==type||o.width!==width||o.height!==height||o.along!==along||o.sill!==sill)changed=true;
   Object.assign(o,{wall,type,width,height,along,sill});
  });
+ if(Array.isArray(R.openings)){
+  const accepted=[];
+  const overlaps=(a,b)=>{
+   const ab=a.type==='window'?a.sill:0,bb=b.type==='window'?b.sill:0;
+   return a.wall===b.wall&&a.along<b.along+b.width&&b.along<a.along+a.width&&ab<b.sill+b.height&&bb<a.sill+a.height;
+  };
+  R.openings.forEach(o=>{
+   const length=(o.wall==='back'||o.wall==='front')?R.W:R.L;
+   if(accepted.some(v=>overlaps(o,v))){
+    let replacement=null;
+    for(let along=0;along<=length-o.width+.001;along+=5){
+     const candidate={...o,along};
+     if(!accepted.some(v=>overlaps(candidate,v))){replacement=candidate;break}
+    }
+    if(replacement){Object.assign(o,replacement);changed=true}
+    else{changed=true;return}
+   }
+   accepted.push(o);
+  });
+  if(accepted.length!==R.openings.length){R.openings=accepted;changed=true}
+ }
  const dims=it=>{const p=R.p[it.key]||{},floor=it.u.ty==='bed';let w=Math.max(1,+it.u.w||60),h=Math.max(1,floor?(+FD(it.u)||+it.u.d||200):(+it.u.h||80));if(floor&&Math.abs((+p.rot||0)%180)===90)[w,h]=[h,w];return {w,h,floor}};
  const fits=(wall,x,z,w,h,floor=false,current=null)=>{
   const clearance=o=>current?.u?.hwKitchenLayout?.projectId&&o.projectId===current.u.hwKitchenLayout.projectId?0:gap;
