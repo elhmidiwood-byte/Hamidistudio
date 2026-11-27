@@ -4379,12 +4379,8 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  if(typeof baseSettings==='function')window.tSettings=function(){
   const html=baseSettings.apply(this,arguments);
   const extras=finishHTML()+window.hwRoomOpeningEditorHTML();
-  tArchive().then(archiveHtml=>{
-   if(S.tab!=='s')return;
-   const host=document.getElementById('m');
-   if(host&&!Array.from(host.querySelectorAll('h3')).some(h=>h.textContent.trim()==='الأرشيف'))host.insertAdjacentHTML('beforeend',archiveHtml);
-  }).catch(err=>console.error('Settings archive load failed',err));
-  return html+extras;
+  const archiveHostAt=html.indexOf('<div id="hw-archive-host"');
+  return archiveHostAt>=0?html.slice(0,archiveHostAt)+extras+html.slice(archiveHostAt):html+extras;
  };
 })();
 </script>
