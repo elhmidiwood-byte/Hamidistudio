@@ -1315,7 +1315,7 @@ function extra(u,i){
   return tot()}
 const calc0=calc;
 calc=function(){if(hwRepairSavedUnitArray())sv();const c=calc0(),p=S.p,G={},invalidUnits=hwUnknownUnitTypes();c.invalidUnits=invalidUnits;c.invalidUnitCount=invalidUnits.length;
- c.rows.forEach((r,i)=>{r.ex=extra(r.u,i);r.cost+=r.ex.t;r.sell=r.cost*(1+p.mg/100);r.ex.L.forEach(x=>{const g=G[x.key]||(G[x.key]={key:x.key,qty:0,unit:x.unit,cost:0,ord:x.ord});g.qty+=x.qty;g.cost+=x.cost})});
+ c.rows.forEach((r,i)=>{if(hwUnknownUnitType(r.u)){r.ex={L:[],t:0};return}r.ex=extra(r.u,i);r.cost+=r.ex.t;r.sell=r.cost*(1+p.mg/100);r.ex.L.forEach(x=>{const g=G[x.key]||(G[x.key]={key:x.key,qty:0,unit:x.unit,cost:0,ord:x.ord});g.qty+=x.qty;g.cost+=x.cost})});
  const ex=Object.values(G);c.exA=ex;c.exT=ex.reduce((s,x)=>s+x.cost,0);c.cost+=c.exT;c.sell=c.cost*(1+p.mg/100);
  const dq=x=>x.unit==='م³'?Math.ceil(x.qty*1000)/1000:Math.ceil(x.qty*10)/10;
  c.exQ=ex.filter(x=>x.ord).map(x=>x.key+': '+dq(x)+' '+x.unit);
@@ -2432,7 +2432,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   const parts=g.boards.map(b=>({id:b.id,label:b.label,x:b.x,y:b.y,z:b.z,width:b.w,height:b.h,depth:b.d,kind:b.kind||'panel',handle:b.handle||null}));
   return {version:1,dimensions:{width:g.W,height:g.H,depth:g.D,bodyHeight:g.bodyH},parts,zones:g.zones.map(z=>({...z})),removed:{...g.rm},free:!!g.free,geometry:g};
  };
- window.hwGetDesignModel=u=>designModel(u||U());
+ window.hwGetDesignModel=u=>{const target=u||U();return !target||typeof target!=='object'||hwUnknownUnitType(target)?null:designModel(target)};
  window.hwGetRoomFinishData=()=>({key:S.hwFinish||'5085',texture:TEX[S.hwFinish||'5085']||null,colors:mat()});
  const makeSvg=(u,angle,zoom,selected)=>{
   angle=Number.isFinite(+angle)?+angle:-28;zoom=Number.isFinite(+zoom)?Math.max(.55,Math.min(1.8,+zoom)):1;
@@ -2523,6 +2523,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
  let selected=null,selectedOwner=null,selectedZone=null,angle=-28,zoom=1,partsOpen=false,additionsOpen=false,pendingAdd=null,braceCount=2;
  const selectedFor=u=>selectedOwner===u?selected:null;
  prev=function(u){
+  if(!u||typeof u!=='object'||hwUnknownUnitType(u))return oldPrev(u);
   const original=oldPrev(u);
   const model=designModel(u),state=model.geometry;
   const labels=model.parts.map(b=>'<button type="button" data-hw-pick="'+esc(b.id)+'" aria-pressed="'+(selectedOwner===u&&selected===b.id)+'">'+esc(b.label)+'</button>').join('');
