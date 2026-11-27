@@ -1853,9 +1853,9 @@ function tSettings(){
  <div class="row" style="margin:10px 0;flex-wrap:wrap">
   <button class="b g2" type="button" onclick="hwOpenColors('room')">ألوان الحوائط والأرضية</button>
   <button class="b" type="button" onclick="hwOpenColors('unit')">ألوان الوحدات</button>
-  <button class="b" type="button" onclick="rmRoomDimensions()">مقاسات الغرفة وشكلها</button>
+  
  </div>
- <div class="cd" style="margin-top:12px"><h4>مقاسات الغرفة</h4><div class="g"><label>العرض (سم)<input type="number" min="100" value="${+((S.room||{}).W)||400}" onchange="rmSetDim(&quot;W&quot;,this.value)"></label><label>الطول (سم)<input type="number" min="100" value="${+((S.room||{}).L)||300}" onchange="rmSetDim(&quot;L&quot;,this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="${+((S.room||{}).H)||270}" onchange="rmSetDim(&quot;H&quot;,this.value)"></label></div></div>
+ <div class="cd" style="margin-top:12px"><h4>مقاسات الغرفة</h4><div class="g"><label>العرض (سم)<input type="number" min="100" id="hw-room-width" value="${+((S.room||{}).W)||400}" onchange="rmSetDim(&quot;W&quot;,this.value)"></label><label>الطول (سم)<input type="number" min="100" id="hw-room-length" value="${+((S.room||{}).L)||300}" onchange="rmSetDim(&quot;L&quot;,this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" id="hw-room-height" value="${+((S.room||{}).H)||270}" onchange="rmSetDim(&quot;H&quot;,this.value)"></label></div></div>
  </div>`;
 }
 async function tArchive(){
