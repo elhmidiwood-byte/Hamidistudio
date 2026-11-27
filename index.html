@@ -1081,7 +1081,7 @@ function rmCanPlace(key,wall,x,z,rotation){
  const candidate=floor?floorBox(x,z,w,h,+it.u.h||10):rmWallBox(wall,x,z,w,h,FD(it.u),R);
  for(const other of items){
   if(other.key===key)continue;
-  const op=R.p?.[other.key];if(!op||op.overlap)continue;
+  const op=R.p?.[other.key];if(!op)continue;
   const ofloor=other.u.ty==='bed';
   let otherBox;
   if(ofloor){
