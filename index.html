@@ -1165,7 +1165,7 @@ function rm3dMarkup(){
  const R=S.room||{W:400,L:300,H:270};
  return '<div class="hw-room-svg" data-room-scene style="position:relative;height:clamp(420px,76vh,900px);min-height:420px;overflow:hidden;background:#eee9df"><div data-room-canvas style="position:absolute;inset:0"></div>'+rmRoomSvgMarkup()+'<div class="hw-room-size-label">'+R.W+' × '+R.L+' × '+R.H+' سم</div><div class="hw-room-view-controls" role="group" aria-label="التحكم في معاينة الغرفة"><button type="button" data-room-control="zoom-out" aria-label="تصغير المعاينة" title="تصغير">−</button><button type="button" data-room-control="zoom-in" aria-label="تكبير المعاينة" title="تكبير">+</button><button type="button" data-room-control="home" aria-label="إعادة ضبط زاوية وحجم المعاينة" title="إعادة ضبط">↺</button><button type="button" data-room-control="toggle-doors" aria-label="إظهار أو إخفاء الضلف لعرض الداخل" title="عرض الداخل">'+(showDoors?'عرض الداخل':'إظهار الضلف')+'</button><button type="button" data-room-control="fullscreen" aria-label="تكبير مساحة المعاينة" title="ملء الشاشة">⛶</button></div><span style="display:none">'+R.W+' × '+R.L+' × '+R.H+' سم</span></div>';
 }
-window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),finish=window.hwGetRoomFinishData?.()||{key:'5085',texture:null,colors:['#a77b50','#735034','#d0a574']};return {W:R.W,L:R.L,H:R.H,wallColor:R.wallColor||'#e9e3d7',floorColor:R.floorColor||'#d7cdbb',openings:(Array.isArray(R.openings)?R.openings:[]).map(o=>({...o})),selected:rmSel,finish,items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0},model=window.hwGetDesignModel?.(it.u),dims=model?.dimensions||{width:+it.u.w||60,height:+it.u.h||80,depth:+FD(it.u)||55};return {key:it.key,name:it.n,w:dims.width,h:dims.height,d:dims.depth,parts:model?.parts||[],floor:it.u.ty==='bed',wall:p.wall||'back',x:+p.x||0,y:+p.z||0,rotation:+p.rot||0,projectId:it.u.hwKitchenLayout?.projectId||null}})}};
+window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),finish=window.hwGetRoomFinishData?.()||{key:'5085',texture:null,colors:['#a77b50','#735034','#d0a574']};return {W:R.W,L:R.L,H:R.H,wallColor:R.wallColor||'#e9e3d7',floorColor:R.floorColor||'#d7cdbb',openings:(Array.isArray(R.openings)?R.openings:[]).map(o=>({...o})),selected:rmSel,finish:{...finish,colors:Array.isArray(R.unitColors)&&R.unitColors.length===3?R.unitColors:finish.colors},items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0},model=window.hwGetDesignModel?.(it.u),dims=model?.dimensions||{width:+it.u.w||60,height:+it.u.h||80,depth:+FD(it.u)||55};return {key:it.key,name:it.n,w:dims.width,h:dims.height,d:dims.depth,parts:model?.parts||[],floor:it.u.ty==='bed',wall:p.wall||'back',x:+p.x||0,y:+p.z||0,rotation:+p.rot||0,projectId:it.u.hwKitchenLayout?.projectId||null}})}};
 window.hwRoom3dSelect=key=>{rmSel=key;const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()};
 window.hwRoom3dCanPlace=(key,wall,along,height,rotation)=>rmCanPlace(key,wall,Math.max(0,+along||0),Math.max(0,+height||0),rotation);
 window.hwRoom3dMove=(key,wall,along,height,rotation)=>{const R=S.room||{},p=R.p?.[key],it=rmI().find(x=>x.key===key);if(!p||!it)return;const rot=Number.isFinite(+rotation)?((+rotation%360)+360)%360:(+p.rot||0),dims=rmDim(it),floor=dims.floor,nextWall=floor?'floor':(['back','front','left','right'].includes(wall)?wall:'back');let x=+along||0,z=Number.isFinite(+height)?+height:(+p.z||0);if(floor){const baseW=Math.max(1,+it.u.w||60),baseH=Math.max(1,+FD(it.u)||+it.u.d||200),swap=Math.abs(rot%180)===90,w=swap?baseH:baseW,h=swap?baseW:baseH;x=rmClamp(x,R.W-w);z=rmClamp(z,R.L-h)}else{const limit=(nextWall==='back'||nextWall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-dims.w)/2));x=Math.max(edge,Math.min(Math.max(edge,limit-dims.w-edge),x));z=rmClamp(z,R.H-dims.h);if(z<8)z=0}if(!rmCanPlace(key,nextWall,x,z,rot))return;p.rot=rot;p.wall=nextWall;p.x=x;p.z=z;p.manual=true;rmUpdatePlacement()};
@@ -1834,7 +1834,7 @@ function hwArchiveImportFile(input){
 async function tArchive(){
  const all=(await hwArchiveAll()).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
  const current=all.find(x=>x.id===hwArchiveCurrentId);
- return `<div class="cd"><h3>أرشيف المشروعات على هذا الجهاز</h3>
+ return `<div class="cd"><h3>الأرشيف والإعدادات</h3><div class="row" style="margin:8px 0;flex-wrap:wrap"><button class="b" type="button" onclick="S.tab=&quot;p&quot;;r()">⚙ إعدادات الأسعار والتصنيع</button><button class="b g2" type="button" onclick="hwOpenColors('room')">ألوان الغرفة</button><button class="b" type="button" onclick="hwOpenColors('unit')">ألوان الوحدات</button></div>
  <p class="mu">كل مشروع بيتحفظ بكل الوحدات والتصميم وبيانات التقطيع والاستراتيجية والأسعار والتكاليف والعميل. الأرشيف محلي على الجهاز ده فقط، ومفيش تسجيل دخول أو رفع للسحابة.</p>
  <label>اسم المشروع<input id="hwArchiveName" value="${hwArchiveEsc(S.projectName||S.cl||'')}" placeholder="مثال: مطبخ أ/ أحمد"></label>
  <div class="row" style="margin-top:10px;flex-wrap:wrap">
@@ -3868,6 +3868,89 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 
 
 
+<style id="HW_DESIGN_TOOLBAR_COLORS_V1">
+.hw3d-real-stage{position:relative!important}.hw-room-preview-tools{position:absolute;z-index:12;top:9px;right:9px;left:9px;display:flex;gap:7px;pointer-events:none}
+.hw-room-preview-tools button{pointer-events:auto;min-height:36px;padding:7px 12px;border:1px solid #d8c8ad;border-radius:9px;background:#fffdf8;color:#493a27;font:700 12px 'Tajawal',Tahoma,sans-serif;box-shadow:0 2px 6px #00000012}
+.hw-room-preview-tools .hw-room-add-unit-top{background:#365f43;color:#fff;border-color:#365f43}.hw-room-back-preview{margin-inline-start:auto;min-height:34px;padding:6px 11px;border:1px solid #d8c8ad;border-radius:8px;background:#fffdf8;color:#493a27;font:700 11px 'Tajawal',Tahoma,sans-serif}
+.hw-room-colors-dialog{position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;padding:14px;background:#17140f70}
+.hw-room-colors-card{width:min(460px,100%);max-height:86dvh;overflow:auto;padding:15px;border:1px solid #e5dac8;border-radius:16px;background:#fffdf8;box-shadow:0 18px 60px #0004;direction:rtl;color:#3f3528}
+.hw-room-colors-head,.hw-room-colors-tabs{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:12px}.hw-room-colors-head button{border:0;background:transparent;font-size:20px}
+.hw-room-colors-tabs button{flex:1;min-height:36px;border:1px solid #e3d8c7;border-radius:8px;background:#f8f4ec;color:#655640;font-size:11px}.hw-room-colors-tabs button[aria-pressed=true]{background:#365f43;color:#fff}
+.hw-room-colors-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.hw-room-color-swatch{display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 4px;border:1px solid #e8dfd2;border-radius:9px;background:#fff;font-size:10px}.hw-room-color-swatch i{width:100%;height:30px;border-radius:6px}
+.hw-room-color-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.hw-room-color-fields label{display:flex;align-items:center;justify-content:space-between;padding:7px;border:1px solid #eee5d8;border-radius:9px;font-size:11px}.hw-room-color-fields input{width:38px;height:30px}
+@media(max-width:600px){.hw-room-preview-tools{top:6px;right:6px;left:6px}.hw-room-preview-tools button{min-height:32px;padding:5px 9px;font-size:10px}.hw-room-colors-card{padding:12px}}
+</style>
+<script id="HW_ROOM_COLOR_MODAL_REPAIR">
+(function(){
+ const roomPalettes=[
+  {n:'بيج دافئ',w:'#e9e3d7',f:'#98734f'},
+  {n:'أوف وايت وخشب',w:'#f3efe7',f:'#b18a5e'},
+  {n:'رمادي هادئ',w:'#d9dcda',f:'#77736c'},
+  {n:'كريمي طبيعي',w:'#e8dcc8',f:'#a58a69'},
+  {n:'زيتي راقٍ',w:'#d8ded1',f:'#756b50'},
+  {n:'فحمي عصري',w:'#777773',f:'#4b4741'},
+  {n:'سيراميك رخامي فاتح',w:'#e6e2dc',f:'#b9b5ad',wt:'ceramic-marble',ft:'ceramic-marble'},
+  {n:'سيراميك رملي',w:'#d9c7a8',f:'#a88b67',wt:'ceramic-sand',ft:'ceramic-sand'},
+  {n:'محيط أزرق هادئ',w:'#d6e3e8',f:'#668c9b',wt:'ocean-blue',ft:'ocean-blue'},
+  {n:'محيط فيروزي',w:'#c6e0dc',f:'#4c8f8c',wt:'ocean-turquoise',ft:'ocean-turquoise'},
+  {n:'محيط عميق',w:'#aabdc5',f:'#385d70',wt:'ocean-deep',ft:'ocean-deep'}
+ ];
+ const unitPalettes=[
+  {n:'بلوط طبيعي',c:['#b58a5c','#785538','#d8b383']},{n:'جوز داكن',c:['#75513a','#493226','#a77c55']},
+  {n:'بيج فاتح',c:['#d9c7aa','#aa967a','#eee2cf']},{n:'رمادي مودرن',c:['#9da09d','#666b69','#c9ccca']},
+  {n:'أبيض دافئ',c:['#e9dfcd','#bcae99','#fff8eb']},{n:'أسود وخشب',c:['#4d4944','#292724','#817568']},
+  {n:'عسلي',c:['#bd925d','#87613a','#e0b77e']},{n:'رمادي بيج',c:['#aaa092','#766e63','#d0c5b4']}
+ ];
+ const room=()=>S.room||(S.room={W:400,L:300,H:270,p:{}}),unitColors=()=>Array.isArray(room().unitColors)&&room().unitColors.length===3?room().unitColors:['#a77b50','#735034','#d0a574'];
+ window.hwSetColor=function(kind,key,value){
+  if(!/^#[0-9a-f]{6}$/i.test(String(value||'')))return;
+  if(kind==='room'&&['wallColor','floorColor'].includes(key)){room()[key]=value;room()[key==='wallColor'?'wallTexture':'floorTexture']=''}
+  else if(kind==='unit'&&['0','1','2'].includes(String(key))){const colors=unitColors().slice();colors[+key]=value;room().unitColors=colors}
+  else return;
+  sv();window.hwRoom3dRefresh?.();
+ };
+ window.hwColorPalette=function(kind,index){
+  if(kind==='room'){const p=roomPalettes[+index];if(!p)return;room().wallColor=p.w;room().floorColor=p.f;room().wallTexture=p.wt||'';room().floorTexture=p.ft||''}
+  else{const p=unitPalettes[+index];if(!p)return;room().unitColors=p.c.slice()}
+  sv();window.hwRoom3dRefresh?.();window.hwShowColors(kind);
+ };
+ window.hwShowColors=function(kind){
+  const card=document.getElementById('hwColorsCard');if(!card)return;
+  const isRoom=kind==='room',sets=isRoom?roomPalettes:unitPalettes;
+  card.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===kind)));
+  const swatches=sets.map((p,i)=>`<button class="hw-room-color-swatch" type="button" onclick="hwColorPalette('${kind}',${i})"><i style="background:linear-gradient(90deg,${(isRoom?[p.w,p.f]:p.c).join(',')})"></i>${p.n}</button>`).join('');
+  const fields=isRoom
+   ?`<label>الحوائط<input type="color" value="${room().wallColor||'#e9e3d7'}" onchange="hwSetColor('room','wallColor',this.value)"></label><label>الأرضية<input type="color" value="${room().floorColor||'#98734f'}" onchange="hwSetColor('room','floorColor',this.value)"></label>`
+   :unitColors().map((c,i)=>`<label>${['الواجهة','الجوانب','السطح'][i]}<input type="color" value="${c}" onchange="hwSetColor('unit','${i}',this.value)"></label>`).join('');
+  card.querySelector('.hw-room-colors-body').innerHTML=`<div class="hw-room-colors-grid">${swatches}</div><div class="hw-room-color-fields">${fields}</div>`;
+ };
+ window.hwOpenColors=function(kind){
+  let modal=document.getElementById('hwColorsModal');
+  if(!modal){
+   modal=document.createElement('div');modal.id='hwColorsModal';modal.className='hw-room-colors-dialog';
+   modal.innerHTML=`<section class="hw-room-colors-card" id="hwColorsCard" role="dialog" aria-modal="true"><div class="hw-room-colors-head"><b>ألوان التصميم</b><button type="button" id="hwColorsClose">✕</button></div><div class="hw-room-colors-tabs"><button type="button" data-mode="room">ألوان الغرفة</button><button type="button" data-mode="unit">ألوان الوحدات</button></div><div class="hw-room-colors-body"></div></section>`;
+   modal.addEventListener('click',e=>{if(e.target===modal||e.target.id==='hwColorsClose')modal.remove()});
+   modal.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>window.hwShowColors(b.dataset.mode)));
+   document.body.appendChild(modal);
+  }
+  window.hwShowColors(kind||'room');
+ };
+ function apply(){
+  document.querySelectorAll('.hw-design-topbar .hw-design-actions').forEach(e=>{if(e.textContent.includes('تفاصيل التصنيع'))e.remove()});
+  if(S.room?.view===false)document.querySelectorAll('.hw-design-topbar').forEach(top=>{if(!top.querySelector('.hw-room-back-preview')){const b=document.createElement('button');b.type='button';b.className='hw-room-back-preview';b.textContent='↩ معاينة الغرفة';b.onclick=()=>{S.room.view=true;sv();r()};top.appendChild(b)}});
+  document.querySelectorAll('.hw3d-real-stage').forEach(stage=>{
+   let bar=stage.querySelector(':scope > .hw-room-preview-tools');
+   if(!bar){bar=document.createElement('div');bar.className='hw-room-preview-tools';stage.insertBefore(bar,stage.firstChild)}
+   const legacy=stage.querySelector(':scope > .hw-room-add-unit-top');if(legacy&&!bar.contains(legacy))bar.appendChild(legacy);
+   if(!bar.querySelector('.hw-room-add-unit-top')){const b=document.createElement('button');b.type='button';b.className='hw-room-add-unit-top';b.textContent='＋ إضافة وحدة';b.onclick=()=>window.rmOpenLibrary?.();bar.appendChild(b)}
+   if(!bar.querySelector('.hw-room-open-colors')){const b=document.createElement('button');b.type='button';b.className='hw-room-open-colors';b.textContent='◉ الألوان';b.onclick=()=>window.hwOpenColors('room');bar.appendChild(b)}
+   if(!bar.querySelector('.hw-room-unit-preview')){const b=document.createElement('button');b.type='button';b.className='hw-room-unit-preview';b.textContent='معاينة الوحدة';b.onclick=()=>{S.room.view=false;sv();r()};bar.appendChild(b)}
+  });
+ }
+ const start=()=>{apply();new MutationObserver(apply).observe(document.documentElement,{childList:true,subtree:true})};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
 </body>
 </html>
 
