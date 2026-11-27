@@ -4081,6 +4081,37 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  };
 })();
 </script>
+
+<!-- HW_SHAPE_CHANGE_COLLISION_GUARD_V1 -->
+<script>
+(function(){
+ if(window.__HW_SHAPE_CHANGE_COLLISION_GUARD_V1)return;
+ window.__HW_SHAPE_CHANGE_COLLISION_GUARD_V1=true;
+ window.rmEditChooseShape=function(name){
+  const R=S.room||{},key=R.editKey,it=rmI().find(x=>x.key===key);
+  if(!it||!TPL[name])return;
+  const old=it.u,keep={};
+  ['bm','km','fm','q','acc','back','handle','wm','sm','am','gm'].forEach(k=>{if(old[k]!=null)keep[k]=old[k]});
+  const next=nu(name,TPL[name]);
+  Object.assign(next,keep,{w:+old.w||+next.w,h:+old.h||+next.h,d:+old.d||+next.d});
+  const p=R.p?.[key];if(!p)return;
+  const oldWall=p.wall,wall=next.ty==='bed'?'floor':(['back','front','left','right'].includes(oldWall)?oldWall:'back');
+  S.u[it.i]=next;
+  const dims=rmDim({key,u:next}),limit=dims.floor?R.W:((wall==='back'||wall==='front')?R.W:R.L);
+  const edge=dims.floor?0:Math.min(5,Math.max(0,(limit-dims.w)/2));
+  const x=Math.max(edge,Math.min(Math.max(edge,limit-dims.w-edge),Number(p.x)||0));
+  const z=rmClamp(p.z,(dims.floor?R.L:R.H)-dims.h);
+  if(!rmCanPlace(key,wall,x,z,+p.rot||0)){
+   S.u[it.i]=old;p.wall=oldWall;
+   R.editError='الشكل الجديد يسبب تداخلًا أو لا يناسب مكان الوحدة الحالي. تم الاحتفاظ بالشكل السابق.';
+   alert(R.editError);sv();r();return;
+  }
+  p.wall=wall;p.x=x;p.z=z;p.manual=true;
+  delete R.editError;R.editDraft={w:next.w||60,h:next.h||80,depth:FD(next)||55};R.uiStep='edit';
+  sv();const panel=document.querySelector('#pv .hw-room-panel');if(panel)panel.outerHTML=window.rmPanelHTML();else r();
+ };
+})();
+</script>
 </body>
 </html>
 
