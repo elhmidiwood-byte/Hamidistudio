@@ -1102,6 +1102,18 @@ function rmInit(){
  let changed=false;
  Object.keys(R.p).forEach(k=>{if(!keys.has(k)){delete R.p[k];changed=true}});
  const occupied={back:[],right:[],front:[],left:[],floor:[],all:[]},gap=2;
+ if(Array.isArray(R.openings))R.openings.forEach(o=>{
+  if(!o||typeof o!=='object')return;
+  const wall=['back','right','front','left'].includes(o.wall)?o.wall:'back';
+  const type=o.type==='window'?'window':'door';
+  const length=(wall==='back'||wall==='front')?R.W:R.L;
+  const width=Math.max(30,Math.min(length,Number.isFinite(+o.width)?+o.width:90));
+  const height=Math.max(50,Math.min(R.H,Number.isFinite(+o.height)?+o.height:(type==='window'?110:210)));
+  const along=Math.max(0,Math.min(length-width,Number.isFinite(+o.along)?+o.along:0));
+  const sill=type==='window'?Math.max(0,Math.min(R.H-height,Number.isFinite(+o.sill)?+o.sill:90)):0;
+  if(o.wall!==wall||o.type!==type||o.width!==width||o.height!==height||o.along!==along||o.sill!==sill)changed=true;
+  Object.assign(o,{wall,type,width,height,along,sill});
+ });
  const dims=it=>{const p=R.p[it.key]||{},floor=it.u.ty==='bed';let w=Math.max(1,+it.u.w||60),h=Math.max(1,floor?(+FD(it.u)||+it.u.d||200):(+it.u.h||80));if(floor&&Math.abs((+p.rot||0)%180)===90)[w,h]=[h,w];return {w,h,floor}};
  const fits=(wall,x,z,w,h,floor=false,current=null)=>{
   const clearance=o=>current?.u?.hwKitchenLayout?.projectId&&o.projectId===current.u.hwKitchenLayout.projectId?0:gap;
