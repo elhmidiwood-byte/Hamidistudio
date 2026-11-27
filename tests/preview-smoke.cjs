@@ -489,6 +489,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.cardsBeside||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
       throw new Error('Room studio must show a compact room list and a single add action, without an always-open duplicate library: '+JSON.stringify(roomStudioAudit));
+    await page.evaluate(()=>rmDressingLayout('U',true));
+    const dressingRoomAudit=await page.evaluate(()=>({enabled:!!S.room?.dressingMode,layout:S.room?.dressingLayout,nonFloorWalls:(window.hwRoom3dState?.()?.items||[]).filter(x=>!x.floor).map(x=>x.wall),layoutCards:document.querySelectorAll('.hw-dressing-builder .hw-room-library-card').length}));
+    if(!dressingRoomAudit.enabled||dressingRoomAudit.layout!=='U'||dressingRoomAudit.layoutCards!==4||dressingRoomAudit.nonFloorWalls.some(w=>!['back','right','left'].includes(w)))
+      throw new Error('Walk-in dressing room must be a separate room layout with four clear wall-arrangement choices: '+JSON.stringify(dressingRoomAudit));
     await page.evaluate(()=>hwNavigateTab('a'));
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('ألوان الحوائط والأرضيات'),null,{timeout:10000});
     const roomPaletteSettingsButton=page.locator('button').filter({hasText:'ألوان الحوائط والأرضيات'});
