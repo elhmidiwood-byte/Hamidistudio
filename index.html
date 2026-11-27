@@ -1366,7 +1366,7 @@ function r(){
  catch(err){console.error('Hammidi Studio page render failed:',S.tab,err);m.innerHTML='<div class="cd" role="alert"><b>تعذر فتح الصفحة</b><p>حصل خطأ أثناء عرض المحتوى. جرّب الانتقال مرة أخرى.</p><small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small></div>'}
  if(typeof window.hwSyncFinishPalette==='function')window.hwSyncFinishPalette();
 }
-window.hwNavigateTab=function(tab){if(!['u','c','t','o','p','a'].includes(tab))return;S.tab=tab;sv();r()};
+window.hwNavigateTab=function(tab){if(!['u','c','t','o','p','s','a'].includes(tab))return;S.tab=tab;sv();r()};
 S.u=S.u.filter(u=>u.ty!=='chair'&&u.ty!=='sofa');if(!(S.sel<S.u.length))S.sel=0;
 if(!S.acc.some(a=>a.rule==='sl'))S.acc.push({id:9007,n:'طقم سحاب (مجرى + عجل) لكل ضلفة',price:0,rule:'sl'});
 S.mats=S.mats.filter(x=>x.k!='f');
