@@ -266,7 +266,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         editKey:S.room.editKey,
         alert:document.querySelector('#m [role="alert"]')?.innerText||''
       };
-      S.u=original.u;S.sel=original.sel;S.room=original.room;S.tab=original.tab;r();
+      S.u=original.u;S.sel=original.sel;S.room=original.room;S.tab=original.tab;sv();r();
       return result;
     });
     if(malformedRecoveryAudit.count!==2||malformedRecoveryAudit.selected!==1||!malformedRecoveryAudit.selectedIsLast||malformedRecoveryAudit.selectedWidth!==107||JSON.stringify(malformedRecoveryAudit.placementKeys)!==JSON.stringify(['0:0','1:0'])||malformedRecoveryAudit.editKey!=='1:0'||malformedRecoveryAudit.alert)
