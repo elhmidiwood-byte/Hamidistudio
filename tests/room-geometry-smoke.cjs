@@ -47,6 +47,21 @@ const assert = require('node:assert/strict');
   assert.equal(result.autoUnplaced,true,'Oversized unit must be explicitly marked unplaced');
   assert.equal(result.autoCanPlace,false,'Auto placement must never store an invalid position');
   assert.deepEqual(errors,[],'Browser runtime must not report uncaught errors');
-  console.log('ROOM_GEOMETRY_BROWSER_TESTS_PASSED '+JSON.stringify(result));
+  // A damaged/null project entry must never discard neighboring valid units.
+  const mixedData=await page.evaluate(()=>{
+    const name=CAT[0][1][0],validA=nu(name,TPL[name]),validB=nu(name,TPL[name]);
+    for(const u of [validA,validB]){u.w=90;u.h=180;u.d=55;u.q=1}
+    const partial={...validA,w:0,h:0};delete partial.d;
+    S.tab='u';S.u=[validA,null,partial,undefined,validB];S.sel=0;
+    S.room={W:320,L:260,H:250,p:{}};rmSel='0:0';
+    const items=rmInit();
+    const state=window.hwRoom3dState();
+    return {keys:items.map(x=>x.key),stateKeys:state.items.map(x=>x.key),dimensions:items.map(x=>{const d=rmDim(x);return {w:d.w,h:d.h,d:d.d}})};
+  });
+  assert.deepEqual(mixedData.keys,['0:0','2:0','4:0'],'Null and undefined entries must be skipped without shifting valid unit identities');
+  assert.deepEqual(mixedData.stateKeys,['0:0','2:0','4:0'],'Room 3D state must preserve all usable units in a mixed project');
+  assert.ok(mixedData.dimensions.every(d=>Number.isFinite(d.w)&&Number.isFinite(d.h)&&Number.isFinite(d.d)&&d.w>0&&d.h>0&&d.d>0),'Partial dimensions must receive safe positive fallbacks: '+JSON.stringify(mixedData));
+  assert.deepEqual(errors,[],'Mixed null/partial project data must not create browser runtime errors');
+  console.log('ROOM_GEOMETRY_BROWSER_TESTS_PASSED '+JSON.stringify({geometry:result,mixedData}));
   await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});
