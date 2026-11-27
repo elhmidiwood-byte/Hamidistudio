@@ -2140,7 +2140,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(roomColors.wall!=='#c9d4df'||roomColors.floor!=='#6e563f'||roomColors.state?.wallColor!=='#c9d4df'||roomColors.state?.floorColor!=='#6e563f')
       throw new Error('Room wall/floor color controls must update the persisted room and 3D renderer state: '+JSON.stringify(roomColors));
     console.log('ROOM_SETUP_LAYOUT_AND_FINISH_REGRESSION '+JSON.stringify({roomLayoutAudit,colors:{wall:roomColors.wall,floor:roomColors.floor}}));
-
+    await page.locator('#hwColorsClose').click();
+    await page.locator('#nv button').filter({hasText:'التصميم'}).click();
+    await page.waitForSelector('#pv .hw3d-real-stage .hw-room-preview-tools');
 
     // Regression: preview toolbar, room/unit palettes, and archive settings.
     const toolbarAudit=await page.evaluate(()=>({
