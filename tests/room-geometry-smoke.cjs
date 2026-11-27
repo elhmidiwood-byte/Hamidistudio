@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
+ await page.evaluate(()=>{S.tab='u';S.room=S.room||{};S.room.view=true;S.room.uiStep='room';r()});
  await page.waitForFunction(()=>typeof window.hwRoom3dState==='function',null,{timeout:15000});
  const result=await page.evaluate(async()=>{
   const name=CAT[0][1][0],a=nu(name,TPL[name]),b=nu(name,TPL[name]);
