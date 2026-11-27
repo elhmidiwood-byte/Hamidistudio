@@ -3888,7 +3888,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   }
   inner=inner.replace('＋ اختيار وحدة','＋ إضافة وحدة');
   const R=S.room||(S.room={W:400,L:300,H:270,p:{}});
-  const settings='<section class="hw-design-room-settings"><div class="hw-design-card-head"><b>إعدادات الغرفة</b><small>ملخص سريع للمساحة</small></div><div class="hw-design-room-summary"><b>'+f1(R.W)+' × '+f1(R.L)+' × '+f1(R.H)+' سم</b><small>العرض × الطول × الارتفاع</small><small>الأبواب والشبابيك: '+((R.openings||[]).length)+'</small></div><button type="button" class="b" onclick="S.tab=\'s\';sv();r()">إعدادات الغرفة والألوان</button></section>';  const unitHead='<div class="hw-design-card-head"><b>اختيار وحدة</b><small>اختار القسم والشكل والمقاسات</small></div>';
+  const settings='';  const unitHead='<div class="hw-design-card-head"><b>اختيار وحدة</b><small>اختار القسم والشكل والمقاسات</small></div>';
   return '<div class="hw-room-panel hw-room-panel-v3 hw-design-panel-v4"><section class="hw-design-unit-picker">'+unitHead+inner+'</section>'+settings+(actions?'<div class="hw-design-camera-row">'+actions+'</div>':'')+'</div>';
  };
 })();
@@ -3896,7 +3896,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 <style id="HW_DESIGN_LAYOUT_ROOM_SETTINGS_V4_STYLE">
 .hw3d-real:has(.hw-room-panel){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:auto auto minmax(560px,76vh)!important;gap:12px!important}
 .hw3d-real:has(.hw-room-panel)>.hw3d-real-head{grid-column:1/-1!important;grid-row:1!important}
-.hw3d-real:has(.hw-room-panel)>.hw-room-panel{grid-column:1/-1!important;grid-row:2!important;display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr)!important;grid-template-rows:auto auto!important;align-items:start!important;gap:12px!important;max-height:none!important;overflow:visible!important;padding:13px!important;background:#f8f6f1!important}
+.hw3d-real:has(.hw-room-panel)>.hw-room-panel{grid-column:1/-1!important;grid-row:2!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;align-items:start!important;gap:12px!important;max-height:none!important;overflow:visible!important;padding:13px!important;background:#f8f6f1!important}
 .hw3d-real:has(.hw-room-panel)>.hw3d-real-stage{grid-column:1/-1!important;grid-row:3!important;width:100%!important;height:76vh!important;min-height:560px!important;max-height:920px!important}
 .hw-design-unit-picker,.hw-design-room-settings{min-width:0;padding:14px;border:1px solid #e4dac9;border-radius:14px;background:linear-gradient(180deg,#fffefa,#f8f4ec);box-shadow:0 3px 12px #4937190a}
 .hw-design-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;padding-bottom:9px;border-bottom:1px solid #eee5d8}
