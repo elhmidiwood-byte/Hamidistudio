@@ -3186,7 +3186,7 @@ function mount(root){
  };
  function setPlacement(g,item,s){
   const w=item.w/100,d=item.d/100,h=item.h/100;
-  if(item.floor){const angle=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360),swap=Math.abs(Math.sin(angle))>.5,fw=swap?d:w,fd=swap?w:d,along=THREE.MathUtils.clamp((Number(item.x)||0)/100,0,Math.max(0,s.W/100-fw)),depth=THREE.MathUtils.clamp((Number(item.y)||0)/100,0,Math.max(0,s.L/100-fd));g.position.set(along+fw/2,0,depth+fd/2);g.rotation.y=angle;g.updateMatrixWorld(true);const floorBounds=new THREE.Box3().setFromObject(g);if(Number.isFinite(floorBounds.min.y))g.position.y+=-floorBounds.min.y+.0005;g.updateMatrixWorld(true);g.userData={...item,wall:'floor',x:along*100,y:depth*100};return}
+  if(item.floor){const angle=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360),swap=Math.abs(Math.sin(angle))>.5,fw=swap?d:w,fd=swap?w:d,along=THREE.MathUtils.clamp((Number(item.x)||0)/100,0,Math.max(0,s.W/100-fw)),depth=THREE.MathUtils.clamp((Number(item.y)||0)/100,0,Math.max(0,s.L/100-fd));g.position.set(along+fw/2,0,depth+fd/2);g.rotation.y=angle;g.updateMatrixWorld(true);const floorBounds=new THREE.Box3().setFromObject(g);if(Number.isFinite(floorBounds.min.y))g.position.y+=-floorBounds.min.y;g.updateMatrixWorld(true);g.userData={...item,wall:'floor',x:along*100,y:depth*100};return}
   const wall=['back','front','left','right'].includes(item.wall)?item.wall:'back';
   const wallLength=(wall==='back'||wall==='front'?s.W:s.L)/100,edge=Math.min(.05,Math.max(0,(wallLength-w)/2));
   const along=THREE.MathUtils.clamp((Number(item.x)||0)/100,edge,Math.max(edge,wallLength-w-edge));
@@ -3208,7 +3208,7 @@ function mount(root){
   else if(wall==='left')g.position.x+=wallGap-worldBounds.min.x;
   else g.position.x+=s.W/100-wallGap-worldBounds.max.x;
   g.updateMatrixWorld(true);worldBounds.setFromObject(g);
-  if(Number.isFinite(worldBounds.min.y))g.position.y+=height-worldBounds.min.y+.0005;
+  if(Number.isFinite(worldBounds.min.y))g.position.y+=height-worldBounds.min.y;
   g.updateMatrixWorld(true);g.userData={...item,wall,x:along*100,y:height*100}; 
  }
  state.items.forEach(x=>makeUnit(x));
