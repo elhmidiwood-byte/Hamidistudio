@@ -1884,17 +1884,14 @@ function hwArchiveImportFile(input){
  };reader.onerror=()=>alert('تعذر قراءة الملف');reader.readAsText(file);
 }
 function tSettings(){
- const settingsHtml=`<div class="cd"><h3>إعدادات التصميم والغرفة</h3>
+ return `<div class="cd"><h3>إعدادات التصميم والغرفة</h3>
  <p class="mu">ألوان الغرفة والوحدات ومقاسات الغرفة والأبواب والشبابيك في مكان واحد.</p>
  <div class="row" style="margin:10px 0;flex-wrap:wrap">
   <button class="b g2" type="button" onclick="hwOpenColors('room')">ألوان الحوائط والأرضية</button>
   <button class="b" type="button" onclick="hwOpenColors('unit')">ألوان الوحدات</button>
  </div>
  <div class="cd" style="margin-top:12px"><h4>مقاسات الغرفة</h4><div class="g"><label>العرض (سم)<input type="number" min="100" value="${+((S.room||{}).W)||400}" onchange="rmSetDim(&quot;W&quot;,this.value)"></label><label>الطول (سم)<input type="number" min="100" value="${+((S.room||{}).L)||300}" onchange="rmSetDim(&quot;L&quot;,this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="${+((S.room||{}).H)||270}" onchange="rmSetDim(&quot;H&quot;,this.value)"></label></div></div>
- <div class="hw-room-finish-presets"><label>نموذج الأرضية<select aria-label="نموذج الأرضية" onchange="hwRoomSetPreset('floor',this.value)"><option value="ivory">سيراميك عاجي 60×60</option><option value="beige">سيراميك بيج رملي 60×60</option><option value="greige">بورسلين جريج 60×60</option><option value="stone">حجر طبيعي دافئ 60×60</option><option value="grey">سيراميك رمادي فاتح 60×60</option><option value="marble">رخام أبيض بعروق هادئة 60×60</option></select></label><label>نموذج الحوائط<select aria-label="نموذج الحوائط" onchange="hwRoomSetPreset('wall',this.value)"><option value="warm">أوف وايت دافئ</option><option value="sand">بيج رملي</option><option value="greige">جريج فاتح</option><option value="grey">رمادي ضبابي</option><option value="sage">أخضر مريمي هادئ</option></select></label></div>
  </div>`;
- const openings=window.hwRoomOpeningEditorHTML?window.hwRoomOpeningEditorHTML():'';
- return settingsHtml+openings;
 }
 async function tArchive(){
  const all=(await hwArchiveAll()).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
