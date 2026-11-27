@@ -1855,12 +1855,7 @@ function tSettings(){
   <button class="b" type="button" onclick="hwOpenColors('unit')">ألوان الوحدات</button>
   <button class="b" type="button" onclick="rmRoomDimensions()">مقاسات الغرفة وشكلها</button>
  </div>
- <div class="cd" style="margin-top:12px"><h4>مقاسات الغرفة</h4><div class="g"><label>العرض (سم)<input type="number" min="100" value="${+((S.room||{}).W)||400}" onchange="rmSetDim(&quot;W&quot;,this.value)"></label><label>الطول (سم)<input type="number" min="100" value="${+((S.room||{}).L)||300}" onchange="rmSetDim(&quot;L&quot;,this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="${+((S.room||{}).H)||270}" onchange="rmSetDim(&quot;H&quot;,this.value)"></label></div></div><div class="cd" style="margin-top:12px"><h4>إعدادات الأسعار والتصنيع</h4>
- <p class="mu">تعديل أسعار الخامات والتقطيع والتجميع ومعامل الأدراج وهامش الربح.</p>
- <button class="b" type="button" onclick="S.tab='p';r()">فتح إعدادات الأسعار والتصنيع</button></div>
- <div class="cd" style="margin-top:12px"><h4>الأبواب والشبابيك</h4>
- <p class="mu">إضافة الأبواب والشبابيك وتعديل مقاساتها ومكانها من صفحة التصميم عند معاينة الغرفة.</p>
- <button class="b" type="button" onclick="S.tab='u';S.room.view=true;sv();r()">فتح إعدادات الغرفة</button></div>
+ <div class="cd" style="margin-top:12px"><h4>مقاسات الغرفة</h4><div class="g"><label>العرض (سم)<input type="number" min="100" value="${+((S.room||{}).W)||400}" onchange="rmSetDim(&quot;W&quot;,this.value)"></label><label>الطول (سم)<input type="number" min="100" value="${+((S.room||{}).L)||300}" onchange="rmSetDim(&quot;L&quot;,this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="${+((S.room||{}).H)||270}" onchange="rmSetDim(&quot;H&quot;,this.value)"></label></div></div>
  </div>`;
 }
 async function tArchive(){
