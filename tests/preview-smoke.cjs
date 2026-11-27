@@ -1701,7 +1701,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(restored.units!==batchApplied.count||!restored.conversation)throw new Error('Kitchen design or Shahin conversation did not survive refresh: '+JSON.stringify(restored));
     // Project archive must be reachable, render asynchronously, save, autosave, duplicate and reopen.
     await page.locator('#nv button').filter({hasText:'أرشيف المشروعات'}).evaluate(el=>el.click());
-    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('أرشيف المشروعات على هذا الجهاز'),null,{timeout:10000});
+    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('الأرشيف والإعدادات'),null,{timeout:10000});
     const archiveEntry=await page.evaluate(async()=>{
       const input=document.querySelector('#hwArchiveName');if(!input)throw new Error('Archive project-name field missing');
       input.value='اختبار أرشيف شامل';input.dispatchEvent(new Event('input',{bubbles:true}));
