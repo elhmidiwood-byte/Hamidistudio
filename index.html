@@ -3342,7 +3342,7 @@ function mount(root){
    ...[.2,.4,.6,.8].map(f=>({wall:'right',point:new THREE.Vector3(state.W/100,y,state.L/100*f)}))
   ].filter(x=>wallObjects[['back','front','left','right'].indexOf(x.wall)]?.visible).map(x=>({wall:x.wall,...toScreen(x.point)})).filter(x=>x.visible);
   const wallClearance=item.wall==='back'?box.min.z:item.wall==='front'?state.L/100-box.max.z:item.wall==='left'?box.min.x:item.wall==='right'?state.W/100-box.max.x:null;
-  return {key,minY:box.min.y,maxY:box.max.y,requestedY:item.floor?0:(Number(item.y)||0)/100,wall:item.wall,floor:!!item.floor,wallClearance,floorDepth:item.floor?Math.max(0,-(Number(item.y)||0)/100+state.L/100-item.d/100):null,overflow:Math.max(0,-start,end-limit),screenCenter:toScreen(center),wallDropPoints,canvasRect:rect.toJSON()};
+  return {key,minX:box.min.x,maxX:box.max.x,minY:box.min.y,maxY:box.max.y,minZ:box.min.z,maxZ:box.max.z,requestedY:item.floor?0:(Number(item.y)||0)/100,wall:item.wall,floor:!!item.floor,wallClearance,withinRoom:box.min.x>=-.001&&box.min.y>=-.001&&box.min.z>=-.001&&box.max.x<=state.W/100+.001&&box.max.y<=state.H/100+.001&&box.max.z<=state.L/100+.001,floorDepth:item.floor?Math.max(0,-(Number(item.y)||0)/100+state.L/100-item.d/100):null,overflow:Math.max(0,-start,end-limit),screenCenter:toScreen(center),wallDropPoints,canvasRect:rect.toJSON()};
  });
  window.hwRoom3dPointerAudit=(screenX,screenY)=>{
   const rect=renderer.domElement.getBoundingClientRect();
