@@ -2131,6 +2131,27 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Room wall/floor color controls must update the persisted room and 3D renderer state: '+JSON.stringify(roomColors));
     console.log('ROOM_SETUP_LAYOUT_AND_FINISH_REGRESSION '+JSON.stringify({roomLayoutAudit,colors:{wall:roomColors.wall,floor:roomColors.floor}}));
 
+
+    // Regression: preview toolbar, room/unit palettes, and archive settings.
+    const toolbarAudit=await page.evaluate(()=>({
+      add:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-add-unit-top')].length,
+      colors:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-open-colors')].length
+    }));
+    if(toolbarAudit.add!==1||toolbarAudit.colors!==1)throw new Error('Preview toolbar must contain one Add Unit and one Colors control: '+JSON.stringify(toolbarAudit));
+    await page.locator('#pv .hw-room-open-colors').click();
+    await page.waitForSelector('#hwColorsModal');
+    await page.locator('#hwColorsCard [data-mode="unit"]').click();
+    await page.locator('#hwColorsCard .hw-room-color-swatch').first().click();
+    const unitColorAudit=await page.evaluate(()=>({saved:S.room.unitColors,rendered:window.hwRoom3dState?.()?.finish?.colors}));
+    if(!Array.isArray(unitColorAudit.saved)||unitColorAudit.saved.length!==3||JSON.stringify(unitColorAudit.saved)!==JSON.stringify(unitColorAudit.rendered))
+      throw new Error('Unit palette must update saved colors and 3D material colors: '+JSON.stringify(unitColorAudit));
+    await page.evaluate(()=>{S.tab='a';r()});
+    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('الأرشيف والإعدادات'));
+    const archiveAudit=await page.locator('#m').innerText();
+    if(!archiveAudit.includes('إعدادات الأسعار والتصنيع')||!archiveAudit.includes('ألوان الغرفة')||!archiveAudit.includes('ألوان الوحدات'))
+      throw new Error('Archive settings shortcuts are missing: '+archiveAudit.slice(0,500));
+    console.log('DESIGN_TOOLBAR_COLORS_ARCHIVE_REGRESSION '+JSON.stringify({toolbarAudit,unitColorAudit:{saved:unitColorAudit.saved,rendered:unitColorAudit.rendered},archiveShortcuts:true}));
+
     // Regression: the sequential unit picker must remain centered and scrollable on mobile.
     await page.setViewportSize({width:390,height:844});
     await page.evaluate(()=>{
