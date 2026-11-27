@@ -2168,6 +2168,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Unit palette must update saved colors and 3D material colors: '+JSON.stringify(unitColorAudit));
     await page.evaluate(()=>{S.tab='s';r()});
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
+    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('حفظ المشروع الحالي'));
     const settingsAudit=await page.locator('#m').innerText();
     if(!settingsAudit.includes('ألوان الحوائط والأرضية')||!settingsAudit.includes('ألوان الوحدات')||!settingsAudit.includes('مقاسات الغرفة')||!settingsAudit.includes('الأرشيف')||!settingsAudit.includes('حفظ المشروع الحالي'))
       throw new Error('Unified settings/archive page is missing room appearance, dimensions, or saved-project controls: '+settingsAudit.slice(0,900));
