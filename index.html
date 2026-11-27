@@ -4018,7 +4018,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  };
  function apply(){
   document.querySelectorAll('.hw-design-topbar .hw-design-actions').forEach(e=>{if(e.textContent.includes('تفاصيل التصنيع'))e.remove()});
-  document.querySelectorAll('.hw-design-topbar').forEach(top=>{
+  document.querySelectorAll('.hw-design-topbar,.hw-units-toolbar').forEach(top=>{
    let b=top.querySelector('.hw-room-back-preview');
    if(!b){b=document.createElement('button');b.type='button';b.className='hw-room-back-preview';b.setAttribute('data-hw-room-toggle','');top.appendChild(b)}
    const label=S.room?.view?'↩ معاينة الوحدة':'↩ معاينة الغرفة';
