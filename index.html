@@ -1359,14 +1359,14 @@ function hwCompactExplanations(root=document){
 function r(){
  const _hwKeepScroll={x:window.scrollX,y:window.scrollY,unitLeft:document.querySelector('#m .hw-units-scroll')?.scrollLeft||0,unitTop:document.querySelector('#m .hw-units-scroll')?.scrollTop||0};
  if(S.tab==='h'||S.tab==='g')S.tab='u';if(S.tab==='x')S.tab='p';
- const T=[['u','التصميم'],['c','التقطيع'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار'],['a','أرشيف المشروعات']];
+ const T=[['u','التصميم'],['c','التقطيع'],['t','التكلفة'],['o','طلب خامات'],['s','الإعدادات'],['a','الأرشيف']];
  nv.innerHTML=T.map(t=>`<button type="button" class="${S.tab===t[0]?'on':''}" onclick="hwNavigateTab('${t[0]}')">${t[1]}</button>`).join('');
- const renderers={u:tUnits,c:tCut,t:tCost,o:tOrder,p:tPrice,a:tArchive};
+ const renderers={u:tUnits,c:tCut,t:tCost,o:tOrder,p:tPrice,s:tSettings,a:tArchive};
  try{const tab=S.tab,renderer=renderers[tab];if(typeof renderer!=='function')throw new Error('Unknown page: '+tab);m.classList.toggle('hw-units-page',tab==='u');m.classList.toggle('hw-room-editing',tab==='u'&&!!S.room?.editing);const result=renderer();if(result&&typeof result.then==='function'){m.innerHTML='<div class="cd" role="status">جارٍ تحميل الصفحة...</div>';result.then(html=>{if(S.tab!==tab)return;m.innerHTML=html;hwCompactExplanations(m);rp();window.scrollTo(_hwKeepScroll.x,_hwKeepScroll.y)}).catch(err=>{console.error('Hammidi Studio async page render failed:',tab,err);if(S.tab===tab)m.innerHTML='<div class="cd" role="alert"><b>تعذر فتح الصفحة</b><p>حصل خطأ أثناء تحميل المحتوى. جرّب الانتقال مرة أخرى.</p><small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small></div>'})}else if(tab==='u'){m.innerHTML='<div class="hw-units-scroll"><div class="hw-units-canvas">'+result+'</div></div>';const _hwScroller=m.querySelector('.hw-units-scroll');if(_hwScroller){_hwScroller.scrollLeft=_hwKeepScroll.unitLeft;_hwScroller.scrollTop=_hwKeepScroll.unitTop}}else m.innerHTML=result;hwCompactExplanations(m);rp();if(tab==='g'){rmCtl();rmDraw();rmBind()}window.scrollTo(_hwKeepScroll.x,_hwKeepScroll.y)}
  catch(err){console.error('Hammidi Studio page render failed:',S.tab,err);m.innerHTML='<div class="cd" role="alert"><b>تعذر فتح الصفحة</b><p>حصل خطأ أثناء عرض المحتوى. جرّب الانتقال مرة أخرى.</p><small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small></div>'}
  if(typeof window.hwSyncFinishPalette==='function')window.hwSyncFinishPalette();
 }
-window.hwNavigateTab=function(tab){if(!['u','c','t','o','p','a'].includes(tab))return;S.tab=tab;sv();r()};
+window.hwNavigateTab=function(tab){if(!['u','c','t','o','p','s','a'].includes(tab))return;S.tab=tab;sv();r()};
 S.u=S.u.filter(u=>u.ty!=='chair'&&u.ty!=='sofa');if(!(S.sel<S.u.length))S.sel=0;
 if(!S.acc.some(a=>a.rule==='sl'))S.acc.push({id:9007,n:'طقم سحاب (مجرى + عجل) لكل ضلفة',price:0,rule:'sl'});
 S.mats=S.mats.filter(x=>x.k!='f');
@@ -1847,10 +1847,26 @@ function hwArchiveImportFile(input){
   }catch(e){alert('تعذر استيراد الملف: '+e.message);input.value=''}
  };reader.onerror=()=>alert('تعذر قراءة الملف');reader.readAsText(file);
 }
+function tSettings(){
+ return `<div class="cd"><h3>إعدادات التصميم والغرفة</h3>
+ <p class="mu">كل اختيارات المظهر ومقاسات الغرفة في مكان واحد. التغييرات بتتطبق على المعاينة وبتتحفظ مع المشروع.</p>
+ <div class="row" style="margin:10px 0;flex-wrap:wrap">
+  <button class="b g2" type="button" onclick="hwOpenColors('room')">ألوان الحوائط والأرضية</button>
+  <button class="b" type="button" onclick="hwOpenColors('unit')">ألوان الوحدات</button>
+  <button class="b" type="button" onclick="rmRoomDimensions()">مقاسات الغرفة وشكلها</button>
+ </div>
+ <div class="cd" style="margin-top:12px"><h4>مقاسات الغرفة</h4><div class="g"><label>العرض (سم)<input type="number" min="100" value="${+((S.room||{}).W)||400}" onchange="rmSetDim(&quot;W&quot;,this.value)"></label><label>الطول (سم)<input type="number" min="100" value="${+((S.room||{}).L)||300}" onchange="rmSetDim(&quot;L&quot;,this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="${+((S.room||{}).H)||270}" onchange="rmSetDim(&quot;H&quot;,this.value)"></label></div></div><div class="cd" style="margin-top:12px"><h4>إعدادات الأسعار والتصنيع</h4>
+ <p class="mu">تعديل أسعار الخامات والتقطيع والتجميع ومعامل الأدراج وهامش الربح.</p>
+ <button class="b" type="button" onclick="S.tab='p';r()">فتح إعدادات الأسعار والتصنيع</button></div>
+ <div class="cd" style="margin-top:12px"><h4>الأبواب والشبابيك</h4>
+ <p class="mu">إضافة الأبواب والشبابيك وتعديل مقاساتها ومكانها من صفحة التصميم عند معاينة الغرفة.</p>
+ <button class="b" type="button" onclick="S.tab='u';S.room.view=true;sv();r()">فتح إعدادات الغرفة</button></div>
+ </div>`;
+}
 async function tArchive(){
  const all=(await hwArchiveAll()).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
  const current=all.find(x=>x.id===hwArchiveCurrentId);
- return `<div class="cd"><h3>الأرشيف والإعدادات</h3><div class="row" style="margin:8px 0;flex-wrap:wrap"><button class="b" type="button" onclick="S.tab=&quot;p&quot;;r()">⚙ إعدادات الأسعار والتصنيع</button><button class="b g2" type="button" onclick="hwOpenColors('room')">ألوان الغرفة</button><button class="b" type="button" onclick="hwOpenColors('unit')">ألوان الوحدات</button></div>
+ return `<div class="cd"><h3>الأرشيف</h3>
  <p class="mu">كل مشروع بيتحفظ بكل الوحدات والتصميم وبيانات التقطيع والاستراتيجية والأسعار والتكاليف والعميل. الأرشيف محلي على الجهاز ده فقط، ومفيش تسجيل دخول أو رفع للسحابة.</p>
  <label>اسم المشروع<input id="hwArchiveName" value="${hwArchiveEsc(S.projectName||S.cl||'')}" placeholder="مثال: مطبخ أ/ أحمد"></label>
  <div class="row" style="margin-top:10px;flex-wrap:wrap">
@@ -3838,8 +3854,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   }
   inner=inner.replace('＋ إضافة وحدة','＋ اختيار وحدة');
   const R=S.room||(S.room={W:400,L:300,H:270,p:{}});
-  const settings=`<section class="hw-design-room-settings"><div class="hw-design-card-head"><b>إعدادات الغرفة</b><small>الأبعاد والتشطيب</small></div><div class="hw-design-room-dims hw-room-dims"><label>العرض (سم)<input type="number" min="100" value="${+R.W||400}" onchange="rmSetDim('W',this.value)"></label><label>الطول (سم)<input type="number" min="100" value="${+R.L||300}" onchange="rmSetDim('L',this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="${+R.H||270}" onchange="rmSetDim('H',this.value)"></label></div><div class="hw-design-color-row"><label><span>لون الحيطان</span><input aria-label="لون الحيطان" type="color" value="${R.wallColor||'#e9e3d7'}" oninput="rmSetRoomColor('wallColor',this.value)"></label><label><span>لون الأرضية</span><input aria-label="لون الأرضية" type="color" value="${R.floorColor||'#98734f'}" oninput="rmSetRoomColor('floorColor',this.value)"></label></div></section>`;
-  const unitHead='<div class="hw-design-card-head"><b>اختيار وحدة</b><small>اختار القسم والشكل والمقاسات</small></div>';
+  const settings='<section class="hw-design-room-settings"><div class="hw-design-card-head"><b>إعدادات الغرفة</b><small>المظهر والمقاسات</small></div><p class="mu">تغيير ألوان الغرفة ومقاساتها من صفحة الإعدادات فقط.</p><button type="button" class="b" onclick="S.tab=&quot;s&quot;;r()">فتح الإعدادات</button></section>';  const unitHead='<div class="hw-design-card-head"><b>اختيار وحدة</b><small>اختار القسم والشكل والمقاسات</small></div>';
   return '<div class="hw-room-panel hw-room-panel-v3 hw-design-panel-v4"><section class="hw-design-unit-picker">'+unitHead+inner+'</section>'+settings+(actions?'<div class="hw-design-camera-row">'+actions+'</div>':'')+'</div>';
  };
 })();
@@ -3959,7 +3974,6 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
    if(!bar){bar=document.createElement('div');bar.className='hw-room-preview-tools';stage.insertBefore(bar,stage.firstChild)}
    const legacy=stage.querySelector(':scope > .hw-room-add-unit-top');if(legacy&&!bar.contains(legacy))bar.appendChild(legacy);
    if(!bar.querySelector('.hw-room-add-unit-top')){const b=document.createElement('button');b.type='button';b.className='hw-room-add-unit-top';b.textContent='＋ إضافة وحدة';b.onclick=()=>window.rmOpenLibrary?.();bar.appendChild(b)}
-   if(!bar.querySelector('.hw-room-open-colors')){const b=document.createElement('button');b.type='button';b.className='hw-room-open-colors';b.textContent='◉ الألوان';b.onclick=()=>window.hwOpenColors('room');bar.appendChild(b)}
    if(!bar.querySelector('.hw-room-unit-preview')){const b=document.createElement('button');b.type='button';b.className='hw-room-unit-preview';b.textContent='معاينة الوحدة';b.onclick=()=>{S.room.view=false;sv();r()};bar.appendChild(b)}
   });
  }
@@ -4183,7 +4197,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  window.rmPanelHTML=function(){
   const R=S.room||(S.room={W:400,L:300,H:270,p:{}}),I=rmInit();let step=R.uiStep||'room';
   if(!['room','edit','category','shapes','draft'].includes(step)||(step==='edit'&&!R.editKey)){R.uiStep='room';step='room';}
-  const roomSettings='<section class="hw-design-room-settings"><details class="hw-design-settings-menu"><summary><b>إعدادات الغرفة</b><small>المقاسات والألوان</small></summary><div class="hw-design-room-dims hw-room-dims"><label>العرض (سم)<input type="number" min="100" value="'+(+R.W||400)+'" onchange="rmSetDim(\'W\',this.value)"></label><label>الطول (سم)<input type="number" min="100" value="'+(+R.L||300)+'" onchange="rmSetDim(\'L\',this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="'+(+R.H||270)+'" onchange="rmSetDim(\'H\',this.value)"></label></div><div class="hw-design-color-row"><label><span>لون الحيطان</span><input aria-label="لون الحيطان" type="color" value="'+(R.wallColor||'#e9e3d7')+'" oninput="rmSetRoomColor(\'wallColor\',this.value)"></label><label><span>لون الأرضية</span><input aria-label="لون الأرضية" type="color" value="'+(R.floorColor||'#98734f')+'" oninput="rmSetRoomColor(\'floorColor\',this.value)"></label></div></details></section>';
+  const roomSettings='<section class="hw-design-room-settings"><div class="hw-design-card-head"><b>إعدادات الغرفة</b><small>المظهر والمقاسات</small></div><p class="mu">تغيير ألوان الغرفة ومقاساتها وشكلها من صفحة الإعدادات فقط.</p><button type="button" class="b" onclick="S.tab=&quot;s&quot;;r()">فتح الإعدادات</button></section>';
   const camera='<div class="hw-design-camera-row"><div class="hw-design-toolbar-label">أدوات المعاينة</div><div class="hw-room-actions"><button type="button" data-rm-camera="home">منظور حر</button><button type="button" data-rm-camera="front">أمامي</button><button type="button" data-rm-camera="side">جانبي</button><button type="button" data-rm-camera="top">علوي</button><button type="button" onclick="rmAutoBtn()">توزيع تلقائي</button></div></div>';
   const backRoom='<button type="button" class="hw-rflow-btn hw-wizard-back" onclick="rmBackToRoom()">رجوع للغرفة</button>';
   const header=(title,sub)=>'<div class="hw-wizard-head"><b>'+title+'</b><small>'+sub+'</small><div class="hw-wizard-steps"><span class="'+(step==='category'?'active':'done')+'">1 القسم</span><span class="'+(step==='shapes'?'active':step==='draft'?'done':'')+'">2 الشكل</span><span class="'+(step==='draft'?'active':'')+'">3 المقاسات</span></div></div>';
@@ -4203,7 +4217,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   }
   if(step==='room'){
    const list='<section class="hw-room-unit-list"><div class="hw-room-unit-head"><b>وحدات المشروع</b><span>'+I.length+' وحدة</span>'+(S.u.length?'<button type="button" class="hw-rflow-clear" onclick="rmDeleteAllUnits()">حذف الكل</button>':'')+'</div>'+(I.map(x=>'<div class="hw-room-unit-row"><button type="button" data-rm-select="'+esc(x.key)+'" class="hw-rm-unit-select '+(x.key===rmSel?'on':'')+'"><b>'+esc(x.n)+'</b><small>'+x.u.w+' × '+x.u.h+' × '+FD(x.u)+' سم</small></button><button type="button" class="hw-rflow-pen" onclick="rmEditUnit(\''+esc(x.key)+'\')" aria-label="تعديل '+esc(x.n)+'" title="تعديل الوحدة">✎</button><button type="button" class="hw-rflow-delete" onclick="rmDeleteUnitByKey(\''+esc(x.key)+'\')" aria-label="حذف '+esc(x.n)+'" title="حذف الوحدة">×</button></div>').join('')||'<p class="hw-rflow-empty">الغرفة لسه فاضية. اضغط إضافة وحدة للبدء.</p>')+'</section>';
-   const picker='<section class="hw-design-unit-picker"><div class="hw-design-card-head"><b>إضافة وحدة</b><small>اختار الوحدة ثم أدخل مقاساتها</small></div><button type="button" class="hw-rflow-btn primary hw-rm-add-main" onclick="rmOpenLibrary()">＋ إضافة وحدة</button>'+list+'</section>';
+   const picker='<section class="hw-design-unit-picker"><div class="hw-design-card-head"><b>اختيار وحدة</b><small>اختار القسم والشكل والمقاسات</small></div><button type="button" class="hw-rflow-btn primary hw-rm-add-main" onclick="rmOpenLibrary()">＋ إضافة وحدة</button>'+list+'</section>';
    const selected=I.find(x=>x.key===rmSel),pos=selected&&R.p?.[rmSel];
    const position=selected&&pos?'<section class="hw-room-position"><b>موضع الوحدة المحددة</b><label>المسافة على الحائط (سم)<input type="number" value="'+(+pos.x||0)+'" data-rm-pos="x" onchange="rmSetPos(\'x\',this.value)"></label><label>الارتفاع من الأرض (سم)<input type="number" value="'+(+pos.z||0)+'" data-rm-pos="z" onchange="rmSetPos(\'z\',this.value)"></label><small>الأبعاد المعتمدة: '+selected.u.w+' × '+selected.u.h+' × '+FD(selected.u)+' سم</small><button type="button" data-rm-rotate>تدوير الوحدة</button></section>':'';
    return '<div class="hw-room-panel hw-room-panel-v5">'+picker+roomSettings+position+camera+'</div>';
@@ -4546,10 +4560,15 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  if(typeof base==='function')window.rmPanelHTML=function(){
   let html=base.apply(this,arguments);
   if((S.room?.uiStep||'room')==='room'&&html.includes('class="hw-design-room-settings"')){
-   const start=html.indexOf('class="hw-design-room-settings"'),end=html.indexOf('</details></section>',start);
-   if(end>=0)html=html.slice(0,end+10)+finishHTML()+window.hwRoomOpeningEditorHTML()+html.slice(end+10);
+   const start=html.indexOf('class="hw-design-room-settings"'),end=html.indexOf('</section>',start);
+   if(end>=0)html=html.slice(0,end+10)+window.hwRoomOpeningEditorHTML()+html.slice(end+10);
   }
   return html;
+ };
+ const baseSettings=window.tSettings;
+ if(typeof baseSettings==='function')window.tSettings=function(){
+  let html=baseSettings.apply(this,arguments),at=html.lastIndexOf('</div>');
+  return at>=0?html.slice(0,at)+finishHTML()+html.slice(at):html+finishHTML();
  };
 })();
 </script>
