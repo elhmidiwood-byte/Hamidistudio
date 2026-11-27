@@ -548,6 +548,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     // Settings navigation intentionally hides the design preview; return to Design before auditing its mounted 3D scene.
     await page.locator('#nv button').filter({hasText:'التصميم'}).click();
     await page.waitForSelector('#pv [data-room-scene]');
+    if(await page.locator('.hw-room-opening-menu').count()!==0)throw new Error('Door/window editor must not be duplicated under the room preview');
     await page.waitForFunction(()=>{const fallback=document.querySelector('#pv [data-room-svg-fallback]');return !!fallback&&fallback.hidden&&!!document.querySelector('#pv [data-room-canvas] canvas')},{timeout:15000});
     const fallbackAudit=await page.evaluate(()=>({sceneCount:document.querySelectorAll('#pv [data-room-scene]').length,fallbackCount:document.querySelectorAll('#pv [data-room-svg-fallback]').length,fallbacks:[...document.querySelectorAll('#pv [data-room-svg-fallback]')].map(el=>({hidden:el.hidden,display:getComputedStyle(el).display,visible:!!(el.getClientRects().length)})),roomCanvasCount:document.querySelectorAll('#pv [data-room-canvas] canvas').length}));
     if(fallbackAudit.fallbackCount!==1||fallbackAudit.fallbacks.some(x=>x.visible))throw new Error('SVG fallback must be retained but hidden after the interactive 3D canvas mounts: '+JSON.stringify(fallbackAudit));
@@ -608,10 +609,11 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       return {stageFound:!!stage,panelFound:!!panel,stageTop:a?.top,panelBottom:b?.bottom,controlsAboveStage:!!a&&!!b&&a.top>=b.bottom-5,
         unitCard:!!unit,roomCard:!!settings,cardsBeside:!!unit&&!!settings&&Math.abs(unit.top-settings.top)<12&&Math.abs(unit.left-settings.left)>50,
         panelDirection:panel?getComputedStyle(panel).direction:null,roomList:!!panel?.querySelector('.hw-room-unit-list'),
-        noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:[...(panel?.querySelectorAll('button')||[])].some(x=>x.textContent.includes('إضافة وحدة'))};
+        noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:!!panel?.querySelector('.hw-rm-add-main')};
     });
-    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.cardsBeside||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
-      throw new Error('Room studio must show a compact room list and a single add action, without an always-open duplicate library: '+JSON.stringify(roomStudioAudit));
+    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
+      throw new Error('Room studio must show a compact room list and one sequential add action, without an always-open duplicate library: '+JSON.stringify(roomStudioAudit));
+    if(roomStudioAudit.roomCard||roomStudioAudit.cardsBeside)throw new Error('Room appearance controls must stay in Settings, not be duplicated under the room preview: '+JSON.stringify(roomStudioAudit));
     // Exercise the sequential wizard: add → category → shape → dimensions → preview.
     await page.locator('.hw-room-panel .hw-rm-add-main').click();
     if(await page.locator('.hw-wizard-category').count()<1)throw new Error('Add unit must open a dedicated category step.');
