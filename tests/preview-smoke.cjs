@@ -480,7 +480,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(i=>hwRoomOpeningUpdate(i,'wall','right'),windowIndex);
     const overlapGuardAudit=await page.evaluate(()=>S.room.openings[1].wall);
     if(overlapGuardAudit==='right')throw new Error('Overlapping window was allowed to cover the door opening');
-    if(await page.locator('[data-room-svg-fallback]').count()!==1||await page.locator('[data-room-svg-fallback]').isVisible())throw new Error('SVG fallback must be retained but hidden after the interactive 3D canvas mounts');
+    const fallbackAudit=await page.evaluate(()=>({sceneCount:document.querySelectorAll('#pv [data-room-scene]').length,fallbackCount:document.querySelectorAll('[data-room-svg-fallback]').length,fallbacks:[...document.querySelectorAll('[data-room-svg-fallback]')].map(el=>({hidden:el.hidden,display:getComputedStyle(el).display,visible:!!(el.getClientRects().length),parent:el.parentElement?.outerHTML.slice(0,180)})),roomCanvasCount:document.querySelectorAll('#pv [data-room-canvas] canvas').length}));
+    if(fallbackAudit.fallbackCount!==1||fallbackAudit.fallbacks.some(x=>x.visible))throw new Error('SVG fallback must be retained but hidden after the interactive 3D canvas mounts: '+JSON.stringify(fallbackAudit));
     const roomHead=await page.locator('.hw3d-real-head').innerText();
     if(!roomHead.includes('معاينة الغرفة ثلاثية الأبعاد')||roomHead.includes('المطبخ'))throw new Error('Room preview heading must be generic for all room types: '+roomHead);
     if(await page.locator('[data-hw-room-toggle]').count()!==1)throw new Error('Room mode must retain one navigation control to return to the unit preview');
