@@ -4597,9 +4597,9 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  const roomPanel=window.rmPanelHTML;
  if(typeof roomPanel==='function')window.rmPanelHTML=function(){
   let html=roomPanel.apply(this,arguments);
-  html=html.replace(/<details class="hw-room-dim-menu">[\s\\S]*?<\/details>/g,'');
-  html=html.replace(/<details class="hw-room-opening-menu">[\s\\S]*?<\/details>/g,'');
-  html=html.replace(/<div class="hw-room-finish-presets">[\s\\S]*?<\/div>/g,'');
+  html=html.replace(/<details class="hw-room-dim-menu">[\s\S]*?<\/details>/g,'');
+  html=html.replace(/<details class="hw-room-opening-menu">[\s\S]*?<\/details>/g,'');
+  html=html.replace(/<div class="hw-room-finish-presets">[\s\S]*?<\/div>/g,'');
   return html;
  };
  const legacy=window.tUnitsLegacy;
