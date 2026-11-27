@@ -2,6 +2,7 @@
   "name": "Hammidi Studio",
   "short_name": "Hammidi Studio",
   "description": "Hammidi Studio",
+  "id": "./?app_version=22",
   "start_url": "./?app_version=22",
   "scope": "./",
   "display": "standalone",
