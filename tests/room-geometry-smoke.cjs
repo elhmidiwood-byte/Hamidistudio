@@ -3,8 +3,10 @@ const assert = require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({headless:true});
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
- const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push('CONSOLE '+m.text())});
  await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
+ const boot=await page.evaluate(()=>({title:document.title,ready:document.readyState,body:document.body.innerText.slice(0,500),hasS:typeof S,hasRender:typeof r,hasRoomState:typeof window.hwRoom3dState,scriptCount:document.scripts.length}));
+ if(boot.hasS==='undefined')throw new Error('App boot failed: '+JSON.stringify({boot,errors}));
  await page.evaluate(()=>{S.tab='u';S.room=S.room||{};S.room.view=true;S.room.uiStep='room';r()});
  await page.waitForFunction(()=>typeof window.hwRoom3dState==='function',null,{timeout:15000});
  const result=await page.evaluate(async()=>{
