@@ -3886,9 +3886,9 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
    const dimsEnd=inner.indexOf('</details>',dimsStart);
    if(dimsEnd>=0)inner=inner.slice(0,dimsStart)+inner.slice(dimsEnd+10);
   }
-  inner=inner.replace('＋ إضافة وحدة','＋ اختيار وحدة');
+  inner=inner.replace('＋ اختيار وحدة','＋ إضافة وحدة');
   const R=S.room||(S.room={W:400,L:300,H:270,p:{}});
-  const settings='';  const unitHead='<div class="hw-design-card-head"><b>اختيار وحدة</b><small>اختار القسم والشكل والمقاسات</small></div>';
+  const settings='<section class="hw-design-room-settings"><div class="hw-design-card-head"><b>إعدادات الغرفة</b><small>ملخص سريع للمساحة</small></div><div class="hw-design-room-summary"><b>'+f1(R.W)+' × '+f1(R.L)+' × '+f1(R.H)+' سم</b><small>العرض × الطول × الارتفاع</small><small>الأبواب والشبابيك: '+((R.openings||[]).length)+'</small></div><button type="button" class="b" onclick="S.tab=\'s\';sv();r()">إعدادات الغرفة والألوان</button></section>';  const unitHead='<div class="hw-design-card-head"><b>اختيار وحدة</b><small>اختار القسم والشكل والمقاسات</small></div>';
   return '<div class="hw-room-panel hw-room-panel-v3 hw-design-panel-v4"><section class="hw-design-unit-picker">'+unitHead+inner+'</section>'+settings+(actions?'<div class="hw-design-camera-row">'+actions+'</div>':'')+'</div>';
  };
 })();
@@ -4465,7 +4465,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   }
   const title=step==='category'?'اختيار القسم':step==='shapes'?'اختيار شكل الوحدة':'مقاسات وخامات الوحدة';
   modal.innerHTML='<div class="hw-room-wizard-card"><div class="hw-room-wizard-head"><b>'+title+'</b><button type="button" aria-label="إغلاق" onclick="hwRoomWizardClose()">×</button></div>'+body+'<div class="hw-room-wizard-actions">'+(step!=='category'?'<button type="button" onclick="hwRoomWizardBack()">رجوع</button>':'<button type="button" onclick="hwRoomWizardClose()">إلغاء</button>')+(step==='draft'?'<button type="button" class="primary hw-rm-add-main" onclick="rmSaveDraft()">اعتماد الوحدة ومعاينتها</button>':'')+'</div></div>';
-  const trigger=host.querySelector('.hw-room-panel .hw-rm-add-main');if(trigger)trigger.classList.replace('hw-rm-add-main','hw-rm-add-trigger');
+  const trigger=host.querySelector('.hw-room-panel .hw-rm-add-main');if(trigger)trigger.classList.add('hw-rm-add-trigger');
  }
  window.hwRoomWizardRender=render;
  window.hwRoomWizardCategory=function(i){S.cat=Math.max(0,Math.min(CAT.length-1,+i||0));S.room.wizardStep='shapes';S.room.uiStep='shapes';sv();render()};
@@ -4510,13 +4510,13 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  const base=window.rmPanelHTML;
  if(typeof base!=='function'||window.__HW_ROOM_ADD_TRIGGER_SINGLE_CLASS_V1)return;
  window.__HW_ROOM_ADD_TRIGGER_SINGLE_CLASS_V1=true;
- window.rmPanelHTML=function(){return base.apply(this,arguments).replace(/hw-rm-add-main/g,'hw-rm-add-trigger')};
+ window.rmPanelHTML=function(){return base.apply(this,arguments).replace(/hw-rm-add-main/g,'hw-rm-add-main hw-rm-add-trigger')};
 })();
 </script>
 <script id="HW_ROOM_ADD_TRIGGER_DOM_REPAIR">
 (function(){
  function apply(){
-  document.querySelectorAll('#pv .hw-room-panel .hw-rm-add-main').forEach(b=>b.classList.replace('hw-rm-add-main','hw-rm-add-trigger'));
+  document.querySelectorAll('#pv .hw-room-panel .hw-rm-add-main').forEach(b=>b.classList.add('hw-rm-add-trigger'));
  }
  apply();
  if(document.documentElement&&!window.__HW_ROOM_ADD_TRIGGER_DOM_REPAIR){
