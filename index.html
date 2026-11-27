@@ -1834,7 +1834,7 @@ function hwArchiveImportFile(input){
 async function tArchive(){
  const all=(await hwArchiveAll()).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
  const current=all.find(x=>x.id===hwArchiveCurrentId);
- return `<div class="cd"><h3>الأرشيف والإعدادات</h3><div class="row" style="margin:8px 0;flex-wrap:wrap"><button class="b" type="button" onclick="S.tab=&quot;p&quot;;r()">⚙ إعدادات الأسعار والتصنيع</button><button class="b g2" type="button" onclick="hwOpenColors(\'room\')">ألوان الغرفة</button><button class="b" type="button" onclick="hwOpenColors(\'unit\')">ألوان الوحدات</button></div>
+ return `<div class="cd"><h3>الأرشيف والإعدادات</h3><div class="row" style="margin:8px 0;flex-wrap:wrap"><button class="b" type="button" onclick="S.tab=&quot;p&quot;;r()">⚙ إعدادات الأسعار والتصنيع</button><button class="b g2" type="button" onclick="hwOpenColors('room')">ألوان الغرفة</button><button class="b" type="button" onclick="hwOpenColors('unit')">ألوان الوحدات</button></div>
  <p class="mu">كل مشروع بيتحفظ بكل الوحدات والتصميم وبيانات التقطيع والاستراتيجية والأسعار والتكاليف والعميل. الأرشيف محلي على الجهاز ده فقط، ومفيش تسجيل دخول أو رفع للسحابة.</p>
  <label>اسم المشروع<input id="hwArchiveName" value="${hwArchiveEsc(S.projectName||S.cl||'')}" placeholder="مثال: مطبخ أ/ أحمد"></label>
  <div class="row" style="margin-top:10px;flex-wrap:wrap">
