@@ -4309,6 +4309,52 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
    try{window.hwRoom3dRefresh?.()}catch(e){console.warn('Room preview refresh deferred',e)}
   }else sv();
  };
+ /* Room finishes and openings are owned by the unified Settings/Archive page. */
+ const ensureRoom=()=>{S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.openings=Array.isArray(S.room.openings)?S.room.openings:[];return S.room};
+ const finishHTML=()=>{
+  const R=ensureRoom();
+  return '<div class="cd" style="margin-top:12px"><h4>تشطيبات الغرفة</h4><div class="hw-room-finish-presets">'+
+   '<label>نموذج الأرضية<select aria-label="نموذج الأرضية" onchange="hwRoomFinishPreset(\'floor\',this.value)"><option value="default">افتراضي</option><option value="grey">سيراميك رمادي</option><option value="sand">بيج رملي</option><option value="marble">رخام فاتح</option><option value="wood">باركيه خشبي</option></select></label>'+
+   '<label>نموذج الحوائط<select aria-label="نموذج الحوائط" onchange="hwRoomFinishPreset(\'wall\',this.value)"><option value="default">افتراضي</option><option value="sand">بيج رملي</option><option value="grey">رمادي هادئ</option><option value="white">أبيض دافئ</option><option value="sage">أخضر باهت</option></select></label></div></div>';
+ };
+ window.hwRoomFinishPreset=function(target,value){
+  const R=ensureRoom(),sets={floor:{default:'#eee9df',grey:'#bfc3c3',sand:'#d9cbb7',marble:'#e8e4dc',wood:'#a9825b'},wall:{default:'#f4f0e8',sand:'#d9cbb7',grey:'#c9ccca',white:'#f4f1e9',sage:'#cbd4c4'}};
+  if(!sets[target]||!sets[target][value])return;
+  R[target==='floor'?'floorColor':'wallColor']=sets[target][value];sv();
+  try{window.hwRoom3dRefresh?.()}catch(e){console.warn('Room finish refresh deferred',e)}
+ };
+ window.hwRoomOpeningEditorHTML=function(){
+  const R=ensureRoom(),wallOptions=[['back','الحائط الخلفي'],['front','الحائط الأمامي'],['right','الحائط الأيمن'],['left','الحائط الأيسر']];
+  const rows=R.openings.map((o,i)=>'<div class="hw-room-opening-row"><div class="hw-room-opening-row-head"><b>'+(o.type==='window'?'شباك':'باب')+' '+(i+1)+'</b><button type="button" onclick="hwRoomOpeningRemove('+i+')">حذف</button></div><div class="hw-room-opening-fields">'+
+   '<label>الحائط<select onchange="hwRoomOpeningUpdate('+i+',\'wall\',this.value)">'+wallOptions.map(([v,n])=>'<option value="'+v+'" '+(o.wall===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+   '<label>العرض (سم)<input type="number" min="30" step="1" value="'+(+o.width||90)+'" onchange="hwRoomOpeningUpdate('+i+',\'width\',this.value)"></label>'+
+   '<label>الارتفاع (سم)<input type="number" min="30" step="1" value="'+(+o.height||(o.type==='window'?110:210))+'" onchange="hwRoomOpeningUpdate('+i+',\'height\',this.value)"></label>'+
+   '<label>المسافة من طرف الحائط (سم)<input type="number" min="0" step="1" value="'+(+o.along||0)+'" onchange="hwRoomOpeningUpdate('+i+',\'along\',this.value)"></label>'+
+   (o.type==='window'?'<label>ارتفاع الجلسة (سم)<input type="number" min="0" step="1" value="'+(+o.sill||90)+'" onchange="hwRoomOpeningUpdate('+i+',\'sill\',this.value)"></label>':'')+
+   '</div></div>').join('');
+  return '<details class="hw-room-opening-menu"><summary>الأبواب والشبابيك <small>إضافة وتحديد مكان ومقاس الفتحات</small></summary>'+
+   (rows||'<p class="hw-room-opening-empty">لسه مفيش أبواب أو شبابيك مضافة.</p>')+
+   '<div class="hw-room-opening-actions"><button type="button" onclick="hwRoomOpeningAdd(\'door\')">إضافة باب</button><button type="button" onclick="hwRoomOpeningAdd(\'window\')">إضافة شباك</button></div>'+
+   '<small class="hw-room-opening-note">المقاسات بالسنتيمتر. لا يمكن وضع فتحتين متداخلتين على نفس الحائط.</small></details>';
+ };
+ window.hwRoomOpeningAdd=function(type){
+  const R=ensureRoom();if(!['door','window'].includes(type))return;
+  R.openings.push({type,wall:'back',width:type==='window'?100:90,height:type==='window'?110:210,along:40,sill:type==='window'?90:0});
+  sv();r();
+ };
+ window.hwRoomOpeningRemove=function(index){const R=ensureRoom();R.openings.splice(index,1);sv();r()};
+ window.hwRoomOpeningUpdate=function(index,key,value){
+  const R=ensureRoom(),o=R.openings[index];if(!o||!['wall','width','height','along','sill'].includes(key))return;
+  const old=o[key],numeric=Number(value),length=(key==='wall'?(value==='back'||value==='front'?R.W:R.L):(o.wall==='back'||o.wall==='front'?R.W:R.L));
+  if(key==='wall'){if(!['back','front','left','right'].includes(value))return;o.wall=value}
+  else{if(!Number.isFinite(numeric)||numeric<(key==='along'||key==='sill'?0:30))return;o[key]=numeric}
+  const wallLength=o.wall==='back'||o.wall==='front'?R.W:R.L;
+  o.width=Math.min(Math.max(30,+o.width||90),Math.max(30,wallLength));
+  o.along=Math.max(0,Math.min(wallLength-o.width,+o.along||0));
+  const overlap=R.openings.some((other,j)=>j!==index&&other.wall===o.wall&&o.along<other.along+other.width&&o.along+o.width>other.along);
+  if(overlap){o[key]=old;if(key==='wall'||key==='width'||key==='along'){const len=o.wall==='back'||o.wall==='front'?R.W:R.L;o.along=Math.max(0,Math.min(len-o.width,+o.along||0))}return}
+  sv();try{window.hwRoom3dRefresh?.()}catch(e){console.warn('Room opening refresh deferred',e)}
+ };
  /* Door/window editor is intentionally kept only in Settings; do not duplicate it inside the design preview panel. */
  const baseSettings=window.tSettings;
  if(typeof baseSettings==='function')window.tSettings=async function(){
