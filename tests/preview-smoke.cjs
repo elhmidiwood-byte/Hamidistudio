@@ -474,6 +474,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(i=>hwRoomOpeningUpdate(i,'sill','100'),windowIndex);
     const openingStateAudit=await page.evaluate(()=>({openings:S.room.openings,room:window.hwRoom3dState().openings}));
     if(openingStateAudit.openings.length!==2||openingStateAudit.openings.some(o=>!Number.isFinite(o.width)||!Number.isFinite(o.height))||openingStateAudit.room.length!==2)throw new Error('Door/window openings are not synchronized with the 3D room state: '+JSON.stringify(openingStateAudit));
+    await page.locator('#nv button').filter({hasText:'التصميم'}).click();
+    await page.waitForSelector('#pv .hw-room-svg');
     const beforeOverlap=openingStateAudit.openings[1].wall;
     await page.evaluate(i=>hwRoomOpeningUpdate(i,'wall','right'),windowIndex);
     const overlapGuardAudit=await page.evaluate(()=>S.room.openings[1].wall);
