@@ -1037,12 +1037,10 @@ const rmI=()=>{const out=[];(Array.isArray(S.u)?S.u:[]).forEach((u,i)=>{if(!u||t
 const rmClamp=(value,max)=>Math.max(0,Math.min(Math.max(0,max),Number.isFinite(+value)?+value:0));
 function rmCanPlace(key,wall,x,z,rotation){
  const R=S.room||{W:400,L:300,H:270,p:{}},items=rmI(),it=items.find(v=>v.key===key);if(!it)return false;
- const floor=it.u.ty==='bed',rot=((Number(rotation)||0)%360+360)%360;
- let w=Math.max(1,+it.u.w||60),h=Math.max(1,floor?(+FD(it.u)||+it.u.d||200):(+it.u.h||80));
- if(floor&&Math.abs(rot%180)===90)[w,h]=[h,w];
+ const floor=it.u.ty==='bed',rot=((Number(rotation)||0)%360+360)%360,dim=rmDim(it,rot),w=dim.w,h=dim.h;
  if(floor){if(x<-.001||z<-.001||x+w>R.W+.001||z+h>R.L+.001)return false}
  else{if(!['back','front','left','right'].includes(wall))return false;const limit=(wall==='back'||wall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-w)/2));if(x<edge-.001||x+w>limit-edge+.001||z<-.001||z+h>R.H+.001)return false}
- for(const other of items){if(other.key===key)continue;const op=R.p?.[other.key];if(!op)continue;const ofloor=other.u.ty==='bed';if(floor!==ofloor||(!floor&&op.wall!==wall))continue;const same=!!it.u.hwKitchenLayout?.projectId&&it.u.hwKitchenLayout.projectId===other.u.hwKitchenLayout?.projectId,gap=same?0:2;let ow=Math.max(1,+other.u.w||60),oh=Math.max(1,ofloor?(+FD(other.u)||+other.u.d||200):(+other.u.h||80));if(ofloor&&Math.abs((Number(op.rot)||0)%180)===90)[ow,oh]=[oh,ow];if(!(x+w+gap<=op.x+.001||op.x+ow+gap<=x+.001||z+h+gap<=op.z+.001||op.z+oh+gap<=z+.001))return false}
+ for(const other of items){if(other.key===key)continue;const op=R.p?.[other.key];if(!op)continue;const od=rmDim(other,op.rot),ofloor=od.floor;if(floor!==ofloor||(!floor&&op.wall!==wall))continue;const same=!!it.u.hwKitchenLayout?.projectId&&it.u.hwKitchenLayout.projectId===other.u.hwKitchenLayout?.projectId,gap=same?0:2,ow=od.w,oh=od.h;if(!(x+w+gap<=op.x+.001||op.x+ow+gap<=x+.001||z+h+gap<=op.z+.001||op.z+oh+gap<=z+.001))return false}
  return true;
 }
 function rmInit(){
@@ -1051,7 +1049,7 @@ function rmInit(){
  let changed=false;
  Object.keys(R.p).forEach(k=>{if(!keys.has(k)){delete R.p[k];changed=true}});
  const occupied={back:[],right:[],front:[],left:[],floor:[]},gap=2;
- const dims=it=>{const p=R.p[it.key]||{},floor=it.u.ty==='bed';let w=Math.max(1,+it.u.w||60),h=Math.max(1,floor?(+FD(it.u)||+it.u.d||200):(+it.u.h||80));if(floor&&Math.abs((+p.rot||0)%180)===90)[w,h]=[h,w];return {w,h,floor}};
+ const dims=it=>rmDim(it,R.p[it.key]?.rot);
  const fits=(wall,x,z,w,h,floor=false,current=null)=>{
   const clearance=o=>current?.u?.hwKitchenLayout?.projectId&&o.projectId===current.u.hwKitchenLayout.projectId?0:gap;
   if(floor){if(x<-.001||z<-.001||x+w>R.W+.001||z+h>R.L+.001)return false;return !occupied.floor.some(o=>{const g=clearance(o);return !(x+w+g<=o.x||o.x+o.w+g<=x||z+h+g<=o.z||o.z+o.h+g<=z)})}
@@ -1101,7 +1099,7 @@ function rmInit(){
  if(changed&&typeof sv==='function')sv();
  return I;
 }
-const rmDim=x=>{let w=Math.max(1,+x.u.w||60),h=Math.max(1,x.u.ty==='bed'?(+FD(x.u)||+x.u.d||200):(+x.u.h||80));const floor=x.u.ty==='bed';if(floor&&Math.abs((+S.room?.p?.[x.key]?.rot||0)%180)===90)[w,h]=[h,w];return {w,h,d:Math.max(1,+FD(x.u)||55),floor}};
+const rmDim=(x,rotation)=>{const model=window.hwGetDesignModel?.(x.u),md=model?.dimensions||{},floor=x.u.ty==='bed';let w=Math.max(1,+md.width||+x.u.w||60),h=Math.max(1,floor?(+md.depth||+FD(x.u)||+x.u.d||200):(+md.height||+x.u.h||80)),d=Math.max(1,+md.depth||+FD(x.u)||55);const rot=Number.isFinite(+rotation)?+rotation:(+S.room?.p?.[x.key]?.rot||0);if(floor&&Math.abs(rot%180)===90)[w,h]=[h,w];return {w,h,d,floor}};
 const rmSafe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rmRoomSvgMarkup(){
  const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),W=R.W,L=R.L,H=R.H,scale=Math.min(690/((W+L)*.72),390/(H*.86+(W+L)*.35)),angle=((rmCamera%4)+4)%4*Math.PI/2,cx=W/2,cy=L/2;
@@ -3196,7 +3194,7 @@ function mount(root){
  };
  function setPlacement(g,item,s){
   const w=item.w/100,d=item.d/100,h=item.h/100;
-  if(item.floor){const angle=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360),swap=Math.abs(Math.sin(angle))>.5,fw=swap?d:w,fd=swap?w:d,along=THREE.MathUtils.clamp((Number(item.x)||0)/100,0,Math.max(0,s.W/100-fw)),depth=THREE.MathUtils.clamp((Number(item.y)||0)/100,0,Math.max(0,s.L/100-fd));g.position.set(along+fw/2,0,depth+fd/2);g.rotation.y=angle;g.updateMatrixWorld(true);const floorBounds=new THREE.Box3().setFromObject(g);if(Number.isFinite(floorBounds.min.y))g.position.y+=-floorBounds.min.y+.0005;g.updateMatrixWorld(true);g.userData={...item,wall:'floor',x:along*100,y:depth*100};return}
+  if(item.floor){const angle=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360),swap=Math.abs(Math.sin(angle))>.5,fw=swap?d:w,fd=swap?w:d,along=THREE.MathUtils.clamp((Number(item.x)||0)/100,0,Math.max(0,s.W/100-fw)),depth=THREE.MathUtils.clamp((Number(item.y)||0)/100,0,Math.max(0,s.L/100-fd));g.position.set(along+fw/2,0,depth+fd/2);g.rotation.y=angle;g.updateMatrixWorld(true);const floorBounds=new THREE.Box3().setFromObject(g);if(Number.isFinite(floorBounds.min.y))g.position.y+=-floorBounds.min.y;g.updateMatrixWorld(true);g.userData={...item,wall:'floor',x:along*100,y:depth*100};return}
   const wall=['back','front','left','right'].includes(item.wall)?item.wall:'back';
   const wallLength=(wall==='back'||wall==='front'?s.W:s.L)/100,edge=Math.min(.05,Math.max(0,(wallLength-w)/2));
   const along=THREE.MathUtils.clamp((Number(item.x)||0)/100,edge,Math.max(edge,wallLength-w-edge));
@@ -3218,7 +3216,7 @@ function mount(root){
   else if(wall==='left')g.position.x+=wallGap-worldBounds.min.x;
   else g.position.x+=s.W/100-wallGap-worldBounds.max.x;
   g.updateMatrixWorld(true);worldBounds.setFromObject(g);
-  if(Number.isFinite(worldBounds.min.y))g.position.y+=height-worldBounds.min.y+.0005;
+  if(Number.isFinite(worldBounds.min.y))g.position.y+=height-worldBounds.min.y;
   g.updateMatrixWorld(true);g.userData={...item,wall,x:along*100,y:height*100}; 
  }
  state.items.forEach(x=>makeUnit(x));
