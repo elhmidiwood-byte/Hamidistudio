@@ -1211,7 +1211,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
 
     await page.evaluate(()=>{S.room=S.room||{};S.room.view=true;S.room.uiStep='room';sv();r()});
     await page.waitForTimeout(120);
-    const tabChecks=[['التقطيع','تقطيع'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الإعدادات','إعدادات التصميم والغرفة'],['التصميم','معاينة الغرفة']];
+    const tabChecks=[['التقطيع','تقطيع'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الخامات والألواح'],['الإعدادات والأرشيف','إعدادات التصميم والغرفة'],['التصميم','معاينة الغرفة']];
     for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='التصميم'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='التصميم'){if(!(await page.locator('#m .hw3d-real-stage svg').count()))throw new Error('3D preview missing from units')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='التصميم');if(!el)throw new Error('Design tab missing');el.click()});
     await page.waitForTimeout(250);
@@ -1222,7 +1222,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!(await handleSelect.count())) throw new Error('Handle type selector missing from unit editor');
     await handleSelect.selectOption('builtin');
     await page.waitForTimeout(120);
-    await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الإعدادات');if(!el)throw new Error('Settings tab missing');el.click()});await page.waitForTimeout(100);await page.getByRole('button',{name:'فتح إعدادات الأسعار والتصنيع'}).click();
+    await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الأسعار');if(!el)throw new Error('Prices tab missing');el.click()});
     await page.waitForTimeout(150);
     const pricesText=await page.locator('#m').innerText();
     for(const label of ['الخامات والألواح','الإكسسوارات','مقبض عادي','مقبض بلت إن','الأسعار والإعدادات','تقطيع اللوح']) {
@@ -2169,14 +2169,14 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>{S.tab='s';r()});
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
     const settingsAudit=await page.locator('#m').innerText();
-    if(!settingsAudit.includes('ألوان الحوائط والأرضية')||!settingsAudit.includes('ألوان الوحدات')||!settingsAudit.includes('مقاسات الغرفة')||!settingsAudit.includes('إعدادات الأسعار والتصنيع'))
-      throw new Error('Settings page is missing room appearance, dimensions, or pricing controls: '+settingsAudit.slice(0,700));
-    await page.evaluate(()=>{S.tab='a';r()});
+    if(!settingsAudit.includes('ألوان الحوائط والأرضية')||!settingsAudit.includes('ألوان الوحدات')||!settingsAudit.includes('مقاسات الغرفة')||!settingsAudit.includes('الأرشيف')||!settingsAudit.includes('حفظ المشروع الحالي'))
+      throw new Error('Unified settings/archive page is missing room appearance, dimensions, or saved-project controls: '+settingsAudit.slice(0,900));
+    await page.evaluate(()=>{S.tab='s';r()});
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('الأرشيف'));
     const archiveAudit=await page.locator('#m').innerText();
-    if(archiveAudit.includes('ألوان الغرفة')||archiveAudit.includes('ألوان الوحدات')||archiveAudit.includes('إعدادات الأسعار والتصنيع'))
-      throw new Error('Archive page must contain saved projects only, not app settings: '+archiveAudit.slice(0,500));
-    console.log('DESIGN_TOOLBAR_COLORS_ARCHIVE_REGRESSION '+JSON.stringify({toolbarAudit,unitColorAudit:{saved:unitColorAudit.saved,rendered:unitColorAudit.rendered},settingsShortcuts:true,archiveSeparated:true}));
+    if(!archiveAudit.includes('ألوان الحوائط والأرضية')||!archiveAudit.includes('ألوان الوحدات')||!archiveAudit.includes('حفظ المشروع الحالي')||archiveAudit.includes('الخامات والألواح'))
+      throw new Error('Settings and archive must share one page while prices remain separate: '+archiveAudit.slice(0,700));
+    console.log('DESIGN_TOOLBAR_COLORS_ARCHIVE_REGRESSION '+JSON.stringify({toolbarAudit,unitColorAudit:{saved:unitColorAudit.saved,rendered:unitColorAudit.rendered},settingsArchiveUnified:true,pricesSeparated:true}));
 
     // Regression: the sequential unit picker must remain centered and scrollable on mobile.
     await page.setViewportSize({width:390,height:844});
