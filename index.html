@@ -4563,7 +4563,8 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  const baseSettings=window.tSettings;
  if(typeof baseSettings==='function')window.tSettings=function(){
   let html=baseSettings.apply(this,arguments),at=html.lastIndexOf('</div>');
-  return at>=0?html.slice(0,at)+finishHTML()+html.slice(at):html+finishHTML();
+  const roomOpenings=window.hwRoomOpeningEditorHTML();
+  return at>=0?html.slice(0,at)+finishHTML()+roomOpenings+html.slice(at):html+finishHTML()+roomOpenings;
  };
 })();
 </script>
