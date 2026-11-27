@@ -4,6 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+assert(appSource.includes('function hwRepairSavedUnitArray()') && appSource.includes('if(hwRepairSavedUnitArray())sv();') && appSource.includes('hwUnknownUnitType(u)'), 'Render and calculation paths must repair malformed saved units and reject unknown unit types');
 assert(appSource.includes('<html lang="ar" dir="rtl" data-theme="light">'), 'Hammidi Studio must keep its approved light interface even when the device uses dark mode');
 assert(!appSource.includes('new THREE.EdgesGeometry(geo)'), 'Room furniture should not draw a wireframe outline around every board');
 assert(appSource.includes('function rmStep(delta){') && appSource.includes('const d=rmDim(it),floor=d.floor,rot=+p.rot||0,limit='), 'Room placement step controls must preserve the selected unit rotation without an undefined variable');
@@ -245,6 +246,85 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(emptyLegacyRecoveryAudit.units!==0||!emptyLegacyRecoveryAudit.view||!emptyLegacyRecoveryAudit.room||!emptyLegacyRecoveryAudit.topbar||emptyLegacyRecoveryAudit.error)
       throw new Error('Empty project with legacy details-view state must recover to the design room workspace: '+JSON.stringify(emptyLegacyRecoveryAudit));
     console.log('EMPTY_DESIGN_LEGACY_RECOVERY_AUDIT '+JSON.stringify(emptyLegacyRecoveryAudit));
+    // Archived/imported projects may be hydrated after startup with invalid entries or sparse unit arrays.
+    const malformedRecoveryAudit=await page.evaluate(()=>{
+      const original={u:S.u,sel:S.sel,room:S.room,tab:S.tab};
+      const name='وحدة أرضية ضلفتين',first=nu(name,TPL[name]),last=nu(name,TPL[name]);
+      first.w=91;last.w=107;S.u=[first,null,undefined,last];S.sel=3;S.tab='u';
+      S.room={W:400,L:300,H:270,view:false,uiStep:'room',p:{'0:0':{wall:'back',x:10,z:0},'3:0':{wall:'back',x:150,z:0}},editKey:'3:0'};
+      r();
+      const result={count:S.u.length,selected:S.sel,selectedIsLast:U()===last,selectedWidth:U()?.w,placementKeys:Object.keys(S.room.p||{}).sort(),editKey:S.room.editKey,alert:document.querySelector('#m [role="alert"]')?.innerText||''};
+      S.u=original.u;S.sel=original.sel;S.room=original.room;S.tab=original.tab;sv();r();
+      return result;
+    });
+    if(malformedRecoveryAudit.count!==2||malformedRecoveryAudit.selected!==1||!malformedRecoveryAudit.selectedIsLast||malformedRecoveryAudit.selectedWidth!==107||JSON.stringify(malformedRecoveryAudit.placementKeys)!==JSON.stringify(['0:0','1:0'])||malformedRecoveryAudit.editKey!=='1:0'||malformedRecoveryAudit.alert)
+      throw new Error('Malformed archived/imported unit arrays must be repaired without losing valid units or shifting their room placements: '+JSON.stringify(malformedRecoveryAudit));
+    console.log('MALFORMED_ARCHIVE_UNIT_RECOVERY_AUDIT '+JSON.stringify(malformedRecoveryAudit));
+
+    // Deterministic 5,000-case stress test for malformed unit arrays, selection, and placement reindexing.
+    const repairStressAudit=await page.evaluate(()=>{
+      const original={u:S.u,sel:S.sel,room:S.room};let validTotal=0,placementTotal=0;
+      for(let i=0;i<5000;i++){
+        const units=[],valid=[],oldToNew=new Map(),count=i%17;
+        for(let j=0;j<count;j++){
+          const kind=(i*17+j*13)%6;
+          if(kind===0)units.push(null);
+          else if(kind===1)units.push(undefined);
+          else if(kind===2)units.length++;
+          else{const unit={n:'unit-'+i+'-'+j,w:30+j,h:40+j,d:50+j};oldToNew.set(j,valid.length);valid.push(unit);units.push(unit)}
+        }
+        const oldIndices=[...oldToNew.keys()],selectedOld=oldIndices.length?oldIndices[i%oldIndices.length]:0,placements={};
+        oldIndices.forEach(j=>placements[j+':0']={wall:'back',x:j,z:0});
+        S.u=units;S.sel=selectedOld;S.room={p:placements,editKey:oldToNew.has(selectedOld)?selectedOld+':0':null};
+        hwRepairSavedUnitArray();
+        const expectedKeys=oldIndices.map(j=>oldToNew.get(j)+':0').sort(),actualKeys=Object.keys(S.room.p||{}).sort(),selectedNew=oldToNew.get(selectedOld);
+        if(S.u.length!==valid.length)throw new Error('Unit count mismatch at case '+i);
+        if(S.sel!==(selectedNew??0))throw new Error('Selected index mismatch at case '+i);
+        if(selectedNew!==undefined&&U()!==valid[selectedNew])throw new Error('Selected unit identity mismatch at case '+i);
+        if(actualKeys.join('|')!==expectedKeys.join('|'))throw new Error('Room placement keys mismatch at case '+i);
+        if(selectedNew!==undefined&&S.room.editKey!==selectedNew+':0')throw new Error('Edit key mismatch at case '+i);
+        if(selectedNew===undefined&&S.room.editKey!==null)throw new Error('Invalid edit key survived at case '+i);
+        validTotal+=valid.length;placementTotal+=actualKeys.length;
+      }
+      S.u=original.u;S.sel=original.sel;S.room=original.room;
+      return {cases:5000,validUnits:validTotal,placements:placementTotal};
+    });
+    if(repairStressAudit.cases!==5000)throw new Error('The malformed-state stress test did not execute 5,000 cases: '+JSON.stringify(repairStressAudit));
+    console.log('UNIT_STATE_5000_CASE_AUDIT '+JSON.stringify(repairStressAudit));
+
+    // Exercise the unit-parts generator with 5,000 valid dimension combinations across the full catalog.
+    const unitGenerationAudit=await page.evaluate(()=>{
+      const catalog=Object.entries(TPL).filter(([name,template])=>template&&template.ty!=='door');
+      if(!catalog.length)throw new Error('No furniture templates available for generation stress test');
+      let totalParts=0,minParts=Infinity,maxParts=0;
+      for(let i=0;i<5000;i++){
+        const [name,base]=catalog[i%catalog.length],isBed=base.ty==='bed';
+        const unit=nu(name,{...base,w:30+(i*37)%270,h:35+(i*53)%210,d:isBed?140+(i*29)%100:25+(i*29)%90,q:1});
+        const parts=gen(unit,i);
+        if(!Array.isArray(parts)||!parts.length)throw new Error('No generated parts for '+name+' at case '+i);
+        for(const part of parts)if(!part||!Number.isFinite(part.l)||!Number.isFinite(part.w)||!Number.isFinite(part.q)||part.l<=0||part.w<=0||part.q<=0)throw new Error('Invalid generated part for '+name+' at case '+i+': '+JSON.stringify(part));
+        totalParts+=parts.length;minParts=Math.min(minParts,parts.length);maxParts=Math.max(maxParts,parts.length);
+      }
+      return {cases:5000,templates:catalog.length,totalParts,minParts,maxParts};
+    });
+    if(unitGenerationAudit.cases!==5000||unitGenerationAudit.totalParts<=0)throw new Error('5,000-case unit generation audit did not complete: '+JSON.stringify(unitGenerationAudit));
+    console.log('UNIT_GENERATION_5000_CASE_AUDIT '+JSON.stringify(unitGenerationAudit));
+
+    const unknownTypeAudit=await page.evaluate(()=>{
+      const original={u:S.u,sel:S.sel,tab:S.tab,room:S.room,cutMode:S.cutMode,cutCalculated:S.cutCalculated,cutOutput:S.cutOutput,cutMat:S.cutMat,cutStrategy:S.cutStrategy,cutManual:S.cutManual,ord:S.ord};
+      const legacy=nu('وحدة قديمة بدون نوع',{w:80,h:72,d:58});delete legacy.ty;
+      const unknown=nu('وحدة بنوع غير معروف',{ty:'unknown-legacy-type',w:80,h:72,d:58});
+      const inheritedUnknown=nu('وحدة بنوع موروث',{ty:'toString',w:80,h:72,d:58});
+      const legacyParts=gen(legacy,0),unknownParts=gen(unknown,1),inheritedParts=gen(inheritedUnknown,2);
+      S.u=[unknown,inheritedUnknown];S.sel=0;S.tab='t';S.room={W:400,L:300,H:270,p:{'0:0':{wall:'back',x:0,z:0},'1:0':{wall:'back',x:100,z:0}}};S.cutMode='auto';S.cutCalculated=true;
+      const c=calc(),preview=prev(unknown),fields=CF(unknown),dimensions=DF(unknown),thumbnail=qprev(unknown),cost=tCost(),order=tOrder(),cut=tCut(),model=window.hwGetDesignModel(unknown),roomParts=window.hwRoom3dState()?.items?.[0]?.parts?.length??-1;
+      const result={legacyParts:legacyParts.length,unknownParts:unknownParts.length,inheritedParts:inheritedParts.length,invalidUnitCount:c.invalidUnitCount,previewWarning:preview.includes('نوع الوحدة غير معروف'),fieldsWarning:fields.includes('نوع الوحدة غير معروف'),dimensionsWarning:dimensions.includes('نوع الوحدة غير معروف'),thumbnailError:thumbnail.includes('تعذر رسم المعاينة'),costBlocked:cost.includes('لا يمكن اعتماد التكلفة'),orderBlocked:order.includes('الإرسال متوقف'),cutBlocked:cut.includes('توجد وحدات بنوع غير معروف'),modelNull:model===null,roomParts};
+      S.u=original.u;S.sel=original.sel;S.tab=original.tab;S.room=original.room;S.cutMode=original.cutMode;S.cutCalculated=original.cutCalculated;S.cutOutput=original.cutOutput;S.cutMat=original.cutMat;S.cutStrategy=original.cutStrategy;S.cutManual=original.cutManual;S.ord=original.ord;
+      return result;
+    });
+    if(unknownTypeAudit.legacyParts<1||unknownTypeAudit.unknownParts!==0||unknownTypeAudit.inheritedParts!==0||unknownTypeAudit.invalidUnitCount!==2||!unknownTypeAudit.previewWarning||!unknownTypeAudit.fieldsWarning||!unknownTypeAudit.dimensionsWarning||!unknownTypeAudit.thumbnailError||!unknownTypeAudit.costBlocked||!unknownTypeAudit.orderBlocked||!unknownTypeAudit.cutBlocked||!unknownTypeAudit.modelNull||unknownTypeAudit.roomParts!==0)
+      throw new Error('Unknown unit types must never become default furniture, 3D geometry, cost, cutting or a materials order; legacy units without ty remain supported: '+JSON.stringify(unknownTypeAudit));
+    console.log('UNKNOWN_UNIT_TYPE_GUARD_AUDIT '+JSON.stringify(unknownTypeAudit));
     // Reload after simulating the persisted legacy state so later wizard tests start from a clean page lifecycle.
     await page.reload({waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&!!document.querySelector('#pv [data-room-scene]')&&!!document.querySelector('.hw-design-topbar'),null,{timeout:15000});
