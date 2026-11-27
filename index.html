@@ -4690,7 +4690,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  const base=window.rmPanelHTML;
  if(typeof base==='function')window.rmPanelHTML=function(){
   let html=base.apply(this,arguments);
-  if(false&&(S.room?.uiStep||'room')==='room'&&html.includes('class="hw-design-room-settings"')){
+  if((S.room?.uiStep||'room')==='room'&&html.includes('class="hw-design-room-settings"')){
    const start=html.indexOf('class="hw-design-room-settings"'),end=html.indexOf('</section>',start);
    if(end>=0)html=html.slice(0,end+10)+window.hwRoomOpeningEditorHTML()+html.slice(end+10);
   }
