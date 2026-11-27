@@ -4309,10 +4309,12 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  };
  /* Door/window editor is intentionally kept only in Settings; do not duplicate it inside the design preview panel. */
  const baseSettings=window.tSettings;
- if(typeof baseSettings==='function')window.tSettings=function(){
-  let html=baseSettings.apply(this,arguments),at=html.lastIndexOf('</div>');
-  const roomOpenings=window.hwRoomOpeningEditorHTML();
-  return at>=0?html.slice(0,at)+finishHTML()+roomOpenings+html.slice(at):html+finishHTML()+roomOpenings;
+ if(typeof baseSettings==='function')window.tSettings=async function(){
+  let html=await baseSettings.apply(this,arguments);
+  const extras=finishHTML()+window.hwRoomOpeningEditorHTML();
+  const archiveAt=html.indexOf('<div class="cd"><h3>الأرشيف</h3>');
+  const insertAt=archiveAt>=0?html.lastIndexOf('</div>',archiveAt):-1;
+  return insertAt>=0?html.slice(0,insertAt)+extras+html.slice(insertAt):html+extras;
  };
 })();
 </script>
