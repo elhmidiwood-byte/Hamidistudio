@@ -1094,7 +1094,13 @@ function rmInit(){
   const limit=(wall==='back'||wall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-w)/2));
   if(x<edge-.001||z<-.001||x+w>limit-edge+.001||z+h>R.H+.001)return false;
   if(rmDoorBlocks(wall,x,z,w,h,false))return false;
-  return !occupied[wall].some(o=>{const g=clearance(o);return !(x+w+g<=o.x||o.x+o.w+g<=x||z+h+g<=o.z||o.z+o.h+g<=z)});
+  const candidate=rmPlacementBox(current||{u:{w,h,d:0},key:''},wall,x,z,current?.rot);
+  return !Object.entries(occupied).some(([otherWall,arr])=>arr.some(o=>{
+   const other=I.find(v=>v.key===o.key);if(!other)return false;
+   const op=R.p[o.key]||{},box=rmPlacementBox(other,otherWall==='floor'?'floor':otherWall,o.x,o.z,op.rot);
+   const same=!!current?.u?.hwKitchenLayout?.projectId&&current.u.hwKitchenLayout.projectId===other.u.hwKitchenLayout?.projectId;
+   return rmBoxesOverlap(candidate,box,same?0:2);
+  }));
  };
  const findFree=(w,h,preferred,floor=false,current=null)=>{
   if(floor){const used=occupied.floor,xs=[...new Set([5,...used.map(o=>o.x+o.w+gap)])].sort((a,b)=>a-b),zs=[...new Set([5,...used.map(o=>o.z+o.h+gap)])].sort((a,b)=>a-b);for(const z of zs)for(const x of xs)if(fits('floor',x,z,w,h,true,current))return {wall:'floor',x,z};return null}
