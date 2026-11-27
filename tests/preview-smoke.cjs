@@ -586,7 +586,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       if(!item||!audit?.screenCenter?.visible)return {error:'no visible wall-mounted unit'};
       const center=audit.screenCenter,rect=audit.canvasRect;
       let source=null,sourceHits=[];
-      // Search the rendered cabinet surface because an open-shelf unit's geometric center can be empty.
+      const centerHits=window.hwRoom3dPointerAudit?.(center.x,center.y)||[];
+      if(centerHits.some(h=>h.key===item.key)){source={x:center.x,y:center.y};sourceHits=centerHits}
+      // Fall back to a visible board edge only if the invisible grab volume misses.
       for(let radius=0;radius<=120&&!source;radius+=8){
         for(let dy=-radius;dy<=radius&&!source;dy+=8)for(let dx=-radius;dx<=radius&&!source;dx+=8){
           if(radius&&Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
