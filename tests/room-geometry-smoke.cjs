@@ -1,7 +1,7 @@
 const fs=require('node:fs');
 const acorn=require('acorn');
 const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
-const scriptPattern=/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi;let scriptMatch,scriptIndex=0;
+const scriptPattern=/<script\b([^>]*)>([\s\S]*?)<\/script>/gi;let scriptMatch,scriptIndex=0;
 while((scriptMatch=scriptPattern.exec(html))){
  scriptIndex++;const attrs=scriptMatch[1],code=scriptMatch[2];
  if(/\\bsrc\\s*=/.test(attrs)||/type=["']importmap["']/.test(attrs))continue;
@@ -11,16 +11,7 @@ while((scriptMatch=scriptPattern.exec(html))){
 console.log('INLINE_SCRIPT_SYNTAX_CHECK_PASSED');
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const html = fs.readFileSync('index.html','utf8');
-const inlineScripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
-for (let i=0;i<inlineScripts.length;i++) {
- const attrs=inlineScripts[i][1],code=inlineScripts[i][2],id=(attrs.match(/\\bid=["']([^"']+)/i)||[])[1]||('inline-'+i);
- if(/\\btype=["']module["']/i.test(attrs)||!code.trim())continue;
- try { new Function(code); }
- catch(error) { throw new Error('Inline script syntax error in '+id+' (#'+i+'): '+error.message+'; source starts: '+code.slice(0,180).replace(/\\s+/g,' ')); }
-}
-console.log('INLINE_SCRIPT_SYNTAX_OK '+inlineScripts.length);
+
 (async()=>{
  const browser=await chromium.launch({headless:true});
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
