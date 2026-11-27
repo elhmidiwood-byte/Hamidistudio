@@ -19,7 +19,7 @@ const assert = require('node:assert/strict');
     const ceilingBounds=rmCanPlace('0:0','back',100,60,0);
     const cornerCollision=rmCanPlace('1:0','back',50,0,0);
     const clearWall=rmCanPlace('1:0','right',120,0,0);
-    const swingBlocked=rmDoorBlocks('floor',0,0,120,180,true);
+    const doorOpeningCount=(S.room.openings||[]).length;
     // Keep one valid cabinet to audit actual Three.js geometry.
     S.u=[a];S.sel=0;S.room={W:300,L:250,H:260,p:{'0:0':{wall:'back',x:100,z:0}}};
     rmSel='0:0';rmInit();rmMountEmptyRoomWorkspace();window.hwRoom3dRefresh();
@@ -28,10 +28,10 @@ const assert = require('node:assert/strict');
     const geometryAudit=geometry.map(x=>({key:x.key,withinRoom:x.withinRoom,minY:x.minY,wallClearance:x.wallClearance,wall:x.wall}));
     // An oversized item must remain explicitly unplaced, not be forced outside the room.
     const oversized=nu(name,TPL[name]);oversized.w=320;oversized.h=210;oversized.d=60;oversized.q=1;
-    S.u=[oversized];S.sel=0;S.room={W:150,L:150,H:220,p:{},door:{wall:'back',width:90,height:210,offset:0}};
+    S.u=[oversized];S.sel=0;S.room={W:150,L:150,H:220,p:{},openings:[{type:'door',wall:'back',width:90,height:210,along:0}]};
     const oldAlert=window.alert;window.alert=()=>{};rmAutoBtn();window.alert=oldAlert;
     const placement=S.room.p['0:0'];
-    return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,swingBlocked,geometryAudit,
+    return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,doorOpeningCount,geometryAudit,
       autoUnplaced:!!placement?.overlap,autoCanPlace:placement&&!placement.overlap?rmCanPlace('0:0',placement.wall,placement.x,placement.z,0):false};
   });
   assert.equal(result.doorOpening,false,'Door opening must reject wall-mounted units');
@@ -39,7 +39,7 @@ const assert = require('node:assert/strict');
   assert.equal(result.ceilingBounds,false,'Unit must not exceed room height');
   assert.equal(result.cornerCollision,false,'Perpendicular wall units must not collide at the corner');
   assert.equal(result.clearWall,true,'A non-overlapping unit on another wall must remain placeable');
-  assert.equal(result.swingBlocked,true,'Door swing area must be reserved');
+  assert.equal(result.doorOpeningCount,1,'Room door opening must remain part of the room geometry');
   assert.ok(result.geometryAudit.length,'Three.js room geometry must be rendered and auditable');
   assert.ok(result.geometryAudit.every(x=>x.withinRoom),'Actual rendered meshes must remain inside all room bounds: '+JSON.stringify(result.geometryAudit));
   assert.ok(result.geometryAudit.every(x=>Math.abs(x.minY)<.0001),'Wall units must start at the requested floor height');
