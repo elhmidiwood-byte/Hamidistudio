@@ -1414,15 +1414,15 @@ function hwCompactExplanations(root=document){
 }
 function r(){
  const _hwKeepScroll={x:window.scrollX,y:window.scrollY,unitLeft:document.querySelector('#m .hw-units-scroll')?.scrollLeft||0,unitTop:document.querySelector('#m .hw-units-scroll')?.scrollTop||0};
- if(S.tab==='h'||S.tab==='g')S.tab='u';if(S.tab==='x')S.tab='p';
- const T=[['u','التصميم'],['c','التقطيع'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار'],['s','الإعدادات'],['a','الأرشيف']];
+ if(S.tab==='h'||S.tab==='g')S.tab='u';if(S.tab==='x')S.tab='p';if(S.tab==='a')S.tab='s';
+ const T=[['u','التصميم'],['c','التقطيع'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار'],['s','الإعدادات والأرشيف']];
  nv.innerHTML=T.map(t=>`<button type="button" class="${S.tab===t[0]?'on':''}" onclick="hwNavigateTab('${t[0]}')">${t[1]}</button>`).join('');
- const renderers={u:tUnits,c:tCut,t:tCost,o:tOrder,p:tPrice,s:tSettings,a:tArchive};
+ const renderers={u:tUnits,c:tCut,t:tCost,o:tOrder,p:tPrice,s:tSettings};
  try{const tab=S.tab,renderer=renderers[tab];if(typeof renderer!=='function')throw new Error('Unknown page: '+tab);m.classList.toggle('hw-units-page',tab==='u');m.classList.toggle('hw-room-editing',tab==='u'&&!!S.room?.editing);const result=renderer();if(result&&typeof result.then==='function'){m.innerHTML='<div class="cd" role="status">جارٍ تحميل الصفحة...</div>';result.then(html=>{if(S.tab!==tab)return;m.innerHTML=html;hwCompactExplanations(m);rp();window.scrollTo(_hwKeepScroll.x,_hwKeepScroll.y)}).catch(err=>{console.error('Hammidi Studio async page render failed:',tab,err);if(S.tab===tab)m.innerHTML='<div class="cd" role="alert"><b>تعذر فتح الصفحة</b><p>حصل خطأ أثناء تحميل المحتوى. جرّب الانتقال مرة أخرى.</p><small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small></div>'})}else if(tab==='u'){m.innerHTML='<div class="hw-units-scroll"><div class="hw-units-canvas">'+result+'</div></div>';const _hwScroller=m.querySelector('.hw-units-scroll');if(_hwScroller){_hwScroller.scrollLeft=_hwKeepScroll.unitLeft;_hwScroller.scrollTop=_hwKeepScroll.unitTop}}else m.innerHTML=result;hwCompactExplanations(m);rp();if(tab==='g'){rmCtl();rmDraw();rmBind()}window.scrollTo(_hwKeepScroll.x,_hwKeepScroll.y)}
  catch(err){console.error('Hammidi Studio page render failed:',S.tab,err);m.innerHTML='<div class="cd" role="alert"><b>تعذر فتح الصفحة</b><p>حصل خطأ أثناء عرض المحتوى. جرّب الانتقال مرة أخرى.</p><small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small></div>'}
  if(typeof window.hwSyncFinishPalette==='function')window.hwSyncFinishPalette();
 }
-window.hwNavigateTab=function(tab){if(!['u','c','t','o','p','s','a'].includes(tab))return;S.tab=tab;sv();r()};
+window.hwNavigateTab=function(tab){if(!['u','c','t','o','p','s'].includes(tab))return;S.tab=tab;sv();r()};
 S.u=S.u.filter(u=>u.ty!=='chair'&&u.ty!=='sofa');if(!(S.sel<S.u.length))S.sel=0;
 if(!S.acc.some(a=>a.rule==='sl'))S.acc.push({id:9007,n:'طقم سحاب (مجرى + عجل) لكل ضلفة',price:0,rule:'sl'});
 S.mats=S.mats.filter(x=>x.k!='f');
@@ -1903,7 +1903,7 @@ function hwArchiveImportFile(input){
   }catch(e){alert('تعذر استيراد الملف: '+e.message);input.value=''}
  };reader.onerror=()=>alert('تعذر قراءة الملف');reader.readAsText(file);
 }
-function tSettings(){
+async function tSettings(){
  return `<div class="cd"><h3>إعدادات التصميم والغرفة</h3>
  <p class="mu">كل اختيارات المظهر ومقاسات الغرفة في مكان واحد. التغييرات بتتطبق على المعاينة وبتتحفظ مع المشروع.</p>
  <div class="row" style="margin:10px 0;flex-wrap:wrap">
@@ -1911,7 +1911,7 @@ function tSettings(){
   <button class="b" type="button" onclick="hwOpenColors('unit')">ألوان الوحدات</button>
  </div>
  <div class="cd" style="margin-top:12px"><h4>مقاسات الغرفة</h4><div class="g"><label>العرض (سم)<input type="number" min="100" value="${+((S.room||{}).W)||400}" onchange="rmSetDim(&quot;W&quot;,this.value)"></label><label>الطول (سم)<input type="number" min="100" value="${+((S.room||{}).L)||300}" onchange="rmSetDim(&quot;L&quot;,this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="${+((S.room||{}).H)||270}" onchange="rmSetDim(&quot;H&quot;,this.value)"></label></div></div>
- </div>`;
+ </div>` + await tArchive();
 }
 async function tArchive(){
  const all=(await hwArchiveAll()).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
@@ -1921,9 +1921,13 @@ async function tArchive(){
  <label>اسم المشروع<input id="hwArchiveName" value="${hwArchiveEsc(S.projectName||S.cl||'')}" placeholder="مثال: مطبخ أ/ أحمد"></label>
  <div class="row" style="margin-top:10px;flex-wrap:wrap">
  <button class="b g2" onclick="hwArchiveSave(false)">حفظ المشروع الحالي</button>
+ <button class="b" onclick="hwArchiveNewProject()">مشروع جديد</button>
+ <details class="hw-archive-tools"><summary>أدوات إضافية</summary><div class="row" style="margin-top:8px;flex-wrap:wrap">
  <button class="b" onclick="hwArchiveSave(true)">حفظ كنسخة مشروع جديدة</button>
- <button class="b" onclick="hwArchiveNewProject()">مشروع جديد</button><button class="b" onclick="hwArchiveRepriceNewVersion()">إعادة حساب بالأسعار الحالية</button><button class="b" onclick="hwArchiveExport()">تصدير نسخة احتياطية</button>
+ <button class="b" onclick="hwArchiveRepriceNewVersion()">إعادة حساب بالأسعار الحالية</button>
+ <button class="b" onclick="hwArchiveExport()">تصدير نسخة احتياطية</button>
  <label class="b" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">استيراد نسخة احتياطية<input type="file" accept=".json,application/json" onchange="hwArchiveImportFile(this)" style="max-width:180px"></label>
+ </div></details>
  </div>
  ${current?'<p class="mu">المشروع المفتوح حالياً: <b>'+hwArchiveEsc(current.name)+'</b></p>':'<p class="mu">مفيش مشروع محفوظ مفتوح حالياً. احفظ المشروع الحالي لإضافته للأرشيف.</p>'}
  </div>
