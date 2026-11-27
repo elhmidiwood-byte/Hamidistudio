@@ -314,14 +314,15 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const original={u:S.u,sel:S.sel,tab:S.tab,room:S.room,cutMode:S.cutMode,cutCalculated:S.cutCalculated,cutOutput:S.cutOutput,cutMat:S.cutMat,cutStrategy:S.cutStrategy,cutManual:S.cutManual,ord:S.ord};
       const legacy=nu('وحدة قديمة بدون نوع',{w:80,h:72,d:58});delete legacy.ty;
       const unknown=nu('وحدة بنوع غير معروف',{ty:'unknown-legacy-type',w:80,h:72,d:58});
-      const legacyParts=gen(legacy,0),unknownParts=gen(unknown,1);
-      S.u=[unknown];S.sel=0;S.tab='t';S.room={W:400,L:300,H:270,p:{'0:0':{wall:'back',x:0,z:0}}};S.cutMode='auto';S.cutCalculated=true;
-      const c=calc(),preview=prev(unknown),fields=CF(unknown),dimensions=DF(unknown),cost=tCost(),order=tOrder(),cut=tCut(),model=window.hwGetDesignModel(unknown),roomParts=window.hwRoom3dState()?.items?.[0]?.parts?.length??-1;
-      const result={legacyParts:legacyParts.length,unknownParts:unknownParts.length,invalidUnitCount:c.invalidUnitCount,previewWarning:preview.includes('نوع الوحدة غير معروف'),fieldsWarning:fields.includes('نوع الوحدة غير معروف'),dimensionsWarning:dimensions.includes('نوع الوحدة غير معروف'),costBlocked:cost.includes('لا يمكن اعتماد التكلفة'),orderBlocked:order.includes('الإرسال متوقف'),cutBlocked:cut.includes('توجد وحدات بنوع غير معروف'),modelNull:model===null,roomParts};
+      const inheritedUnknown=nu('وحدة بنوع موروث',{ty:'toString',w:80,h:72,d:58});
+      const legacyParts=gen(legacy,0),unknownParts=gen(unknown,1),inheritedParts=gen(inheritedUnknown,2);
+      S.u=[unknown,inheritedUnknown];S.sel=0;S.tab='t';S.room={W:400,L:300,H:270,p:{'0:0':{wall:'back',x:0,z:0},'1:0':{wall:'back',x:100,z:0}}};S.cutMode='auto';S.cutCalculated=true;
+      const c=calc(),preview=prev(unknown),fields=CF(unknown),dimensions=DF(unknown),thumbnail=qprev(unknown),cost=tCost(),order=tOrder(),cut=tCut(),model=window.hwGetDesignModel(unknown),roomParts=window.hwRoom3dState()?.items?.[0]?.parts?.length??-1;
+      const result={legacyParts:legacyParts.length,unknownParts:unknownParts.length,inheritedParts:inheritedParts.length,invalidUnitCount:c.invalidUnitCount,previewWarning:preview.includes('نوع الوحدة غير معروف'),fieldsWarning:fields.includes('نوع الوحدة غير معروف'),dimensionsWarning:dimensions.includes('نوع الوحدة غير معروف'),thumbnailError:thumbnail.includes('تعذر رسم المعاينة'),costBlocked:cost.includes('لا يمكن اعتماد التكلفة'),orderBlocked:order.includes('الإرسال متوقف'),cutBlocked:cut.includes('توجد وحدات بنوع غير معروف'),modelNull:model===null,roomParts};
       S.u=original.u;S.sel=original.sel;S.tab=original.tab;S.room=original.room;S.cutMode=original.cutMode;S.cutCalculated=original.cutCalculated;S.cutOutput=original.cutOutput;S.cutMat=original.cutMat;S.cutStrategy=original.cutStrategy;S.cutManual=original.cutManual;S.ord=original.ord;
       return result;
     });
-    if(unknownTypeAudit.legacyParts<1||unknownTypeAudit.unknownParts!==0||unknownTypeAudit.invalidUnitCount!==1||!unknownTypeAudit.previewWarning||!unknownTypeAudit.fieldsWarning||!unknownTypeAudit.dimensionsWarning||!unknownTypeAudit.costBlocked||!unknownTypeAudit.orderBlocked||!unknownTypeAudit.cutBlocked||!unknownTypeAudit.modelNull||unknownTypeAudit.roomParts!==0)
+    if(unknownTypeAudit.legacyParts<1||unknownTypeAudit.unknownParts!==0||unknownTypeAudit.inheritedParts!==0||unknownTypeAudit.invalidUnitCount!==2||!unknownTypeAudit.previewWarning||!unknownTypeAudit.fieldsWarning||!unknownTypeAudit.dimensionsWarning||!unknownTypeAudit.thumbnailError||!unknownTypeAudit.costBlocked||!unknownTypeAudit.orderBlocked||!unknownTypeAudit.cutBlocked||!unknownTypeAudit.modelNull||unknownTypeAudit.roomParts!==0)
       throw new Error('Unknown unit types must never become default furniture, 3D geometry, cost, cutting or a materials order; legacy units without ty remain supported: '+JSON.stringify(unknownTypeAudit));
     console.log('UNKNOWN_UNIT_TYPE_GUARD_AUDIT '+JSON.stringify(unknownTypeAudit));
     // Reload after simulating the persisted legacy state so later wizard tests start from a clean page lifecycle.
