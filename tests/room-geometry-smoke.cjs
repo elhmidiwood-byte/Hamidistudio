@@ -32,6 +32,7 @@ const assert = require('node:assert/strict');
   const oldAlert=window.alert;window.alert=()=>{};rmAutoBtn();window.alert=oldAlert;const placement=S.room.p['0:0'];
   return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,swingBlocked,geometryAudit:geometryAudit.map(x=>({key:x.key,withinRoom:x.withinRoom,minY:x.minY,wallClearance:x.wallClearance,wall:x.wall})),autoUnplaced:!!placement?.overlap,autoCanPlace:placement&&!placement.overlap?rmCanPlace('0:0',placement.wall,placement.x,placement.z,0):false};
  });
+ console.log('ROOM_GEOMETRY_DEBUG '+JSON.stringify(result));
  assert.equal(result.doorOpening,false);assert.equal(result.wallBounds,false);assert.equal(result.ceilingBounds,false);assert.equal(result.cornerCollision,false);assert.equal(result.clearWall,true);assert.equal(result.swingBlocked,true);
  assert.equal(result.geometryAudit.length,1,'Room state must retain the selected unit');
  assert.ok(result.geometryAudit.every(x=>!x.invalid&&Math.abs(x.placement.w-x.w)<.001&&Math.abs(x.placement.h-x.h)<.001&&Math.abs(x.placement.d-x.d)<.001),'Placement must use the exact model dimensions: '+JSON.stringify(result.geometryAudit));
