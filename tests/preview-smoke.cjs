@@ -2079,6 +2079,38 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Clear all must remove every unit and placement: '+JSON.stringify(clearAll));
     console.log('ROOM_UNIT_DELETE_REGRESSION '+JSON.stringify({deleteUi,lastDelete,clearAll}));
 
+    // Regression: room placement must respect room bounds, door openings/swing, and cross-wall collisions.
+    const roomGeometryAudit=await page.evaluate(()=>{
+      const name=CAT[0][1][0],a=nu(name,TPL[name]),b=nu(name,TPL[name]);
+      for(const u of [a,b]){u.w=100;u.h=210;u.d=60;u.q=1}
+      S.tab='u';S.u=[a,b];S.sel=0;S.room={W:300,L:250,H:260,p:{'0:0':{wall:'back',x:0,z:0}},door:{wall:'back',width:90,height:210,offset:0}};
+      rmSel='0:0';
+      const doorOpening=rmCanPlace('0:0','back',0,0,0);
+      const wallBounds=rmCanPlace('0:0','back',250,0,0);
+      const ceilingBounds=rmCanPlace('0:0','back',100,60,0);
+      const cornerCollision=rmCanPlace('1:0','left',0,0,0);
+      const clearWall=rmCanPlace('1:0','right',120,0,0);
+      const swingBlocked=rmDoorBlocks('floor',0,0,120,180,true);
+      return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,swingBlocked};
+    });
+    if(roomGeometryAudit.doorOpening!==false||roomGeometryAudit.wallBounds!==false||roomGeometryAudit.ceilingBounds!==false||
+       roomGeometryAudit.cornerCollision!==false||roomGeometryAudit.clearWall!==true||roomGeometryAudit.swingBlocked!==true)
+      throw new Error('Room geometry must reject invalid bounds, door swing and perpendicular-wall collisions: '+JSON.stringify(roomGeometryAudit));
+    console.log('ROOM_GEOMETRY_CONSTRAINTS_REGRESSION '+JSON.stringify(roomGeometryAudit));
+
+    // Auto placement must never silently leave a unit in an invalid wall position.
+    const autoRoomAudit=await page.evaluate(()=>{
+      const name=CAT[0][1][0],unit=nu(name,TPL[name]);unit.w=220;unit.h=210;unit.d=60;unit.q=1;
+      S.u=[unit];S.sel=0;S.room={W:150,L:150,H:220,p:{},door:{wall:'back',width:90,height:210,offset:0}};
+      const oldAlert=window.alert;window.alert=()=>{};rmAutoBtn();window.alert=oldAlert;
+      const placement=S.room.p['0:0'];
+      return {placement:placement?{wall:placement.wall,x:placement.x,z:placement.z,overlap:!!placement.overlap}:null,
+        canPlace:placement&&!placement.overlap?rmCanPlace('0:0',placement.wall,placement.x,placement.z,0):false};
+    });
+    if(!autoRoomAudit.placement?.overlap||autoRoomAudit.canPlace!==false)
+      throw new Error('Auto placement must mark oversized units as unplaced instead of placing them outside the room: '+JSON.stringify(autoRoomAudit));
+    console.log('ROOM_AUTO_PLACEMENT_BOUNDS_REGRESSION '+JSON.stringify(autoRoomAudit));
+
     // Regression: room-editor dimensions must feed the manufacturing part generator.
     const linkedDimensions=await page.evaluate(()=>{
       const name=CAT[0][1][0],unit=nu(name,TPL[name]);S.tab='u';S.u=[unit];S.sel=0;
