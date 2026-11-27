@@ -22,7 +22,7 @@ const assert = require('node:assert/strict');
     const doorOpeningCount=(S.room.openings||[]).length;
     // Keep one valid cabinet to audit actual Three.js geometry.
     S.u=[a];S.sel=0;S.room={W:300,L:250,H:260,p:{'0:0':{wall:'back',x:100,z:0}}};
-    rmSel='0:0';rmInit();rmMountEmptyRoomWorkspace();window.hwRoom3dRefresh();
+    rmSel='0:0';rmInit();S.room.view=true;window.hwRoom3dRefresh();
     await new Promise(resolve=>setTimeout(resolve,1200));
     const geometry=window.hwRoom3dAudit?.()||[];
     const geometryAudit=geometry.map(x=>({key:x.key,withinRoom:x.withinRoom,minY:x.minY,wallClearance:x.wallClearance,wall:x.wall}));
