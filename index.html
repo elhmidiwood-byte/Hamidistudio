@@ -4497,7 +4497,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 <script id="HW_ROOM_EDIT_CONTROLS_DOM_REPAIR">
 (function(){
  function esc(v){return window.rmSafe?rmSafe(v):String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
- function opts(kind,selected){return (S.mats||[]).filter(m=>m.k===kind).map(m=>'<option value="'+m.id+'" '+(String(m.id)===String(selected)?'selected':'')+'>'+esc(m.n)+'</option>').join('')}
+ function opts(kind,selected){return (S.mats||[]).filter(m=>m.k===kind).map(m=>"<option value=\\""+m.id+"\\" "+(String(m.id)===String(selected)?"selected":"")+">"+esc(m.n)+"</option>").join("")}
  function apply(){
   const panel=document.querySelector('#pv .hw-room-panel'),u=S.u?.[S.sel];
   if(!panel||!u||!S.room?.editKey||panel.querySelector('.hw-room-custom-layout-btn'))return;
