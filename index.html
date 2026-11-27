@@ -516,13 +516,13 @@ function hwRepairSavedUnitArray(){
   const placements=room.p&&typeof room.p==='object'&&!Array.isArray(room.p)?room.p:{};
   const repaired={};
   Object.entries(placements).forEach(([key,value])=>{
-   const match=String(key).match(/^(\\d+):(\\d+)$/);
+   const match=String(key).match(/^(\d+):(\d+)$/);
    if(!match)return;
    const nextIndex=indexMap.get(Number(match[1]));
    if(nextIndex!==undefined)repaired[nextIndex+':'+match[2]]=value;
   });
   room.p=repaired;
-  const edit=String(room.editKey||'').match(/^(\\d+):(\\d+)$/);
+  const edit=String(room.editKey||'').match(/^(\d+):(\d+)$/);
   if(edit){
    const nextIndex=indexMap.get(Number(edit[1]));
    room.editKey=nextIndex===undefined?null:nextIndex+':'+edit[2];
