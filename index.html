@@ -3929,6 +3929,62 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  .hw-design-card-head{align-items:flex-start;flex-direction:column;gap:3px}
 }
 </style>
+<script id="HW_ROOM_COLOR_MODAL_REPAIR">
+(function(){
+ const roomPalettes=[
+  {n:'بيج دافئ',w:'#e9e3d7',f:'#98734f'},
+  {n:'أوف وايت وخشب',w:'#f3efe7',f:'#b18a5e'},
+  {n:'رمادي هادئ',w:'#d9dcda',f:'#77736c'},
+  {n:'كريمي طبيعي',w:'#e8dcc8',f:'#a58a69'},
+  {n:'زيتي راقٍ',w:'#d8ded1',f:'#756b50'},
+  {n:'فحمي عصري',w:'#777773',f:'#4b4741'},
+  {n:'سيراميك رخامي فاتح',w:'#e6e2dc',f:'#b9b5ad',wt:'ceramic-marble',ft:'ceramic-marble'},
+  {n:'سيراميك رملي',w:'#d9c7a8',f:'#a88b67',wt:'ceramic-sand',ft:'ceramic-sand'},
+  {n:'محيط أزرق هادئ',w:'#d6e3e8',f:'#668c9b',wt:'ocean-blue',ft:'ocean-blue'},
+  {n:'محيط فيروزي',w:'#c6e0dc',f:'#4c8f8c',wt:'ocean-turquoise',ft:'ocean-turquoise'},
+  {n:'محيط عميق',w:'#aabdc5',f:'#385d70',wt:'ocean-deep',ft:'ocean-deep'}
+ ];
+ const unitPalettes=[
+  {n:'بلوط طبيعي',c:['#b58a5c','#785538','#d8b383']},
+  {n:'جوز داكن',c:['#75513a','#493226','#a77c55']},
+  {n:'بيج فاتح',c:['#d9c7aa','#aa967a','#eee2cf']},
+  {n:'رمادي مودرن',c:['#9da09d','#666b69','#c9ccca']},
+  {n:'أبيض دافئ',c:['#e9dfcd','#bcae99','#fff8eb']},
+  {n:'أسود وخشب',c:['#4d4944','#292724','#817568']},
+  {n:'عسلي',c:['#bd925d','#87613a','#e0b77e']},
+  {n:'رمادي بيج',c:['#aaa092','#766e63','#d0c5b4']}
+ ];
+ const R=()=>S.room||(S.room={W:400,L:300,H:270,p:{}});
+ const UC=()=>Array.isArray(R().unitColors)&&R().unitColors.length===3?R().unitColors:['#a77b50','#735034','#d0a574'];
+ window.hwColorPalette=function(mode,index){
+  if(mode==='r'){const p=roomPalettes[+index];if(!p)return;R().wallColor=p.w;R().floorColor=p.f;R().wallTexture=p.wt||'';R().floorTexture=p.ft||''}
+  else{const p=unitPalettes[+index];if(!p)return;R().unitColors=p.c.slice()}
+  sv();window.hwRoom3dRefresh?.();window.hwShowColors(mode);
+ };
+ window.hwSetColor=function(mode,key,value){
+  if(!/^#[0-9a-f]{6}$/i.test(String(value||'')))return;
+  if(mode==='r'&&['wallColor','floorColor'].includes(key)){R()[key]=value;R()[key==='wallColor'?'wallTexture':'floorTexture']=''}
+  else if(mode==='u'&&['0','1','2'].includes(String(key))){const c=UC().slice();c[+key]=value;R().unitColors=c}
+  else return;
+  sv();window.hwRoom3dRefresh?.();
+ };
+ window.hwShowColors=function(mode){
+  const card=document.getElementById('hwColorsCard');if(!card)return;
+  const isRoom=mode!=='u',sets=isRoom?roomPalettes:unitPalettes;
+  card.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===(isRoom?'r':'u'))));
+  const sw=sets.map((p,i)=>'<button class="hw-room-color-swatch" type="button" onclick="hwColorPalette(\\''+(isRoom?'r':'u')+'\\','+i+')"><i style="background:linear-gradient(90deg,'+(isRoom?[p.w,p.f]:p.c).join(',')+')"></i>'+p.n+'</button>').join('');
+  const fields=isRoom
+   ?'<label>الحوائط<input type="color" value="'+(R().wallColor||'#e9e3d7')+'" onchange="hwSetColor(\\'r\\',\\'wallColor\\',this.value)"></label><label>الأرضية<input type="color" value="'+(R().floorColor||'#98734f')+'" onchange="hwSetColor(\\'r\\',\\'floorColor\\',this.value)"></label>'
+   :UC().map((c,i)=>'<label>'+['الواجهة','الجوانب','السطح'][i]+'<input type="color" value="'+c+'" onchange="hwSetColor(\\'u\\',\\''+i+'\\',this.value)"></label>').join('');
+  card.querySelector('.hw-room-colors-body').innerHTML='<div class="hw-room-colors-grid">'+sw+'</div><div class="hw-room-color-fields">'+fields+'</div>';
+ };
+ window.hwOpenColors=function(mode){
+  let m=document.getElementById('hwColorsModal');
+  if(!m){m=document.createElement('div');m.id='hwColorsModal';m.className='hw-room-colors-dialog';m.innerHTML='<section class="hw-room-colors-card" id="hwColorsCard" role="dialog" aria-modal="true"><div class="hw-room-colors-head"><b>ألوان التصميم</b><button type="button" onclick="document.getElementById(\\'hwColorsModal\\').remove()">✕</button></div><div class="hw-room-colors-tabs"><button type="button" data-mode="r" onclick="hwShowColors(\\'r\\')">ألوان الغرفة</button><button type="button" data-mode="u" onclick="hwShowColors(\\'u\\')">ألوان الوحدات</button></div><div class="hw-room-colors-body"></div></section>';m.addEventListener('click',e=>{if(e.target===m)m.remove()});document.body.appendChild(m)}
+  window.hwShowColors(mode==='u'?'u':'r');return m;
+ };
+})();
+</script>
 </body>
 </html>
 
