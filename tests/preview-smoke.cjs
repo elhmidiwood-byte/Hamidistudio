@@ -2108,10 +2108,11 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.p={};S.room.W=420;S.room.L=310;S.room.H=275;
       S.room.wallColor='#d8d0c2';S.room.floorColor='#806448';rmSel='0:0';sv();r();
     });
-    await page.waitForFunction(()=>!!document.querySelector('#pv .hw-room-panel-v5 .hw-design-unit-picker'));
+    await page.waitForFunction(()=>!!document.querySelector('#pv .hw-room-panel-v5 .hw-design-unit-picker')&&!!document.querySelector('#pv .hw-room-panel-v5 .hw-design-room-settings'));
     const roomLayoutAudit=await page.evaluate(()=>{
       const panel=document.querySelector('#pv .hw-room-panel-v5'),unit=panel?.querySelector('.hw-design-unit-picker'),room=panel?.querySelector('.hw-design-room-settings');
-      return {unitCard:!!unit,roomCard:!!room,unitHeading:unit?.innerText.includes('اختيار وحدة'),
+      return {unitCard:!!unit,roomCard:!!room,unitHeading:unit?.innerText.includes('اختيار وحدة'),roomHeading:room?.innerText.includes('إعدادات الغرفة'),
+        dimensions:room?.querySelectorAll('input[type=number]').length||0,colors:room?.querySelectorAll('input[type=color]').length||0,
         designHasRoomColors:!!panel?.querySelector('input[type=color]'),designHasRoomDimensions:!!panel?.querySelector('.hw-design-room-dims input[type=number]'),
         duplicateDimensionMenus:panel?.querySelectorAll('.hw-room-dim-menu').length??-1,
         duplicateTopbarAdd:[...document.querySelectorAll('.hw-design-topbar button')].some(b=>b.textContent.includes('إضافة وحدة')),
@@ -2120,9 +2121,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         roomModeToggle:panel?.querySelectorAll('[data-hw-room-toggle]').length??-1,
         roomSceneCount:document.querySelectorAll('#pv [data-room-scene]').length};
     });
-    if(!roomLayoutAudit.unitCard||roomLayoutAudit.roomCard||!roomLayoutAudit.unitHeading||roomLayoutAudit.designHasRoomColors||roomLayoutAudit.designHasRoomDimensions||
+    if(!roomLayoutAudit.unitCard||!roomLayoutAudit.roomCard||!roomLayoutAudit.unitHeading||!roomLayoutAudit.roomHeading||
+       roomLayoutAudit.dimensions!==0||roomLayoutAudit.colors!==0||roomLayoutAudit.designHasRoomColors||roomLayoutAudit.designHasRoomDimensions||
        roomLayoutAudit.duplicateDimensionMenus!==0||roomLayoutAudit.duplicateTopbarAdd||roomLayoutAudit.secondaryUnitPreview!==0||roomLayoutAudit.roomModeToggle!==0||roomLayoutAudit.roomSceneCount!==1)
-      throw new Error('Design page must keep unit editing simple and move room dimensions/colors into Settings: '+JSON.stringify(roomLayoutAudit));
+      throw new Error('Design page must show only a shortcut to room settings, with no inline color/dimension controls: '+JSON.stringify(roomLayoutAudit));
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).evaluate(el=>el.click());
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
     await page.locator('#m button').filter({hasText:'ألوان الحوائط والأرضية'}).click();
