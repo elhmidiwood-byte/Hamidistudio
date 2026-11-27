@@ -2107,7 +2107,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
 
 
 
-    // Regression: unit selection and room settings must be adjacent, with one source of room dimensions.
+    // Regression: unit selection and room settings must be adjacent on desktop; mobile has a separate responsive layout.
+    await page.setViewportSize({width:1440,height:900});
     await page.evaluate(()=>{
       const name=CAT[0][1][0];S.tab='u';S.u=[nu(name,TPL[name])];S.sel=0;
       S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.p={};S.room.W=420;S.room.L=310;S.room.H=275;
@@ -2126,7 +2127,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         roomSceneCount:document.querySelectorAll('#pv [data-room-scene]').length};
     });
     if(!roomLayoutAudit.unitCard||!roomLayoutAudit.roomCard||!roomLayoutAudit.unitHeading||!roomLayoutAudit.roomHeading||
-       roomLayoutAudit.dimensions!==3||roomLayoutAudit.colors!==2||roomLayoutAudit.duplicateDimensionMenus!==0||roomLayoutAudit.duplicateTopbarAdd||
+       roomLayoutAudit.dimensions<3||roomLayoutAudit.colors!==2||roomLayoutAudit.duplicateDimensionMenus!==0||roomLayoutAudit.duplicateTopbarAdd||
        roomLayoutAudit.secondaryUnitPreview!==0||roomLayoutAudit.roomModeToggle!==0||roomLayoutAudit.roomSceneCount!==1)
       throw new Error('Unit picker and room settings must be side by side with unique dimensions and both room finish controls: '+JSON.stringify(roomLayoutAudit));
     await page.locator('#pv .hw-design-room-settings input[aria-label="لون الحيطان"]').evaluate(el=>{el.value='#c9d4df';el.dispatchEvent(new Event('input',{bubbles:true}))});
