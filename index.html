@@ -3233,7 +3233,7 @@ function mount(root){
    ...[.2,.4,.6,.8].map(f=>({wall:'right',point:new THREE.Vector3(state.W/100,y,state.L/100*f)}))
   ].filter(x=>wallObjects[['back','front','left','right'].indexOf(x.wall)]?.visible).map(x=>({wall:x.wall,...toScreen(x.point)})).filter(x=>x.visible);
   const wallClearance=item.wall==='back'?box.min.z:item.wall==='front'?state.L/100-box.max.z:item.wall==='left'?box.min.x:item.wall==='right'?state.W/100-box.max.x:null;
-  return {key,minY:box.min.y,maxY:box.max.y,requestedY:item.floor?0:(Number(item.y)||0)/100,wall:item.wall,floor:!!item.floor,wallClearance,floorDepth:item.floor?Math.max(0,-(Number(item.y)||0)/100+state.L/100-item.d/100):null,overflow:Math.max(0,-start,end-limit),screenCenter:toScreen(center),wallDropPoints,canvasRect:rect.toJSON()};
+  const roomBounds={x:state.W/100,y:state.H/100,z:state.L/100},eps=1e-6,withinRoom=box.min.x>=-eps&&box.min.y>=-eps&&box.min.z>=-eps&&box.max.x<=roomBounds.x+eps&&box.max.y<=roomBounds.y+eps&&box.max.z<=roomBounds.z+eps;\n  return {key,withinRoom,bounds:{min:{x:box.min.x,y:box.min.y,z:box.min.z},max:{x:box.max.x,y:box.max.y,z:box.max.z}},roomBounds,minY:box.min.y,maxY:box.max.y,requestedY:item.floor?0:(Number(item.y)||0)/100,wall:item.wall,floor:!!item.floor,wallClearance,floorDepth:item.floor?Math.max(0,-(Number(item.y)||0)/100+state.L/100-item.d/100):null,overflow:Math.max(0,-start,end-limit),screenCenter:toScreen(center),wallDropPoints,canvasRect:rect.toJSON()};
  });
  window.hwRoom3dPointerAudit=(screenX,screenY)=>{
   const rect=renderer.domElement.getBoundingClientRect();
