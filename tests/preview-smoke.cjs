@@ -4,6 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+assert(appSource.includes('function hwRepairSavedUnitArray()') && appSource.includes('if(hwRepairSavedUnitArray())sv();'), 'Every render must repair malformed unit state after archive/backup hydration and persist the corrected unit indexes');
 assert(appSource.includes('<html lang="ar" dir="rtl" data-theme="light">'), 'Hammidi Studio must keep its approved light interface even when the device uses dark mode');
 assert(!appSource.includes('new THREE.EdgesGeometry(geo)'), 'Room furniture should not draw a wireframe outline around every board');
 assert(appSource.includes('function rmStep(delta){') && appSource.includes('const d=rmDim(it),floor=d.floor,rot=+p.rot||0,limit='), 'Room placement step controls must preserve the selected unit rotation without an undefined variable');
@@ -245,6 +246,28 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(emptyLegacyRecoveryAudit.units!==0||!emptyLegacyRecoveryAudit.view||!emptyLegacyRecoveryAudit.room||!emptyLegacyRecoveryAudit.topbar||emptyLegacyRecoveryAudit.error)
       throw new Error('Empty project with legacy details-view state must recover to the design room workspace: '+JSON.stringify(emptyLegacyRecoveryAudit));
     console.log('EMPTY_DESIGN_LEGACY_RECOVERY_AUDIT '+JSON.stringify(emptyLegacyRecoveryAudit));
+    // Archived/imported projects can be hydrated after startup; repair malformed arrays before any renderer reads U().ty.
+    const malformedRecoveryAudit=await page.evaluate(()=>{
+      const original={u:S.u,sel:S.sel,room:S.room,tab:S.tab};
+      const name='وحدة أرضية ضلفتين',first=nu(name,TPL[name]),last=nu(name,TPL[name]);
+      first.w=91;last.w=107;
+      S.u=[first,null,undefined,last];S.sel=3;S.tab='u';
+      S.room={W:400,L:300,H:270,view:false,uiStep:'room',p:{
+        '0:0':{wall:'back',x:10,z:0},
+        '3:0':{wall:'back',x:150,z:0}
+      },editKey:'3:0'};
+      r();
+      const result={
+        count:S.u.length,selected:S.sel,selectedIsLast:U()===last,selectedWidth:U()?.w,
+        placementKeys:Object.keys(S.room.p||{}).sort(),editKey:S.room.editKey,
+        alert:document.querySelector('#m [role="alert"]')?.innerText||''
+      };
+      S.u=original.u;S.sel=original.sel;S.room=original.room;S.tab=original.tab;sv();r();
+      return result;
+    });
+    if(malformedRecoveryAudit.count!==2||malformedRecoveryAudit.selected!==1||!malformedRecoveryAudit.selectedIsLast||malformedRecoveryAudit.selectedWidth!==107||JSON.stringify(malformedRecoveryAudit.placementKeys)!==JSON.stringify(['0:0','1:0'])||malformedRecoveryAudit.editKey!=='1:0'||malformedRecoveryAudit.alert)
+      throw new Error('Malformed archived/imported unit arrays must be repaired without losing valid units or shifting their room placements: '+JSON.stringify(malformedRecoveryAudit));
+    console.log('MALFORMED_ARCHIVE_UNIT_RECOVERY_AUDIT '+JSON.stringify(malformedRecoveryAudit));
     // Reload after simulating the persisted legacy state so later wizard tests start from a clean page lifecycle.
     await page.reload({waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&!!document.querySelector('#pv [data-room-scene]')&&!!document.querySelector('.hw-design-topbar'),null,{timeout:15000});
@@ -454,6 +477,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForFunction(()=>{const fallback=document.querySelector('[data-room-svg-fallback]');return !!fallback&&fallback.hidden},{timeout:5000});
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).click();
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
+    await page.waitForSelector('#hwArchiveName',{timeout:15000});
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الأرضية"]').selectOption('grey');
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الحوائط"]').selectOption('sand');
     const finishPresetAudit=await page.evaluate(()=>({floor:S.room.floorColor,wall:S.room.wallColor}));
@@ -484,6 +508,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     // Settings navigation intentionally hides the design preview; return to Design before auditing its mounted 3D scene.
     await page.locator('#nv button').filter({hasText:'التصميم'}).click();
     await page.waitForSelector('#pv [data-room-scene]');
+    if(await page.locator('.hw-room-opening-menu').count()!==0)throw new Error('Door/window editor must not be duplicated under the room preview');
     await page.waitForFunction(()=>{const fallback=document.querySelector('#pv [data-room-svg-fallback]');return !!fallback&&fallback.hidden&&!!document.querySelector('#pv [data-room-canvas] canvas')},{timeout:15000});
     const fallbackAudit=await page.evaluate(()=>({sceneCount:document.querySelectorAll('#pv [data-room-scene]').length,fallbackCount:document.querySelectorAll('#pv [data-room-svg-fallback]').length,fallbacks:[...document.querySelectorAll('#pv [data-room-svg-fallback]')].map(el=>({hidden:el.hidden,display:getComputedStyle(el).display,visible:!!(el.getClientRects().length)})),roomCanvasCount:document.querySelectorAll('#pv [data-room-canvas] canvas').length}));
     if(fallbackAudit.fallbackCount!==1||fallbackAudit.fallbacks.some(x=>x.visible))throw new Error('SVG fallback must be retained but hidden after the interactive 3D canvas mounts: '+JSON.stringify(fallbackAudit));
@@ -492,10 +517,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await page.locator('[data-hw-room-toggle]').count()!==1)throw new Error('Room mode must retain one navigation control to return to the unit preview');
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).click();
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
-    const roomDimInputs=page.locator('#m input[type="number"]');
-    if(await roomDimInputs.count()!==3) throw new Error('Room width, length and height controls are missing from settings: '+JSON.stringify({count:await roomDimInputs.count(),text:(await page.locator('#m').innerText()).slice(0,1200),html:(await page.locator('#m').innerHTML()).slice(0,3000),settingsType:await page.evaluate(()=>({global:typeof window.tSettings,tab:S.tab,body:document.body.innerText.slice(0,500)}))}));
-    await roomDimInputs.nth(0).fill('420');
-    await roomDimInputs.nth(0).press('Tab');
+    const roomDimInputs=['#hw-room-width','#hw-room-length','#hw-room-height'];
+    for(const selector of roomDimInputs)if(await page.locator(selector).count()!==1)throw new Error('Room dimension control is missing from settings: '+selector);
+    await page.locator('#hw-room-width').fill('420');
+    await page.locator('#hw-room-width').press('Tab');
     await page.locator('#nv button').filter({hasText:'التصميم'}).click();
     await page.waitForSelector('#pv .hw-room-svg');
     if(!(await page.locator('.hw-room-svg').evaluate(el=>el.textContent)).includes('420')) throw new Error('Room width changed in settings but did not update in the 3D scene');
