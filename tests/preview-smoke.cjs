@@ -542,11 +542,12 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const root=document.querySelector('.hw3d-real:has(.hw-room-panel)'),stage=root?.querySelector(':scope > .hw3d-real-stage'),panel=root?.querySelector(':scope > .hw-room-panel');
       const a=stage?.getBoundingClientRect(),b=panel?.getBoundingClientRect(),unit=panel?.querySelector('.hw-design-unit-picker')?.getBoundingClientRect(),settings=panel?.querySelector('.hw-design-room-settings')?.getBoundingClientRect();
       return {stageFound:!!stage,panelFound:!!panel,stageTop:a?.top,panelBottom:b?.bottom,controlsAboveStage:!!a&&!!b&&a.top>=b.bottom-5,
-        unitCard:!!unit,roomSettingsRemoved:!settings,panelDirection:panel?getComputedStyle(panel).direction:null,roomList:!!panel?.querySelector('.hw-room-unit-list'),
-        noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:!!panel?.querySelector('.hw-rm-add-trigger')};
+        unitCard:!!unit,roomSummary:!!panel?.querySelector('.hw-design-room-summary'),cardsBeside:!!unit&&!!settings&&Math.abs(unit.top-settings.top)<12&&Math.abs(unit.left-settings.left)>50,
+        noFullSettings:!panel?.querySelector('.hw-room-opening-menu,.hw-room-finish-presets,.hw-room-dim-menu'),panelDirection:panel?getComputedStyle(panel).direction:null,roomList:!!panel?.querySelector('.hw-room-unit-list'),
+        noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:!!panel?.querySelector('.hw-rm-add-trigger')&&[...(panel?.querySelectorAll('button')||[])].some(x=>x.textContent.includes('إضافة وحدة'))};
     });
-    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.unitCard||!roomStudioAudit.roomSettingsRemoved||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
-      throw new Error('Room studio must keep one compact unit list and one add trigger; room settings belong in Settings: '+JSON.stringify(roomStudioAudit));
+    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.unitCard||!roomStudioAudit.roomSummary||!roomStudioAudit.cardsBeside||!roomStudioAudit.noFullSettings||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
+      throw new Error('Room studio must show a compact room summary beside one unit list, with full room settings kept on the Settings/Archive page: '+JSON.stringify(roomStudioAudit));
     // Exercise the sequential wizard: add → category → shape → dimensions → preview.
     await page.locator('.hw-room-panel .hw-rm-add-trigger').click();
     if(await page.locator('.hw-wizard-category').count()<1)throw new Error('Add unit must open a dedicated category step.');
