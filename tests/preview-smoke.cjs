@@ -1204,7 +1204,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='التصميم'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='التصميم'){if(!(await page.locator('#m .hw3d-real-stage svg').count()))throw new Error('3D preview missing from units')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='التصميم');if(!el)throw new Error('Design tab missing');el.click()});
     await page.waitForTimeout(250);
-    await page.locator('.hw-design-topbar button').filter({hasText:'تفاصيل التصنيع'}).click();
+    await page.locator('#pv .hw-room-unit-preview').click();
     await page.waitForTimeout(120);
     await page.locator('#uf').evaluate(el=>{el.open=true});
     const handleSelect=page.locator('#uf label').filter({hasText:'نوع المقابض'}).locator('select');
@@ -1914,7 +1914,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await desktopPage.evaluate(()=>document.body.classList.add('hw-app-ready'));
     await desktopPage.waitForSelector('#m',{timeout:15000});
     await desktopPage.evaluate(()=>{S.u=[nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين'])];S.sel=0;S.room=S.room||{};S.room.view=true;sv();r()});
-    await desktopPage.locator('.hw-design-topbar button').filter({hasText:'تفاصيل التصنيع'}).click();
+    await desktopPage.locator('#pv .hw-room-unit-preview').click();
     await desktopPage.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
     const responsiveAudits=[];
     for(const viewport of [{width:768,height:1024},{width:1440,height:900}]){
