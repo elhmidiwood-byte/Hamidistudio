@@ -1090,7 +1090,17 @@ function rmInit(){
  const dims=it=>rmDim(it,R.p[it.key]?.rot);
  const fits=(wall,x,z,w,h,floor=false,current=null)=>{
   const clearance=o=>current?.u?.hwKitchenLayout?.projectId&&o.projectId===current.u.hwKitchenLayout.projectId?0:gap;
-  if(floor){if(x<5-.001||z<5-.001||x+w>R.W-5+.001||z+h>R.L-5+.001)return false;if(rmDoorBlocks('floor',x,z,w,h,true))return false;return !occupied.floor.some(o=>{const g=clearance(o);return !(x+w+g<=o.x||o.x+o.w+g<=x||z+h+g<=o.z||o.z+o.h+g<=z)})}
+  if(floor){
+   if(x<5-.001||z<5-.001||x+w>R.W-5+.001||z+h>R.L-5+.001)return false;
+   if(rmDoorBlocks('floor',x,z,w,h,true))return false;
+   const candidate=rmPlacementBox(current,'floor',x,z,current?.rot);
+   return !Object.entries(occupied).some(([otherWall,arr])=>arr.some(o=>{
+    const other=I.find(v=>v.key===o.key);if(!other)return false;
+    const op=R.p[o.key]||{},box=rmPlacementBox(other,otherWall==='floor'?'floor':otherWall,o.x,o.z,op.rot);
+    const same=!!current?.u?.hwKitchenLayout?.projectId&&current.u.hwKitchenLayout.projectId===other.u.hwKitchenLayout?.projectId;
+    return rmBoxesOverlap(candidate,box,same?0:2);
+   }));
+  }
   const limit=(wall==='back'||wall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-w)/2));
   if(x<edge-.001||z<-.001||x+w>limit-edge+.001||z+h>R.H+.001)return false;
   if(rmDoorBlocks(wall,x,z,w,h,false))return false;
@@ -3273,11 +3283,15 @@ function mount(root){
  function setPlacement(g,item,s){
   const w=item.w/100,d=item.d/100,h=item.h/100;
   if(item.floor){
-   const angle=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360),swap=Math.abs(Math.sin(angle))>.5,fw=swap?d:w,fd=swap?w:d;
-   const along=THREE.MathUtils.clamp((Number(item.x)||0)/100,0,Math.max(0,s.W/100-fw)),depth=THREE.MathUtils.clamp((Number(item.y)||0)/100,0,Math.max(0,s.L/100-fd));
-   g.position.set(along+fw/2,0,depth+fd/2);g.rotation.y=angle;g.updateMatrixWorld(true);
-   const floorBounds=new THREE.Box3().setFromObject(g);if(Number.isFinite(floorBounds.min.y))g.position.y+=-floorBounds.min.y;
-   g.updateMatrixWorld(true);g.userData={...item,wall:'floor',x:along*100,y:depth*100};return;
+   const angle=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360);
+   g.position.set(0,0,0);g.rotation.y=angle;g.updateMatrixWorld(true);
+   const bounds=new THREE.Box3().setFromObject(g),size=bounds.getSize(new THREE.Vector3()),roomW=s.W/100,roomL=s.L/100;
+   const along=THREE.MathUtils.clamp((Number(item.x)||0)/100,.05,Math.max(.05,roomW-size.x-.05));
+   const depth=THREE.MathUtils.clamp((Number(item.y)||0)/100,.05,Math.max(.05,roomL-size.z-.05));
+   g.position.x+=along-bounds.min.x;g.position.z+=depth-bounds.min.z;g.position.y+=-bounds.min.y;g.updateMatrixWorld(true);
+   const finalBounds=new THREE.Box3().setFromObject(g),within=finalBounds.min.x>=-.001&&finalBounds.min.y>=-.001&&finalBounds.min.z>=-.001&&finalBounds.max.x<=roomW+.001&&finalBounds.max.z<=roomL+.001;
+   g.userData={...item,wall:'floor',x:along*100,y:depth*100,geometryWithinRoom:within};
+   if(!within){g.visible=false;console.warn('Floor unit exceeds actual room bounds:',item.key,finalBounds);}return;
   }
   const wall=['back','front','left','right'].includes(item.wall)?item.wall:'back';
   const baseYaw=wall==='front'?Math.PI:wall==='right'?-Math.PI/2:wall==='left'?Math.PI/2:0;
