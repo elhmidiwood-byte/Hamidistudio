@@ -543,8 +543,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         panelDirection:panel?getComputedStyle(panel).direction:null,roomList:!!panel?.querySelector('.hw-room-unit-list'),
         noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:[...(panel?.querySelectorAll('button')||[])].some(x=>x.textContent.includes('إضافة وحدة'))};
     });
-    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.cardsBeside||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
+    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
       throw new Error('Room studio must show a compact room list and a single add action, without an always-open duplicate library: '+JSON.stringify(roomStudioAudit));
+    if(roomStudioAudit.roomCard||roomStudioAudit.cardsBeside)throw new Error('Design workspace must not duplicate room appearance settings beneath the preview: '+JSON.stringify(roomStudioAudit));
     // Exercise the sequential wizard: add → category → shape → dimensions → preview.
     await page.locator('.hw-room-panel .hw-rm-add-main').click();
     if(await page.locator('.hw-wizard-category').count()<1)throw new Error('Add unit must open a dedicated category step.');
