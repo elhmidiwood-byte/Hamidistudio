@@ -1077,10 +1077,22 @@ function rmCanPlace(key,wall,x,z,rotation){
  if(floor&&Math.abs(rot%180)===90)[w,h]=[h,w];
  if(floor){if(x<-.001||z<-.001||x+w>R.W+.001||z+h>R.L+.001)return false}
  else{if(!['back','front','left','right'].includes(wall))return false;const limit=(wall==='back'||wall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-w)/2));if(x<edge-.001||x+w>limit-edge+.001||z<-.001||z+h>R.H+.001)return false;if(rmOpeningBlocks(wall,x,z,w,h,R))return false}
- for(const other of items){if(other.key===key)continue;const op=R.p?.[other.key];if(!op||op.overlap)continue;const ofloor=other.u.ty==='bed';if(floor||ofloor){if(floor&&ofloor){let ow=Math.max(1,+other.u.w||60),oh=Math.max(1,+FD(other.u)||+other.u.d||200);if(Math.abs((Number(op.rot)||0)%180)===90)[ow,oh]=[oh,ow];if(!(x+w+2<=op.x+.001||op.x+ow+2<=x+.001||z+h+2<=op.z+.001||op.z+oh+2<=z+.001))return false}continue}
-  const a=rmWallBox(wall,x,z,w,h,FD(it.u),R),b=rmWallBox(op.wall,+op.x||0,+op.z||0,Math.max(1,+other.u.w||60),Math.max(1,+other.u.h||80),FD(other.u),R);
+ const floorBox=(fx,fz,fw,fd,fh)=>({x:fx,y:fz,z:0,w:fw,depth:fd,h:Math.max(1,fh)});
+ const candidate=floor?floorBox(x,z,w,h,+it.u.h||10):rmWallBox(wall,x,z,w,h,FD(it.u),R);
+ for(const other of items){
+  if(other.key===key)continue;
+  const op=R.p?.[other.key];if(!op||op.overlap)continue;
+  const ofloor=other.u.ty==='bed';
+  let otherBox;
+  if(ofloor){
+   let ow=Math.max(1,+other.u.w||60),od=Math.max(1,+FD(other.u)||+other.u.d||200);
+   if(Math.abs((Number(op.rot)||0)%180)===90)[ow,od]=[od,ow];
+   otherBox=floorBox(+op.x||0,+op.z||0,ow,od,+other.u.h||10);
+  }else{
+   otherBox=rmWallBox(op.wall,+op.x||0,+op.z||0,Math.max(1,+other.u.w||60),Math.max(1,+other.u.h||80),FD(other.u),R);
+  }
   const same=!!it.u.hwKitchenLayout?.projectId&&it.u.hwKitchenLayout.projectId===other.u.hwKitchenLayout?.projectId;
-  if(rmBoxesOverlap(a,b,same?0:2))return false;
+  if(rmBoxesOverlap(candidate,otherBox,same?0:2))return false;
  }
  return true;
 }
