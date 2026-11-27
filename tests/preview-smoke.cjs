@@ -297,8 +297,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Deleting the final unit individually must leave a persistent empty project: '+JSON.stringify(lastUnitDeleteAudit));
     await addTestUnit();
     await page.locator('.hw-design-topbar button').filter({hasText:'تفاصيل التصنيع'}).click();
-    await page.waitForTimeout(100);
-    if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
+    await page.waitForTimeout(100);    if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
     await page.waitForFunction(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(Boolean),null,{timeout:15000});
     if(await page.locator('#hw-update-announcement').count())throw new Error('Blocking startup announcement must not cover the app');
     if(!(await page.locator('#shahin-preview-fab').isVisible()))throw new Error('Shahin floating assistant is not visible');
@@ -647,8 +646,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       return {item:item?{wall:item.wall,x:item.x,y:item.y}:null,finish,history,dragMetrics:{queued:window.hwRoom3dDragDebug?.queuedMoves||0,frames:window.hwRoom3dDragDebug?.frameUpdates||0,flushes:window.hwRoom3dDragDebug?.flushUpdates||0}};
     },realDragSetup.key);
     const realDragChecks={finished:!!realDragResult.finish,validMove:realDragResult.finish?.valid===true,finishWall:realDragResult.finish?.wall,targetWall:realDragSetup.target.wall,itemWall:realDragResult.item?.wall};
-    if(realDragChecks.finished!==true||realDragChecks.validMove!==true||realDragChecks.finishWall!==realDragChecks.targetWall||realDragChecks.itemWall!==realDragChecks.targetWall)
-      throw new Error('A real mouse drag must move a selected cabinet to the visible target wall: '+JSON.stringify({setup:realDragSetup,result:realDragResult,checks:realDragChecks}));
+    if(realDragChecks.finished!==true||realDragChecks.validMove!==true||realDragChecks.finishWall!==realDragChecks.targetWall||realDragChecks.itemWall!==realDragChecks.targetWall)      throw new Error('A real mouse drag must move a selected cabinet to the visible target wall: '+JSON.stringify({setup:realDragSetup,result:realDragResult,checks:realDragChecks}));
     if((realDragResult.finish?.frameUpdates||0)+(realDragResult.finish?.flushUpdates||0)<1||(realDragResult.finish?.frameUpdates||0)>(realDragResult.finish?.queuedMoves||0)||Math.abs(realDragResult.item.x-Math.round(realDragResult.finish?.x??NaN))>.01)
       throw new Error('Room drag must coalesce pointer updates by animation frame and persist the final pointer position: '+JSON.stringify({setup:realDragSetup,result:realDragResult}));
     await page.evaluate(({key,original})=>window.hwRoom3dMove?.(key,original.wall,original.x,original.y,original.rotation),realDragSetup);
@@ -997,8 +995,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     treeState=await page.evaluate(()=>U().tree);
     if(!JSON.stringify(treeState).includes('"d":"v"'))throw new Error('3D upright/swas divider was not inserted: '+JSON.stringify(treeState));
     if(!(await page.locator('.hw3d-real-stage [data-hw-part^="free-"]').count()))throw new Error('3D preview did not follow the free-design tree');
-    const freeShelfSync=await page.evaluate(()=>{
-      const path=frS,node=frGet(U(),path);if(!node||node.k!=='c')return {error:'selected free-design leaf is unavailable'};
+    const freeShelfSync=await page.evaluate(()=>{      const path=frS,node=frGet(U(),path);if(!node||node.k!=='c')return {error:'selected free-design leaf is unavailable'};
       node.c='open';node.n=1;sv();r();
       const u=U(),modelNow=window.hwGetDesignModel(u),part=modelNow.parts.find(p=>/^free-\d+-shelf-1$/.test(p.id));
       if(!part)return {error:'shelf board missing from canonical model',path,node:frGet(u,path),tree:u.tree,free:modelNow.geometry.free,leaves:frLay(u).lv.map(x=>({p:x.p,c:x.n.c,n:x.n.n})) ,parts:modelNow.parts.map(p=>p.id)};
@@ -1347,8 +1344,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       categoryList:document.querySelectorAll('#pv .hw-rflow-grid').length,
       labeledShapes:document.querySelectorAll('#pv .hw-room-library-card svg').length
     }));
-    if(sequentialPickerAudit.categoryStep!=='shapes'||!sequentialPickerAudit.shapes||sequentialPickerAudit.categoryList)
-      throw new Error('Choosing a category must replace the list with only its unit shapes: '+JSON.stringify(sequentialPickerAudit));
+    if(sequentialPickerAudit.categoryStep!=='shapes'||!sequentialPickerAudit.shapes||sequentialPickerAudit.categoryList)      throw new Error('Choosing a category must replace the list with only its unit shapes: '+JSON.stringify(sequentialPickerAudit));
     await page.evaluate(()=>rmBackToRoom());
     await page.waitForTimeout(80);
     await page.evaluate(()=>{S.room.view=false;sv();r()});
@@ -1697,8 +1693,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     };
     const mapWall=wall=>({A:'back',B:'right',C:'front',D:'left'})[wall]||'back';
     const kitchenLAudit=await auditKitchenLayout('اختبار اعتماد مطبخ L',kitchenLUnits,['A','B']);
-    if(kitchenLAudit.totals['A|lower']!==240||kitchenLAudit.totals['A|upper']!==240||kitchenLAudit.totals['B|lower']!==180||kitchenLAudit.totals['B|upper']!==180)throw new Error('L kitchen wall totals changed: '+JSON.stringify(kitchenLAudit.totals));
-    const kitchenUAudit=await auditKitchenLayout('اختبار اعتماد مطبخ U',kitchenUUnits,['A','B','C']);
+    if(kitchenLAudit.totals['A|lower']!==240||kitchenLAudit.totals['A|upper']!==240||kitchenLAudit.totals['B|lower']!==180||kitchenLAudit.totals['B|upper']!==180)throw new Error('L kitchen wall totals changed: '+JSON.stringify(kitchenLAudit.totals));    const kitchenUAudit=await auditKitchenLayout('اختبار اعتماد مطبخ U',kitchenUUnits,['A','B','C']);
     if(kitchenUAudit.totals['A|lower']!==240||kitchenUAudit.totals['A|upper']!==240||kitchenUAudit.totals['B|lower']!==180||kitchenUAudit.totals['B|upper']!==180||kitchenUAudit.totals['C|lower']!==240||kitchenUAudit.totals['C|upper']!==240)throw new Error('U kitchen wall totals changed: '+JSON.stringify(kitchenUAudit.totals));
     await page.reload({waitUntil:'networkidle'});
     await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('اختبار إنشاء مطبخ كامل'));
@@ -2047,8 +2042,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     for(const [label,result] of [['landscape',grainOrientationRegression.landscape],['portraitInput',grainOrientationRegression.portraitInput]]){
       if(result.placed.length!==1||result.unfit.length!==0||result.errors!==0||!result.locked)
-        throw new Error('Manual grain lock must automatically align the grain with the long side ('+label+'): '+JSON.stringify(grainOrientationRegression));
-      const piece=result.placed[0];
+        throw new Error('Manual grain lock must automatically align the grain with the long side ('+label+'): '+JSON.stringify(grainOrientationRegression));      const piece=result.placed[0];
       if(piece.p.grainAlongL!==true||piece.w!==piece.p.l||piece.h!==piece.p.w)
         throw new Error('Manual piece grain is not aligned with its longest dimension ('+label+'): '+JSON.stringify(grainOrientationRegression));
     }
@@ -2154,7 +2148,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     console.log('ROOM_UNIT_WIZARD_MOBILE_LAYOUT '+JSON.stringify(wizardMobile));
 
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,thumbnailDoors,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
+    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
     await browser.close();
   }
