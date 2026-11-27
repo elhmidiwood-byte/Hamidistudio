@@ -4,7 +4,7 @@ const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),
 const scriptPattern=/<script\b([^>]*)>([\s\S]*?)<\/script>/gi;let scriptMatch,scriptIndex=0;
 while((scriptMatch=scriptPattern.exec(html))){
  scriptIndex++;const attrs=scriptMatch[1],code=scriptMatch[2];
- if(/\\bsrc\\s*=/.test(attrs)||/type=["']importmap["']/.test(attrs))continue;
+ if(/\bsrc\s*=/.test(attrs)||/type=["']importmap["']/.test(attrs))continue;
  try{acorn.parse(code,{ecmaVersion:'latest',sourceType:/type=["']module["']/.test(attrs)?'module':'script'})}
  catch(error){throw new Error('Inline script '+scriptIndex+' syntax error at '+error.loc?.line+':'+error.loc?.column+' — '+error.message)}
 }
