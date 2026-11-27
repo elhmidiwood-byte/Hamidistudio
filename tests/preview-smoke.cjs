@@ -1700,8 +1700,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const restored=await page.evaluate(()=>({units:S.u.length,conversation:document.querySelector('#shahin-preview-messages')?.innerText.includes('اختبار إنشاء مطبخ كامل')}));
     if(restored.units!==batchApplied.count||!restored.conversation)throw new Error('Kitchen design or Shahin conversation did not survive refresh: '+JSON.stringify(restored));
     // Project archive must be reachable, render asynchronously, save, autosave, duplicate and reopen.
-    await page.locator('#nv button').filter({hasText:'أرشيف المشروعات'}).evaluate(el=>el.click());
-    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('الأرشيف والإعدادات'),null,{timeout:10000});
+    await page.locator('#nv button').filter({hasText:'الأرشيف'}).evaluate(el=>el.click());
+    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('الأرشيف'),null,{timeout:10000});
     const archiveEntry=await page.evaluate(async()=>{
       const input=document.querySelector('#hwArchiveName');if(!input)throw new Error('Archive project-name field missing');
       input.value='اختبار أرشيف شامل';input.dispatchEvent(new Event('input',{bubbles:true}));
@@ -2108,11 +2108,11 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.p={};S.room.W=420;S.room.L=310;S.room.H=275;
       S.room.wallColor='#d8d0c2';S.room.floorColor='#806448';rmSel='0:0';sv();r();
     });
-    await page.waitForFunction(()=>!!document.querySelector('#pv .hw-room-panel-v5 .hw-design-unit-picker')&&!!document.querySelector('#pv .hw-room-panel-v5 .hw-design-room-settings'));
+    await page.waitForFunction(()=>!!document.querySelector('#pv .hw-room-panel-v5 .hw-design-unit-picker'));
     const roomLayoutAudit=await page.evaluate(()=>{
       const panel=document.querySelector('#pv .hw-room-panel-v5'),unit=panel?.querySelector('.hw-design-unit-picker'),room=panel?.querySelector('.hw-design-room-settings');
-      return {unitCard:!!unit,roomCard:!!room,unitHeading:unit?.innerText.includes('إضافة وحدة'),roomHeading:room?.innerText.includes('إعدادات الغرفة'),
-        dimensions:room?.querySelectorAll('input[type=number]').length||0,colors:room?.querySelectorAll('input[type=color]').length||0,
+      return {unitCard:!!unit,roomCard:!!room,unitHeading:unit?.innerText.includes('إضافة وحدة'),
+        designHasRoomColors:!!panel?.querySelector('input[type=color]'),designHasRoomDimensions:!!panel?.querySelector('.hw-design-room-dims input[type=number]'),
         duplicateDimensionMenus:panel?.querySelectorAll('.hw-room-dim-menu').length??-1,
         duplicateTopbarAdd:[...document.querySelectorAll('.hw-design-topbar button')].some(b=>b.textContent.includes('إضافة وحدة')),
         gridColumns:getComputedStyle(panel).gridTemplateColumns,
@@ -2120,12 +2120,15 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         roomModeToggle:panel?.querySelectorAll('[data-hw-room-toggle]').length??-1,
         roomSceneCount:document.querySelectorAll('#pv [data-room-scene]').length};
     });
-    if(!roomLayoutAudit.unitCard||!roomLayoutAudit.roomCard||!roomLayoutAudit.unitHeading||!roomLayoutAudit.roomHeading||
-       roomLayoutAudit.dimensions<3||roomLayoutAudit.colors!==2||roomLayoutAudit.duplicateDimensionMenus!==0||roomLayoutAudit.duplicateTopbarAdd||
-       roomLayoutAudit.secondaryUnitPreview!==0||roomLayoutAudit.roomModeToggle!==0||roomLayoutAudit.roomSceneCount!==1)
-      throw new Error('Unit picker and room settings must be side by side with unique dimensions and both room finish controls: '+JSON.stringify(roomLayoutAudit));
-    await page.locator('#pv .hw-design-room-settings input[aria-label="لون الحيطان"]').evaluate(el=>{el.value='#c9d4df';el.dispatchEvent(new Event('input',{bubbles:true}))});
-    await page.locator('#pv .hw-design-room-settings input[aria-label="لون الأرضية"]').evaluate(el=>{el.value='#6e563f';el.dispatchEvent(new Event('input',{bubbles:true}))});
+    if(!roomLayoutAudit.unitCard||roomLayoutAudit.roomCard||!roomLayoutAudit.unitHeading||roomLayoutAudit.designHasRoomColors||roomLayoutAudit.designHasRoomDimensions||
+       roomLayoutAudit.duplicateDimensionMenus!==0||roomLayoutAudit.duplicateTopbarAdd||roomLayoutAudit.secondaryUnitPreview!==0||roomLayoutAudit.roomModeToggle!==0||roomLayoutAudit.roomSceneCount!==1)
+      throw new Error('Design page must keep unit editing simple and move room dimensions/colors into Settings: '+JSON.stringify(roomLayoutAudit));
+    await page.locator('#nv button').filter({hasText:'الإعدادات'}).evaluate(el=>el.click());
+    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
+    await page.locator('#m button').filter({hasText:'ألوان الحوائط والأرضية'}).click();
+    await page.waitForSelector('#hwColorsModal');
+    await page.locator('#hwColorsCard .hw-room-color-fields input[type=color]').nth(0).evaluate(el=>{el.value='#c9d4df';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))});
+    await page.locator('#hwColorsCard .hw-room-color-fields input[type=color]').nth(1).evaluate(el=>{el.value='#6e563f';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))});
     const roomColors=await page.evaluate(()=>({wall:S.room.wallColor,floor:S.room.floorColor,state:window.hwRoom3dState?.()}));
     if(roomColors.wall!=='#c9d4df'||roomColors.floor!=='#6e563f'||roomColors.state?.wallColor!=='#c9d4df'||roomColors.state?.floorColor!=='#6e563f')
       throw new Error('Room wall/floor color controls must update the persisted room and 3D renderer state: '+JSON.stringify(roomColors));
@@ -2138,20 +2141,27 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       colors:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-open-colors')].length,
       unitPreview:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-unit-preview')].length
     }));
-    if(toolbarAudit.add!==1||toolbarAudit.colors!==1||toolbarAudit.unitPreview!==1)throw new Error('Preview toolbar must contain one Add Unit and one Colors control: '+JSON.stringify(toolbarAudit));
-    await page.locator('#pv .hw-room-open-colors').click();
+    if(toolbarAudit.add!==1||toolbarAudit.colors!==0||toolbarAudit.unitPreview!==1)throw new Error('Preview toolbar must contain one Add Unit and one Unit Preview control, without color shortcuts: '+JSON.stringify(toolbarAudit));
+    await page.locator('#nv button').filter({hasText:'الإعدادات'}).evaluate(el=>el.click());
+    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
+    await page.locator('#m button').filter({hasText:'ألوان الوحدات'}).click();
     await page.waitForSelector('#hwColorsModal');
     await page.locator('#hwColorsCard [data-mode="unit"]').click();
     await page.locator('#hwColorsCard .hw-room-color-swatch').first().click();
     const unitColorAudit=await page.evaluate(()=>({saved:S.room.unitColors,rendered:window.hwRoom3dState?.()?.finish?.colors}));
     if(!Array.isArray(unitColorAudit.saved)||unitColorAudit.saved.length!==3||JSON.stringify(unitColorAudit.saved)!==JSON.stringify(unitColorAudit.rendered))
       throw new Error('Unit palette must update saved colors and 3D material colors: '+JSON.stringify(unitColorAudit));
+    await page.evaluate(()=>{S.tab='s';r()});
+    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
+    const settingsAudit=await page.locator('#m').innerText();
+    if(!settingsAudit.includes('ألوان الحوائط والأرضية')||!settingsAudit.includes('ألوان الوحدات')||!settingsAudit.includes('مقاسات الغرفة')||!settingsAudit.includes('إعدادات الأسعار والتصنيع'))
+      throw new Error('Settings page is missing room appearance, dimensions, or pricing controls: '+settingsAudit.slice(0,700));
     await page.evaluate(()=>{S.tab='a';r()});
-    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('الأرشيف والإعدادات'));
+    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('الأرشيف'));
     const archiveAudit=await page.locator('#m').innerText();
-    if(!archiveAudit.includes('إعدادات الأسعار والتصنيع')||!archiveAudit.includes('ألوان الغرفة')||!archiveAudit.includes('ألوان الوحدات'))
-      throw new Error('Archive settings shortcuts are missing: '+archiveAudit.slice(0,500));
-    console.log('DESIGN_TOOLBAR_COLORS_ARCHIVE_REGRESSION '+JSON.stringify({toolbarAudit,unitColorAudit:{saved:unitColorAudit.saved,rendered:unitColorAudit.rendered},archiveShortcuts:true}));
+    if(archiveAudit.includes('ألوان الغرفة')||archiveAudit.includes('ألوان الوحدات')||archiveAudit.includes('إعدادات الأسعار والتصنيع'))
+      throw new Error('Archive page must contain saved projects only, not app settings: '+archiveAudit.slice(0,500));
+    console.log('DESIGN_TOOLBAR_COLORS_ARCHIVE_REGRESSION '+JSON.stringify({toolbarAudit,unitColorAudit:{saved:unitColorAudit.saved,rendered:unitColorAudit.rendered},settingsShortcuts:true,archiveSeparated:true}));
 
     // Regression: the sequential unit picker must remain centered and scrollable on mobile.
     await page.setViewportSize({width:390,height:844});
