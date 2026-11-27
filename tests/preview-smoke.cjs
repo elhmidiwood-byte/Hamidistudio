@@ -1,5 +1,6 @@
 const { chromium } = require('playwright');
 const fs = require('node:fs');
+const assert = require('node:assert/strict');
 const path = require('node:path');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 assert(appSource.includes('const rmSafe=') && appSource.includes('${rmSafe(u.n)}') && appSource.includes('${rmSafe(x.u.n)}'), 'Unit names must be escaped before HTML rendering');
