@@ -4490,3 +4490,17 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  }
 })();
 </script>
+<script id="HW_ROOM_EDIT_CONTROLS_DOM_REPAIR">
+(function(){
+ function esc(v){return window.rmSafe?rmSafe(v):String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+ function opts(kind,selected){return (S.mats||[]).filter(m=>m.k===kind).map(m=>'<option value="'+m.id+'" '+(String(m.id)===String(selected)?'selected':'')+'>'+esc(m.n)+'</option>').join('')}
+ function apply(){
+  const panel=document.querySelector('#pv .hw-room-panel'),u=S.u?.[S.sel];
+  if(!panel||!u||!S.room?.editKey||panel.querySelector('.hw-room-custom-layout-btn'))return;
+  const extra='<div class="hw-wizard-options"><label class="hw-wizard-option">خامة جسم الوحدة<select onchange="hwRoomEditOption(\\'bm\\',this.value)">'+opts('b',u.bm)+'</select></label><label class="hw-wizard-option">خامة الظهر<select onchange="hwRoomEditOption(\\'km\\',this.value)">'+opts('k',u.km)+'</select></label><label class="hw-wizard-option">نوع المقابض<select onchange="hwRoomEditOption(\\'handle\\',this.value)"><option value="normal" '+((u.handle||'normal')==='normal'?'selected':'')+'>عادي</option><option value="modern" '+(u.handle==='modern'?'selected':'')+'>مودرن</option><option value="hidden" '+(u.handle==='hidden'?'selected':'')+'>مخفي</option></select></label><label class="hw-wizard-option">نظام الضلف<select onchange="hwRoomEditOption(\\'sd\\',this.value)"><option value="0" '+(!+u.sd?'selected':'')+'>مفصلي</option><option value="1" '+(+u.sd?'selected':'')+'>سحاب</option></select></label></div><button type="button" class="hw-room-custom-layout-btn hw-rflow-btn" onclick="hwRoomOpenCustomLayout()">تقسيم داخلي مخصص</button>';
+  panel.insertAdjacentHTML('afterbegin',extra);
+ }
+ const base=window.rmEditUnit;
+ if(typeof base==='function')window.rmEditUnit=function(key){base.apply(this,arguments);requestAnimationFrame(apply)};
+})();
+</script>
