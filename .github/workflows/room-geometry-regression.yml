@@ -21,7 +21,7 @@ jobs:
       - name: Install Playwright
         run: |
           npm init -y
-          npm install --no-save playwright
+          npm install --no-save playwright acorn
           npx playwright install --with-deps chromium
       - name: Start local server
         run: |
