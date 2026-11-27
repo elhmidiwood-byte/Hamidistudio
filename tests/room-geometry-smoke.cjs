@@ -25,7 +25,7 @@ const assert = require('node:assert/strict');
   const name=CAT[0][1][0],a=nu(name,TPL[name]),b=nu(name,TPL[name]);
   for(const u of [a,b]){u.w=100;u.h=210;u.d=60;u.q=1}
   S.tab='u';S.u=[a,b];S.sel=0;S.room={W:300,L:250,H:260,p:{'0:0':{wall:'back',x:0,z:0}},door:{wall:'back',width:90,height:210,offset:0}};rmSel='0:0';rmInit();
-  const doorOpening=rmCanPlace('0:0','back',0,0,0),wallBounds=rmCanPlace('0:0','back',250,0,0),ceilingBounds=rmCanPlace('0:0','back',100,60,0),cornerCollision=rmCanPlace('1:0','left',0,0,0),clearWall=rmCanPlace('1:0','right',120,0,0),swingBlocked=rmDoorBlocks('floor',0,0,120,180,true);
+  const doorOpening=rmCanPlace('0:0','back',0,0,0),wallBounds=rmCanPlace('0:0','back',250,0,0),ceilingBounds=rmCanPlace('0:0','back',100,60,0);\n  S.room={W:300,L:250,H:260,p:{'0:0':{wall:'back',x:0,z:0}}};rmSel='0:0';rmInit();\n  const cornerCollision=rmCanPlace('1:0','left',0,0,0),clearWall=rmCanPlace('1:0','right',120,0,0);S.room.door={wall:'back',width:90,height:210,offset:0};const swingBlocked=rmDoorBlocks('floor',0,0,120,180,true);
   S.u=[a];S.sel=0;S.room={W:300,L:250,H:260,p:{'0:0':{wall:'back',x:100,z:0}}};rmSel='0:0';rmInit();
   const geometryAudit=window.hwRoom3dState().items.map(item=>({key:item.key,w:item.w,h:item.h,d:item.d,invalid:item.invalid,placement:window.hwRoom3dPlacementDimensions(item.key)}));
   const oversized=nu(name,TPL[name]);oversized.w=320;oversized.h=210;oversized.d=60;oversized.q=1;S.u=[oversized];S.sel=0;S.room={W:150,L:150,H:220,p:{},door:{wall:'back',width:90,height:210,offset:0}};
