@@ -32,7 +32,7 @@ const assert = require('node:assert/strict');
   const geometryAudit=window.hwRoom3dState().items.map(item=>({key:item.key,w:item.w,h:item.h,d:item.d,invalid:item.invalid,placement:window.hwRoom3dPlacementDimensions(item.key)}));
   const oversized=nu(name,TPL[name]);oversized.w=320;oversized.h=210;oversized.d=60;oversized.q=1;S.u=[oversized];S.sel=0;S.room={W:150,L:150,H:220,p:{},door:{wall:'back',width:90,height:210,offset:0}};
   const oldAlert=window.alert;window.alert=()=>{};rmAutoBtn();window.alert=oldAlert;const placement=S.room.p['0:0'];
-  return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,swingBlocked,geometryAudit:geometryAudit.map(x=>({key:x.key,withinRoom:x.withinRoom,minY:x.minY,wallClearance:x.wallClearance,wall:x.wall})),autoUnplaced:!!placement?.overlap,autoCanPlace:placement&&!placement.overlap?rmCanPlace('0:0',placement.wall,placement.x,placement.z,0):false};
+  return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,swingBlocked,geometryAudit:geometryAudit.map(x=>({key:x.key,w:x.w,h:x.h,d:x.d,invalid:x.invalid,placement:x.placement?{w:x.placement.w,h:x.placement.h,d:x.placement.d}:null})),autoUnplaced:!!placement?.overlap,autoCanPlace:placement&&!placement.overlap?rmCanPlace('0:0',placement.wall,placement.x,placement.z,0):false};
  });
  console.log('ROOM_GEOMETRY_DEBUG '+JSON.stringify(result));
  console.log('ROOM_GEOMETRY_AUDIT_VALUES '+JSON.stringify(result));
