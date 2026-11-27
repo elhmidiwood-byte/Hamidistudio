@@ -479,6 +479,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const doorCollisionAudit=await page.evaluate(()=>{const old=S.room?.door;S.room.door={wall:'back',width:90,height:210,offset:40};const result={doorOpening:window.hwRoom3dDoorBlocks('back',50,0,100,210,false),clearWall:window.hwRoom3dDoorBlocks('back',150,0,100,210,false),doorSwing:window.hwRoom3dDoorBlocks('floor',50,10,60,60,true),clearFloor:window.hwRoom3dDoorBlocks('floor',200,100,60,60,true)};S.room.door=old;return result});
     if(!doorCollisionAudit.doorOpening||doorCollisionAudit.clearWall||!doorCollisionAudit.doorSwing||doorCollisionAudit.clearFloor)
       throw new Error('Room placement must block cabinets on the door opening and floor furniture in its swing clearance: '+JSON.stringify(doorCollisionAudit));
+    const autoDoorAudit=await page.evaluate(()=>{const oldDoor=S.room?.door,oldPositions=JSON.parse(JSON.stringify(S.room?.p||{}));S.room.door={wall:'back',width:90,height:210,offset:40};rmAutoBtn();const bad=(window.hwRoom3dState?.()?.items||[]).filter(item=>!item.floor&&item.wall==='back'&&item.x<130&&item.x+item.w>40&&item.y<210);S.room.door=oldDoor;S.room.p=oldPositions;rmUpdatePlacement();return bad.map(x=>({name:x.name,x:x.x,width:x.w,y:x.y}))});
+    if(autoDoorAudit.length)throw new Error('Automatic room arrangement must never place a cabinet in the door opening: '+JSON.stringify(autoDoorAudit));
     const originalViewport=page.viewportSize()||{width:1280,height:900};
     await page.setViewportSize({width:1280,height:900});
     await page.waitForTimeout(180);
