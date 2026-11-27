@@ -1,4 +1,11 @@
 const { chromium } = require('playwright');
+const fs = require('node:fs');
+const path = require('node:path');
+const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+assert(appSource.includes('const rmSafe=') && appSource.includes('${rmSafe(u.n)}') && appSource.includes('${rmSafe(x.u.n)}'), 'Unit names must be escaped before HTML rendering');
+assert(appSource.includes('hwFreeWoodGrain_') && appSource.includes('hw3dWoodGrain_') && !appSource.includes('id="hwWoodGrain"'), 'Repeated previews must use unique SVG wood-grain IDs');
+assert(appSource.includes('svg.onpointercancel=endDrag'), 'Room dragging must terminate on pointercancel');
+assert(!appSource.includes('function rmSetRoomColor(') && !appSource.includes('function rmAddUnit('), 'Unused room setters must be removed');
 (async () => {
   const browser = await chromium.launch({headless:true});
   const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
