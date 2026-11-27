@@ -4,6 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+assert(appSource.includes('function hwRepairSavedUnitArray()') && appSource.includes('if(hwRepairSavedUnitArray())sv();'), 'Every render must repair malformed unit state after archive/backup hydration and persist the corrected unit indexes');
 assert(appSource.includes('<html lang="ar" dir="rtl" data-theme="light">'), 'Hammidi Studio must keep its approved light interface even when the device uses dark mode');
 assert(!appSource.includes('new THREE.EdgesGeometry(geo)'), 'Room furniture should not draw a wireframe outline around every board');
 assert(appSource.includes('function rmStep(delta){') && appSource.includes('const d=rmDim(it),floor=d.floor,rot=+p.rot||0,limit='), 'Room placement step controls must preserve the selected unit rotation without an undefined variable');
@@ -245,6 +246,32 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(emptyLegacyRecoveryAudit.units!==0||!emptyLegacyRecoveryAudit.view||!emptyLegacyRecoveryAudit.room||!emptyLegacyRecoveryAudit.topbar||emptyLegacyRecoveryAudit.error)
       throw new Error('Empty project with legacy details-view state must recover to the design room workspace: '+JSON.stringify(emptyLegacyRecoveryAudit));
     console.log('EMPTY_DESIGN_LEGACY_RECOVERY_AUDIT '+JSON.stringify(emptyLegacyRecoveryAudit));
+    // Archived/imported projects can be hydrated after startup; repair malformed arrays before any renderer reads U().ty.
+    const malformedRecoveryAudit=await page.evaluate(()=>{
+      const original={u:S.u,sel:S.sel,room:S.room,tab:S.tab};
+      const name='وحدة أرضية ضلفتين',first=nu(name,TPL[name]),last=nu(name,TPL[name]);
+      first.w=91;last.w=107;
+      S.u=[first,null,undefined,last];S.sel=3;S.tab='u';
+      S.room={W:400,L:300,H:270,view:false,uiStep:'room',p:{
+        '0:0':{wall:'back',x:10,z:0},
+        '3:0':{wall:'back',x:150,z:0}
+      },editKey:'3:0'};
+      r();
+      const result={
+        count:S.u.length,
+        selected:S.sel,
+        selectedIsLast:U()===last,
+        selectedWidth:U()?.w,
+        placementKeys:Object.keys(S.room.p||{}).sort(),
+        editKey:S.room.editKey,
+        alert:document.querySelector('#m [role="alert"]')?.innerText||''
+      };
+      S.u=original.u;S.sel=original.sel;S.room=original.room;S.tab=original.tab;sv();r();
+      return result;
+    });
+    if(malformedRecoveryAudit.count!==2||malformedRecoveryAudit.selected!==1||!malformedRecoveryAudit.selectedIsLast||malformedRecoveryAudit.selectedWidth!==107||JSON.stringify(malformedRecoveryAudit.placementKeys)!==JSON.stringify(['0:0','1:0'])||malformedRecoveryAudit.editKey!=='1:0'||malformedRecoveryAudit.alert)
+      throw new Error('Malformed archived/imported unit arrays must be repaired without losing valid units or shifting their room placements: '+JSON.stringify(malformedRecoveryAudit));
+    console.log('MALFORMED_ARCHIVE_UNIT_RECOVERY_AUDIT '+JSON.stringify(malformedRecoveryAudit));
     // Reload after simulating the persisted legacy state so later wizard tests start from a clean page lifecycle.
     await page.reload({waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&!!document.querySelector('#pv [data-room-scene]')&&!!document.querySelector('.hw-design-topbar'),null,{timeout:15000});
