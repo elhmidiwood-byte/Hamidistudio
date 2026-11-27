@@ -4478,3 +4478,15 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  window.rmPanelHTML=function(){return base.apply(this,arguments).replace(/hw-rm-add-main/g,'hw-rm-add-trigger')};
 })();
 </script>
+<script id="HW_ROOM_ADD_TRIGGER_DOM_REPAIR">
+(function(){
+ function apply(){
+  document.querySelectorAll('#pv .hw-room-panel .hw-rm-add-main').forEach(b=>b.classList.replace('hw-rm-add-main','hw-rm-add-trigger'));
+ }
+ apply();
+ if(document.documentElement&&!window.__HW_ROOM_ADD_TRIGGER_DOM_REPAIR){
+  window.__HW_ROOM_ADD_TRIGGER_DOM_REPAIR=true;
+  new MutationObserver(apply).observe(document.documentElement,{childList:true,subtree:true});
+ }
+})();
+</script>
