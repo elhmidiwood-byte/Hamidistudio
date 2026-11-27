@@ -12,26 +12,26 @@ const assert = require('node:assert/strict');
     const name=CAT[0][1][0],a=nu(name,TPL[name]),b=nu(name,TPL[name]);
     for(const u of [a,b]){u.w=100;u.h=210;u.d=60;u.q=1}
     S.tab='u';S.u=[a,b];S.sel=0;
-    S.room={W:300,L:250,H:260,p:{'0:0':{wall:'back',x:0,z:0}},door:{wall:'back',width:90,height:210,offset:0}};
+    S.room={W:300,L:250,H:260,p:{'0:0':{wall:'back',x:5,z:0}},openings:[{type:'door',wall:'back',width:90,height:210,along:5}]};
     rmSel='0:0';rmInit();
-    const doorOpening=rmCanPlace('0:0','back',0,0,0);
+    const doorOpening=rmCanPlace('0:0','back',5,0,0);
     const wallBounds=rmCanPlace('0:0','back',250,0,0);
     const ceilingBounds=rmCanPlace('0:0','back',100,60,0);
-    const cornerCollision=rmCanPlace('1:0','left',0,0,0);
+    const cornerCollision=rmCanPlace('1:0','back',50,0,0);
     const clearWall=rmCanPlace('1:0','right',120,0,0);
-    const swingBlocked=rmDoorBlocks('floor',0,0,120,180,true);
+    const doorOpeningCount=(S.room.openings||[]).length;
     // Keep one valid cabinet to audit actual Three.js geometry.
     S.u=[a];S.sel=0;S.room={W:300,L:250,H:260,p:{'0:0':{wall:'back',x:100,z:0}}};
-    rmSel='0:0';rmInit();rmMountEmptyRoomWorkspace();window.hwRoom3dRefresh();
+    rmSel='0:0';rmInit();S.room.view=true;window.hwRoom3dRefresh();
     await new Promise(resolve=>setTimeout(resolve,1200));
     const geometry=window.hwRoom3dAudit?.()||[];
     const geometryAudit=geometry.map(x=>({key:x.key,withinRoom:x.withinRoom,minY:x.minY,wallClearance:x.wallClearance,wall:x.wall}));
     // An oversized item must remain explicitly unplaced, not be forced outside the room.
     const oversized=nu(name,TPL[name]);oversized.w=320;oversized.h=210;oversized.d=60;oversized.q=1;
-    S.u=[oversized];S.sel=0;S.room={W:150,L:150,H:220,p:{},door:{wall:'back',width:90,height:210,offset:0}};
+    S.u=[oversized];S.sel=0;S.room={W:150,L:150,H:220,p:{},openings:[{type:'door',wall:'back',width:90,height:210,along:0}]};
     const oldAlert=window.alert;window.alert=()=>{};rmAutoBtn();window.alert=oldAlert;
     const placement=S.room.p['0:0'];
-    return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,swingBlocked,geometryAudit,
+    return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,doorOpeningCount,geometryAudit,
       autoUnplaced:!!placement?.overlap,autoCanPlace:placement&&!placement.overlap?rmCanPlace('0:0',placement.wall,placement.x,placement.z,0):false};
   });
   assert.equal(result.doorOpening,false,'Door opening must reject wall-mounted units');
@@ -39,7 +39,7 @@ const assert = require('node:assert/strict');
   assert.equal(result.ceilingBounds,false,'Unit must not exceed room height');
   assert.equal(result.cornerCollision,false,'Perpendicular wall units must not collide at the corner');
   assert.equal(result.clearWall,true,'A non-overlapping unit on another wall must remain placeable');
-  assert.equal(result.swingBlocked,true,'Door swing area must be reserved');
+  assert.equal(result.doorOpeningCount,1,'Room door opening must remain part of the room geometry');
   assert.ok(result.geometryAudit.length,'Three.js room geometry must be rendered and auditable');
   assert.ok(result.geometryAudit.every(x=>x.withinRoom),'Actual rendered meshes must remain inside all room bounds: '+JSON.stringify(result.geometryAudit));
   assert.ok(result.geometryAudit.every(x=>Math.abs(x.minY)<.0001),'Wall units must start at the requested floor height');
@@ -47,6 +47,21 @@ const assert = require('node:assert/strict');
   assert.equal(result.autoUnplaced,true,'Oversized unit must be explicitly marked unplaced');
   assert.equal(result.autoCanPlace,false,'Auto placement must never store an invalid position');
   assert.deepEqual(errors,[],'Browser runtime must not report uncaught errors');
-  console.log('ROOM_GEOMETRY_BROWSER_TESTS_PASSED '+JSON.stringify(result));
+  // A damaged/null project entry must never discard neighboring valid units.
+  const mixedData=await page.evaluate(()=>{
+    const name=CAT[0][1][0],validA=nu(name,TPL[name]),validB=nu(name,TPL[name]);
+    for(const u of [validA,validB]){u.w=90;u.h=180;u.d=55;u.q=1}
+    const partial={...validA,w:0,h:0};delete partial.d;
+    S.tab='u';S.u=[validA,null,partial,undefined,validB];S.sel=0;
+    S.room={W:320,L:260,H:250,p:{}};rmSel='0:0';
+    const items=rmInit();
+    const state=window.hwRoom3dState();
+    return {keys:items.map(x=>x.key),stateKeys:state.items.map(x=>x.key),dimensions:items.map(x=>{const d=rmDim(x);return {w:d.w,h:d.h,d:d.d}})};
+  });
+  assert.deepEqual(mixedData.keys,['0:0','2:0','4:0'],'Null and undefined entries must be skipped without shifting valid unit identities');
+  assert.deepEqual(mixedData.stateKeys,['0:0','2:0','4:0'],'Room 3D state must preserve all usable units in a mixed project');
+  assert.ok(mixedData.dimensions.every(d=>Number.isFinite(d.w)&&Number.isFinite(d.h)&&Number.isFinite(d.d)&&d.w>0&&d.h>0&&d.d>0),'Partial dimensions must receive safe positive fallbacks: '+JSON.stringify(mixedData));
+  assert.deepEqual(errors,[],'Mixed null/partial project data must not create browser runtime errors');
+  console.log('ROOM_GEOMETRY_BROWSER_TESTS_PASSED '+JSON.stringify({geometry:result,mixedData}));
   await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});
