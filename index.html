@@ -500,8 +500,8 @@ let hwArchiveAutoSaveTimer=null;
 let showDoors=true;
 var S={mats:[{id:1,n:'كونتر ميلامين',t:18,L:244,W:122,price:1500,k:'b'},{id:2,n:'فايبر ميلامين',t:18,L:244,W:122,price:1500,k:'b'},{id:3,n:'فايبر PVC لامع',t:18,L:244,W:122,price:1500,k:'b'},{id:4,n:'HPL',t:18,L:244,W:122,price:1500,k:'b'},{id:5,n:'MDF',t:18,L:244,W:122,price:1500,k:'b'},{id:6,n:'خشب طبيعي',t:18,L:244,W:122,price:1500,k:'b'},{id:8,n:'خشب زان',t:18,L:244,W:122,price:1500,k:'b'},{id:9,n:'خشب موسكي',t:18,L:244,W:122,price:1500,k:'b'},{id:10,n:'MDF للدهان (دوكو)',t:18,L:244,W:122,price:1500,k:'b'},{id:11,n:'كونتر سادة حور',t:18,L:244,W:122,price:1500,k:'b',pt:1},{id:12,n:'فايبر سادة حور',t:18,L:244,W:122,price:1500,k:'b',pt:1},{id:7,n:'لوح ظهر',t:5,L:244,W:122,price:500,k:'k'}],acc:[{id:1,n:'مفصلة (فراشة)',price:0,rule:'h'},{id:2,n:'مقبض',price:0,rule:'g'},{id:3,n:'مجرى درج (زوج)',price:0,rule:'s'},{id:4,n:'رجل',price:0,rule:'m'},{id:6,n:'مرتبة (سرير)',price:0,rule:'m'},{id:5,n:'مسامير ووصلات',price:0,rule:'u'}],p:{...DEF},u:[],sel:0,tab:'u',plan:0,cust:0,cl:'',clPhone:'',qn:'1',vd:15};
 try{const s=JSON.parse(localStorage.getItem('hw5_preview')||'null');if(s)S={...S,...s,p:{...DEF,...s.p}}}catch(e){}
-/* Recover malformed legacy unit arrays without discarding valid saved units. */
-(function hwRepairSavedUnitArray(){
+/* Repair unit identities whenever a project is hydrated, including archived and imported projects. */
+function hwRepairSavedUnitArray(){
  const old=Array.isArray(S.u)?S.u:[];
  const valid=[],indexMap=new Map();
  old.forEach((unit,oldIndex)=>{
@@ -510,8 +510,10 @@ try{const s=JSON.parse(localStorage.getItem('hw5_preview')||'null');if(s)S={...S
    valid.push(unit);
   }
  });
- if(valid.length!==old.length||!Array.isArray(S.u)){
-  const placements=S.room&&S.room.p&&typeof S.room.p==='object'?S.room.p:{};
+ let changed=valid.length!==old.length||!Array.isArray(S.u);
+ if(changed){
+  const room=S.room&&typeof S.room==='object'&&!Array.isArray(S.room)?S.room:(S.room={});
+  const placements=room.p&&typeof room.p==='object'&&!Array.isArray(room.p)?room.p:{};
   const repaired={};
   Object.entries(placements).forEach(([key,value])=>{
    const match=String(key).match(/^(\d+):(\d+)$/);
@@ -519,17 +521,27 @@ try{const s=JSON.parse(localStorage.getItem('hw5_preview')||'null');if(s)S={...S
    const nextIndex=indexMap.get(Number(match[1]));
    if(nextIndex!==undefined)repaired[nextIndex+':'+match[2]]=value;
   });
-  if(S.room){S.room.p=repaired;
-   const edit=String(S.room.editKey||'').match(/^(\d+):(\d+)$/);
-   if(edit){const nextIndex=indexMap.get(Number(edit[1]));S.room.editKey=nextIndex===undefined?null:nextIndex+':'+edit[2]}
+  room.p=repaired;
+  const edit=String(room.editKey||'').match(/^(\d+):(\d+)$/);
+  if(edit){
+   const nextIndex=indexMap.get(Number(edit[1]));
+   room.editKey=nextIndex===undefined?null:nextIndex+':'+edit[2];
   }
   const selected=indexMap.get(Number(S.sel));
   S.sel=selected===undefined?0:selected;
   S.u=valid;
  }
-})();
-if(!Array.isArray(S.u))S.u=[];
-if(!Number.isInteger(Number(S.sel))||Number(S.sel)<0||Number(S.sel)>=S.u.length)S.sel=0;
+ if(!Array.isArray(S.u)){S.u=[];changed=true}
+ if(!Number.isInteger(Number(S.sel))||Number(S.sel)<0||Number(S.sel)>=S.u.length){
+  if(Number(S.sel)!==0)changed=true;
+  S.sel=0;
+ }
+ if(S.room&&typeof S.room==='object'&&!Array.isArray(S.room)&&(!S.room.p||typeof S.room.p!=='object'||Array.isArray(S.room.p))){
+  S.room.p={};changed=true;
+ }
+ return changed;
+}
+hwRepairSavedUnitArray();
 showDoors=S.hwShowDoors!==false;
 const sv=()=>{try{localStorage.setItem('hw5_preview',JSON.stringify(S))}catch(e){};try{hwArchiveQueueSave()}catch(e){}};
 function hwPriceBookSave(){try{localStorage.setItem('hw_device_pricebook_v1',JSON.stringify({mats:hwArchiveClone(S.mats||[]),acc:hwArchiveClone(S.acc||[]),p:hwArchiveClone(S.p||DEF),updatedAt:new Date().toISOString()}))}catch(e){}}
@@ -709,8 +721,8 @@ door:(u,P,t)=>{const W=+u.w||90,H=+u.h||210,fw=+u.d||10,ft=(+u.ft||1.5)*2.54,lt=
  if(cf){P('تجليد حلق (جنب)',H+ft,fc,2,'c',0,0,cf.id,cf.t/10);P('تجليد حلق (عتب)',W,fc,1,'c',0,0,cf.id,cf.t/10)}
  if(cd)P('تجليد ضلفة',lh,lw,(+u.cs===1?1:2),'c',0,0,cd.id,cd.t/10);
  return P.o}};
-const DF=u=>{const T=TY[u.ty];return T?fl('w',T.lab.w)+fl('h',T.lab.h)+fl('d',T.lab.d):fl('w','العرض سم')+fl('h','الارتفاع سم')+fl('d','العمق سم')};
-const CF=u=>{if(u.ty==='free'||u.tree)return'';const T=TY[u.ty];if(T)return T.ex.map(x=>fl(x[0],x[1])).join('');
+const DF=u=>{if(!u||typeof u!=='object')return'';if(hwUnknownUnitType(u))return'<p class="er">نوع الوحدة غير معروف؛ لا يمكن تعديل أبعادها قبل اختيار قالب صحيح.</p>';const T=TY[u.ty];return T?fl('w',T.lab.w)+fl('h',T.lab.h)+fl('d',T.lab.d):fl('w','العرض سم')+fl('h','الارتفاع سم')+fl('d','العمق سم')};
+const CF=u=>{if(!u||typeof u!=='object')return'';if(hwUnknownUnitType(u))return'<p class="er">نوع الوحدة غير معروف؛ لن يتم إنشاء تقسيم افتراضي.</p>';if(u.ty==='free'||u.tree)return'';const T=TY[u.ty];if(T)return T.ex.map(x=>fl(x[0],x[1])).join('');
  return fl('doors','عدد الضلف')+`<label>نوع الضلف<select onchange="upd('sd',this.value);r()"><option value="0" ${+u.sd?'':'selected'}>مفصلي (فراشة)</option><option value="1" ${+u.sd?'selected':''}>سحاب</option></select></label>`+fl('divs','عدد القوائم الرأسية (فواصل)')+fl('shelves','عدد الأرفف (في كل خانة)')+fl('drawers','عدد الأدراج')+fl('dh','ارتفاع الدرج سم (0 = '+S.p.dh+')')+fl('pl','ارتفاع الوزرة سم (0 = بدون)')+apForm(u)};
 function pvX(u){const w=u.w,h=u.h,d=u.d,T=u.ty,t=MT(u.bm,'b').t/10,sh=u.sh||25,lg=u.lg||12,fh=u.fh==null?35:+u.fh,dr=u.drawers||0,sv_=u.shelves||0,tt=Math.max(t,3),mir=T=='desk'?Math.max(+u.mir||0,0):0;let F,Sd,Tp,B=w+2*t,HH=h;
  if(T=='bed'){const my=h-lg-sh-22,pw=Math.min(B*.42,60);
@@ -735,9 +747,11 @@ function pvX(u){const w=u.w,h=u.h,d=u.d,T=u.ty,t=MT(u.bm,'b').t/10,sh=u.sh||25,l
  const vw=(a,tt2,H)=>{const W=Math.max(...a.map(q=>q[0]+q[2])),fs=Math.max(W,H)/26,m=fs*3.6;return `<div><b>${tt2}</b><svg viewBox="${-m} ${-fs} ${W+2*m} ${H+fs*4.6}" style="width:100%;max-height:300px">${a.filter(q=>q[2]>0&&q[3]>0).map(q=>`<rect x="${q[0]}" y="${q[1]}" width="${Math.max(q[2],0)}" height="${Math.max(q[3],0)}" rx="${q[4]==3?Math.min(q[2],q[3])/2.2:q[4]==1?2:0}" fill="${C[q[4]||0]}" stroke="#3b2a0c" stroke-width="1.1" vector-effect="non-scaling-stroke"/>`).join('')}<text x="${W/2}" y="${H+fs*2}" font-size="${fs}" text-anchor="middle" fill="#8a6d1f">${f1(W)} سم</text></svg></div>`};
  return `<div class="drw">${vw(F,'الواجهة',HH)}${vw(Sd,'جانبي',HH)}${vw(Tp,'علوي',T=='bed'?d+10:d)}</div>`}
 const COUNT_FIELDS=new Set(['q','doors','drawers','shelves','divs','sl','mr']);
-function gen(u,i){if(u&&typeof u==='object'){COUNT_FIELDS.forEach(k=>{const n=Number(u[k]);u[k]=Math.max(k==='q'?1:0,Math.floor(Number.isFinite(n)?n:(k==='q'?1:0)))});['w','h','d'].forEach(k=>{if(u[k]!=null){const n=Number(u[k]);u[k]=Number.isFinite(n)&&n>0?Math.max(10,n):10}})}const o=[],t=MT(u.bm,'b').t/10,dh=DH(u),dz=(u.drawers||0)*dh,bodyH=Math.max(10,+u.h-Math.max(0,+u.pl||0));
+const hwUnknownUnitType=u=>!!(u&&typeof u==='object'&&u.ty&&!Object.prototype.hasOwnProperty.call(TY,u.ty)&&!Object.prototype.hasOwnProperty.call(GX,u.ty)&&u.ty!=='door');
+const hwUnknownUnitTypes=()=> (Array.isArray(S.u)?S.u:[]).map((u,i)=>({u,i})).filter(x=>!x.u||typeof x.u!=='object'||Array.isArray(x.u)||hwUnknownUnitType(x.u));
+function gen(u,i){if(!u||typeof u!=='object'||Array.isArray(u)||hwUnknownUnitType(u))return[];if(u&&typeof u==='object'){COUNT_FIELDS.forEach(k=>{const n=Number(u[k]);u[k]=Math.max(k==='q'?1:0,Math.floor(Number.isFinite(n)?n:(k==='q'?1:0)))});['w','h','d'].forEach(k=>{if(u[k]!=null){const n=Number(u[k]);u[k]=Number.isFinite(n)&&n>0?Math.max(10,n):10}})}const o=[],t=MT(u.bm,'b').t/10,dh=DH(u),dz=(u.drawers||0)*dh,bodyH=Math.max(10,+u.h-Math.max(0,+u.pl||0));
  const P=(n,a,b,q,m,ea,eb,mid,th)=>{if(q>0&&a>0&&b>0)o.push({u:i,n,l:Math.max(a,b),w:Math.min(a,b),grainAlongL:a>=b,q:q*u.q,m,mid:mid||MT(m==='b'?u.bm:u.km,m).id,E:ea*a+eb*b,th})};
- P.o=o;if(u.tree&&GX.free)return GX.free(u,P,t);if(u.ty&&GX[u.ty])return GX[u.ty](u,P,t);
+ P.o=o;if(u.tree&&GX.free)return GX.free(u,P,t);if(u.ty&&Object.prototype.hasOwnProperty.call(GX,u.ty))return GX[u.ty](u,P,t);
  const dv=Math.max(0,Math.round(+u.divs||0)),iw=u.w-2*t,pl=Math.max(0,+u.pl||0),hh=u.h-pl,fm=fmid(u),ap=apInfo(u),bw=(iw-dv*t)/(dv+1)-.2;
   P('جنب',bodyH,u.d,2,'b',1,0);
   const topQty=(ap&&ap.floor&&dv==0)?1:2,bodyBoard=MT(u.bm,'b'),usableBoardLength=bodyBoard.L-2*S.p.trim;
@@ -812,7 +826,7 @@ const U=()=>S.u[S.sel];
 function upd(k,v){const u=U();if(k==='handle'){u.handle=['normal','builtin','none'].includes(v)?v:'normal';u.ao=u.ao||{};S.acc.filter(a=>a.rule==='g'||a.rule==='bi').forEach(a=>{u.ao[a.id]=null})}else{const n=Number(v);if(k==='n')u[k]=v;else if(Number.isFinite(n)){if(COUNT_FIELDS.has(k))u[k]=Math.max(k==='q'?1:0,Math.floor(n));else if(['w','h','d'].includes(k))u[k]=Math.max(10,n);else u[k]=Math.max(0,n)}else u[k]=k==='q'?1:0}sv();rp()}
 function setP(k,v){const n=Number(v);S.p[k]=k==='first'?v:(Number.isFinite(n)?(k==='mg'?n:Math.max(0,n)):0);hwPriceBookPatch('p',null,k);sv();r()}
 const fl=(k,l,min)=>`<label>${l}<input type="number" min="${COUNT_FIELDS.has(k)?(k==='q'?1:0):(['w','h','d'].includes(k)?10:0)}" step="${COUNT_FIELDS.has(k)?1:'any'}" value="${U()[k]??''}" oninput="upd('${k}',this.value)"></label>`;
-function prev(u){if(u.ty==='door')return pvDoor(u);if(u.ty==='corner')return pvC(u);if(TY[u.ty])return pvX(u);
+function prev(u){if(!u||typeof u!=='object')return'<div class="cd wb"><b class="er">بيانات الوحدة غير صالحة</b></div>';if(hwUnknownUnitType(u))return'<div class="cd wb"><b class="er">نوع الوحدة غير معروف</b><p>لن يتم عرض شكل افتراضي أو احتساب قطع قبل اختيار قالب صحيح.</p></div>';if(u.ty==='door')return pvDoor(u);if(u.ty==='corner')return pvC(u);if(TY[u.ty])return pvX(u);
  const bm=MT(u.bm,'b'),km=MT(u.km,'k'),W=u.w,H=u.h,D=u.d,t=bm.t/10,kt=km.t/10,dh=DH(u),dz=(u.drawers||0)*dh,PL=Math.max(0,+u.pl||0),top=H-dz-PL,fs=Math.max(W,H,D)/26,m=fs*3.6,V='vector-effect="non-scaling-stroke"',dv=Math.max(0,Math.round(+u.divs||0)),sl=+u.sd;
  const R=(x,y,w,h,fl,sw,st)=>`<rect x="${x}" y="${y}" width="${Math.max(w,0)}" height="${Math.max(h,0)}" fill="${fl}" stroke="${st||'#5b3f17'}" stroke-width="${sw||1.2}" ${V}/>`;
  const dim=(x1,y1,x2,y2,tx,v)=>`<g stroke="#8a6d1f" stroke-width="1" ${V}><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><text ${v?`transform="translate(${x1-fs*.5} ${(y1+y2)/2}) rotate(-90)"`:`x="${(x1+x2)/2}" y="${y1+fs*1.3}"`} font-size="${fs}" text-anchor="middle" fill="#8a6d1f" stroke="none">${tx}</text></g>`;
@@ -984,6 +998,7 @@ function tCut(){
  ${manual?`<div class="g" style="margin-top:9px"><label>الخامة ومقاس اللوح<select onchange="cutSetMat(this.value)">${mats.map(m=>`<option value="${m.id}" ${chosen&&chosen.id===m.id?'selected':''}>${m.n} — ${m.L}×${m.W} سم</option>`).join('')}</select></label><div class="mu" style="align-self:end">العروق تُحفظ تلقائيًا مع طول اللوح دون اختيار اتجاه يدوي. سُمك المنشار ${f1(S.p.kerf)} سم — هامش الحافة ${f1(S.p.trim)} سم</div></div>
  <div class="w" style="margin-top:8px"><table><thead><tr><th>العرض سم</th><th>الارتفاع سم</th><th>العدد</th><th></th></tr></thead><tbody>${S.cutManual.map((row,i)=>`<tr><td><input type="number" min="0" step="0.1" placeholder="عرض" value="${row.width??''}" oninput="cutSetRow(${i},'width',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();cutAddRow()}"></td><td><input type="number" min="0" step="0.1" placeholder="ارتفاع" value="${row.height??''}" oninput="cutSetRow(${i},'height',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();cutAddRow()}"></td><td><input type="number" min="1" step="1" value="${row.qty??1}" oninput="cutSetRow(${i},'qty',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();cutAddRow()}"></td><td><button class="chip" type="button" onclick="cutRemoveRow(${i})">×</button></td></tr>`).join('')}</tbody></table></div><button class="chip" type="button" onclick="cutAddRow()">+ إضافة سطر</button>`: `<p class="mu">هيتم سحب كل القطع والخامات ومقاسات الألواح من الوحدات المصممة تلقائيًا، وتجميع كل خامة في خطة تقطيع مستقلة.</p><div class="mu">سُمك المنشار ${f1(S.p.kerf)} سم — هامش الحافة ${f1(S.p.trim)} سم</div>`}
  <div class="row" style="margin-top:10px"><button class="b g2" type="button" onclick="cutCalculate()">احسب التقطيع</button><button class="b" type="button" onclick="window.print()">حفظ PDF / طباعة</button></div></div>`;
+ const invalidUnits=hwUnknownUnitTypes();if(!manual&&invalidUnits.length)return h+`<div class="cd wb"><b class="er">لا يمكن حساب التقطيع تلقائيًا</b><p>توجد وحدات بنوع غير معروف: ${invalidUnits.map(x=>x.u?.n||('الوحدة '+(x.i+1))).join('، ')}. اختر قالبًا صحيحًا أو احذف الوحدة قبل حساب القطع.</p></div>`;
  if(!S.cutCalculated)return h+`<div class="cd"><p class="mu">${manual?'أدخل مقاسات القطع ثم اضغط «احسب التقطيع». اضغط Enter في آخر خانة لإضافة سطر جديد.':'اضغط «احسب التقطيع» لعرض توزيع القطع على الألواح.'}</p></div>`;
  const results=manual?(S.cutOutput||cutBuildResults()):cutBuildResults();if(!manual)S.cutOutput=results;
  if(!results.length)return h+`<div class="cd"><p class="er">${manual?'مفيش قطع بمقاسات صحيحة. راجع العرض والارتفاع والعدد.':'لا توجد قطع ناتجة من تصميم الوحدات حتى الآن.'}</p></div>`;
@@ -996,7 +1011,8 @@ function tCut(){
 }
 function tCost(){const c=calc(),p=S.p,today=new Date().toISOString().slice(0,10);
  const K=(a,b,t)=>`<div class="k ${t||''}"><span>${a}</span><span>${b}</span></div>`;
- let h=`<div class="cd np"><div class="row"><button class="chip ${S.cust?'':'on'}" onclick="S.cust=0;sv();r()">عرض داخلي (تكلفة وربح)</button><button class="chip ${S.cust?'on':''}" onclick="S.cust=1;sv();r()">عرض للعميل</button><button class="b g2" ${S.cust&&c.unfitCount>0?'disabled title="التقطيع غير مكتمل؛ لا يمكن طباعة عرض سعر"':''} onclick="window.print()">طباعة / PDF</button></div><div class="g"><label>اسم العميل<input value="${S.cl||''}" oninput="S.cl=this.value;sv()"></label><label>موبايل العميل<input type="tel" value="${S.clPhone||''}" oninput="S.clPhone=this.value;sv()"></label><label>رقم العرض<input value="${S.qn}" oninput="S.qn=this.value;sv()"></label><label>صلاحية العرض (يوم)<input type="number" value="${S.vd}" oninput="S.vd=+this.value;sv()"></label></div></div>`+warnBox(c);
+ let h=`<div class="cd np"><div class="row"><button class="chip ${S.cust?'':'on'}" onclick="S.cust=0;sv();r()">عرض داخلي (تكلفة وربح)</button><button class="chip ${S.cust?'on':''}" onclick="S.cust=1;sv();r()">عرض للعميل</button><button class="b g2" ${(c.invalidUnitCount>0||(S.cust&&c.unfitCount>0))?'disabled title="التقطيع أو بيانات الوحدات غير مكتملة؛ لا يمكن طباعة عرض سعر"':''} onclick="window.print()">طباعة / PDF</button></div><div class="g"><label>اسم العميل<input value="${S.cl||''}" oninput="S.cl=this.value;sv()"></label><label>موبايل العميل<input type="tel" value="${S.clPhone||''}" oninput="S.clPhone=this.value;sv()"></label><label>رقم العرض<input value="${S.qn}" oninput="S.qn=this.value;sv()"></label><label>صلاحية العرض (يوم)<input type="number" value="${S.vd}" oninput="S.vd=+this.value;sv()"></label></div></div>`+warnBox(c);
+ if(c.invalidUnitCount>0)return h+`<div class="cd wb"><b class="er">لا يمكن اعتماد التكلفة</b><p>يوجد ${c.invalidUnitCount} وحدة بنوع غير معروف. لن يتم إصدار تكلفة أو سعر نهائي حتى اختيار قالب صحيح لهذه الوحدات.</p><ul>${c.invalidUnits.map(x=>'<li>'+String(x.u?.n||('الوحدة '+(x.i+1)))+' — '+String(x.u?.ty||'نوع غير محدد')+'</li>').join('')}</ul></div>`;
  if(S.cust&&c.unfitCount>0)return h+`<div class="cd wb"><b class="er">لا يمكن إصدار عرض سعر نهائي</b><p>خطة التقطيع غير مكتملة: يوجد ${c.unfitCount} قطعة لم يتم توزيعها على الألواح. لن نعرض سعرًا للعميل قبل حل القطع غير الموزعة وإعادة حساب التكلفة.</p></div>`;
  if(!S.cust&&c.unfitCount>0)h+=`<div class="cd wb"><b class="er">التكلفة الحالية تقديرية وغير مكتملة</b><p>عدد القطع غير الموزعة: ${c.unfitCount}. تكلفة الألواح والبيع لا تُعتمد كرقم نهائي قبل حلها.</p></div>`;
  if(S.cust){h+=`<div class="cd">${brandQ()}<div class="k"><span>العميل: ${S.cl||'—'}</span><span>الموبايل: ${S.clPhone||'—'}</span><span>رقم ${S.qn} — ${today}</span></div><div class="w"><table><tr><th>الوحدة</th><th>المقاس (عرض×ارتفاع×عمق)</th><th>الكمية</th><th>السعر</th></tr>${c.rows.map(x=>`<tr><td>${x.u.n}</td><td>${x.u.w}×${x.u.h}×${x.u.d}</td><td>${x.u.q}</td><td>${f(x.sell)} ج</td></tr>`).join('')}</table></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:10px 0">${c.rows.map(x=>`<div style="break-inside:avoid;text-align:center;border:1px solid var(--bd);border-radius:10px;padding:8px"><b>${x.u.n}</b>${qprev(x.u)}<div class="mu">${x.u.w}×${x.u.h}×${x.u.d} سم${gcnt(x.u)?' — ضلف زجاج بإطار ألومنيوم: '+gcnt(x.u):''}${apInfo(x.u)?' — بيها مكان '+apInfo(x.u).n:''}</div></div>`).join('')}</div>${c.mats.length?`<div class="cd"><b>الخامات المستخدمة ومواصفاتها</b>${c.mats.map(x=>`<p><b>${x.mt.n}:</b> ${x.mt.desc||'حسب المواصفات والمقاسات الموضحة في العرض'}</p>`).join('')}</div>`:''}${K('الإجمالي',f(c.sell)+' جنيه','t')}<p class="mu">العرض ساري لمدة ${S.vd} يوم من تاريخه.</p></div>`;return h}
@@ -1255,10 +1271,10 @@ function ordAuto(){
 const ordLink=()=>calc().unfitCount>0?'#':'https://wa.me/'+WA_NO+'?text='+encodeURIComponent(S.ord||ordAuto());
 function ordSet(v){S.ord=v;sv();const a=document.getElementById('ordA');if(a)a.href=ordLink()}
 function ordReset(){S.ord='';sv();r()}
-function tOrder(){const blocked=calc().unfitCount>0,t=(blocked?ordAuto():(S.ord||ordAuto())).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function tOrder(){const orderCheck=calc(),blocked=orderCheck.unfitCount>0||orderCheck.invalidUnitCount>0,t=(blocked?ordAuto():(S.ord||ordAuto())).replace(/&/g,'&amp;').replace(/</g,'&lt;');
  return `<div class="cd"><h3>طلب خامات من الحميدي</h3>
  <div class="mu" style="margin-bottom:8px">الطلب متكتب تلقائي من حسابات مشروعك الحالي. عدّل فيه زي ما تحب (زوّد أو شيل أي خامة) وبعدين اضغط الزرار.</div>
- ${blocked?'<div class="cd wb"><b class="er">الإرسال متوقف</b><p>يوجد قطع غير موزعة على الألواح. لا يمكن إرسال طلب خامات تلقائي أو استخدام رسالة قديمة قبل اكتمال التقطيع.</p></div>':''}
+ ${blocked?'<div class="cd wb"><b class="er">الإرسال متوقف</b><p>يوجد قطع غير موزعة أو وحدات بنوع غير معروف. صحّح بيانات الوحدات واكمل التقطيع قبل إرسال طلب الخامات.</p></div>':''}
  <label>الرسالة<textarea rows="12" style="font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:#fff;color:var(--tx);width:100%" oninput="ordSet(this.value)" ${blocked?'readonly':''}>${t}</textarea></label>
  <div class="row np" style="margin-top:10px">${blocked?'<span class="mu">حل القطع غير الموزعة أولاً لإتاحة الإرسال</span>':'<a id="ordA" style="text-decoration:none;padding:10px 16px;border-radius:8px;display:inline-block;font-weight:700;color:#111;border:1px solid #d4af37;background:linear-gradient(135deg,#f3dc8a,#b8902f 55%,#8a6a16)" href="${ordLink()}" target="_blank" rel="noopener">إرسال الطلب للحميدي على واتساب (01013495803)</a>'}<button class="b" onclick="ordReset()">تعبئة تلقائية من جديد</button></div></div>`}
 
@@ -1298,12 +1314,12 @@ function extra(u,i){
   if(al>0){const m=al*(1+(+p.aw||0)/100);if(am)ln(pre('قطاع',am.n),m,'متر',m*am.price,1);else ln('قطاع ألومنيوم (ضيف خامة من تبويب الخامات)',m,'متر',0,1)}
   return tot()}
 const calc0=calc;
-calc=function(){const c=calc0(),p=S.p,G={};
- c.rows.forEach((r,i)=>{r.ex=extra(r.u,i);r.cost+=r.ex.t;r.sell=r.cost*(1+p.mg/100);r.ex.L.forEach(x=>{const g=G[x.key]||(G[x.key]={key:x.key,qty:0,unit:x.unit,cost:0,ord:x.ord});g.qty+=x.qty;g.cost+=x.cost})});
+calc=function(){if(hwRepairSavedUnitArray())sv();const c=calc0(),p=S.p,G={},invalidUnits=hwUnknownUnitTypes();c.invalidUnits=invalidUnits;c.invalidUnitCount=invalidUnits.length;
+ c.rows.forEach((r,i)=>{if(hwUnknownUnitType(r.u)){r.ex={L:[],t:0};return}r.ex=extra(r.u,i);r.cost+=r.ex.t;r.sell=r.cost*(1+p.mg/100);r.ex.L.forEach(x=>{const g=G[x.key]||(G[x.key]={key:x.key,qty:0,unit:x.unit,cost:0,ord:x.ord});g.qty+=x.qty;g.cost+=x.cost})});
  const ex=Object.values(G);c.exA=ex;c.exT=ex.reduce((s,x)=>s+x.cost,0);c.cost+=c.exT;c.sell=c.cost*(1+p.mg/100);
  const dq=x=>x.unit==='م³'?Math.ceil(x.qty*1000)/1000:Math.ceil(x.qty*10)/10;
  c.exQ=ex.filter(x=>x.ord).map(x=>x.key+': '+dq(x)+' '+x.unit);
- const W=[];
+ const W=[];invalidUnits.forEach(({u,i})=>W.push('الوحدة رقم '+(i+1)+' («'+(u?.n||'بدون اسم')+'») لها نوع غير معروف: '+(u?.ty||'غير محدد')+'. اختر قالبًا صحيحًا قبل اعتماد النتائج.'));
  c.mats.forEach(x=>{if(!(+x.mt.price>0))W.push('سعر لوح «'+x.mt.n+'» غير مكتوب (تبويب الخامات)');if(!(+x.mt.L>2*S.p.trim&&+x.mt.W>2*S.p.trim&&+x.mt.t>0))W.push('مقاسات أو سمك لوح «'+x.mt.n+'» غير صالحة — راجع تبويب الخامات')});
  c.accT.forEach(x=>{if(x.q!==''&&x.q>0&&!(x.t>0))W.push('سعر «'+x.n+'» غير مكتوب (تبويب الخامات)')});
  ex.forEach(x=>{if(x.ord&&x.qty>0&&!(x.cost>0))W.push('سعر «'+x.key+'» غير مكتوب (تبويب الخامات)')});
@@ -1371,6 +1387,7 @@ function hwCompactExplanations(root=document){
  });
 }
 function r(){
+ if(hwRepairSavedUnitArray())sv();
  const _hwKeepScroll={x:window.scrollX,y:window.scrollY,unitLeft:document.querySelector('#m .hw-units-scroll')?.scrollLeft||0,unitTop:document.querySelector('#m .hw-units-scroll')?.scrollTop||0};
  if(S.tab==='h'||S.tab==='g')S.tab='u';if(S.tab==='x')S.tab='p';if(S.tab==='a')S.tab='s';
  const T=[['u','التصميم'],['c','التقطيع'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار'],['s','الإعدادات والأرشيف']];
@@ -2415,7 +2432,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   const parts=g.boards.map(b=>({id:b.id,label:b.label,x:b.x,y:b.y,z:b.z,width:b.w,height:b.h,depth:b.d,kind:b.kind||'panel',handle:b.handle||null}));
   return {version:1,dimensions:{width:g.W,height:g.H,depth:g.D,bodyHeight:g.bodyH},parts,zones:g.zones.map(z=>({...z})),removed:{...g.rm},free:!!g.free,geometry:g};
  };
- window.hwGetDesignModel=u=>designModel(u||U());
+ window.hwGetDesignModel=u=>{const target=u||U();return !target||typeof target!=='object'||hwUnknownUnitType(target)?null:designModel(target)};
  window.hwGetRoomFinishData=()=>({key:S.hwFinish||'5085',texture:TEX[S.hwFinish||'5085']||null,colors:mat()});
  const makeSvg=(u,angle,zoom,selected)=>{
   angle=Number.isFinite(+angle)?+angle:-28;zoom=Number.isFinite(+zoom)?Math.max(.55,Math.min(1.8,+zoom)):1;
@@ -2506,6 +2523,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
  let selected=null,selectedOwner=null,selectedZone=null,angle=-28,zoom=1,partsOpen=false,additionsOpen=false,pendingAdd=null,braceCount=2;
  const selectedFor=u=>selectedOwner===u?selected:null;
  prev=function(u){
+  if(!u||typeof u!=='object'||hwUnknownUnitType(u))return oldPrev(u);
   const original=oldPrev(u);
   const model=designModel(u),state=model.geometry;
   const labels=model.parts.map(b=>'<button type="button" data-hw-pick="'+esc(b.id)+'" aria-pressed="'+(selectedOwner===u&&selected===b.id)+'">'+esc(b.label)+'</button>').join('');
