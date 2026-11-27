@@ -4465,3 +4465,11 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&root()?.querySelector('.hw-room-wizard'))window.hwRoomWizardClose()});
 })();
 </script>
+<script id="HW_ROOM_ADD_TRIGGER_SINGLE_CLASS_V1">
+(function(){
+ const base=window.rmPanelHTML;
+ if(typeof base!=='function'||window.__HW_ROOM_ADD_TRIGGER_SINGLE_CLASS_V1)return;
+ window.__HW_ROOM_ADD_TRIGGER_SINGLE_CLASS_V1=true;
+ window.rmPanelHTML=function(){return base.apply(this,arguments).replace(/hw-rm-add-main/g,'hw-rm-add-trigger')};
+})();
+</script>
