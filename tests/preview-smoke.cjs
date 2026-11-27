@@ -253,7 +253,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Empty design workspace or duplicate controls regression: '+JSON.stringify(emptyWorkspaceAudit));
     const addTestUnit=async()=>{
       const categoryIndex=await page.evaluate(()=>CAT.findIndex(c=>c[1].includes('وحدة أرضية ضلفتين')));
-      await page.locator('#pv .hw-room-panel .hw-rm-add-main').click();
+      await page.locator('#pv .hw-room-panel .hw-rm-add-trigger').click();
       await page.waitForSelector('#pv .hw-room-wizard[role="dialog"]');
       if(await page.locator('#pv .hw-wizard-category').count()<1)throw new Error('Add unit must open the centered category chooser');
       await page.locator('#pv .hw-wizard-category').nth(categoryIndex).click();
