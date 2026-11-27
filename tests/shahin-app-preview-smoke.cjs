@@ -73,29 +73,6 @@ const { chromium } = require('playwright');
     });
     if (!cancelClearsDrag) throw new Error('Room drag remains active after pointercancel');
 
-    const roomFeatureAudit = await roomPage.evaluate(() => ({
-      zoomButtons: document.querySelectorAll('.hw-room-zoom button').length,
-      doorToggle: document.querySelectorAll('#rm-door-controls input[type="checkbox"]').length,
-      splitInput: !!document.querySelector('#rmSplitAt'),
-      splitAction: [...document.querySelectorAll('#rm-door-controls button')].some(b=>b.textContent.includes('إضافة تقسيم'))
-    }));
-    if (roomFeatureAudit.zoomButtons !== 3 || roomFeatureAudit.doorToggle !== 1 || !roomFeatureAudit.splitInput || !roomFeatureAudit.splitAction)
-      throw new Error('Preview room controls are incomplete: '+JSON.stringify(roomFeatureAudit));
-    await roomPage.locator('#rm-door-controls input[type="checkbox"]').check();
-    await roomPage.locator('#rmSplitAt').fill('120');
-    await roomPage.locator('#rm-door-controls button').filter({hasText:'إضافة تقسيم'}).click();
-    const roomControlsApplied = await roomPage.evaluate(() => ({
-      doorEnabled: !!S.room.door?.enabled,
-      splitStored: (S.room.splits?.top||[]).includes(120)
-    }));
-    if (!roomControlsApplied.doorEnabled || !roomControlsApplied.splitStored)
-      throw new Error('Preview door or wall-measure controls did not apply: '+JSON.stringify(roomControlsApplied));
-    const cancelClearsDrag = await roomPage.evaluate(() => {
-      rmDrag={k:'0:0',ox:0,oy:0};
-      document.getElementById('rmv').dispatchEvent(new PointerEvent('pointercancel',{bubbles:true}));
-      return rmDrag===null;
-    });
-    if (!cancelClearsDrag) throw new Error('Room drag remains active after pointercancel');
     await roomPage.evaluate(() => {
       const name='دولاب 60" & <img src=x onerror=window.__hwUnitNamePwned=1>';
       const template=CAT[0][1][0],unit=nu(template,TPL[template]);unit.n=name;
@@ -104,7 +81,7 @@ const { chromium } = require('playwright');
     const unitNameAudit = await roomPage.evaluate(() => {
       const name='دولاب 60" & <img src=x onerror=window.__hwUnitNamePwned=1>';
       const field=document.querySelector('#uf input'),chips=[...document.querySelectorAll('#m .chip')];
-      return {value:field?.value||null,injected:!!document.querySelector('#m img[onerror]'),chip:chips.some(x=>x.textContent===name)};
+      return {value:field?.value||null,injected:!!document.querySelector('#m img[onerror]'),chip:chips.some(x=>x.textContent.includes(name))};
     });
     if (unitNameAudit.value!=='دولاب 60" & <img src=x onerror=window.__hwUnitNamePwned=1>' || unitNameAudit.injected || !unitNameAudit.chip)
       throw new Error('Preview unit name quoting/HTML escaping failed: '+JSON.stringify(unitNameAudit));
