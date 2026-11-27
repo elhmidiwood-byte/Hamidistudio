@@ -3199,6 +3199,9 @@ function mount(root){
     for(const sign of [-1,1]){const mount=new THREE.Mesh(mountGeo,handleMat);mount.rotation.x=Math.PI/2;mount.position.set((hx-item.w/2+(vertical?0:sign*len*50))/100,(hy+(vertical?sign*len*50:0))/100,(hz+.003)/100);mount.userData.key=item.key;g.add(mount)}
    }
   });
+  // Invisible hit-volume lets users grab an open cabinet by its empty interior on touch screens.
+  const pickProxy=new THREE.Mesh(new THREE.BoxGeometry(item.w/100,item.h/100,item.d/100),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,colorWrite:false,depthWrite:false,side:THREE.DoubleSide}));
+  pickProxy.position.set(0,item.h/200,0);pickProxy.castShadow=false;pickProxy.receiveShadow=false;pickProxy.userData={key:item.key,partId:'__pick_proxy'};g.add(pickProxy);
   setPlacement(g,item,state);scene.add(g);groups.set(item.key,g);return g;
  };
  function setPlacement(g,item,s){
