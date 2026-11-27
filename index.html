@@ -1837,17 +1837,7 @@ async function hwUnitsCreateNew(){
   S.tab='u';document.getElementById('hwUnitsNewModal')?.remove();r();window.scrollTo({top:0,behavior:'smooth'});
  }catch(e){console.error(e);alert('حصلت مشكلة أثناء إنشاء المشروع. بيانات المشروع الحالي لم يتم حذفها.');if(btn){btn.disabled=false;btn.textContent='ابدأ المشروع'}}
 }
-async function hwArchiveNewProject(){
- await hwArchivePersistCurrent();
- if(!confirm('تبدأ مشروع جديد؟ المشروع المحفوظ الحالي هيفضل موجود في الأرشيف.'))return;
- const base=hwArchiveClone(S),book=hwPriceBookRead();
- if(book){base.mats=hwArchiveClone(book.mats);base.acc=hwArchiveClone(book.acc);base.p={...DEF,...book.p}}
- base.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];
- base.sel=0;base.tab='u';base.cust=0;base.cl='';base.clPhone='';base.qn='1';base.vd=15;base.projectName='';base._archiveId='';
- base.cutCalculated=false;base.cutOutput=[];base.cutManual=[{width:'',height:'',qty:1}];base.cutMode='auto';base.cutStrategy='waste';base.cutMat=base.mats?.find(x=>x.k==='b')?.id;
- delete base.room;delete base.cutResult;delete base.cutResults;
- S=base;hwArchiveCurrentId='';localStorage.removeItem('hw_archive_current_id');sv();r();window.scrollTo({top:0,behavior:'smooth'});
-}
+
 async function hwArchiveSave(asNew){
  const name=(document.getElementById('hwArchiveName')?.value||S.projectName||S.cl||'مشروع بدون اسم').trim();
  if(!name){alert('اكتب اسم المشروع الأول');return}
