@@ -1220,13 +1220,13 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!(await handleSelect.count())) throw new Error('Handle type selector missing from unit editor');
     await handleSelect.selectOption('builtin');
     await page.waitForTimeout(120);
-    await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الإعدادات');if(!el)throw new Error('Settings tab missing');el.click()});await page.waitForTimeout(100);await page.getByRole('button',{name:'فتح إعدادات الأسعار والتصنيع'}).click();
+    await page.locator('#nv button').filter({hasText:'الأسعار'}).click();
     await page.waitForTimeout(150);
     const pricesText=await page.locator('#m').innerText();
     for(const label of ['الخامات والألواح','الإكسسوارات','مقبض عادي','مقبض بلت إن','الأسعار والإعدادات','تقطيع اللوح']) {
-      if(!pricesText.includes(label)) throw new Error('Unified price page missing '+label);
+      if(!pricesText.includes(label)) throw new Error('Dedicated price page missing '+label);
     }
-    if(pricesText.includes('إعداد التقطيع')) throw new Error('Cutting controls leaked into the unified price page');
+    if(pricesText.includes('إعداد التقطيع')) throw new Error('Cutting controls leaked into the price page');
     await page.locator('#nv button').filter({hasText:'التقطيع'}).evaluate(el=>el.click());
     await page.waitForTimeout(120);
     if(!(await page.locator('#m').innerText()).includes('إعداد التقطيع')) throw new Error('Cutting settings are missing from the cutting page');
