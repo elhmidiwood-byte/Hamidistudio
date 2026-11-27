@@ -878,8 +878,8 @@ function hwUnitsProjectBar(){
  const current=S.projectName||S.cl||'مشروع جديد';
  return `<div class="hw-project-bar">
   <div class="hw-project-top"><div class="hw-project-current"><small>المشروع الحالي</small><b>${hwArchiveEsc(current)}</b><span>${hwArchiveEsc(S.cl||'بدون اسم عميل')}${S.clPhone?' · '+hwArchiveEsc(S.clPhone):''}</span></div>
-   <div class="hw-project-actions"><button class="b g2" onclick="hwUnitsShowNew()">＋ مشروع جديد</button><button class="b" onclick="hwUnitsToggleRecent()">فتح مشروع سابق</button>${hwArchiveCurrentId?'<button class="b" onclick="hwArchiveSave(false)">حفظ</button>':''}</div>
-  </div><div id="hwUnitsRecent" class="hw-project-recent" hidden><div class="hw-project-recent-head"><b>آخر المشروعات</b><button class="b" onclick="hwUnitsToggleRecent()">إغلاق</button></div><div id="hwUnitsRecentItems" class="hw-project-recent-items"><span class="mu">جاري تحميل المشروعات…</span></div></div>
+   <div class="hw-project-actions"><button class="b" type="button" onclick="hwNavigateTab('s')">إدارة المشروعات</button></div>
+  </div>
  </div>`;
 }
 async function hwUnitsToggleRecent(){
