@@ -492,7 +492,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await page.locator('[data-hw-room-toggle]').count()!==1)throw new Error('Room mode must retain one navigation control to return to the unit preview');
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).click();
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
-    const roomDimInputs=page.locator('#m input[type="number"]');
+    const roomDimInputs=page.locator('#m .hw-room-dimensions input[type="number"]');
     if(await roomDimInputs.count()!==3) throw new Error('Room width, length and height controls are missing from settings: '+JSON.stringify({count:await roomDimInputs.count(),text:(await page.locator('#m').innerText()).slice(0,1200),html:(await page.locator('#m').innerHTML()).slice(0,3000),settingsType:await page.evaluate(()=>({global:typeof window.tSettings,tab:S.tab,body:document.body.innerText.slice(0,500)}))}));
     await roomDimInputs.nth(0).fill('420');
     await roomDimInputs.nth(0).press('Tab');
