@@ -12,12 +12,12 @@ const assert = require('node:assert/strict');
     const name=CAT[0][1][0],a=nu(name,TPL[name]),b=nu(name,TPL[name]);
     for(const u of [a,b]){u.w=100;u.h=210;u.d=60;u.q=1}
     S.tab='u';S.u=[a,b];S.sel=0;
-    S.room={W:300,L:250,H:260,p:{'0:0':{wall:'back',x:0,z:0}},door:{wall:'back',width:90,height:210,offset:0}};
+    S.room={W:300,L:250,H:260,p:{'0:0':{wall:'back',x:5,z:0}},openings:[{type:'door',wall:'back',width:90,height:210,along:5}]};
     rmSel='0:0';rmInit();
-    const doorOpening=rmCanPlace('0:0','back',0,0,0);
+    const doorOpening=rmCanPlace('0:0','back',5,0,0);
     const wallBounds=rmCanPlace('0:0','back',250,0,0);
     const ceilingBounds=rmCanPlace('0:0','back',100,60,0);
-    const cornerCollision=rmCanPlace('1:0','left',0,0,0);
+    const cornerCollision=rmCanPlace('1:0','back',50,0,0);
     const clearWall=rmCanPlace('1:0','right',120,0,0);
     const swingBlocked=rmDoorBlocks('floor',0,0,120,180,true);
     // Keep one valid cabinet to audit actual Three.js geometry.
