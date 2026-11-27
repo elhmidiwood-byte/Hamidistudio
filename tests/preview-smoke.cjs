@@ -457,9 +457,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الحوائط"]').selectOption('sand');
     const finishPresetAudit=await page.evaluate(()=>({floor:S.room.floorColor,wall:S.room.wallColor}));
     if(finishPresetAudit.floor!=='#bfc3c3'||finishPresetAudit.wall!=='#d9cbb7')throw new Error('Room finish presets did not update the saved room materials: '+JSON.stringify(finishPresetAudit));
-    await page.locator('#nv button').filter({hasText:'التصميم'}).click();
-    await page.waitForFunction(()=>document.querySelector('.hw-room-opening-menu'));
-    if(await page.locator('.hw-room-opening-menu').count()!==1)throw new Error('Room designer is missing the door/window editor');
+    if(await page.locator('.hw-room-opening-menu').count()!==1)throw new Error('Settings page must contain exactly one door/window editor');
     await page.locator('.hw-room-opening-menu summary').click();
     await page.locator('.hw-room-opening-actions button').filter({hasText:'إضافة باب'}).click();
     await page.waitForFunction(()=>Array.isArray(S.room?.openings)&&S.room.openings.length===1);
@@ -476,6 +474,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(i=>hwRoomOpeningUpdate(i,'sill','100'),windowIndex);
     const openingStateAudit=await page.evaluate(()=>({openings:S.room.openings,room:window.hwRoom3dState().openings}));
     if(openingStateAudit.openings.length!==2||openingStateAudit.openings.some(o=>!Number.isFinite(o.width)||!Number.isFinite(o.height))||openingStateAudit.room.length!==2)throw new Error('Door/window openings are not synchronized with the 3D room state: '+JSON.stringify(openingStateAudit));
+    await page.locator('#nv button').filter({hasText:'التصميم'}).click();
+    await page.waitForSelector('#pv .hw-room-svg');
     const beforeOverlap=openingStateAudit.openings[1].wall;
     await page.evaluate(i=>hwRoomOpeningUpdate(i,'wall','right'),windowIndex);
     const overlapGuardAudit=await page.evaluate(()=>S.room.openings[1].wall);
@@ -484,12 +484,15 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const roomHead=await page.locator('.hw3d-real-head').innerText();
     if(!roomHead.includes('معاينة الغرفة ثلاثية الأبعاد')||roomHead.includes('المطبخ'))throw new Error('Room preview heading must be generic for all room types: '+roomHead);
     if(await page.locator('[data-hw-room-toggle]').count()!==1)throw new Error('Room mode must retain one navigation control to return to the unit preview');
+    await page.locator('#nv button').filter({hasText:'التصميم'}).click();
+    await page.waitForSelector('#pv .hw-room-svg');
+    if(await page.locator('.hw-room-opening-menu').count()!==0)throw new Error('Door/window editor must not be duplicated under the room preview');
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).click();
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
-    const roomDimInputs=page.locator('#m input[type="number"]');
-    if(await roomDimInputs.count()!==3) throw new Error('Room width, length and height controls are missing from settings');
-    await roomDimInputs.nth(0).fill('420');
-    await roomDimInputs.nth(0).press('Tab');
+    const roomDimInputs=['#hw-room-width','#hw-room-length','#hw-room-height'];
+    for(const selector of roomDimInputs)if(await page.locator(selector).count()!==1)throw new Error('Room dimension control is missing from settings: '+selector);
+    await page.locator('#hw-room-width').fill('420');
+    await page.locator('#hw-room-width').press('Tab');
     await page.locator('#nv button').filter({hasText:'التصميم'}).click();
     await page.waitForSelector('#pv .hw-room-svg');
     if(!(await page.locator('.hw-room-svg').evaluate(el=>el.textContent)).includes('420')) throw new Error('Room width changed in settings but did not update in the 3D scene');
@@ -540,8 +543,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         panelDirection:panel?getComputedStyle(panel).direction:null,roomList:!!panel?.querySelector('.hw-room-unit-list'),
         noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:[...(panel?.querySelectorAll('button')||[])].some(x=>x.textContent.includes('إضافة وحدة'))};
     });
-    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.cardsBeside||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
+    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
       throw new Error('Room studio must show a compact room list and a single add action, without an always-open duplicate library: '+JSON.stringify(roomStudioAudit));
+    if(roomStudioAudit.roomCard||roomStudioAudit.cardsBeside)throw new Error('Design workspace must not duplicate room appearance settings beneath the preview: '+JSON.stringify(roomStudioAudit));
     // Exercise the sequential wizard: add → category → shape → dimensions → preview.
     await page.locator('.hw-room-panel .hw-rm-add-main').click();
     if(await page.locator('.hw-wizard-category').count()<1)throw new Error('Add unit must open a dedicated category step.');
@@ -1205,7 +1209,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
 
     await page.evaluate(()=>{S.room=S.room||{};S.room.view=true;S.room.uiStep='room';sv();r()});
     await page.waitForTimeout(120);
-    const tabChecks=[['التقطيع','تقطيع'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الإعدادات','إعدادات التصميم والغرفة'],['التصميم','معاينة الغرفة']];
+    const tabChecks=[['التقطيع','تقطيع'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الأسعار'],['الإعدادات','إعدادات التصميم والغرفة'],['الأرشيف','الأرشيف'],['التصميم','معاينة الغرفة']];
     for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='التصميم'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='التصميم'){if(!(await page.locator('#m .hw3d-real-stage svg').count()))throw new Error('3D preview missing from units')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='التصميم');if(!el)throw new Error('Design tab missing');el.click()});
     await page.waitForTimeout(250);
@@ -1216,13 +1220,13 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!(await handleSelect.count())) throw new Error('Handle type selector missing from unit editor');
     await handleSelect.selectOption('builtin');
     await page.waitForTimeout(120);
-    await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الإعدادات');if(!el)throw new Error('Settings tab missing');el.click()});await page.waitForTimeout(100);await page.getByRole('button',{name:'فتح إعدادات الأسعار والتصنيع'}).click();
+    await page.locator('#nv button').filter({hasText:'الأسعار'}).click();
     await page.waitForTimeout(150);
     const pricesText=await page.locator('#m').innerText();
     for(const label of ['الخامات والألواح','الإكسسوارات','مقبض عادي','مقبض بلت إن','الأسعار والإعدادات','تقطيع اللوح']) {
-      if(!pricesText.includes(label)) throw new Error('Unified price page missing '+label);
+      if(!pricesText.includes(label)) throw new Error('Dedicated price page missing '+label);
     }
-    if(pricesText.includes('إعداد التقطيع')) throw new Error('Cutting controls leaked into the unified price page');
+    if(pricesText.includes('إعداد التقطيع')) throw new Error('Cutting controls leaked into the price page');
     await page.locator('#nv button').filter({hasText:'التقطيع'}).evaluate(el=>el.click());
     await page.waitForTimeout(120);
     if(!(await page.locator('#m').innerText()).includes('إعداد التقطيع')) throw new Error('Cutting settings are missing from the cutting page');
