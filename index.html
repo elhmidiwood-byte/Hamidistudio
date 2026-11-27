@@ -4363,6 +4363,8 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   html=html.replace(/<details class="hw-room-dim-menu">[\s\S]*?<\/details>/g,'');
   html=html.replace(/<details class="hw-room-opening-menu">[\s\S]*?<\/details>/g,'');
   html=html.replace(/<div class="hw-room-finish-presets">[\s\S]*?<\/div>/g,'');
+  const step=S.room?.uiStep||'room';
+  if(step!=='room')html=html.replace('<div class="hw-room-panel','<div class="hw-room-panel hw-room-wizard" role="dialog" aria-modal="true" aria-label="اختيار وتعديل الوحدة"');
   return html;
  };
  const legacy=window.tUnitsLegacy;
