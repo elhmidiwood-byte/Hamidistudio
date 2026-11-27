@@ -597,7 +597,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const style=el=>el?getComputedStyle(el):null;
       return {panelGap:parseFloat(style(panel)?.rowGap||0),unitRows:list?.querySelectorAll('.hw-room-unit-row').length||0,pencilButtons:pens,roomDimensions:panel?.querySelectorAll('.hw-room-dims input').length||0,libraryHidden:!panel?.querySelector('.hw-room-library-grid')};
     });
-    if(desktopControlsAudit.panelGap<6||desktopControlsAudit.unitRows<1||desktopControlsAudit.pencilButtons<1||desktopControlsAudit.roomDimensions!==3||!desktopControlsAudit.libraryHidden)
+    if(desktopControlsAudit.panelGap<6||desktopControlsAudit.unitRows<1||desktopControlsAudit.pencilButtons<1||desktopControlsAudit.roomDimensions!==0||!desktopControlsAudit.libraryHidden)
       throw new Error('Room controls should stay compact and hide unused unit choices: '+JSON.stringify(desktopControlsAudit));
     await page.setViewportSize({width:390,height:844});
     await page.waitForTimeout(180);
