@@ -1095,6 +1095,7 @@ function rmInit(){
    if(rmDoorBlocks('floor',x,z,w,h,true))return false;
    const candidate=rmPlacementBox(current,'floor',x,z,current?.rot);
    return !Object.entries(occupied).some(([otherWall,arr])=>arr.some(o=>{
+    if(o.overlap)return false;
     const other=I.find(v=>v.key===o.key);if(!other)return false;
     const op=R.p[o.key]||{},box=rmPlacementBox(other,otherWall==='floor'?'floor':otherWall,o.x,o.z,op.rot);
     const same=!!current?.u?.hwKitchenLayout?.projectId&&current.u.hwKitchenLayout.projectId===other.u.hwKitchenLayout?.projectId;
@@ -1149,7 +1150,7 @@ function rmInit(){
   if(R.p[it.key])return;
   const {w,h,floor}=dims(it),chosen=findFree(w,h,undefined,floor,it);
   R.p[it.key]=chosen||{wall:floor?'floor':'back',x:0,z:0,overlap:true};
-  (occupied[R.p[it.key].wall]||occupied.back).push({x:R.p[it.key].x,z:R.p[it.key].z,w,h,key:it.key,projectId:it.u.hwKitchenLayout?.projectId||null});
+  if(!R.p[it.key].overlap)(occupied[R.p[it.key].wall]||occupied.back).push({x:R.p[it.key].x,z:R.p[it.key].z,w,h,key:it.key,projectId:it.u.hwKitchenLayout?.projectId||null});
   changed=true;
  });
  if(changed&&typeof sv==='function')sv();
