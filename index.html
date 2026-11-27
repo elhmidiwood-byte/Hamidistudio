@@ -1883,15 +1883,17 @@ function hwArchiveImportFile(input){
   }catch(e){alert('تعذر استيراد الملف: '+e.message);input.value=''}
  };reader.onerror=()=>alert('تعذر قراءة الملف');reader.readAsText(file);
 }
-async function tSettings(){
- return `<div class="cd"><h3>إعدادات التصميم والغرفة</h3>
+function tSettings(){
+ const settingsHtml=`<div class="cd"><h3>إعدادات التصميم والغرفة</h3>
  <p class="mu">كل اختيارات المظهر ومقاسات الغرفة في مكان واحد. التغييرات بتتطبق على المعاينة وبتتحفظ مع المشروع.</p>
  <div class="row" style="margin:10px 0;flex-wrap:wrap">
   <button class="b g2" type="button" onclick="hwOpenColors('room')">ألوان الحوائط والأرضية</button>
   <button class="b" type="button" onclick="hwOpenColors('unit')">ألوان الوحدات</button>
  </div>
  <div class="cd" style="margin-top:12px"><h4>مقاسات الغرفة</h4><div class="g"><label>العرض (سم)<input type="number" min="100" value="${+((S.room||{}).W)||400}" onchange="rmSetDim(&quot;W&quot;,this.value)"></label><label>الطول (سم)<input type="number" min="100" value="${+((S.room||{}).L)||300}" onchange="rmSetDim(&quot;L&quot;,this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="${+((S.room||{}).H)||270}" onchange="rmSetDim(&quot;H&quot;,this.value)"></label></div></div>
- </div>` + await tArchive();
+ </div>`;
+ tArchive().then(archiveHtml=>{if(S.tab!=='s')return;const host=document.getElementById('m');if(host)host.insertAdjacentHTML('beforeend',archiveHtml)}).catch(err=>console.error('Settings archive load failed',err));
+ return settingsHtml;
 }
 async function tArchive(){
  const all=(await hwArchiveAll()).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
