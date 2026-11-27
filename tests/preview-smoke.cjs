@@ -18,7 +18,7 @@ assert(appSource.includes('hwLogoReveal') && appSource.includes('hwTextReveal') 
 const splashStart = appSource.indexOf('<div id="hw-startup-splash"');
 const splashEnd = appSource.indexOf('</div>', splashStart);
 const splashMarkup = splashStart >= 0 && splashEnd >= 0 ? appSource.slice(splashStart, splashEnd + 6) : '';
-assert(splashMarkup.includes('src="./pwa-icon.svg?v=22"') && appSource.includes('background:radial-gradient') && !splashMarkup.includes('src="./icon.svg"'), 'Startup splash must use the current beige-and-black PWA brand icon and warm light background');
+assert(splashMarkup.includes('src="./pwa-icon.svg?v=23"') && appSource.includes('background:radial-gradient') && !splashMarkup.includes('src="./icon.svg"'), 'Startup splash must use the current beige-and-black PWA brand icon and warm light background');
 assert(appSource.includes('body:not(.hw-app-ready)>header') && appSource.includes("window.dispatchEvent(new Event('hw:app-ready'))"), 'The old app UI must remain hidden until the first app render is complete');
 assert(appSource.includes('3000-(performance.now()-started)') && appSource.includes("splash.style.display='none'") && appSource.includes('transition:opacity .5s ease'), 'Startup splash must remain visible long enough and fully clear before revealing the app');
 const appManifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../manifest.json'), 'utf8'));
@@ -27,11 +27,11 @@ assert.equal(appManifest.name, 'Hammidi Studio');
 assert.equal(appManifest.short_name, 'Hammidi Studio');
 assert(appIcon.includes('<rect width="512" height="512" fill="#f3eadb"/>') && appIcon.includes('fill="#111111"'), 'Mobile launch icon must use the approved beige field and black brand mark');
 assert.deepEqual(appManifest.icons, [
-  {src:'./pwa-icon.svg?v=22',sizes:'any',type:'image/svg+xml',purpose:'any'}
+  {src:'./pwa-icon.svg?v=23',sizes:'any',type:'image/svg+xml',purpose:'any'}
 ], 'Android and desktop installs must receive the refreshed white-and-black brand icon');
-assert(appSource.includes('rel="icon" type="image/svg+xml" href="./pwa-icon.svg?v=22"') && appSource.includes('rel="shortcut icon" type="image/svg+xml" href="./pwa-icon.svg?v=22"'), 'Browser favicon links must use the current versioned beige-and-black brand icon');
+assert(appSource.includes('rel="icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"') && appSource.includes('rel="shortcut icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"'), 'Browser favicon links must use the current versioned beige-and-black brand icon');
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-worker.js'), 'utf8');
-assert(serviceWorkerSource.includes('hamidi-studio-v25') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
+assert(serviceWorkerSource.includes('hamidi-studio-v26') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
 assert(appSource.includes('data-room-svg-fallback') && appSource.includes('roomFallback.hidden=true'), 'Room preview must retain its SVG fallback when Three.js or WebGL is unavailable');
 assert(appSource.includes('controls.enablePan=true') && appSource.includes('THREE.TOUCH.DOLLY_PAN'), 'Room two-finger pan/zoom controls are missing');
 assert(appSource.includes('HW_ROOM_WORKSPACE_EXPANSION_V1') && appSource.includes('grid-column:1/-1') && appSource.includes('height:clamp(620px,78vh,960px)'), 'Desktop room workspace must expand across the available layout and use a larger viewport');
@@ -207,7 +207,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&document.querySelector('#hw-startup-splash')?.style.display==='none',null,{timeout:7000});
-    const startupBrandAudit=await page.evaluate(()=>{const splash=document.querySelector('#hw-startup-splash'),splashLogo=splash?.querySelector('img'),headerLogo=document.querySelector('#hl'),style=splash?getComputedStyle(splash):null;return {splashExists:!!splash,splashIconCurrent:!!splashLogo&&splashLogo.getAttribute('src')==='./pwa-icon.svg?v=22',logoLoaded:!!splashLogo&&splashLogo.complete&&splashLogo.naturalWidth>0,oldIconRemoved:!splashLogo?.getAttribute('src')?.endsWith('/icon.svg')&&splashLogo?.getAttribute('src')!=='./icon.svg',background:style?.backgroundImage||'',title:splash?.querySelector('strong')?.textContent||'',tagline:splash?.querySelector('span')?.textContent||'',appReady:document.body.classList.contains('hw-app-ready'),splashHidden:splash?.classList.contains('hw-startup-hidden')||false,documentTitle:document.title}});
+    const startupBrandAudit=await page.evaluate(()=>{const splash=document.querySelector('#hw-startup-splash'),splashLogo=splash?.querySelector('img'),headerLogo=document.querySelector('#hl'),style=splash?getComputedStyle(splash):null;return {splashExists:!!splash,splashIconCurrent:!!splashLogo&&splashLogo.getAttribute('src')==='./pwa-icon.svg?v=23',logoLoaded:!!splashLogo&&splashLogo.complete&&splashLogo.naturalWidth>0,oldIconRemoved:!splashLogo?.getAttribute('src')?.endsWith('/icon.svg')&&splashLogo?.getAttribute('src')!=='./icon.svg',background:style?.backgroundImage||'',title:splash?.querySelector('strong')?.textContent||'',tagline:splash?.querySelector('span')?.textContent||'',appReady:document.body.classList.contains('hw-app-ready'),splashHidden:splash?.classList.contains('hw-startup-hidden')||false,documentTitle:document.title}});
     if(!startupBrandAudit.splashExists||!startupBrandAudit.splashIconCurrent||!startupBrandAudit.logoLoaded||!startupBrandAudit.oldIconRemoved||!startupBrandAudit.background.startsWith('radial-gradient')||startupBrandAudit.title!=='الحميدي وود'||startupBrandAudit.tagline!=='اختيارك المظبوط'||!startupBrandAudit.appReady||!startupBrandAudit.splashHidden||startupBrandAudit.documentTitle!=='Hammidi Studio')throw new Error('Startup brand consistency/readiness/visual treatment failed: '+JSON.stringify(startupBrandAudit));
     console.log('STARTUP_BRAND_AUDIT '+JSON.stringify(startupBrandAudit));
 
