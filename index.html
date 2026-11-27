@@ -1832,7 +1832,7 @@ async function hwUnitsCreateNew(){
   base.cl=customer;base.clPhone=phone;base.qn='1';base.vd=15;base.projectName=name;base._archiveId='';
   base.cutCalculated=false;base.cutOutput=[];base.cutManual=[{width:'',height:'',qty:1}];base.cutMode='auto';base.cutStrategy='waste';base.cutMat=base.mats?.find(x=>x.k==='b')?.id;
   delete base.room;delete base.cutResult;delete base.cutResults;
-  S=base;hwArchiveCurrentId='';localStorage.removeItem('hw_archive_current_id');sv();
+  S=base;hwArchiveCurrentId='';localStorage.removeItem('hw_archive_current_id');const archiveName=document.getElementById('hwArchiveName');if(archiveName)archiveName.value=name;sv();
   await hwArchiveSave(false);
   S.tab='u';document.getElementById('hwUnitsNewModal')?.remove();r();window.scrollTo({top:0,behavior:'smooth'});
  }catch(e){console.error(e);alert('حصلت مشكلة أثناء إنشاء المشروع. بيانات المشروع الحالي لم يتم حذفها.');if(btn){btn.disabled=false;btn.textContent='ابدأ المشروع'}}
