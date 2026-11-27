@@ -296,7 +296,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(lastUnitDeleteAudit.count!==0||!lastUnitDeleteAudit.empty||!lastUnitDeleteAudit.room)
       throw new Error('Deleting the final unit individually must leave a persistent empty project: '+JSON.stringify(lastUnitDeleteAudit));
     await addTestUnit();
-    await page.locator('.hw-design-topbar button').filter({hasText:'تفاصيل التصنيع'}).click();
+    await page.locator('#pv .hw-room-unit-preview').click();
     await page.waitForTimeout(100);    if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
     await page.waitForFunction(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(Boolean),null,{timeout:15000});
     if(await page.locator('#hw-update-announcement').count())throw new Error('Blocking startup announcement must not cover the app');
@@ -2135,9 +2135,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     // Regression: preview toolbar, room/unit palettes, and archive settings.
     const toolbarAudit=await page.evaluate(()=>({
       add:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-add-unit-top')].length,
-      colors:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-open-colors')].length
+      colors:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-open-colors')].length,
+      unitPreview:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-unit-preview')].length
     }));
-    if(toolbarAudit.add!==1||toolbarAudit.colors!==1)throw new Error('Preview toolbar must contain one Add Unit and one Colors control: '+JSON.stringify(toolbarAudit));
+    if(toolbarAudit.add!==1||toolbarAudit.colors!==1||toolbarAudit.unitPreview!==1)throw new Error('Preview toolbar must contain one Add Unit and one Colors control: '+JSON.stringify(toolbarAudit));
     await page.locator('#pv .hw-room-open-colors').click();
     await page.waitForSelector('#hwColorsModal');
     await page.locator('#hwColorsCard [data-mode="unit"]').click();
