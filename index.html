@@ -947,7 +947,7 @@ function tUnits(){
     calling the legacy unit editor, which expects U() to return a real unit. */
  if(!Array.isArray(S.u)||!S.u.length){S.room.view=true;if(!['category','shapes','draft'].includes(S.room.uiStep)){S.room.uiStep='room';S.room.draft=null;S.room.editDraft=null}}
  if(!S.room.view)return tUnitsLegacy();
- return `${hwUnitsProjectBar()}<div class="hw-design-topbar"><div><b>التصميم</b><small>صمّم وحداتك ورتّبها داخل الغرفة</small></div><div class="hw-design-actions"><button type="button" class="b" onclick="S.room.view=false;sv();r()" title="تفاصيل التصنيع">تفاصيل التصنيع</button></div></div><div class="cd hw-room-only-preview" id="pv"></div>`;
+ return `${hwUnitsProjectBar()}<div class="hw-design-topbar"><div><b>التصميم</b><small>صمّم وحداتك ورتّبها داخل الغرفة</small></div></div><div class="cd hw-room-only-preview" id="pv"></div>`;
 }
 function tUnitsLegacy(){if(S.room?.view)return `${hwUnitsProjectBar()}<div class="hw-room-topbar"><b>معاينة الغرفة</b><button class="b g2" onclick="rmOpenLibrary()">＋ إضافة وحدة</button><button class="b" onclick="rmRoomDimensions()">مقاسات الغرفة</button></div><div class="cd hw-room-only-preview" id="pv"></div>`;const u=U(),D=u.ty==='door';
  return `${hwUnitsProjectBar()}${S.room?.editing?'<div class="hw-room-editbar"><button class="b" onclick="rmBackToRoom()">← رجوع للغرفة</button><span>تعديل الوحدة: '+rmSafe(u.n)+'</span></div>':''}<div class="cd hw-units-toolbar"><div class="row" style="justify-content:space-between;align-items:center"><div><h3>وحدات المشروع (${S.u.length})</h3><small class="mu">أضف وحدة جديدة من خلال خطوات الاختيار المتتالية</small></div><button type="button" class="b g2" onclick="rmOpenLibrary()">＋ إضافة وحدة</button></div></div>
