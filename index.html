@@ -3324,10 +3324,28 @@ function mount(root){
   dragAlong=Math.max(edge,Math.min(Math.max(edge,wallLength-wallItem.w-edge),along*100-wallItem.w/2+off.along));
   dragHeight=Math.max(0,Math.min(Math.max(0,st.H-wallItem.h),hit.pt.y*100-h/2+off.height));
   if(dragHeight<8)dragHeight=0;
-  const can=window.hwRoom3dCanPlace?.(item.key,dragWall,dragAlong,dragHeight,item.rotation)!==false;setDragFeedback(dragging.g,can);
-  if(!can){window.hwRoom3dDragDebug.lastPlacement={wall:dragWall,x:dragAlong,y:dragHeight,valid:false};return true}
+  const requestedAlong=dragAlong,wallLimit=hit.along==='x'?st.W:st.L,wallEdge=Math.min(5,Math.max(0,(wallLimit-wallItem.w)/2));
+  let can=window.hwRoom3dCanPlace?.(item.key,dragWall,dragAlong,dragHeight,item.rotation)!==false,autoAdjusted=false;
+  // If the exact drop point is blocked (for example by a unit wrapping the
+  // adjacent corner), keep the intended wall and find the nearest free point
+  // along it. Never force an intersecting placement.
+  if(!can){
+   const maxAlong=Math.max(wallEdge,wallLimit-wallItem.w-wallEdge);
+   for(let distance=5;distance<=wallLimit;distance+=5){
+    const candidates=[requestedAlong-distance,requestedAlong+distance];
+    for(const candidate of candidates){
+     const x=THREE.MathUtils.clamp(candidate,wallEdge,maxAlong);
+     if(Math.abs(x-requestedAlong)<.001)continue;
+     if(window.hwRoom3dCanPlace?.(item.key,dragWall,x,dragHeight,item.rotation)!==false){dragAlong=x;can=true;autoAdjusted=true;break}
+    }
+    if(can)break;
+    if(requestedAlong-distance<=wallEdge&&requestedAlong+distance>=maxAlong)break;
+   }
+  }
+  setDragFeedback(dragging.g,can);
+  if(!can){window.hwRoom3dDragDebug.lastPlacement={wall:dragWall,x:dragAlong,y:dragHeight,requestedX:requestedAlong,valid:false};return true}
   setPlacement(dragging.g,{...item,wall:dragWall,x:dragAlong,y:dragHeight},st);
-  dragging.validMove=true;window.hwRoom3dDragDebug.lastPlacement={wall:dragWall,x:dragAlong,y:dragHeight,valid:true};
+  dragging.validMove=true;window.hwRoom3dDragDebug.lastPlacement={wall:dragWall,x:dragAlong,y:dragHeight,requestedX:requestedAlong,autoAdjusted,valid:true};
   return true;
  };
  let pendingDragEvent=null,dragMoveFrame=0;
