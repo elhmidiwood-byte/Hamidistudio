@@ -1106,6 +1106,7 @@ function rmInit(){
   if(rmDoorBlocks(wall,x,z,w,h,false))return false;
   const candidate=rmPlacementBox(current||{u:{w,h,d:0},key:''},wall,x,z,current?.rot);
   return !Object.entries(occupied).some(([otherWall,arr])=>arr.some(o=>{
+   if(o.overlap)return false;
    const other=I.find(v=>v.key===o.key);if(!other)return false;
    const op=R.p[o.key]||{},box=rmPlacementBox(other,otherWall==='floor'?'floor':otherWall,o.x,o.z,op.rot);
    const same=!!current?.u?.hwKitchenLayout?.projectId&&current.u.hwKitchenLayout.projectId===other.u.hwKitchenLayout?.projectId;
@@ -1141,7 +1142,7 @@ function rmInit(){
    else{p.overlap=true;changed=true}
   }else if(p.overlap){delete p.overlap;changed=true}
   const final=R.p[it.key];
-  (occupied[final.wall]||occupied.back).push({x:final.x,z:final.z,w,h,key:it.key,projectId:it.u.hwKitchenLayout?.projectId||null});
+  if(!final.overlap)(occupied[final.wall]||occupied.back).push({x:final.x,z:final.z,w,h,key:it.key,projectId:it.u.hwKitchenLayout?.projectId||null});
  });
  // Place new quantity instances in the first available wall space.
  I.forEach(it=>{
