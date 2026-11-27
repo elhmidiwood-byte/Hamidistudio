@@ -38,5 +38,7 @@ jobs:
           open('/tmp/hammidi-main.js', 'w', encoding='utf-8').write(scripts[1])
           PY
           node --check /tmp/hammidi-main.js
-      - name: Run browser regression suite against main
+      - name: Run browser regression suite
         run: node tests/preview-smoke.cjs
+      - name: Run room geometry regression
+        run: node tests/room-geometry-smoke.cjs
