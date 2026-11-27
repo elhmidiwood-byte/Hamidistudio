@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({headless:true});
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
- const errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));page.on('console',m=>{if(m.type()==='error')errors.push('CONSOLE '+m.text()+' '+JSON.stringify(m.location()))});
+ const errors=[];await page.addInitScript(()=>window.addEventListener('error',e=>console.log('SCRIPTERR '+e.message+' '+e.filename+':'+e.lineno+':'+e.colno)));page.on('pageerror',e=>errors.push(e.stack||e.message));page.on('console',m=>{if(m.type()==='error')errors.push('CONSOLE '+m.text()+' '+JSON.stringify(m.location()))});
  await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
  const boot=await page.evaluate(()=>({title:document.title,ready:document.readyState,body:document.body.innerText.slice(0,500),hasS:typeof S,hasRender:typeof r,hasRoomState:typeof window.hwRoom3dState,scriptCount:document.scripts.length}));
  if(boot.hasS==='undefined')throw new Error('App boot failed: '+JSON.stringify({boot,errors}));
