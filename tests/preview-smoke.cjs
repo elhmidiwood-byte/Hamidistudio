@@ -489,10 +489,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await page.locator('.hw-room-opening-menu').count()!==0)throw new Error('Door/window editor must not be duplicated under the room preview');
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).click();
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
-    const roomDimInputs=page.locator('#m input[type="number"]');
-    if(await roomDimInputs.count()!==3) throw new Error('Room width, length and height controls are missing from settings');
-    await roomDimInputs.nth(0).fill('420');
-    await roomDimInputs.nth(0).press('Tab');
+    const roomDimInputs=['#hw-room-width','#hw-room-length','#hw-room-height'];
+    for(const selector of roomDimInputs)if(await page.locator(selector).count()!==1)throw new Error('Room dimension control is missing from settings: '+selector);
+    await page.locator('#hw-room-width').fill('420');
+    await page.locator('#hw-room-width').press('Tab');
     await page.locator('#nv button').filter({hasText:'التصميم'}).click();
     await page.waitForSelector('#pv .hw-room-svg');
     if(!(await page.locator('.hw-room-svg').evaluate(el=>el.textContent)).includes('420')) throw new Error('Room width changed in settings but did not update in the 3D scene');
