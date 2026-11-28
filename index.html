@@ -1843,7 +1843,14 @@ function hwUnitsShowNew(){
   <label>رقم موبايل العميل<input id="hwNewProjectPhone" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
   <div class="hw-project-dialog-actions"><button class="b" onclick="document.getElementById('hwUnitsNewModal').remove()">إلغاء</button><button class="b g2" onclick="hwUnitsCreateNew()">ابدأ المشروع</button></div>
  </div>`;
- document.body.appendChild(wrap);document.getElementById('hwNewProjectName')?.focus();
+ document.body.appendChild(wrap);
+ const close=()=>{wrap.remove();document.removeEventListener('keydown',onKey)};
+ const onKey=e=>{if(e.key==='Escape'&&document.getElementById('hwUnitsNewModal')===wrap)close()};
+ wrap.addEventListener('click',e=>{if(e.target===wrap)close()});
+ wrap.querySelector('.hw-project-dialog-head button')?.addEventListener('click',e=>{e.preventDefault();close()});
+ wrap.querySelector('.hw-project-dialog-actions .b:not(.g2)')?.addEventListener('click',e=>{e.preventDefault();close()});
+ document.addEventListener('keydown',onKey);
+ document.getElementById('hwNewProjectName')?.focus();
 }
 async function hwUnitsCreateNew(){
  const name=(document.getElementById('hwNewProjectName')?.value||'').trim();
