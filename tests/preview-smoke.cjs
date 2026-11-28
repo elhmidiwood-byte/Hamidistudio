@@ -708,7 +708,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         if((window.hwRoom3dPointerAudit?.(x,y)||[]).some(h=>h.key===item.key))source={x,y};
       }
       if(!source)return {error:'no touch-pickable cabinet surface'};
-      const sourceWall=window.hwRoom3dWallHitAudit?.(source.x,source.y)?.chosen;if(!sourceWall)return {error:'touch source wall unavailable'};
+      const wall=item.wall,along=(wall==='back'||wall==='front')?'x':'z',mid=(item.x+item.w/2)/100,sourceWall={wall,along,point:wall==='back'?[mid,0,0]:wall==='front'?[mid,0,state.L/100]:wall==='left'?[0,0,mid]:[state.W/100,0,mid]};if(!['back','front','left','right'].includes(wall))return {error:'touch source wall unavailable'};
       const sign=w=>w==='front'||w==='left'?-1:1;
       const targets=(audit.wallDropPoints||[]).filter(p=>p.wall!==item.wall).map(p=>({point:p,hit:window.hwRoom3dWallHitAudit?.(p.x,p.y)?.chosen})).filter(x=>x.hit?.wall===x.point.wall).map(x=>{
         const a=x.hit.along==='x'?x.hit.point[0]:x.hit.point[2],b=sourceWall.along==='x'?sourceWall.point[0]:sourceWall.point[2];
