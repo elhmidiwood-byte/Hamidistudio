@@ -590,8 +590,11 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('.hw-room-panel .hw-rm-add-main').click();
     const addedAudit=await page.evaluate(()=>({items:window.hwRoom3dState?.().items?.length||0,rows:document.querySelectorAll('.hw-room-unit-row').length,libraryOpen:!!document.querySelector('.hw-room-library-grid'),view:S.room?.view,step:S.room?.uiStep,tab:S.tab,panel:!!document.querySelector('#pv .hw-room-panel'),panelText:document.querySelector('#pv')?.innerText?.slice(0,350),unitNames:S.u.map(x=>x.n)}));
     if(addedAudit.items<1||addedAudit.rows<1||addedAudit.libraryOpen)throw new Error('Adding a unit must return to the room with a compact unit list: '+JSON.stringify(addedAudit));
+    // Isolate this dimension-sync case from previous quantity/batch tests: editing a shared quantity>1 unit must not silently overlap its sibling placement.
+    await page.evaluate(()=>{const u=S.u[S.sel]||S.u[0];if(!u)throw new Error('No unit available for isolated edit test');S.u=[u];S.sel=0;u.q=1;S.room={...(S.room||{}),W:420,L:300,H:270,p:{'0:0':{wall:'back',x:200,z:0,rot:0,manual:true}},editKey:null,editDraft:null,uiStep:'room'};rmSel='0:0';sv();r()});
+    await page.waitForFunction(()=>S.u.length===1&&S.u[0].q===1&&document.querySelectorAll('#pv .hw-room-unit-row').length===1);
     // The pencil opens a focused editor with dropdowns and linked dimensions.
-    await page.locator('.hw-room-unit-row .hw-rflow-pen').last().click();
+    await page.locator('.hw-room-unit-row .hw-rflow-pen').first().click();
     const editAudit=await page.evaluate(()=>({preview:!!document.querySelector('.hw-room-panel .hw-rflow-preview svg'),dimensions:document.querySelectorAll('.hw-room-panel .hw-rflow-dims input').length,back:[...(document.querySelectorAll('.hw-room-panel button'))].some(x=>x.textContent.includes('الغرفة'))}));
     if(!editAudit.preview||editAudit.dimensions!==3||!editAudit.back)throw new Error('Pencil must open a focused unit editor with dimensions and a room return: '+JSON.stringify(editAudit));
     await page.locator('.hw-room-panel button').filter({hasText:'تغيير شكل الوحدة'}).click();
