@@ -1276,7 +1276,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الأسعار');if(!el)throw new Error('Prices tab missing');el.click()});
     await page.waitForTimeout(150);
     const pricesText=await page.locator('#m').innerText();
-    for(const label of ['الخامات والألواح','الإكسسوارات','مقبض عادي','مقبض بلت إن','الأسعار والإعدادات','تقطيع اللوح']) {
+    for(const label of ['الخامات والألواح','الإكسسوارات','مقبض عادي','مقبض بلت إن','الأسعار','إعدادات التسعير والتصنيع','تقطيع اللوح']) {
       if(!pricesText.includes(label)) throw new Error('Unified price page missing '+label);
     }
     if(pricesText.includes('إعداد التقطيع')) throw new Error('Cutting controls leaked into the unified price page');
@@ -1376,7 +1376,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(['waste','grain'].some(k=>strategyParity[k].some(x=>x.shown!==x.cost||x.unfit||x.errors)))
       throw new Error('Displayed cutting plan and cost board count disagree: '+JSON.stringify(strategyParity));
-    await page.locator('#nv button').filter({hasText:'الإعدادات'}).evaluate(el=>el.click());await page.waitForTimeout(100);await page.getByRole('button',{name:'فتح إعدادات الأسعار والتصنيع'}).click();
+    await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الأسعار');if(!el)throw new Error('Dedicated prices tab missing');el.click()});
     await page.waitForTimeout(120);
     if(await page.locator('#nv button').filter({hasText:'الخامات'}).count()) throw new Error('Legacy separate materials tab is still visible');
     if(await page.locator('#m .hw3d-real-stage').count()) throw new Error('3D preview should be absent from the unified prices page');
