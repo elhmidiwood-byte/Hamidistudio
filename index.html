@@ -1761,9 +1761,15 @@ function hwArchiveOpenDB(){
  if(hwArchiveDbPromise)return hwArchiveDbPromise;
  hwArchiveDbPromise=new Promise((resolve,reject)=>{
   if(!window.indexedDB){reject(new Error('IndexedDB غير متاح'));return}
-  const req=indexedDB.open('HammidiStudioLocalArchive',1);
+  let settled=false;
+  const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);fn(value)};
+  const timer=setTimeout(()=>finish(reject,new Error('انتهت مهلة فتح قاعدة بيانات الأرشيف')),3500);
+  let req;
+  try{req=indexedDB.open('HammidiStudioLocalArchive',1)}catch(e){finish(reject,e);return}
   req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('projects'))db.createObjectStore('projects',{keyPath:'id'})};
-  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('تعذر فتح قاعدة البيانات'));
+  req.onsuccess=()=>finish(resolve,req.result);
+  req.onerror=()=>finish(reject,req.error||new Error('تعذر فتح قاعدة البيانات'));
+  req.onblocked=()=>finish(reject,new Error('قاعدة بيانات الأرشيف مشغولة في نافذة أخرى'));
  });
  return hwArchiveDbPromise;
 }
