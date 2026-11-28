@@ -1384,7 +1384,7 @@ function hwCompactExplanations(root=document){
 function r(){
  const _hwKeepScroll={x:window.scrollX,y:window.scrollY,unitLeft:document.querySelector('#m .hw-units-scroll')?.scrollLeft||0,unitTop:document.querySelector('#m .hw-units-scroll')?.scrollTop||0};
  if(S.tab==='h'||S.tab==='g')S.tab='u';if(S.tab==='x')S.tab='p';if(S.tab==='a')S.tab='s';
- const T=[['u','التصميم'],['c','التقطيع'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار'],['s','الإعدادات والأرشيف']];
+ const T=[['u','التصميم'],['c','التقطيع'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار'],['s','الإعدادات']];
  nv.innerHTML=T.map(t=>`<button type="button" class="${S.tab===t[0]?'on':''}" onclick="hwNavigateTab('${t[0]}')">${t[1]}</button>`).join('');
  const renderers={u:tUnits,c:tCut,t:tCost,o:tOrder,p:tPrice,s:tSettings};
  try{const tab=S.tab,renderer=renderers[tab];if(typeof renderer!=='function')throw new Error('Unknown page: '+tab);m.classList.toggle('hw-units-page',tab==='u');m.classList.toggle('hw-room-editing',tab==='u'&&!!S.room?.editing);const result=renderer();if(result&&typeof result.then==='function'){m.innerHTML='<div class="cd" role="status">جارٍ تحميل الصفحة...</div>';result.then(html=>{if(S.tab!==tab)return;m.innerHTML=html;hwCompactExplanations(m);rp();window.scrollTo(_hwKeepScroll.x,_hwKeepScroll.y)}).catch(err=>{console.error('Hammidi Studio async page render failed:',tab,err);if(S.tab===tab)m.innerHTML='<div class="cd" role="alert"><b>تعذر فتح الصفحة</b><p>حصل خطأ أثناء تحميل المحتوى. جرّب الانتقال مرة أخرى.</p><small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small></div>'})}else if(tab==='u'){m.innerHTML='<div class="hw-units-scroll"><div class="hw-units-canvas">'+result+'</div></div>';const _hwScroller=m.querySelector('.hw-units-scroll');if(_hwScroller){_hwScroller.scrollLeft=_hwKeepScroll.unitLeft;_hwScroller.scrollTop=_hwKeepScroll.unitTop}}else m.innerHTML=result;hwCompactExplanations(m);rp();if(tab==='g'){rmCtl();rmDraw();rmBind()}window.scrollTo(_hwKeepScroll.x,_hwKeepScroll.y)}
@@ -1894,7 +1894,8 @@ function hwArchiveImportFile(input){
   }catch(e){alert('تعذر استيراد الملف: '+e.message);input.value=''}
  };reader.onerror=()=>alert('تعذر قراءة الملف');reader.readAsText(file);
 }
-function tSettings(){
+async function tSettings(){
+ const archive=await tArchive();
  return `<div class="cd"><h3>إعدادات التصميم والغرفة</h3>
  <p class="mu">ألوان الغرفة والوحدات ومقاسات الغرفة والأبواب والشبابيك في مكان واحد.</p>
  <div class="row" style="margin:10px 0;flex-wrap:wrap">
@@ -1902,7 +1903,7 @@ function tSettings(){
   <button class="b" type="button" onclick="hwOpenColors('unit')">ألوان الوحدات</button>
  </div>
  <div class="cd hw-room-dimensions" style="margin-top:12px"><h4>مقاسات الغرفة</h4><div class="g"><label>العرض (سم)<input type="number" min="100" value="${+((S.room||{}).W)||400}" onchange="rmSetDim(&quot;W&quot;,this.value)"></label><label>الطول (سم)<input type="number" min="100" value="${+((S.room||{}).L)||300}" onchange="rmSetDim(&quot;L&quot;,this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="${+((S.room||{}).H)||270}" onchange="rmSetDim(&quot;H&quot;,this.value)"></label></div></div>
- </div>`;
+ </div>`+archive;
 }
 async function tArchive(){
  const all=(await hwArchiveAll()).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
