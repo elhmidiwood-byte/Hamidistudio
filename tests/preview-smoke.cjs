@@ -1093,7 +1093,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>{
       const u=U();u.tree={k:'c',c:'empty'};frS='';sv();r();window.hwStudioDragBegin('v');
     });
-    await page.waitForFunction(()=>!!document.getElementById('fr-drag-line'));
+    await page.waitForFunction(()=>!!document.querySelector('#frc [data-fr-drag-line]'));
     const pointerDrag=await page.evaluate(()=>{
       const svg=[...document.querySelectorAll('#pv svg')].find(x=>x.querySelector('[data-fr-drag-hit]'));
       const hit=svg?.querySelector('rect[data-fr-drag-hit]');if(!svg||!hit)return {error:'drag surface missing'};
