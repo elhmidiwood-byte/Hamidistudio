@@ -1396,7 +1396,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Legacy details page must show one add action and one dimensions panel, not a duplicate catalog: '+JSON.stringify(legacyPickerAudit));
     await page.locator('#m .hw-units-toolbar button').filter({hasText:'إضافة وحدة'}).click();
     await page.waitForTimeout(100);
-    if(!(await page.locator('#pv .hw-room-wizard .hw-wizard-grid').count())||!(await page.locator('#pv .hw-wizard-category').count()))throw new Error('Add unit must open the dedicated room category step');
+    if(!(await page.locator('#pv .hw-room-wizard .hw-wizard-category-grid').count())||!(await page.locator('#pv .hw-wizard-category').count()))throw new Error('Add unit must open the dedicated room category step');
     const categoryIndex=await page.evaluate(()=>CAT.findIndex(c=>c[1].includes('وحدة أرضية ضلفتين')));
     await page.locator('#pv .hw-wizard-category').nth(categoryIndex).click();
     await page.waitForTimeout(80);
