@@ -508,6 +508,7 @@ let hwArchiveAutoSaveTimer=null;
 let showDoors=true;
 var S={mats:[{id:1,n:'كونتر ميلامين',t:18,L:244,W:122,price:1500,k:'b'},{id:2,n:'فايبر ميلامين',t:18,L:244,W:122,price:1500,k:'b'},{id:3,n:'فايبر PVC لامع',t:18,L:244,W:122,price:1500,k:'b'},{id:4,n:'HPL',t:18,L:244,W:122,price:1500,k:'b'},{id:5,n:'MDF',t:18,L:244,W:122,price:1500,k:'b'},{id:6,n:'خشب طبيعي',t:18,L:244,W:122,price:1500,k:'b'},{id:8,n:'خشب زان',t:18,L:244,W:122,price:1500,k:'b'},{id:9,n:'خشب موسكي',t:18,L:244,W:122,price:1500,k:'b'},{id:10,n:'MDF للدهان (دوكو)',t:18,L:244,W:122,price:1500,k:'b'},{id:11,n:'كونتر سادة حور',t:18,L:244,W:122,price:1500,k:'b',pt:1},{id:12,n:'فايبر سادة حور',t:18,L:244,W:122,price:1500,k:'b',pt:1},{id:7,n:'لوح ظهر',t:5,L:244,W:122,price:500,k:'k'}],acc:[{id:1,n:'مفصلة (فراشة)',price:0,rule:'h'},{id:2,n:'مقبض',price:0,rule:'g'},{id:3,n:'مجرى درج (زوج)',price:0,rule:'s'},{id:4,n:'رجل',price:0,rule:'m'},{id:6,n:'مرتبة (سرير)',price:0,rule:'m'},{id:5,n:'مسامير ووصلات',price:0,rule:'u'}],p:{...DEF},u:[],sel:0,tab:'u',plan:0,cust:0,cl:'',clPhone:'',qn:'1',vd:15};
 try{const s=JSON.parse(localStorage.getItem('hw5_preview')||'null');if(s)S={...S,...s,p:{...DEF,...s.p}}}catch(e){}
+if(!S.room||typeof S.room!=='object')S.room={W:400,L:300,H:270,p:{},view:true,uiStep:'room'};
 /* Recover malformed legacy unit arrays without discarding valid saved units. */
 (function hwRepairSavedUnitArray(){
  const old=Array.isArray(S.u)?S.u:[];
@@ -886,7 +887,7 @@ function hwUnitsProjectBar(){
  const current=S.projectName||S.cl||'مشروع جديد';
  return `<div class="hw-project-bar">
   <div class="hw-project-top"><div class="hw-project-current"><small>المشروع الحالي</small><b>${hwArchiveEsc(current)}</b><span>${hwArchiveEsc(S.cl||'بدون اسم عميل')}${S.clPhone?' · '+hwArchiveEsc(S.clPhone):''}</span></div>
-   <div class="hw-project-actions"><button class="b" type="button" onclick="hwNavigateTab('s')">إدارة المشروعات</button></div>
+   <div class="hw-project-actions"><button class="b g2" type="button" onclick="hwUnitsShowNew()">＋ مشروع جديد</button><button class="b" type="button" onclick="hwNavigateTab('s')">الأرشيف والإعدادات</button></div>
   </div>
  </div>`;
 }
@@ -1836,10 +1837,10 @@ async function hwUnitsCreateNew(){
   await hwArchivePersistCurrent();
   const base=hwArchiveClone(S),book=hwPriceBookRead();
   if(book){base.mats=hwArchiveClone(book.mats);base.acc=hwArchiveClone(book.acc);base.p={...DEF,...book.p}}
-  base.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];base.sel=0;base.tab='u';base.cust=0;
+  base.u=[];base.sel=0;base.tab='u';base.cust=0;
   base.cl=customer;base.clPhone=phone;base.qn='1';base.vd=15;base.projectName=name;base._archiveId='';
   base.cutCalculated=false;base.cutOutput=[];base.cutManual=[{width:'',height:'',qty:1}];base.cutMode='auto';base.cutStrategy='waste';base.cutMat=base.mats?.find(x=>x.k==='b')?.id;
-  delete base.room;delete base.cutResult;delete base.cutResults;
+  base.room={W:400,L:300,H:270,p:{},view:true,uiStep:'room'};delete base.cutResult;delete base.cutResults;
   S=base;hwArchiveCurrentId='';localStorage.removeItem('hw_archive_current_id');const archiveName=document.getElementById('hwArchiveName');if(archiveName)archiveName.value=name;sv();
   await hwArchiveSave(false);
   S.tab='u';document.getElementById('hwUnitsNewModal')?.remove();r();window.scrollTo({top:0,behavior:'smooth'});
@@ -1891,8 +1892,8 @@ function hwArchiveImportFile(input){
   }catch(e){alert('تعذر استيراد الملف: '+e.message);input.value=''}
  };reader.onerror=()=>alert('تعذر قراءة الملف');reader.readAsText(file);
 }
-function tSettings(){
- return `<div class="cd"><h3>إعدادات التصميم والغرفة</h3>
+async function tSettings(){
+ const settingsHtml = `<div class="cd"><h3>إعدادات التصميم والغرفة</h3>
  <p class="mu">ألوان الغرفة والوحدات ومقاسات الغرفة والأبواب والشبابيك في مكان واحد.</p>
  <div class="row" style="margin:10px 0;flex-wrap:wrap">
   <button class="b g2" type="button" onclick="hwOpenColors('room')">ألوان الحوائط والأرضية</button>
@@ -1900,6 +1901,7 @@ function tSettings(){
  </div>
  <div class="cd hw-room-dimensions" style="margin-top:12px"><h4>مقاسات الغرفة</h4><div class="g"><label>العرض (سم)<input type="number" min="100" value="${+((S.room||{}).W)||400}" onchange="rmSetDim(&quot;W&quot;,this.value)"></label><label>الطول (سم)<input type="number" min="100" value="${+((S.room||{}).L)||300}" onchange="rmSetDim(&quot;L&quot;,this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="${+((S.room||{}).H)||270}" onchange="rmSetDim(&quot;H&quot;,this.value)"></label></div></div>
  </div>`;
+ return (await tArchive()) + settingsHtml;
 }
 async function tArchive(){
  const all=(await hwArchiveAll()).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
