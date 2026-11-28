@@ -2157,6 +2157,23 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Design page must show only a shortcut to room settings, with no inline color/dimension controls: '+JSON.stringify(roomLayoutAudit));
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).evaluate(el=>el.click());
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
+    const archiveTimeoutFallback=await page.evaluate(async()=>{
+      const originalOpen=window.hwArchiveOpenDB,previous=localStorage.getItem('hw_project_archive_v1');
+      const marker={id:'archive-timeout-fallback-regression',name:'اختبار الرجوع للتخزين المحلي',state:{u:[]},updatedAt:new Date().toISOString()};
+      localStorage.setItem('hw_project_archive_v1',JSON.stringify([marker]));
+      window.hwArchiveOpenDB=()=>new Promise(()=>{});
+      const started=performance.now();
+      try{
+        const rows=await hwArchiveAll();
+        return {found:rows.some(x=>x.id===marker.id),elapsed:Math.round(performance.now()-started)};
+      }finally{
+        window.hwArchiveOpenDB=originalOpen;
+        if(previous===null)localStorage.removeItem('hw_project_archive_v1');else localStorage.setItem('hw_project_archive_v1',previous);
+        hwArchiveDbPromise=null;
+      }
+    });
+    if(!archiveTimeoutFallback.found||archiveTimeoutFallback.elapsed>4500)
+      throw new Error('Archive page must fall back to local storage when IndexedDB hangs: '+JSON.stringify(archiveTimeoutFallback));
     await page.locator('#m button').filter({hasText:'ألوان الحوائط والأرضية'}).click();
     await page.waitForSelector('#hwColorsModal');
     await page.locator('#hwColorsCard .hw-room-color-fields input[type=color]').nth(0).evaluate(el=>{el.value='#c9d4df';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))});
