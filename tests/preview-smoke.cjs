@@ -1762,7 +1762,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const restored=await page.evaluate(()=>({units:S.u.length,conversation:document.querySelector('#shahin-preview-messages')?.innerText.includes('اختبار إنشاء مطبخ كامل')}));
     if(restored.units!==batchApplied.count||!restored.conversation)throw new Error('Kitchen design or Shahin conversation did not survive refresh: '+JSON.stringify(restored));
     // Project archive must be reachable, render asynchronously, save, autosave, duplicate and reopen.
-    await page.locator('#nv button').filter({hasText:'الأرشيف'}).evaluate(el=>el.click());
+    await page.locator('#nv button').filter({hasText:'الإعدادات'}).evaluate(el=>el.click());
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('الأرشيف'),null,{timeout:10000});
     const archiveEntry=await page.evaluate(async()=>{
       const input=document.querySelector('#hwArchiveName');if(!input)throw new Error('Archive project-name field missing');
