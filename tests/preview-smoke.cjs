@@ -582,7 +582,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const editAudit=await page.evaluate(()=>({preview:!!document.querySelector('.hw-room-panel .hw-rflow-preview svg'),dimensions:document.querySelectorAll('.hw-room-panel .hw-rflow-dims input').length,back:[...(document.querySelectorAll('.hw-room-panel button'))].some(x=>x.textContent.includes('الغرفة'))}));
     if(!editAudit.preview||editAudit.dimensions!==3||!editAudit.back)throw new Error('Pencil must open a focused unit editor with dimensions and a room return: '+JSON.stringify(editAudit));
     await page.locator('.hw-room-panel button').filter({hasText:'تغيير شكل الوحدة'}).click();
-    await page.waitForFunction(()=>S.room?.uiStep==='edit-category');
+    await page.waitForFunction(()=>S.room?.uiStep==='edit-category'&&typeof window.rmPanelHTML==='function'&&!!document.querySelector('#pv .hw-room-panel .hw-rflow-grid'),null,{timeout:5000});
     await page.locator('.hw-room-panel .hw-rflow-grid button').first().click();
     await page.waitForFunction(()=>S.room?.uiStep==='edit-shapes');
     await page.locator('.hw-room-panel .hw-room-library-card').first().click();
