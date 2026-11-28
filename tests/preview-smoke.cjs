@@ -735,6 +735,21 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(realTouchResult.finish?.valid!==true||realTouchResult.finish?.wall!==realTouchSetup.target.wall||realTouchResult.item?.wall!==realTouchSetup.target.wall)
       throw new Error('A real touch drag must move a selected cabinet to the visible target wall: '+JSON.stringify({setup:realTouchSetup,result:realTouchResult}));
     await page.evaluate(({key,original})=>window.hwRoom3dMove?.(key,original.wall,original.x,original.y,original.rotation),realTouchSetup);
+    // A cancelled/interrupted phone gesture must release capture and restore the original placement.
+    await page.evaluate(({source,target})=>{
+      const host=document.querySelector('[data-room-canvas]');if(!host)throw new Error('Room canvas host missing for pointer-cancel test');
+      const send=(type,x,y)=>host.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:31,pointerType:'touch',isPrimary:true,clientX:x,clientY:y,button:0}));
+      send('pointerdown',source.x,source.y);
+      for(let i=1;i<=8;i++){const t=i/8;send('pointermove',source.x+(target.x-source.x)*t,source.y+(target.y-source.y)*t)}
+      send('pointercancel',target.x,target.y);
+    },realTouchSetup);
+    await page.waitForTimeout(180);
+    const cancelAudit=await page.evaluate(({key,original})=>{
+      const item=window.hwRoom3dState?.()?.items?.find(x=>x.key===key),gesture=window.hwRoom3dGestureAudit?.()||{};
+      return {item:item?{wall:item.wall,x:item.x,y:item.y}:null,gesture};
+    },{key:realTouchSetup.key,original:realTouchSetup.original});
+    if(!cancelAudit.item||cancelAudit.item.wall!==realTouchSetup.original.wall||Math.abs(cancelAudit.item.x-realTouchSetup.original.x)>.01||Math.abs(cancelAudit.item.y-realTouchSetup.original.y)>.01||cancelAudit.gesture.activeTouches!==0||cancelAudit.gesture.touchMode!==''||cancelAudit.gesture.controlsEnabled!==true)
+      throw new Error('pointercancel must restore the unit and release all touch state: '+JSON.stringify({setup:realTouchSetup,cancelAudit}));
     const wallFaceAudit=floorMeshAudit.filter(x=>!x.floor);
     if(wallFaceAudit.some(x=>!Number.isFinite(x.wallClearance)||Math.abs(x.wallClearance-.002)>.0015))throw new Error('Every wall-mounted unit must remain flush to the interior wall face after rotation: '+JSON.stringify(wallFaceAudit));
     const longDoorGeometryAudit=await page.evaluate(()=>{
