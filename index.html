@@ -4002,7 +4002,8 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
    modal=document.createElement('div');modal.id='hwColorsModal';modal.className='hw-room-colors-dialog';
    modal.innerHTML=`<section class="hw-room-colors-card" id="hwColorsCard" role="dialog" aria-modal="true" aria-labelledby="hwColorsTitle"><div class="hw-room-colors-head"><b id="hwColorsTitle">ألوان التصميم</b><button type="button" id="hwColorsClose" aria-label="إغلاق القائمة">✕</button></div><div class="hw-room-colors-tabs"><button type="button" data-mode="room">ألوان الغرفة</button><button type="button" data-mode="unit">ألوان الوحدات</button></div><div class="hw-room-colors-body"></div><div class="hw-room-colors-actions"><button type="button" class="b g2" id="hwColorsConfirm">تأكيد الألوان وإغلاق</button><button type="button" class="b" id="hwColorsCancel">إغلاق</button></div></section>`;
    modal.addEventListener('click',e=>{if(e.target===modal||e.target.id==='hwColorsClose'||e.target.id==='hwColorsConfirm'||e.target.id==='hwColorsCancel')modal.remove()});
-   modal.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>window.hwShowColors(b.dataset.mode)));\n   modal.addEventListener('keydown',e=>{if(e.key==='Escape')modal.remove()});
+   modal.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>window.hwShowColors(b.dataset.mode)));
+   modal.addEventListener('keydown',e=>{if(e.key==='Escape')modal.remove()});
    document.body.appendChild(modal);
   }
   window.hwShowColors(kind||'room');
@@ -4442,7 +4443,13 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 #pv .hw-room-wizard .hw-rflow-dims label{display:flex;flex-direction:column;gap:5px;color:#6f604b;font-size:11px;font-weight:700}
 #pv .hw-room-wizard .hw-rflow-dims input{width:100%;min-height:42px;padding:8px;border:1px solid #ded4c4;border-radius:9px;background:#fff;color:#332b20}
 #pv .hw-room-wizard-actions{display:flex;gap:8px;margin-top:14px}
-#pv .hw-room-wizard-actions button{flex:1;min-height:43px;border:1px solid #ded4c4;border-radius:10px;background:#fff;color:#5c4c35;font-weight:700}\n#pv .hw-room-wizard-actions .hw-room-wizard-close{border-color:#d9cbb6;background:#f7f3eb;color:#5c4c35}\n#pv .hw-room-wizard-actions button:focus-visible,#pv .hw-room-wizard-head button:focus-visible{outline:3px solid rgba(173,132,65,.35);outline-offset:2px}\n.hw-room-colors-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid #eee5d8;background:#fffdf8}\n.hw-room-colors-actions button{min-height:40px;padding:8px 14px;border:1px solid #ded4c4;border-radius:9px;background:#fff;color:#5c4c35;font:700 12px Tahoma,Arial;cursor:pointer}\n.hw-room-colors-actions .g2{background:#31583c;color:#fff;border-color:#31583c}\n@media(max-width:520px){.hw-room-colors-actions{display:grid;grid-template-columns:1fr 1fr;padding:10px}.hw-room-colors-actions button{min-width:0}}
+#pv .hw-room-wizard-actions button{flex:1;min-height:43px;border:1px solid #ded4c4;border-radius:10px;background:#fff;color:#5c4c35;font-weight:700}
+#pv .hw-room-wizard-actions .hw-room-wizard-close{border-color:#d9cbb6;background:#f7f3eb;color:#5c4c35}
+#pv .hw-room-wizard-actions button:focus-visible,#pv .hw-room-wizard-head button:focus-visible{outline:3px solid rgba(173,132,65,.35);outline-offset:2px}
+.hw-room-colors-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid #eee5d8;background:#fffdf8}
+.hw-room-colors-actions button{min-height:40px;padding:8px 14px;border:1px solid #ded4c4;border-radius:9px;background:#fff;color:#5c4c35;font:700 12px Tahoma,Arial;cursor:pointer}
+.hw-room-colors-actions .g2{background:#31583c;color:#fff;border-color:#31583c}
+@media(max-width:520px){.hw-room-colors-actions{display:grid;grid-template-columns:1fr 1fr;padding:10px}.hw-room-colors-actions button{min-width:0}}
 #pv .hw-room-wizard-actions .primary{border-color:#24452f;background:#31583c;color:#fff}
 @media(max-width:560px){#pv .hw-room-wizard{padding:8px}#pv .hw-room-wizard-card{padding:12px;border-radius:14px}#pv .hw-wizard-shapes{grid-template-columns:repeat(2,minmax(0,1fr))}#pv .hw-wizard-options{grid-template-columns:minmax(0,1fr)}#pv .hw-room-wizard .hw-rflow-dims{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#pv .hw-room-wizard .hw-rflow-dims input{padding:6px;font-size:12px}}
 </style>
@@ -4472,7 +4479,8 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   }
   const title=step==='category'?'اختيار القسم':step==='shapes'?'اختيار شكل الوحدة':'مقاسات وخامات الوحدة';
   modal.innerHTML='<div class="hw-room-wizard-card"><div class="hw-room-wizard-head"><b>'+title+'</b><button type="button" aria-label="إغلاق القائمة" title="إغلاق القائمة" onclick="hwRoomWizardClose()">×</button></div>'+body+'<div class="hw-room-wizard-actions">'+(step!=='category'?'<button type="button" onclick="hwRoomWizardBack()">رجوع</button>':'')+(step==='draft'?'<button type="button" class="primary hw-rm-add-main" onclick="rmSaveDraft()">تأكيد وإضافة الوحدة</button>':'')+'<button type="button" class="hw-room-wizard-close" onclick="hwRoomWizardClose()">إغلاق القائمة</button></div></div>';
-  modal.addEventListener('click',e=>{if(e.target===modal)window.hwRoomWizardClose()},{once:true});\n  const trigger=host.querySelector('.hw-room-panel .hw-rm-add-main');if(trigger)trigger.classList.add('hw-rm-add-trigger');
+  modal.addEventListener('click',e=>{if(e.target===modal)window.hwRoomWizardClose()},{once:true});
+  const trigger=host.querySelector('.hw-room-panel .hw-rm-add-main');if(trigger)trigger.classList.add('hw-rm-add-trigger');
  }
  window.hwRoomWizardRender=render;
  window.hwRoomWizardCategory=function(i){S.cat=Math.max(0,Math.min(CAT.length-1,+i||0));S.room.wizardStep='shapes';S.room.uiStep='shapes';sv();render()};
