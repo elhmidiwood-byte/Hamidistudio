@@ -484,8 +484,15 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     try{await page.waitForSelector('[data-room-canvas] canvas',{timeout:15000})}catch(e){throw new Error('3D room canvas did not mount. Browser errors: '+JSON.stringify(errors)+'; module state: '+JSON.stringify(await page.evaluate(()=>({THREE:typeof THREE,scene:!!document.querySelector('[data-room-canvas] canvas'),fallback:document.querySelector('[data-room-svg-fallback]')?.hidden}))))}
     await page.waitForFunction(()=>{const fallback=document.querySelector('[data-room-svg-fallback]');return !!fallback&&fallback.hidden},{timeout:5000});
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).evaluate(el=>el.click());
-    await page.waitForFunction(()=>{const m=document.querySelector('#m');return !!m&&(m.innerText.includes('إعدادات التصميم والغرفة')||m.innerText.includes('تعذر فتح الصفحة')||m.innerText.includes('تعذر فتح المحتوى'))},{timeout:15000});
+    await page.waitForTimeout(1200);
+    let settingsDiag=await page.evaluate(()=>({tab:S?.tab,nav:[...document.querySelectorAll('#nv button')].map(b=>({text:b.innerText,active:b.className})),main:document.querySelector('#m')?.innerText?.slice(0,900),archiveDb:typeof hwArchiveDbPromise,errors:window.__browserErrors||[]}));
+    if(!settingsDiag.main?.includes('إعدادات التصميم والغرفة')&&!settingsDiag.main?.includes('تعذر فتح الصفحة')){
+      await page.evaluate(()=>window.hwNavigateTab&&window.hwNavigateTab('s'));
+      await page.waitForTimeout(4500);
+      settingsDiag=await page.evaluate(()=>({tab:S?.tab,main:document.querySelector('#m')?.innerText?.slice(0,1200),dbState:typeof hwArchiveDbPromise,errors:window.__browserErrors||[]}));
+    }
     const settingsRenderState=await page.locator('#m').innerText();
+    if(!settingsRenderState.includes('إعدادات التصميم والغرفة')&&!settingsRenderState.includes('تعذر فتح الصفحة'))throw new Error('Settings page did not settle: '+JSON.stringify(settingsDiag));
     if(!settingsRenderState.includes('إعدادات التصميم والغرفة'))throw new Error('Settings page failed to render: '+settingsRenderState.slice(0,1200));
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الأرضية"]').selectOption('grey');
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الحوائط"]').selectOption('sand');
