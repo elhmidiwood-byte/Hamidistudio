@@ -513,7 +513,7 @@ try{const s=JSON.parse(localStorage.getItem('hw5_preview')||'null');if(s)S={...S
  const old=Array.isArray(S.u)?S.u:[];
  const valid=[],indexMap=new Map();
  old.forEach((unit,oldIndex)=>{
-  if(unit&&typeof unit==='object'&&!Array.isArray(unit)){
+  if(unit&&typeof unit==='object'&&!Array.isArray(unit)&&Object.keys(unit).length>0){
    indexMap.set(oldIndex,valid.length);
    valid.push(unit);
   }
