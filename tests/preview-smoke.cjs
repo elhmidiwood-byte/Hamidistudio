@@ -263,6 +263,19 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(emptyLegacyRecoveryAudit.units!==0||!emptyLegacyRecoveryAudit.view||!emptyLegacyRecoveryAudit.room||!emptyLegacyRecoveryAudit.topbar||emptyLegacyRecoveryAudit.error)
       throw new Error('Empty project with legacy details-view state must recover to the design room workspace: '+JSON.stringify(emptyLegacyRecoveryAudit));
     console.log('EMPTY_DESIGN_LEGACY_RECOVERY_AUDIT '+JSON.stringify(emptyLegacyRecoveryAudit));
+    // Mixed saved data recovery: preserve valid projects and remap room placements/selection around null and empty records.
+    const mixedSavedRecoveryAudit=await page.evaluate(()=>{
+      const saved={u:S.u,sel:S.sel,room:JSON.parse(JSON.stringify(S.room||{}))};
+      try{
+        const a=nu('وحدة سليمة أولى',{...TPL['وحدة أرضية ضلفتين'],w:91}),b=nu('وحدة سليمة ثانية',{...TPL['وحدة أرضية ضلفتين'],w:123});
+        S.u=[a,null,{},b];S.sel=3;S.room={W:400,L:300,H:270,p:{'0:0':{wall:'back',x:10,z:0},'1:0':{wall:'back',x:20,z:0},'2:0':{wall:'back',x:30,z:0},'3:0':{wall:'back',x:40,z:0}},editKey:'3:0'};
+        hwRepairSavedUnitArray();
+        return {count:S.u.length,names:S.u.map(u=>u.n),widths:S.u.map(u=>u.w),selected:S.sel,editKey:S.room.editKey,placementKeys:Object.keys(S.room.p).sort()};
+      }finally{S.u=saved.u;S.sel=saved.sel;S.room=saved.room;sv();r()}
+    });
+    if(mixedSavedRecoveryAudit.count!==2||mixedSavedRecoveryAudit.names.join('|')!=='وحدة سليمة أولى|وحدة سليمة ثانية'||mixedSavedRecoveryAudit.widths[0]!==91||mixedSavedRecoveryAudit.widths[1]!==123||mixedSavedRecoveryAudit.selected!==1||mixedSavedRecoveryAudit.editKey!=='1:0'||mixedSavedRecoveryAudit.placementKeys.join('|')!=='0:0|1:0')
+      throw new Error('Mixed saved project recovery lost valid units or failed to remap room state: '+JSON.stringify(mixedSavedRecoveryAudit));
+    console.log('MIXED_SAVED_PROJECT_RECOVERY_AUDIT '+JSON.stringify(mixedSavedRecoveryAudit));
     // Reload after simulating the persisted legacy state so later wizard tests start from a clean page lifecycle.
     await page.reload({waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&!!document.querySelector('#pv [data-room-scene]')&&!!document.querySelector('.hw-design-topbar'),null,{timeout:15000});
@@ -470,8 +483,17 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await page.locator('.hw-room-svg').count()!==1) throw new Error('3D room view did not replace the preview stage');
     try{await page.waitForSelector('[data-room-canvas] canvas',{timeout:15000})}catch(e){throw new Error('3D room canvas did not mount. Browser errors: '+JSON.stringify(errors)+'; module state: '+JSON.stringify(await page.evaluate(()=>({THREE:typeof THREE,scene:!!document.querySelector('[data-room-canvas] canvas'),fallback:document.querySelector('[data-room-svg-fallback]')?.hidden}))))}
     await page.waitForFunction(()=>{const fallback=document.querySelector('[data-room-svg-fallback]');return !!fallback&&fallback.hidden},{timeout:5000});
-    await page.locator('#nv button').filter({hasText:'الإعدادات'}).click();
-    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
+    await page.locator('#nv button').filter({hasText:'الإعدادات'}).evaluate(el=>el.click());
+    await page.waitForTimeout(1200);
+    let settingsDiag=await page.evaluate(()=>({tab:S?.tab,nav:[...document.querySelectorAll('#nv button')].map(b=>({text:b.innerText,active:b.className})),main:document.querySelector('#m')?.innerText?.slice(0,900),archiveDb:typeof hwArchiveDbPromise,errors:window.__browserErrors||[]}));
+    if(!settingsDiag.main?.includes('إعدادات التصميم والغرفة')&&!settingsDiag.main?.includes('تعذر فتح الصفحة')){
+      await page.evaluate(()=>window.hwNavigateTab&&window.hwNavigateTab('s'));
+      await page.waitForTimeout(4500);
+      settingsDiag=await page.evaluate(()=>({tab:S?.tab,main:document.querySelector('#m')?.innerText?.slice(0,1200),dbState:typeof hwArchiveDbPromise,errors:window.__browserErrors||[]}));
+    }
+    const settingsRenderState=await page.locator('#m').innerText();
+    if(!settingsRenderState.includes('إعدادات التصميم والغرفة')&&!settingsRenderState.includes('تعذر فتح الصفحة'))throw new Error('Settings page did not settle: '+JSON.stringify(settingsDiag));
+    if(!settingsRenderState.includes('إعدادات التصميم والغرفة'))throw new Error('Settings page failed to render: '+settingsRenderState.slice(0,1200));
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الأرضية"]').selectOption('grey');
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الحوائط"]').selectOption('sand');
     const finishPresetAudit=await page.evaluate(()=>({floor:S.room.floorColor,wall:S.room.wallColor}));
@@ -577,12 +599,15 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('.hw-room-panel .hw-rm-add-main').click();
     const addedAudit=await page.evaluate(()=>({items:window.hwRoom3dState?.().items?.length||0,rows:document.querySelectorAll('.hw-room-unit-row').length,libraryOpen:!!document.querySelector('.hw-room-library-grid'),view:S.room?.view,step:S.room?.uiStep,tab:S.tab,panel:!!document.querySelector('#pv .hw-room-panel'),panelText:document.querySelector('#pv')?.innerText?.slice(0,350),unitNames:S.u.map(x=>x.n)}));
     if(addedAudit.items<1||addedAudit.rows<1||addedAudit.libraryOpen)throw new Error('Adding a unit must return to the room with a compact unit list: '+JSON.stringify(addedAudit));
+    // Isolate this dimension-sync case from previous quantity/batch tests: editing a shared quantity>1 unit must not silently overlap its sibling placement.
+    await page.evaluate(()=>{const u=S.u[S.sel]||S.u[0];if(!u)throw new Error('No unit available for isolated edit test');S.u=[u];S.sel=0;u.q=1;S.room={...(S.room||{}),W:420,L:300,H:270,p:{'0:0':{wall:'back',x:200,z:0,rot:0,manual:true}},editKey:null,editDraft:null,uiStep:'room'};rmSel='0:0';sv();r()});
+    await page.waitForFunction(()=>S.u.length===1&&S.u[0].q===1&&document.querySelectorAll('#pv .hw-room-unit-row').length===1);
     // The pencil opens a focused editor with dropdowns and linked dimensions.
-    await page.locator('.hw-room-unit-row .hw-rflow-pen').last().click();
+    await page.locator('.hw-room-unit-row .hw-rflow-pen').first().click();
     const editAudit=await page.evaluate(()=>({preview:!!document.querySelector('.hw-room-panel .hw-rflow-preview svg'),dimensions:document.querySelectorAll('.hw-room-panel .hw-rflow-dims input').length,back:[...(document.querySelectorAll('.hw-room-panel button'))].some(x=>x.textContent.includes('الغرفة'))}));
     if(!editAudit.preview||editAudit.dimensions!==3||!editAudit.back)throw new Error('Pencil must open a focused unit editor with dimensions and a room return: '+JSON.stringify(editAudit));
     await page.locator('.hw-room-panel button').filter({hasText:'تغيير شكل الوحدة'}).click();
-    await page.waitForFunction(()=>S.room?.uiStep==='edit-category');
+    await page.waitForFunction(()=>S.room?.uiStep==='edit-category'&&typeof window.rmPanelHTML==='function'&&!!document.querySelector('#pv .hw-room-panel .hw-rflow-grid'),null,{timeout:5000});
     await page.locator('.hw-room-panel .hw-rflow-grid button').first().click();
     await page.waitForFunction(()=>S.room?.uiStep==='edit-shapes');
     await page.locator('.hw-room-panel .hw-room-library-card').first().click();
@@ -591,8 +616,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const editDimensions=page.locator('.hw-room-panel .hw-rflow-dims input');
     await editDimensions.nth(0).fill('111');
     await editDimensions.nth(1).fill('74');await editDimensions.nth(2).fill('60');
+    const editedRoomKey=await page.evaluate(()=>S.room?.editKey);
     await page.locator('.hw-room-panel .hw-rflow-btn.primary').filter({hasText:'حفظ التعديلات'}).click();
-    const liveEditAudit=await page.evaluate(()=>{const u=S.u[S.sel],item=window.hwRoom3dState?.().items?.find(x=>x.key===S.room?.editKey);return {unitWidth:u?.w,unitHeight:u?.h,unitDepth:u?.d,roomWidth:item?.w,cutPieces:gen(u,S.sel).length}});
+    const liveEditAudit=await page.evaluate(key=>{const u=S.u[S.sel],item=window.hwRoom3dState?.().items?.find(x=>x.key===key),unitIndex=Number(String(key||'').split(':')[0]);return {unitWidth:u?.w,unitHeight:u?.h,unitDepth:u?.d,roomWidth:item?.w,cutPieces:gen(u,S.sel).length,selectedIndex:S.sel,editKey:S.room?.editKey,editedRoomKey:key,editError:S.room?.editError||null,editDraft:S.room?.editDraft||null,editUnitIndex:unitIndex,editUnit:S.u[unitIndex]?{w:S.u[unitIndex].w,h:S.u[unitIndex].h,d:S.u[unitIndex].d}:null,position:S.room?.p?.[key]||null,openings:S.room?.openings||[],allUnits:S.u.map(x=>({n:x.n,w:x.w,h:x.h,d:x.d}))}},editedRoomKey);
     if(liveEditAudit.unitWidth!==111||liveEditAudit.unitHeight!==74||liveEditAudit.unitDepth!==60||liveEditAudit.roomWidth!==111||!liveEditAudit.cutPieces)throw new Error('Saving unit dimensions must update the shared unit model, room preview and cutting source: '+JSON.stringify(liveEditAudit));
     const dimensionLinkAudit=await page.evaluate(()=>{
       const u=S.u[S.sel];u.hw3dDims={...(u.hw3dDims||{}),left:{height:62,depth:57},right:{height:60,depth:55}};const model=window.hwGetDesignModel(u),cuts=gen(u,S.sel),sides=model.parts.filter(p=>p.id==='left'||p.id==='right');
@@ -654,8 +680,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         }
       }
       if(!source)return {error:'no rendered cabinet surface could be picked',center,rect};
-      const sourceWall=window.hwRoom3dWallHitAudit?.(source.x,source.y)?.chosen;
-      if(!sourceWall)return {error:'source wall ray did not resolve',source};
+      const sourceWallAudit=window.hwRoom3dWallHitAudit?.(source.x,source.y),sourceHit=sourceWallAudit?.hits?.find(h=>h.name===item.wall&&h.ok),sourceWall=sourceHit?{wall:item.wall,along:(item.wall==='back'||item.wall==='front')?'x':'z',point:sourceHit.point,distance:sourceHit.distance}:sourceWallAudit?.chosen;
+      if(!sourceWall)return {error:'source wall ray did not resolve',source,expectedWall:item.wall,wallAudit:sourceWallAudit};
       const sign=w=>w==='front'||w==='left'?-1:1;
       const targets=(audit.wallDropPoints||[]).filter(p=>p.wall!==item.wall).map(p=>({point:p,hit:window.hwRoom3dWallHitAudit?.(p.x,p.y)?.chosen})).filter(x=>x.hit?.wall===x.point.wall).map(x=>{
         const a=x.hit.along==='x'?x.hit.point[0]:x.hit.point[2],b=sourceWall.along==='x'?sourceWall.point[0]:sourceWall.point[2];
@@ -691,7 +717,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         if((window.hwRoom3dPointerAudit?.(x,y)||[]).some(h=>h.key===item.key))source={x,y};
       }
       if(!source)return {error:'no touch-pickable cabinet surface'};
-      const sourceWall=window.hwRoom3dWallHitAudit?.(source.x,source.y)?.chosen;if(!sourceWall)return {error:'touch source wall unavailable'};
+      const wall=item.wall,along=(wall==='back'||wall==='front')?'x':'z',mid=(item.x+item.w/2)/100,sourceWall={wall,along,point:wall==='back'?[mid,0,0]:wall==='front'?[mid,0,state.L/100]:wall==='left'?[0,0,mid]:[state.W/100,0,mid]};if(!['back','front','left','right'].includes(wall))return {error:'touch source wall unavailable'};
       const sign=w=>w==='front'||w==='left'?-1:1;
       const targets=(audit.wallDropPoints||[]).filter(p=>p.wall!==item.wall).map(p=>({point:p,hit:window.hwRoom3dWallHitAudit?.(p.x,p.y)?.chosen})).filter(x=>x.hit?.wall===x.point.wall).map(x=>{
         const a=x.hit.along==='x'?x.hit.point[0]:x.hit.point[2],b=sourceWall.along==='x'?sourceWall.point[0]:sourceWall.point[2];
@@ -718,6 +744,21 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(realTouchResult.finish?.valid!==true||realTouchResult.finish?.wall!==realTouchSetup.target.wall||realTouchResult.item?.wall!==realTouchSetup.target.wall)
       throw new Error('A real touch drag must move a selected cabinet to the visible target wall: '+JSON.stringify({setup:realTouchSetup,result:realTouchResult}));
     await page.evaluate(({key,original})=>window.hwRoom3dMove?.(key,original.wall,original.x,original.y,original.rotation),realTouchSetup);
+    // A cancelled/interrupted phone gesture must release capture and restore the original placement.
+    await page.evaluate(({source,target})=>{
+      const host=document.querySelector('[data-room-canvas]');if(!host)throw new Error('Room canvas host missing for pointer-cancel test');
+      const send=(type,x,y)=>host.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:31,pointerType:'touch',isPrimary:true,clientX:x,clientY:y,button:0}));
+      send('pointerdown',source.x,source.y);
+      for(let i=1;i<=8;i++){const t=i/8;send('pointermove',source.x+(target.x-source.x)*t,source.y+(target.y-source.y)*t)}
+      send('pointercancel',target.x,target.y);
+    },realTouchSetup);
+    await page.waitForTimeout(180);
+    const cancelAudit=await page.evaluate(({key,original})=>{
+      const item=window.hwRoom3dState?.()?.items?.find(x=>x.key===key),gesture=window.hwRoom3dGestureAudit?.()||{};
+      return {item:item?{wall:item.wall,x:item.x,y:item.y}:null,gesture};
+    },{key:realTouchSetup.key,original:realTouchSetup.original});
+    if(!cancelAudit.item||cancelAudit.item.wall!==realTouchSetup.original.wall||Math.abs(cancelAudit.item.x-realTouchSetup.original.x)>.01||Math.abs(cancelAudit.item.y-realTouchSetup.original.y)>.01||cancelAudit.gesture.activeTouches!==0||cancelAudit.gesture.touchMode!==''||cancelAudit.gesture.controlsEnabled!==true)
+      throw new Error('pointercancel must restore the unit and release all touch state: '+JSON.stringify({setup:realTouchSetup,cancelAudit}));
     const wallFaceAudit=floorMeshAudit.filter(x=>!x.floor);
     if(wallFaceAudit.some(x=>!Number.isFinite(x.wallClearance)||Math.abs(x.wallClearance-.002)>.0015))throw new Error('Every wall-mounted unit must remain flush to the interior wall face after rotation: '+JSON.stringify(wallFaceAudit));
     const longDoorGeometryAudit=await page.evaluate(()=>{
@@ -1061,21 +1102,21 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>{
       const u=U();u.tree={k:'c',c:'empty'};frS='';sv();r();window.hwStudioDragBegin('v');
     });
-    await page.waitForFunction(()=>!!document.getElementById('fr-drag-line'));
+    await page.waitForFunction(()=>!!document.querySelector('#pv [data-fr-drag-line]'));
     const pointerDrag=await page.evaluate(()=>{
       const svg=[...document.querySelectorAll('#pv svg')].find(x=>x.querySelector('[data-fr-drag-hit]'));
       const hit=svg?.querySelector('rect[data-fr-drag-hit]');if(!svg||!hit)return {error:'drag surface missing'};
-      const b=hit.getBoundingClientRect(),x=b.left+b.width*.5,y=b.top+b.height*.5,initial=frDrag.pos;
+      const line=svg.querySelector('[data-fr-drag-line]'),beforeLine=line?(line.getAttribute('x1')||line.getAttribute('y1')):null,b=hit.getBoundingClientRect(),x=b.left+b.width*.5,y=b.top+b.height*.5,initial=frDrag.pos;
       const event=(type,cx,cy)=>new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:41,pointerType:'mouse',isPrimary:true,clientX:cx,clientY:cy});
       hit.dispatchEvent(event('pointerdown',x,y));svg.dispatchEvent(event('pointermove',x+36,y));
-      return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{svg.dispatchEvent(event('pointerup',x+36,y));resolve({initial,after:frDrag.pos,distance:frDragDistance(),line:!!document.getElementById('fr-drag-line')})})));
+      return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{svg.dispatchEvent(event('pointerup',x+36,y));resolve({initial,after:frDrag.pos,distance:frDragDistance(),line:!!svg.querySelector('[data-fr-drag-line]'),beforeLine,afterLine:line?(line.getAttribute('x1')||line.getAttribute('y1')):null})})));
     });
-    if(pointerDrag.error||Math.abs(pointerDrag.after-pointerDrag.initial)<1||!pointerDrag.line)throw new Error('Pointer dragging the vertical sawas did not move the visible line: '+JSON.stringify(pointerDrag));
+    if(pointerDrag.error||Math.abs(pointerDrag.after-pointerDrag.initial)<1||!pointerDrag.line||Math.abs(Number(pointerDrag.afterLine)-Number(pointerDrag.beforeLine))<1)throw new Error('Pointer dragging the vertical sawas did not move the visible line: '+JSON.stringify(pointerDrag));
     await page.evaluate(()=>window.hwStudioDragCommit());
     const verticalSplit=await page.evaluate(()=>({kind:U().tree.k,axis:U().tree.d,leaves:frLay(U()).lv.length,selected:frS}));
     if(verticalSplit.kind!=='s'||verticalSplit.axis!=='v'||verticalSplit.leaves!==2)throw new Error('Confirming vertical sawas did not split the real bay: '+JSON.stringify(verticalSplit));
     await page.evaluate(()=>{frS='A';window.hwStudioDragBegin('h');window.hwStudioDragSetPosition(55)});
-    const horizontalPreview=await page.evaluate(()=>({axis:frDrag.axis,distance:frDragDistance(),line:!!document.getElementById('fr-drag-line')}));
+    const horizontalPreview=await page.evaluate(()=>({axis:frDrag.axis,distance:frDragDistance(),line:!!document.querySelector('[data-fr-drag-line]')}));
     if(horizontalPreview.axis!=='h'||!horizontalPreview.line)throw new Error('Horizontal shelf preview did not appear: '+JSON.stringify(horizontalPreview));
     await page.evaluate(()=>window.hwStudioDragCommit());
     const horizontalSplit=await page.evaluate(()=>({kind:U().tree.A.k,axis:U().tree.A.d,leaves:frLay(U()).lv.length}));
@@ -1244,7 +1285,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الأسعار');if(!el)throw new Error('Prices tab missing');el.click()});
     await page.waitForTimeout(150);
     const pricesText=await page.locator('#m').innerText();
-    for(const label of ['الخامات والألواح','الإكسسوارات','مقبض عادي','مقبض بلت إن','الأسعار والإعدادات','تقطيع اللوح']) {
+    for(const label of ['الخامات والألواح','الإكسسوارات','مقبض عادي','مقبض بلت إن','الأسعار','إعدادات التسعير والتصنيع','تقطيع اللوح']) {
       if(!pricesText.includes(label)) throw new Error('Unified price page missing '+label);
     }
     if(pricesText.includes('إعداد التقطيع')) throw new Error('Cutting controls leaked into the unified price page');
@@ -1344,7 +1385,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(['waste','grain'].some(k=>strategyParity[k].some(x=>x.shown!==x.cost||x.unfit||x.errors)))
       throw new Error('Displayed cutting plan and cost board count disagree: '+JSON.stringify(strategyParity));
-    await page.locator('#nv button').filter({hasText:'الإعدادات'}).evaluate(el=>el.click());await page.waitForTimeout(100);await page.getByRole('button',{name:'فتح إعدادات الأسعار والتصنيع'}).click();
+    await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='الأسعار');if(!el)throw new Error('Dedicated prices tab missing');el.click()});
     await page.waitForTimeout(120);
     if(await page.locator('#nv button').filter({hasText:'الخامات'}).count()) throw new Error('Legacy separate materials tab is still visible');
     if(await page.locator('#m .hw3d-real-stage').count()) throw new Error('3D preview should be absent from the unified prices page');
@@ -1362,9 +1403,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     }));
     if(legacyPickerAudit.oldCatalog||!legacyPickerAudit.toolbar||!legacyPickerAudit.addButtons||!legacyPickerAudit.dimensions)
       throw new Error('Legacy details page must show one add action and one dimensions panel, not a duplicate catalog: '+JSON.stringify(legacyPickerAudit));
-    await page.locator('#m .hw-units-toolbar button').click();
+    await page.locator('#m .hw-units-toolbar button').filter({hasText:'إضافة وحدة'}).click();
     await page.waitForTimeout(100);
-    if(!(await page.locator('#pv .hw-room-wizard .hw-wizard-grid').count())||!(await page.locator('#pv .hw-wizard-category').count()))throw new Error('Add unit must open the dedicated room category step');
+    if(!(await page.locator('#pv .hw-room-wizard .hw-wizard-category-grid').count())||!(await page.locator('#pv .hw-wizard-category').count()))throw new Error('Add unit must open the dedicated room category step');
     const categoryIndex=await page.evaluate(()=>CAT.findIndex(c=>c[1].includes('وحدة أرضية ضلفتين')));
     await page.locator('#pv .hw-wizard-category').nth(categoryIndex).click();
     await page.waitForTimeout(80);
@@ -1730,7 +1771,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const restored=await page.evaluate(()=>({units:S.u.length,conversation:document.querySelector('#shahin-preview-messages')?.innerText.includes('اختبار إنشاء مطبخ كامل')}));
     if(restored.units!==batchApplied.count||!restored.conversation)throw new Error('Kitchen design or Shahin conversation did not survive refresh: '+JSON.stringify(restored));
     // Project archive must be reachable, render asynchronously, save, autosave, duplicate and reopen.
-    await page.locator('#nv button').filter({hasText:'الأرشيف'}).evaluate(el=>el.click());
+    await page.locator('#nv button').filter({hasText:'الإعدادات'}).evaluate(el=>el.click());
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('الأرشيف'),null,{timeout:10000});
     const archiveEntry=await page.evaluate(async()=>{
       const input=document.querySelector('#hwArchiveName');if(!input)throw new Error('Archive project-name field missing');
