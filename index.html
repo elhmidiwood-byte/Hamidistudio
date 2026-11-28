@@ -1589,7 +1589,7 @@ function frDragDistance(){const u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p==
 function frDragSetPosition(pos){
  const u=frUnit(),F=u&&frLay(u),l=F&&F.lv.find(x=>x.p===frDrag?.path);if(!l)return;
  const full=frDrag.axis==='v'?l.w:l.h,raw=+pos||0,snapped=frSnap?Math.round(raw*2)/2:raw;frDrag.pos=Math.max(F.t+1,Math.min(full-F.t-1,snapped));
- const svg=document.querySelector('#frc svg'),line=svg?.querySelector('[data-fr-drag-line]'),handle=svg?.querySelector('[data-fr-drag-handle]');
+ const line=document.querySelector('#pv [data-fr-drag-line]'),svg=line?.ownerSVGElement,handle=svg?.querySelector('[data-fr-drag-handle]');
  const x=frDrag.axis==='v'?l.x+frDrag.pos:l.x+l.w/2,y=frDrag.axis==='h'?l.y+frDrag.pos:l.y+l.h/2;
  if(line){if(frDrag.axis==='v'){line.setAttribute('x1',x);line.setAttribute('x2',x)}else{line.setAttribute('y1',y);line.setAttribute('y2',y)}}
  if(handle){handle.setAttribute('cx',x);handle.setAttribute('cy',y)}
