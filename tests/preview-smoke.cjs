@@ -263,6 +263,19 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(emptyLegacyRecoveryAudit.units!==0||!emptyLegacyRecoveryAudit.view||!emptyLegacyRecoveryAudit.room||!emptyLegacyRecoveryAudit.topbar||emptyLegacyRecoveryAudit.error)
       throw new Error('Empty project with legacy details-view state must recover to the design room workspace: '+JSON.stringify(emptyLegacyRecoveryAudit));
     console.log('EMPTY_DESIGN_LEGACY_RECOVERY_AUDIT '+JSON.stringify(emptyLegacyRecoveryAudit));
+    // Mixed saved data recovery: preserve valid projects and remap room placements/selection around null and empty records.
+    const mixedSavedRecoveryAudit=await page.evaluate(()=>{
+      const saved={u:S.u,sel:S.sel,room:JSON.parse(JSON.stringify(S.room||{}))};
+      try{
+        const a=nu('وحدة سليمة أولى',{...TPL['وحدة أرضية ضلفتين'],w:91}),b=nu('وحدة سليمة ثانية',{...TPL['وحدة أرضية ضلفتين'],w:123});
+        S.u=[a,null,{},b];S.sel=3;S.room={W:400,L:300,H:270,p:{'0:0':{wall:'back',x:10,z:0},'1:0':{wall:'back',x:20,z:0},'2:0':{wall:'back',x:30,z:0},'3:0':{wall:'back',x:40,z:0}},editKey:'3:0'};
+        hwRepairSavedUnitArray();
+        return {count:S.u.length,names:S.u.map(u=>u.n),widths:S.u.map(u=>u.w),selected:S.sel,editKey:S.room.editKey,placementKeys:Object.keys(S.room.p).sort()};
+      }finally{S.u=saved.u;S.sel=saved.sel;S.room=saved.room;sv();r()}
+    });
+    if(mixedSavedRecoveryAudit.count!==2||mixedSavedRecoveryAudit.names.join('|')!=='وحدة سليمة أولى|وحدة سليمة ثانية'||mixedSavedRecoveryAudit.widths[0]!==91||mixedSavedRecoveryAudit.widths[1]!==123||mixedSavedRecoveryAudit.selected!==1||mixedSavedRecoveryAudit.editKey!=='1:0'||mixedSavedRecoveryAudit.placementKeys.join('|')!=='0:0|1:0')
+      throw new Error('Mixed saved project recovery lost valid units or failed to remap room state: '+JSON.stringify(mixedSavedRecoveryAudit));
+    console.log('MIXED_SAVED_PROJECT_RECOVERY_AUDIT '+JSON.stringify(mixedSavedRecoveryAudit));
     // Reload after simulating the persisted legacy state so later wizard tests start from a clean page lifecycle.
     await page.reload({waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&!!document.querySelector('#pv [data-room-scene]')&&!!document.querySelector('.hw-design-topbar'),null,{timeout:15000});
