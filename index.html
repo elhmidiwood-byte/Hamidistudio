@@ -1097,6 +1097,8 @@ function rmCanPlace(key,wall,x,z,rotation){
    otherBox=rmWallBox(op.wall,+op.x||0,+op.z||0,Math.max(1,+other.u.w||60),Math.max(1,+other.u.h||80),FD(other.u),R);
   }
   const same=!!it.u.hwKitchenLayout?.projectId&&it.u.hwKitchenLayout.projectId===other.u.hwKitchenLayout?.projectId;
+  /* A single L/U kitchen project intentionally joins perpendicular wall runs at the corner. Their depth boxes may intersect in plan while the wall-mounted fronts remain on their assigned walls. Keep strict collision checks within each wall and between unrelated projects. */
+  if(same&&op.wall!==wall)continue;
   if(rmBoxesOverlap(candidate,otherBox,same?0:2))return false;
  }
  return true;
@@ -1160,7 +1162,7 @@ function rmInit(){
   if(x<edge-.001||z<-.001||x+w>limit-edge+.001||z+h>R.H+.001)return false;
   if(current&&rmOpeningBlocks(wall,x,z,w,h,R))return false;
   const candidate=current?rmWallBox(wall,x,z,w,h,FD(current.u),R):null;
-  if(occupied.all.some(o=>{const same=current?.u?.hwKitchenLayout?.projectId&&current.u.hwKitchenLayout.projectId===o.projectId;return candidate&&rmBoxesOverlap(candidate,rmWallBox(o.wall,o.x,o.z,o.w,o.h,o.depth,R),same?0:gap)}))return false;
+  if(occupied.all.some(o=>{const same=current?.u?.hwKitchenLayout?.projectId&&current.u.hwKitchenLayout.projectId===o.projectId;if(same&&o.wall!==wall)return false;return candidate&&rmBoxesOverlap(candidate,rmWallBox(o.wall,o.x,o.z,o.w,o.h,o.depth,R),same?0:gap)}))return false;
   return !occupied.floor.some(o=>{
    const other=I.find(v=>v.key===o.key),box={x:o.x,y:o.z,z:0,w:o.w,depth:o.h,h:Math.max(1,+other?.u?.h||10)};
    const same=current?.u?.hwKitchenLayout?.projectId&&current.u.hwKitchenLayout.projectId===other?.u?.hwKitchenLayout?.projectId;
