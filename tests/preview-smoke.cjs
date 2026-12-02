@@ -1109,7 +1109,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     // Individually positioned free-design shelves must agree across editor, 3D model, cut list and costing.
     const freeShelfHeightAudit=await page.evaluate(()=>{
       const u=U();u.ty='free';u.w=100;u.h=200;u.d=50;u.tree={k:'c',c:'open',n:2,shelfHeights:[40,110]};u.doors=0;u.drawers=0;S.tab='u';frS='';sv();r();
-      const F=frLay(u),leaf=F.lv[0],d=frDD(leaf,F.t),levels=frShelfLevels(leaf,d,2,F.t),model=window.hwGetDesignModel(u);
+      const F=frLay(u),leaf=F.lv[0],d=frDD(leaf,F.t),levels=frShelfLevels(leaf,d,2,F.t,u,F),model=window.hwGetDesignModel(u);
       const p1=model.parts.find(p=>p.id==='free-0-shelf-1'),p2=model.parts.find(p=>p.id==='free-0-shelf-2');
       const cut1=gen(u,S.sel).find(p=>p.hwPartId==='free-0-shelf-1'),cost1=calc().parts.find(p=>p.hwPartId==='free-0-shelf-1');
       return {levels,p1,p2,expectedY1:d.y+d.h-levels[0],expectedY2:d.y+d.h-levels[1],cut1,cost1,inputs:document.querySelectorAll('#frc input[onchange^="frSh("]').length};
