@@ -487,15 +487,18 @@ body:not(.hw-app-ready)>header,body:not(.hw-app-ready)>nav,body:not(.hw-app-read
 </style>
 
 <style id="HW_MOBILE_UNIT_PICKER_FIX_V1">
-/* Keep the unit wizard attached to the viewport, not the transformed 3D preview. */
-.hw-room-wizard{position:fixed!important;inset:50% auto auto 50%!important;transform:translate(-50%,-50%)!important;width:min(560px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;max-height:min(84dvh,760px)!important;height:auto!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;box-sizing:border-box!important;z-index:100500!important;margin:0!important}
-.hw-room-wizard *{box-sizing:border-box;min-width:0}
-.hw-room-wizard .hw-wizard-category-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;width:100%!important}
-.hw-room-wizard .hw-wizard-shapes{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;width:100%!important;max-height:none!important;overflow:visible!important}
-.hw-room-wizard .hw-wizard-category,.hw-room-wizard .hw-wizard-shape{width:100%!important;min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important}
-.hw-room-wizard .hw-room-wizard-actions{position:sticky;bottom:-14px;background:#fffdf8;padding:10px 0 2px;z-index:2}
-@media(max-width:600px){.hw-room-wizard{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 28px)!important;padding:12px!important;border-radius:15px!important}.hw-room-wizard .hw-wizard-category-grid,.hw-room-wizard .hw-wizard-shapes{grid-template-columns:repeat(2,minmax(0,1fr))!important}.hw-room-wizard .hw-wizard-category{min-height:72px!important;padding:10px!important}.hw-room-wizard .hw-wizard-shape{min-height:104px!important;padding:7px!important}.hw-room-wizard .hw-wizard-shape svg{height:56px!important}}
-@media(max-width:360px){.hw-room-wizard .hw-wizard-category-grid,.hw-room-wizard .hw-wizard-shapes{grid-template-columns:minmax(0,1fr)!important}}
+/* The wizard wrapper is a full-screen overlay; its card is the scrollable panel. */
+.hw-room-wizard{position:fixed!important;inset:0!important;transform:none!important;width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:12px!important;background:rgba(25,22,17,.58)!important;overscroll-behavior:contain!important;touch-action:pan-y!important;box-sizing:border-box!important;z-index:100500!important;margin:0!important}
+.hw-room-wizard-card{width:min(560px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding:16px!important;border:1px solid #e4d8c4!important;border-radius:16px!important;background:#fffdf8!important;box-shadow:0 22px 70px #0005!important;box-sizing:border-box!important}
+.hw-room-wizard-card *{box-sizing:border-box;min-width:0}
+.hw-room-wizard-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid #eee5d8}
+.hw-room-wizard-note{margin:0 0 12px;color:#8b7d68;font-size:12px;line-height:1.7}
+.hw-wizard-category-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;width:100%!important}
+.hw-wizard-shapes{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;width:100%!important;max-height:none!important;overflow:visible!important}
+.hw-wizard-category,.hw-wizard-shape{width:100%!important;min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important}
+.hw-room-wizard-actions{position:sticky;bottom:-12px;background:#fffdf8;padding:10px 0 2px;z-index:2}
+@media(max-width:600px){.hw-room-wizard{padding:8px!important}.hw-room-wizard-card{width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;padding:12px!important;border-radius:14px!important}.hw-wizard-category-grid,.hw-wizard-shapes{grid-template-columns:repeat(2,minmax(0,1fr))!important}.hw-wizard-category{min-height:68px!important;padding:9px!important}.hw-wizard-shape{min-height:100px!important;padding:7px!important}.hw-wizard-shape svg{height:56px!important}.hw-wizard-options{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:360px){.hw-wizard-category-grid,.hw-wizard-shapes{grid-template-columns:minmax(0,1fr)!important}}
 </style>
 </head><body>
 <div id="hw-startup-splash" role="status" aria-live="polite"><img src="./pwa-icon.svg?v=23" alt="شعار الحميدي وود"><div id="hw-startup-message"><strong>الحميدي وود</strong><span>اختيارك المظبوط</span></div></div>
