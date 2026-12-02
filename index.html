@@ -1539,11 +1539,39 @@ function frLay(u){const t=MT(u.bm,'b').t/10,W=+u.w||0,H=+u.h||0,lv=[],pt=[],wn=[
   const v=n.d==='v',full=v?w:h,mx=Math.max(full-t,2);let a=+n.a||0;
   if(a<1||a>mx-1){wn.push('مقاس التقسيم ('+f1(a)+' سم) خارج المتاح ('+f1(mx-1)+' سم) — اتعدّل تلقائياً');a=Math.min(Math.max(a,1),Math.max(mx-1,1))}
   sp[p]={w,h,v};
-  if(v){pt.push({d:'v',x:x+a,y,len:h});go(n.A,x,y,a,h,frCh(p,'A'));go(n.B,x+a+t,y,w-a-t,h,frCh(p,'B'))}
-  else{pt.push({d:'h',x,y:y+a,len:w});go(n.A,x,y,w,a,frCh(p,'A'));go(n.B,x,y+a+t,w,h-a-t,frCh(p,'B'))}};
+  if(v){pt.push({d:'v',p,x:x+a,y,len:h});go(n.A,x,y,a,h,frCh(p,'A'));go(n.B,x+a+t,y,w-a-t,h,frCh(p,'B'))}
+  else{pt.push({d:'h',p,x,y:y+a,len:w});go(n.A,x,y,w,a,frCh(p,'A'));go(n.B,x,y+a+t,w,h-a-t,frCh(p,'B'))}};
  go(u.tree,t,t,W-2*t,H-2*t,'');return{lv,pt,wn,sp,t,W,H}}
 function frDD(l,t){return{x:l.x-(l.oL?t:t/2),y:l.y-(l.oT?t:t/2),w:l.w+(l.oL?t:t/2)+(l.oR?t:t/2),h:l.h+(l.oT?t:t/2)+(l.oB?t:t/2)}}
-function frShelfLevels(l,d,n,t){const hs=Array.isArray(l.n.shelfHeights)?l.n.shelfHeights:[],gap=Math.max(1,t+1),out=[];for(let i=0;i<n;i++){const fallback=d.h*(i+1)/(n+1),raw=Number(hs[i]),want=Number.isFinite(raw)&&raw>0?raw:fallback,min=i?out[i-1]+gap:gap,max=d.h-gap*(n-i);out.push(Math.max(min,Math.min(max,want)))}return out}
+function frShelfAnchorOptions(u,l,index,previousAbs,F){
+ F=F||frLay(u);const baseY=F.H-F.t,out=[{id:'base',label:'قاعدة الوحدة',height:0}];
+ if(index>0&&Number.isFinite(previousAbs))out.push({id:'previous',label:'الرف السابق',height:previousAbs});
+ F.pt.forEach((p,j)=>{if(p.d==='h')out.push({id:'fixed:'+p.p,label:'الفاصل الأفقي ('+(j+1)+')',height:baseY-p.y})});
+ F.lv.forEach((q,qi)=>{if(q.n.c!=='drawers')return;const count=Math.max(0,Math.min(30,Math.round(+q.n.n||0))),d=frDD(q,F.t),heights=frPit(q,d,count);let yb=d.y+d.h;for(let k=count-1;k>=0;k--){const yy=yb-heights[k]+.15;out.push({id:'drawer:'+q.p+':'+k,label:'أعلى واجهة الدرج '+(k+1)+' — خانة '+(qi+1),height:baseY-yy});yb-=heights[k]}});
+ return out
+}
+function frShelfAbsLevels(u,l,d,n,t,F){
+ F=F||frLay(u);const hs=Array.isArray(l.n.shelfHeights)?l.n.shelfHeights:[],refs=Array.isArray(l.n.shelfRefs)?l.n.shelfRefs:[],offsets=Array.isArray(l.n.shelfOffsets)?l.n.shelfOffsets:[],base=F.H-t-(d.y+d.h),gap=Math.max(1,t+1),out=[];
+ for(let i=0;i<n;i++){
+  const fallback=d.h*(i+1)/(n+1),raw=Number(hs[i]),options=frShelfAnchorOptions(u,l,i,i?out[i-1]:null,F),ref=options.find(x=>x.id===(refs[i]||'base'))||options[0],off=Number(offsets[i]);
+  let want=l.n.shelfHeightVersion===2&&Number.isFinite(off)?ref.height+off:base+(Number.isFinite(raw)&&raw>0?raw:fallback);
+  const min=base+(i?out[i-1]-base+gap:gap),max=base+d.h-gap*(n-i);
+  out.push(Math.max(min,Math.min(max,want)))
+ }
+ return out
+}
+function frShelfLevels(l,d,n,t,u,F){F=F||frLay(u);const base=F.H-t-(d.y+d.h);return frShelfAbsLevels(u,l,d,n,t,F).map(v=>v-base)}
+function frShelfEnsureV2(u,l,d,n,t,F,abs){
+ const refs=Array.isArray(l.n.shelfRefs)?l.n.shelfRefs.slice():[],offsets=Array.isArray(l.n.shelfOffsets)?l.n.shelfOffsets.slice():[];
+ if(l.n.shelfHeightVersion!==2){l.n.shelfRefs=Array(n).fill('base');l.n.shelfOffsets=abs.slice();l.n.shelfHeights=abs.slice();l.n.shelfHeightVersion=2;return}
+ for(let i=0;i<n;i++){
+  let options=frShelfAnchorOptions(u,l,i,i?abs[i-1]:null,F),id=refs[i]||'base',ref=options.find(x=>x.id===id);
+  if(!ref){id='base';ref=options[0]}
+  l.n.shelfRefs[i]=id;
+  if(!Number.isFinite(Number(offsets[i])))l.n.shelfOffsets[i]=abs[i]-ref.height;
+  l.n.shelfHeights[i]=abs[i]
+ } 
+}
 function frPit(l,d,n){const hs=Array.isArray(l.n.hs)?l.n.hs:[],dh=+l.n.dh||0;let kn=0,ku=0;const a=[];for(let i=0;i<n;i++){const v=+hs[i]||0;a.push(v);if(v>0)kn+=v;else ku++}
  if(ku){const u=dh>0?dh:Math.max(d.h-kn,0)/ku;return a.map(v=>v>0?v:u)}return a}
 function frStat(u){const F=frLay(u),t=F.t,s={doors:0,drawers:0,hinges:0,handles:0,gl:[],F};
@@ -1559,7 +1587,7 @@ GX.free=(u,P,t)=>{const W=+u.w,H=+u.h,D=+u.d,iw=W-2*t,fm=fmid(u),dd=D-1.5,st=frS
  add('جنب',H,D,2,'b',1,0);add('سقف/قاعدة',iw,D,2,'b',1,0);
  F.pt.forEach(p=>add(p.d==='v'?'قائم رأسي (فاصل)':'رف ثابت (فاصل أفقي)',p.len,dd,1,'b',1,0));
  F.lv.forEach(l=>{const c=l.n.c,n=Math.max(0,Math.round(+l.n.n||0)),d=frDD(l,t);
-  if(c==='open'&&n)add('رف',l.w-.2,dd,n,'b',1,0);
+  if(c==='open'&&n)add('رف',Math.max(.1,d.w-.2),dd,n,'b',1,0);
   else if(c==='door')add('ضلفة',d.h-.3,d.w-.3,1,'b',2,2,fm);
   else if(c==='door2')add('ضلفة',d.h-.3,d.w/2-.3,2,'b',2,2,fm);
   else if(c==='drawers'&&n){frPit(l,d,n).forEach(pc=>{
@@ -1585,7 +1613,7 @@ function frPrev(u){const grainId='hwFreeWoodGrain_'+(++frSvgSeq),baseId=grainId+
  F.lv.forEach(l=>{s+=R(l.x-.12,l.y-.12,l.w+.24,l.h+.24,l.n.c==='empty'?'#f3ece0':finish[0],0,'none')});
  F.pt.forEach(p=>{s+=p.d==='v'?R(p.x,p.y,t,p.len,'url(#${grainId})',1):R(p.x,p.y,p.len,t,'url(#${grainId})',1)});
  F.lv.forEach((l,i)=>{const c=l.n.c,n=Math.max(0,Math.round(+l.n.n||0)),d=frDD(l,t),hr=(l.n.hd||'r')==='r';
-  if(c==='open'&&n){const d=frDD(l,t),levels=frShelfLevels(l,d,n,t);for(let k=0;k<n;k++)s+=R(d.x,d.y+d.h-levels[k],d.w,t,finish[0],1)}
+  if(c==='open'&&n){const d=frDD(l,t),levels=frShelfLevels(l,d,n,t,u,F);for(let k=0;k<n;k++)s+=R(d.x,d.y+d.h-levels[k],d.w,t,finish[0],1)}
   else if(c==='door'||c==='glass'){const g=c==='glass',x=d.x+.15,y=d.y+.15,w=d.w-.3,h=d.h-.3,hx=hr?x+w:x,ox=hr?x:x+w;
    s+=g?R(x,y,w,h,'#b9c3cc',1.2)+R(x+2,y+2,w-4,h-4,'#d6ecf7',.6,'#7a8a96'):R(x,y,w,h,finish[0],1.2);
    s+=`<polyline points="${ox},${y+h/2} ${hx},${y} ${hx},${y+h} ${ox},${y+h/2}" fill="none" stroke="#8a6d1f" stroke-width=".7" stroke-dasharray="3 2" ${V}/>`;
@@ -1662,7 +1690,23 @@ window.hwStudioApply=function(path,bay,action){
  frS=targetPath;sv();r();return true;
 };
 function frDh(i,v){const u=frUnit();if(!u)return;const n=frGet(u,frS);if(!n||n.k!=='c')return;n.hs=Array.isArray(n.hs)?n.hs:[];n.hs[i]=+v||0;sv();r()}
-function frSh(i,v){const u=frUnit();if(!u)return;const n=frGet(u,frS);if(!n||n.k!=='c'||n.c!=='open')return;n.shelfHeights=Array.isArray(n.shelfHeights)?n.shelfHeights:[];n.shelfHeights[i]=+v||0;sv();r()}
+function frSh(i,v){
+ const u=frUnit();if(!u)return;const l=frGet(u,frS);if(!l||l.k!=='c'||l.c!=='open')return;
+ const F=frLay(u),leaf=F.lv.find(x=>x.p===frS)||F.lv[0],d=frDD(leaf,F.t),count=Math.max(0,Math.round(+l.n.n||0)),abs=frShelfAbsLevels(u,l,d,count,F.t,F);
+ frShelfEnsureV2(u,l,d,count,F.t,F,abs);
+ const refOptions=frShelfAnchorOptions(u,l,i,i?abs[i-1]:null,F),ref=refOptions.find(x=>x.id===l.n.shelfRefs[i])||refOptions[0],gap=Math.max(1,F.t+1),base=F.H-F.t-(d.y+d.h),minAbs=base+(i?abs[i-1]-base+gap:gap),maxAbs=base+d.h-gap*(count-i),offset=Number(v),minOffset=minAbs-ref.height,maxOffset=maxAbs-ref.height;
+ if(!Number.isFinite(offset)||offset<minOffset-.001||offset>maxOffset+.001){alert('المسافة غير مناسبة. المسموح من '+f1(minOffset)+' إلى '+f1(maxOffset)+' سم من المرجع المحدد.');r();return}
+ l.n.shelfOffsets[i]=offset;l.n.shelfHeights[i]=ref.height+offset;l.n.shelfHeightVersion=2;sv();r()
+}
+function frSr(i,refId){
+ const u=frUnit();if(!u)return;const l=frGet(u,frS);if(!l||l.k!=='c'||l.c!=='open')return;
+ const F=frLay(u),leaf=F.lv.find(x=>x.p===frS)||F.lv[0],d=frDD(leaf,F.t),count=Math.max(0,Math.round(+l.n.n||0)),abs=frShelfAbsLevels(u,l,d,count,F.t,F),options=frShelfAnchorOptions(u,l,i,i?abs[i-1]:null,F),ref=options.find(x=>x.id===refId);
+ if(!ref){alert('مرجع القياس غير متاح. اختار مرجعاً آخر.');r();return}
+ frShelfEnsureV2(u,l,d,count,F.t,F,abs);
+ const gap=Math.max(1,F.t+1),base=F.H-F.t-(d.y+d.h),minAbs=base+(i?abs[i-1]-base+gap:gap),maxAbs=base+d.h-gap*(count-i),next=Math.max(abs[i],ref.height+gap,minAbs);
+ if(next>maxAbs){alert('المرجع المختار لا يترك مساحة كافية لهذا الرف. اختار مرجعاً أقل ارتفاعاً.');r();return}
+ l.n.shelfRefs[i]=refId;l.n.shelfOffsets[i]=next-ref.height;l.n.shelfHeights[i]=next;l.n.shelfHeightVersion=2;sv();r()
+}
 function frSize(v){const u=frUnit();if(!u||!frS)return;const F=frLay(u),pp=frS.split('.').slice(0,-1).join('.'),side=frS.split('.').pop(),par=frGet(u,pp),R=F.sp[pp];if(!par||!R)return;
  const full=R.v?R.w:R.h,z=+v;if(!(z>=1&&z<=full-F.t-1)){alert('اكتب مقاس بين 1 و '+f1(full-F.t-1)+' سم');r();return}
  par.a=side==='A'?z:full-F.t-z;sv();r()}
@@ -1682,7 +1726,14 @@ function frCard(u){const F=frLay(u);let l=F.lv.find(x=>x.p===frS);if(!l){l=F.lv[
  ${frDrag&&frDrag.path===frS?`<div class="mu" style="margin-top:8px">اسحب الخط الذهبي داخل الخانة حتى يصل للمكان المطلوب. <b id="fr-drag-distance">${f1(frDragDistance())} سم</b> ${frDrag.axis==='v'?'من الشمال':'من القاعدة'}.</div><div class="row" style="margin-top:8px"><button class="b g2" onclick="frDragCommit()">تثبيت الفاصل</button><button class="b" onclick="frDragCancel()">إلغاء</button></div>`:`<div class="mu" style="margin-top:7px">اختار الخانة من الرسم، وحدد نوع الفاصل، وبعدها اسحب الخط لمكانه وثبّته. كل فاصل يقسم الخانة فعليًا، وتقدر تكمل تقسيم أي باكية جديدة.</div>`}
  </div>`;
  h+=`<div class="g" style="margin-top:8px"><label>محتوى الخانة<select onchange="frSet('c',this.value)">${Object.keys(FRC).map(k=>v(k,c)+FRC[k]+'</option>').join('')}</select></label>`;
- if(c==='open'){const count=Math.max(0,Math.min(20,Math.round(+n.n||0))),d=frDD(l,F.t),levels=frShelfLevels(l,d,count,F.t);h+=`<label>عدد الأرفف<input type="number" min="0" max="20" value="${count}" onchange="frSet('n',this.value)"></label>`;h+=Array.from({length:count},(_,j)=>`<label>الرف ${j+1} — ارتفاع سطحه من القاعدة (سم)<input type="number" step="0.1" min="0" max="${Math.max(0,d.h-F.t-1)}" value="${n.shelfHeights&&+n.shelfHeights[j]>0?n.shelfHeights[j]:''}" placeholder="تلقائي: ${f1(levels[j])}" onchange="frSh(${j},this.value)"></label>`).join('')}
+ if(c==='open'){
+ const count=Math.max(0,Math.min(20,Math.round(+n.n||0))),d=frDD(l,F.t),levels=frShelfLevels(l,d,count,F.t,u,F),abs=frShelfAbsLevels(u,l,d,count,F.t,F),base=F.H-F.t-(d.y+d.h);
+ h+=`<label>عدد الأرفف<input type="number" min="0" max="20" value="${count}" onchange="frSet('n',this.value)"></label>`;
+ h+=Array.from({length:count},(_,j)=>{
+  const opts=frShelfAnchorOptions(u,l,j,j?abs[j-1]:null,F),refId=Array.isArray(n.shelfRefs)&&n.shelfRefs[j]||'base',ref=opts.find(x=>x.id===refId)||opts[0],legacy=n.shelfHeightVersion!==2,offset=legacy?abs[j]-ref.height:(Number.isFinite(+n.shelfOffsets?.[j])?+n.shelfOffsets[j]:abs[j]-ref.height),gap=Math.max(1,F.t+1),minAbs=base+(j?abs[j-1]-base+gap:gap),maxAbs=base+d.h-gap*(count-j),minOffset=minAbs-ref.height,maxOffset=maxAbs-ref.height;
+  return `<label>مرجع قياس الرف ${j+1}<select onchange="frSr(${j},this.value)">${opts.map(o=>`<option value="${o.id}" ${o.id===ref.id?'selected':''}>${o.label}</option>`).join('')}</select></label><label>المسافة من المرجع (سم)<input type="number" step="0.1" min="${f1(minOffset)}" max="${f1(maxOffset)}" value="${f1(offset)}" onchange="frSh(${j},this.value)"></label><div class="mu">ارتفاع سطح الرف الفعلي من قاعدة الوحدة: <b>${f1(abs[j])} سم</b></div>`
+ }).join('')
+}
  if(c==='door'||c==='glass')h+=`<label>نوع المقبض<select onchange="frSet('handle',this.value)"><option value="normal" ${(n.handle||'normal')==='normal'?'selected':''}>عادي</option><option value="builtin" ${n.handle==='builtin'?'selected':''}>بلت إن</option><option value="none" ${n.handle==='none'?'selected':''}>بدون مقبض</option></select></label><label>المفصلات ناحية<select onchange="frSet('hd',this.value)">${v('r',n.hd||'r')}يمين (الفتح ناحية الشمال)</option>${v('l',n.hd||'r')}شمال (الفتح ناحية اليمين)</option></select></label>`;
  if(c==='drawers')h+=`<label>نوع المقبض<select onchange="frSet('handle',this.value)"><option value="normal" ${(n.handle||'normal')==='normal'?'selected':''}>عادي</option><option value="builtin" ${n.handle==='builtin'?'selected':''}>بلت إن</option><option value="none" ${n.handle==='none'?'selected':''}>بدون مقبض</option></select></label><label>عدد الأدراج<input type="number" min="1" value="${n.n||0}" onchange="frSet('n',this.value)"></label><label>ارتفاع الدرج الموحّد سم (0 = يملأ الخانة)<input type="number" step="any" min="0" value="${n.dh||0}" onchange="frSet('dh',this.value)"></label>`+(()=>{const k=Math.max(0,Math.round(+n.n||0)),ps=frPit(l,frDD(l,F.t),k);return Array.from({length:k},(_,j)=>`<label>درج ${j+1} (من فوق) سم — 0 = تلقائي (فعلياً ${f1(ps[j])})<input type="number" step="any" min="0" value="${(n.hs&&n.hs[j])||0}" onchange="frDh(${j},this.value)"></label>`).join('')})();
  if(c==='app'){const a=APD[n.ap]||APD.micro;h+=`<label>الجهاز<select onchange="frSet('ap',this.value)">${Object.keys(APD).map(k=>v(k,n.ap)+APD[k][0]+'</option>').join('')}</select></label><label>عرض الجهاز (سم)<input type="number" min="1" step="0.1" value="${n.aw||a[1]}" onchange="frSet('aw',this.value)"></label><label>ارتفاع الجهاز (سم)<input type="number" min="1" step="0.1" value="${n.ah||a[2]}" onchange="frSet('ah',this.value)"></label><label>عمق الجهاز (سم)<input type="number" min="1" step="0.1" value="${n.ad||a[4]}" onchange="frSet('ad',this.value)"></label>`};
@@ -2473,7 +2524,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   if(free){
    free.pt.forEach((p,i)=>add('free-sep-'+i,p.d==='v'?'فاصل رأسي '+(i+1):'رف ثابت '+(i+1),p.x-W/2,p.y,0,p.d==='v'?t:p.len,p.d==='v'?p.len:t,D-1.5,'separator'));
    free.lv.forEach((l,i)=>{const c=l.n.c,n=Math.max(0,Math.round(+l.n.n||0)),d=frDD(l,t),base='free-'+String(i)+'-';
-    if(c==='open'&&n){const levels=frShelfLevels(l,d,n,t);for(let k=0;k<n;k++)add(base+'shelf-'+(k+1),'رف '+(k+1),d.x-W/2,l.y+l.h-levels[k]-t,0,l.w,t,D-1.5,'shelf')}
+    if(c==='open'&&n){const levels=frShelfLevels(l,d,n,t,u,free);for(let k=0;k<n;k++)add(base+'shelf-'+(k+1),'رف '+(k+1),d.x-W/2,d.y+d.h-levels[k],0,d.w,t,D-1.5,'shelf')}
     if(showDoors&&(c==='door'||c==='glass'))add(base+'door','ضلفة '+(i+1),d.x-W/2,d.y,-t*.55,d.w,d.h,t,c==='glass'?'glass':'door',l.n.handle||'normal');
     else if(showDoors&&c==='door2'){const gap=Math.max(.8,Math.min(1.4,d.w*.01)),half=(d.w-gap)/2;add(base+'door-0','الضلفة الأولى '+(i+1),d.x-W/2,d.y,-t*.55,half,d.h,t,'door',l.n.handle||'normal');add(base+'door-1','الضلفة الثانية '+(i+1),d.x-W/2+half+gap,d.y,-t*.55,half,d.h,t,'door',l.n.handle||'normal')}
     else if(c==='drawers'&&n){const heights=frPit(l,d,n);let yb=d.y+d.h;for(let k=n-1;k>=0;k--){const ph=heights[k],yy=yb-ph+.15;add(base+'drawer-'+k,'وش درج '+(k+1),d.x-W/2+.15,yy,-t*.6,d.w-.3,ph-.3,t,'drawer',l.n.handle||'normal');yb-=ph}}
