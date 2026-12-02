@@ -1996,7 +1996,7 @@ async function hwArchiveSave(asNew){
  const project={id,name,customer:S.cl||'',phone:S.clPhone||'',createdAt:old?.createdAt||now,updatedAt:now,state:hwArchiveClone(S),summary:hwArchiveSummary()};
  await hwArchivePut(project);hwArchiveCurrentId=id;localStorage.setItem('hw_archive_current_id',id);sv();
  alert(asNew?'اتحفظت نسخة مشروع جديدة في الأرشيف على الجهاز.':'تم حفظ المشروع في الأرشيف على الجهاز.');
- if(S.tab==='a')r();
+ if(S.tab==='s')r();
 }
 async function hwArchiveOpen(id){
  await hwArchivePersistCurrent();
