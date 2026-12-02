@@ -666,8 +666,23 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForTimeout(120);
     // Exercise a real browser pointer gesture on the room canvas, not only the placement API.
     const realDragSetup=await page.evaluate(()=>{
-      const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor),audit=item&&window.hwRoom3dAudit?.().find(x=>x.key===item.key);
-      if(!item||!audit?.screenCenter?.visible)return {error:'no visible wall-mounted unit'};
+      const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor);
+      if(!item)return {error:'no wall-mounted unit in room state',items:state?.items?.map(x=>({key:x.key,floor:x.floor,wall:x.wall}))||[]};
+      let audit=window.hwRoom3dAudit?.().find(x=>x.key===item.key);
+      if(!audit)return {error:'room geometry audit missing',key:item.key};
+      // Put the test fixture on a genuinely visible, collision-free wall first.
+      // The room camera can hide a valid unit on the far wall behind the cutaway.
+      if(!audit.screenCenter?.visible){
+        for(const point of audit.wallDropPoints||[]){
+          const hit=window.hwRoom3dWallHitAudit?.(point.x,point.y)?.chosen;if(!hit)continue;
+          const coordinate=hit.along==='x'?hit.point[0]:hit.point[2],along=coordinate*100-item.w/2;
+          if(window.hwRoom3dCanPlace?.(item.key,point.wall,along,item.y,item.rotation)===false)continue;
+          window.hwRoom3dMove?.(item.key,point.wall,along,item.y,item.rotation);
+          audit=window.hwRoom3dAudit?.().find(x=>x.key===item.key);
+          if(audit?.screenCenter?.visible)break;
+        }
+      }
+      if(!audit?.screenCenter?.visible)return {error:'no visible wall-mounted unit after trying visible collision-free walls',item:{key:item.key,wall:item.wall,x:item.x,y:item.y},audit};
       const center=audit.screenCenter,rect=audit.canvasRect;
       let source=null,sourceHits=[];
       // Search the rendered cabinet surface because an open-shelf unit's geometric center can be empty.
