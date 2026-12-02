@@ -1107,7 +1107,7 @@ function rmInit(){
  /* Seed defaults once (including migration of older rooms); never recreate openings the user deletes. */
  if(!R.hwOpeningsInitialized){
   if(!R.openings.some(o=>o&&o.type==='door'))R.openings.push({type:'door',wall:'back',width:90,height:Math.min(210,R.H),along:24,sill:0});
-  if(!R.openings.some(o=>o&&o.type==='window'))R.openings.push({type:'window',wall:'right',width:Math.min(120,R.L),height:Math.min(110,R.H-90),along:Math.min(60,Math.max(0,R.L-120)),sill:90});
+  if(!R.openings.some(o=>o&&o.type==='window'))R.openings.push({type:'window',wall:'front',width:Math.min(120,R.W),height:Math.min(110,R.H-90),along:Math.min(60,Math.max(0,R.W-120)),sill:90});
   R.hwOpeningsInitialized=true;
  }
  const I=rmI(),keys=new Set(I.map(x=>x.key)),walls=['back','right','front','left'];
