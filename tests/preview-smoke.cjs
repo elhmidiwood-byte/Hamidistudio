@@ -1087,12 +1087,12 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const u=U();u.ty='free';u.w=120;u.h=200;u.d=55;u.tree={k:'s',d:'v',a:60,A:{k:'c',c:'open',n:3},B:{k:'c',c:'drawers',n:2}};u.doors=0;u.drawers=0;S.tab='u';frS='A';sv();r();
       frSh(0,'40');
       frSr(1,'previous');frSh(1,'35');
-      let F=frLay(u),leaf=F.lv.find(x=>x.p==='A'),d=frDD(leaf,F.t),beforeDrawer=frShelfAbsLevels(u,leaf.n,d,3,F.t,F),opts=frShelfAnchorOptions(u,leaf.n,2,beforeDrawer[1],F),drawerRef=opts.find(x=>x.id==='drawer:B:1');
+      let F=frLay(u),leaf=F.lv.find(x=>x.p==='A'),d=frDD(leaf,F.t),beforeDrawer=frShelfAbsLevels(u,leaf,d,3,F.t,F),opts=frShelfAnchorOptions(u,leaf,2,beforeDrawer[1],F),drawerRef=opts.find(x=>x.id==='drawer:B:1');
       if(!drawerRef)return {error:'drawer reference missing',options:opts};
       frSr(2,drawerRef.id);frSh(2,'15');
       F=frLay(u);leaf=F.lv.find(x=>x.p==='A');d=frDD(leaf,F.t);
-      const abs=frShelfAbsLevels(u,leaf.n,d,3,F.t,F),local=frShelfLevels(leaf,d,3,F.t,u,F),model=hwGetDesignModel(u),p3=model.parts.find(p=>p.id==='free-0-shelf-3'),cut=gen(u,S.sel).filter(p=>p.n==='رف').reduce((s,p)=>s+p.q,0),expectedY=d.y+d.h-local[2],expectedWidth=d.w;
-      const selected=frShelfAnchorOptions(u,leaf.n,2,abs[1],F).find(x=>x.id===drawerRef.id);
+      const abs=frShelfAbsLevels(u,leaf,d,3,F.t,F),local=frShelfLevels(leaf,d,3,F.t,u,F),model=hwGetDesignModel(u),p3=model.parts.find(p=>p.id==='free-0-shelf-3'),cut=gen(u,S.sel).filter(p=>p.n==='رف').reduce((s,p)=>s+p.q,0),expectedY=d.y+d.h-local[2],expectedWidth=d.w;
+      const selected=frShelfAnchorOptions(u,leaf,2,abs[1],F).find(x=>x.id===drawerRef.id);
       return {abs,refs:leaf.n.shelfRefs,offsets:leaf.n.shelfOffsets,drawerRef:selected?.height,p3,expectedY,expectedWidth,cut,referenceSelectors:document.querySelectorAll('#frc select[onchange^="frSr("]').length,heightInputs:document.querySelectorAll('#frc input[onchange^="frSh("]').length};
     });
     if(freeShelfReferenceAudit.error||Math.abs(freeShelfReferenceAudit.abs[0]-40)>.1||Math.abs(freeShelfReferenceAudit.abs[1]-75)>.1||Math.abs(freeShelfReferenceAudit.abs[2]-(freeShelfReferenceAudit.drawerRef+15))>.1||freeShelfReferenceAudit.refs[1]!=='previous'||freeShelfReferenceAudit.refs[2]!=='drawer:B:1'||!freeShelfReferenceAudit.p3||Math.abs(freeShelfReferenceAudit.p3.y-freeShelfReferenceAudit.expectedY)>.01||Math.abs(freeShelfReferenceAudit.p3.w-freeShelfReferenceAudit.expectedWidth)>.01||freeShelfReferenceAudit.cut!==3||freeShelfReferenceAudit.referenceSelectors!==3||freeShelfReferenceAudit.heightInputs!==3)
