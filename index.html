@@ -3840,7 +3840,9 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   if(![w,h,depth].every(v=>Number.isFinite(v)&&v>0)){alert('راجع المقاسات: لازم تكون أرقام أكبر من صفر.');return}
   const u=nu(d.name,TPL[d.name]);u.w=w;u.h=h;u.d=depth;
   S.u.push(u);S.sel=S.u.length-1;rmSel=S.sel+':0';
-  R.draft=null;R.uiStep='room';R.view=true;sv();r();
+  R.draft=null;R.wizardStep=null;R.uiStep='room';R.view=true;
+  document.querySelectorAll('body>.hw-room-wizard').forEach(el=>el.remove());
+  sv();r();
  };
  window.rmSaveEdit=function(){
   const R=S.room,key=R?.editKey,it=rmI().find(x=>x.key===key),d=R?.editDraft;
@@ -4557,7 +4559,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  window.hwRoomWizardShape=function(name){if(!TPL[name])return;const u=nu(name,TPL[name]);S.room.draft={name,data:u,w:+u.w||80,h:+u.h||72,depth:+u.d||55};S.room.wizardStep='draft';S.room.uiStep='draft';sv();render()};
  window.hwRoomWizardOption=function(key,value){const d=S.room?.draft;if(!d?.data)return;if(key==='bm'||key==='km')d.data[key]=Number(value)||value;else if(key==='sd')d.data.sd=Number(value)||0;else if(key==='handle')d.data.handle=value;sv()};
  window.hwRoomWizardBack=function(){const R=S.room||{};if(R.wizardStep==='draft'){R.wizardStep='shapes';R.uiStep='shapes'}else{R.wizardStep='category';R.uiStep='category'}sv();render()};
- window.hwRoomWizardClose=function(){const R=S.room||{};R.wizardStep=null;R.uiStep='room';R.draft=null;sv();r()};
+ window.hwRoomWizardClose=function(){const R=S.room||{};R.wizardStep=null;R.uiStep='room';R.draft=null;document.querySelectorAll('body>.hw-room-wizard').forEach(el=>el.remove());sv();r()};
  const oldOpen=window.rmOpenLibrary;
  window.rmOpenLibrary=function(){S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.view=true;S.room.uiStep='category';S.room.wizardStep='category';S.room.draft=null;sv();render()};
  const oldCategory=window.rmChooseCategory,oldShape=window.rmChooseShape;
