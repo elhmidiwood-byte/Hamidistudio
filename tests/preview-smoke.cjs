@@ -508,8 +508,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('.hw-room-opening-actions button').filter({hasText:'إضافة باب'}).click();
     await page.waitForFunction(before=>Array.isArray(S.room?.openings)&&S.room.openings.length===before+1,openingsBefore);
     const doorIndex=openingsBefore;
-    await page.evaluate(i=>hwRoomOpeningUpdate(i,'width','95'),doorIndex);
     await page.evaluate(i=>hwRoomOpeningUpdate(i,'wall','front'),doorIndex);
+    await page.evaluate(i=>hwRoomOpeningUpdate(i,'width','95'),doorIndex);
     await page.evaluate(i=>hwRoomOpeningUpdate(i,'along','40'),doorIndex);
     const doorOpeningAudit=await page.evaluate(i=>S.room.openings[i],doorIndex);
     if(doorOpeningAudit.type!=='door'||doorOpeningAudit.wall!=='front'||doorOpeningAudit.width!==95||doorOpeningAudit.along!==40)throw new Error('Door opening dimensions/position did not persist: '+JSON.stringify(doorOpeningAudit));
@@ -522,8 +522,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const openingStateAudit=await page.evaluate(()=>({openings:S.room.openings,room:window.hwRoom3dState().openings}));
     if(openingStateAudit.openings.length!==openingsBefore+2||openingStateAudit.openings.some(o=>!Number.isFinite(o.width)||!Number.isFinite(o.height))||openingStateAudit.room.length!==openingsBefore+2)throw new Error('Door/window openings are not synchronized with the 3D room state: '+JSON.stringify(openingStateAudit));
     await page.evaluate(i=>hwRoomOpeningUpdate(i,'wall','front'),windowIndex);
-    const overlapGuardAudit=await page.evaluate(i=>S.room.openings[i].wall,windowIndex);
-    if(overlapGuardAudit==='front')throw new Error('Overlapping window was allowed to cover the door opening');
+    await page.evaluate(i=>hwRoomOpeningUpdate(i,'along','40'),windowIndex);
+    const overlapGuardAudit=await page.evaluate(i=>({wall:S.room.openings[i].wall,along:S.room.openings[i].along}),windowIndex);
+    if(overlapGuardAudit.wall!=='front'||overlapGuardAudit.along===40)throw new Error('Overlapping window was allowed to cover the door opening: '+JSON.stringify(overlapGuardAudit));
     // Settings navigation intentionally hides the design preview; return to Design before auditing its mounted 3D scene.
     await page.locator('#nv button').filter({hasText:'التصميم'}).click();
     await page.waitForSelector('#pv [data-room-scene]');
