@@ -674,7 +674,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       // The room camera can hide a valid unit on the far wall behind the cutaway.
       if(!audit.screenCenter?.visible){
         for(const point of audit.wallDropPoints||[]){
-          const hit=window.hwRoom3dWallHitAudit?.(point.x,point.y)?.chosen;if(!hit)continue;
+          const hit=window.hwRoom3dWallHitAudit?.(point.x,point.y)?.chosen;if(!hit||hit.wall!==point.wall)continue;
           const coordinate=hit.along==='x'?hit.point[0]:hit.point[2],along=coordinate*100-item.w/2;
           if(window.hwRoom3dCanPlace?.(item.key,point.wall,along,item.y,item.rotation)===false)continue;
           window.hwRoom3dMove?.(item.key,point.wall,along,item.y,item.rotation);
