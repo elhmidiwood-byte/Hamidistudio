@@ -1077,10 +1077,27 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const F=frLay(u),leaf=F.lv[0],d=frDD(leaf,F.t),levels=frShelfLevels(leaf,d,2,F.t),model=window.hwGetDesignModel(u);
       const p1=model.parts.find(p=>p.id==='free-0-shelf-1'),p2=model.parts.find(p=>p.id==='free-0-shelf-2');
       const cut1=gen(u,S.sel).find(p=>p.hwPartId==='free-0-shelf-1'),cost1=calc().parts.find(p=>p.hwPartId==='free-0-shelf-1');
-      return {levels,p1,p2,expectedY1:d.y+d.h-levels[0]-F.t,expectedY2:d.y+d.h-levels[1]-F.t,cut1,cost1,inputs:document.querySelectorAll('#frc input[onchange^="frSh("]').length};
+      return {levels,p1,p2,expectedY1:d.y+d.h-levels[0],expectedY2:d.y+d.h-levels[1],cut1,cost1,inputs:document.querySelectorAll('#frc input[onchange^="frSh("]').length};
     });
     if(!freeShelfHeightAudit.p1||!freeShelfHeightAudit.p2||Math.abs(freeShelfHeightAudit.p1.y-freeShelfHeightAudit.expectedY1)>.01||Math.abs(freeShelfHeightAudit.p2.y-freeShelfHeightAudit.expectedY2)>.01||!freeShelfHeightAudit.cut1||!freeShelfHeightAudit.cost1||freeShelfHeightAudit.inputs!==2)
       throw new Error('Individual shelf heights did not synchronize across editor, 3D, cutting and costing: '+JSON.stringify(freeShelfHeightAudit));
+
+    // Shelf references: base, previous shelf, and a selected drawer element must resolve to absolute cabinet heights.
+    const freeShelfReferenceAudit=await page.evaluate(()=>{
+      const u=U();u.ty='free';u.w=120;u.h=200;u.d=55;u.tree={k:'s',d:'v',a:60,A:{k:'c',c:'open',n:3},B:{k:'c',c:'drawers',n:2}};u.doors=0;u.drawers=0;S.tab='u';frS='A';sv();r();
+      frSh(0,'40');
+      frSr(1,'previous');frSh(1,'35');
+      let F=frLay(u),leaf=F.lv.find(x=>x.p==='A'),d=frDD(leaf,F.t),beforeDrawer=frShelfAbsLevels(u,leaf.n,d,3,F.t,F),opts=frShelfAnchorOptions(u,leaf.n,2,beforeDrawer[1],F),drawerRef=opts.find(x=>x.id==='drawer:B:1');
+      if(!drawerRef)return {error:'drawer reference missing',options:opts};
+      frSr(2,drawerRef.id);frSh(2,'15');
+      F=frLay(u);leaf=F.lv.find(x=>x.p==='A');d=frDD(leaf,F.t);
+      const abs=frShelfAbsLevels(u,leaf.n,d,3,F.t,F),local=frShelfLevels(leaf,d,3,F.t,u,F),model=hwGetDesignModel(u),p3=model.parts.find(p=>p.id==='free-0-shelf-3'),cut=gen(u,S.sel).filter(p=>p.n==='رف').reduce((s,p)=>s+p.q,0),expectedY=d.y+d.h-local[2],expectedWidth=d.w;
+      const selected=frShelfAnchorOptions(u,leaf.n,2,abs[1],F).find(x=>x.id===drawerRef.id);
+      return {abs,refs:leaf.n.shelfRefs,offsets:leaf.n.shelfOffsets,drawerRef:selected?.height,p3,expectedY,expectedWidth,cut,referenceSelectors:document.querySelectorAll('#frc select[onchange^="frSr("]').length,heightInputs:document.querySelectorAll('#frc input[onchange^="frSh("]').length};
+    });
+    if(freeShelfReferenceAudit.error||Math.abs(freeShelfReferenceAudit.abs[0]-40)>.1||Math.abs(freeShelfReferenceAudit.abs[1]-75)>.1||Math.abs(freeShelfReferenceAudit.abs[2]-(freeShelfReferenceAudit.drawerRef+15))>.1||freeShelfReferenceAudit.refs[1]!=='previous'||freeShelfReferenceAudit.refs[2]!=='drawer:B:1'||!freeShelfReferenceAudit.p3||Math.abs(freeShelfReferenceAudit.p3.y-freeShelfReferenceAudit.expectedY)>.01||Math.abs(freeShelfReferenceAudit.p3.w-freeShelfReferenceAudit.expectedWidth)>.01||freeShelfReferenceAudit.cut!==3||freeShelfReferenceAudit.referenceSelectors!==3||freeShelfReferenceAudit.heightInputs!==3)
+      throw new Error('Shelf reference heights or synchronized 3D/cut geometry are incorrect: '+JSON.stringify(freeShelfReferenceAudit));
+
 
     // Adding a door in the open bay above an existing drawer bay must preserve the drawer bay and all partitions.
     const doorAboveDrawerAudit=await page.evaluate(()=>{
