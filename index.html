@@ -1081,7 +1081,7 @@ function rmCanPlace(key,wall,x,z,rotation){
  let w=Math.max(1,+it.u.w||60),h=Math.max(1,floor?(+FD(it.u)||+it.u.d||200):(+it.u.h||80));
  if(floor&&Math.abs(rot%180)===90)[w,h]=[h,w];
  if(floor){if(x<-.001||z<-.001||x+w>R.W+.001||z+h>R.L+.001)return false}
- else{if(!['back','front','left','right'].includes(wall))return false;const limit=(wall==='back'||wall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-w)/2));if(x<edge-.001||x+w>limit-edge+.001||z<-.001||z+h>R.H+.001)return false;if(rmOpeningBlocks(wall,x,z,w,h,R))return false}
+ else{if(!['back','front','left','right'].includes(wall))return false;const limit=(wall==='back'||wall==='front')?R.W:R.L,edge=current?.u?.hwKitchenLayout?.projectId?0:Math.min(5,Math.max(0,(limit-w)/2));if(x<edge-.001||x+w>limit-edge+.001||z<-.001||z+h>R.H+.001)return false;if(rmOpeningBlocks(wall,x,z,w,h,R))return false}
  const floorBox=(fx,fz,fw,fd,fh)=>({x:fx,y:fz,z:0,w:fw,depth:fd,h:Math.max(1,fh)});
  const candidate=floor?floorBox(x,z,w,h,+it.u.h||10):rmWallBox(wall,x,z,w,h,FD(it.u),R);
  for(const other of items){
@@ -1171,8 +1171,8 @@ function rmInit(){
   if(floor){const used=occupied.floor,xs=[...new Set([0,...used.map(o=>o.x+o.w+gap)])].sort((a,b)=>a-b),zs=[...new Set([0,...used.map(o=>o.z+o.h+gap)])].sort((a,b)=>a-b);for(const z of zs)for(const x of xs)if(fits('floor',x,z,w,h,true,current))return {wall:'floor',x,z};return null}
   const order=preferred?[preferred,...walls.filter(x=>x!==preferred)]:walls;
   for(const wall of order){
-   const used=occupied[wall],limit=(wall==='back'||wall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-w)/2));
-   const xs=[...new Set([edge,...used.map(o=>o.x+o.w+gap)])].sort((a,b)=>a-b);
+   const used=occupied[wall],limit=(wall==='back'||wall==='front')?R.W:R.L,edge=current?.u?.hwKitchenLayout?.projectId?0:Math.min(5,Math.max(0,(limit-w)/2));
+   const openingStarts=(R.openings||[]).filter(o=>o.wall===wall).flatMap(o=>[Number(o.along)+Number(o.width),Number(o.along)-w]).map(x=>Math.max(edge,Math.min(Math.max(edge,limit-w-edge),x)));\n   const xs=[...new Set([edge,...used.map(o=>o.x+o.w+gap),...openingStarts])].sort((a,b)=>a-b);
    const zs=[...new Set([0,...used.map(o=>o.z+o.h+gap)])].sort((a,b)=>a-b);
    for(const z of zs)for(const x of xs)if(fits(wall,x,z,w,h,false,current))return {wall,x,z};
   }
@@ -1187,7 +1187,7 @@ function rmInit(){
   p.wall=wall;
   const allowedRot=floor?[0,90,180,270]:[0,180],rot=((Number(p.rot)||0)%360+360)%360;
   if(!allowedRot.includes(rot)){p.rot=0;changed=true}else if(p.rot!==rot){p.rot=rot;changed=true}
-  const limit=floor?R.W:((wall==='back'||wall==='front')?R.W:R.L),edge=floor?0:Math.min(5,Math.max(0,(limit-w)/2));
+  const limit=floor?R.W:((wall==='back'||wall==='front')?R.W:R.L),edge=floor||it.u.hwKitchenLayout?.projectId?0:Math.min(5,Math.max(0,(limit-w)/2));
   p.x=Math.max(edge,Math.min(Math.max(edge,limit-w-edge),+p.x||0));p.z=rmClamp(p.z,(floor?R.L:R.H)-h);
   if(!floor&&p.z<8)p.z=0;
   if(!fits(wall,p.x,p.z,w,h,floor,it)){
