@@ -1111,10 +1111,11 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const u=U();u.ty='free';u.w=100;u.h=200;u.d=50;u.tree={k:'c',c:'open',n:2,shelfHeights:[40,110]};u.doors=0;u.drawers=0;S.tab='u';frS='';sv();r();
       const F=frLay(u),leaf=F.lv[0],d=frDD(leaf,F.t),levels=frShelfLevels(leaf,d,2,F.t,u,F),model=window.hwGetDesignModel(u);
       const p1=model.parts.find(p=>p.id==='free-0-shelf-1'),p2=model.parts.find(p=>p.id==='free-0-shelf-2');
-      const cut1=gen(u,S.sel).find(p=>p.hwPartId==='free-0-shelf-1'),cost1=calc().parts.find(p=>p.hwPartId==='free-0-shelf-1');
+      /* Cut-list rows intentionally aggregate identical shelves; cost is calculated per unit, not per geometry part ID. */
+      const cut1=gen(u,S.sel).find(p=>p.n==='رف'),cost1=calc().rows.find(p=>p.u===u);
       return {levels,p1,p2,expectedY1:d.y+d.h-levels[0],expectedY2:d.y+d.h-levels[1],cut1,cost1,inputs:document.querySelectorAll('#frc input[onchange^="frSh("]').length};
     });
-    if(!freeShelfHeightAudit.p1||!freeShelfHeightAudit.p2||Math.abs(freeShelfHeightAudit.p1.y-freeShelfHeightAudit.expectedY1)>.01||Math.abs(freeShelfHeightAudit.p2.y-freeShelfHeightAudit.expectedY2)>.01||!freeShelfHeightAudit.cut1||!freeShelfHeightAudit.cost1||freeShelfHeightAudit.inputs!==2)
+    if(!freeShelfHeightAudit.p1||!freeShelfHeightAudit.p2||Math.abs(freeShelfHeightAudit.p1.y-freeShelfHeightAudit.expectedY1)>.01||Math.abs(freeShelfHeightAudit.p2.y-freeShelfHeightAudit.expectedY2)>.01||!freeShelfHeightAudit.cut1||freeShelfHeightAudit.cut1.q!==2||!freeShelfHeightAudit.cost1||!(freeShelfHeightAudit.cost1.cost>0)||freeShelfHeightAudit.inputs!==2)
       throw new Error('Individual shelf heights did not synchronize across editor, 3D, cutting and costing: '+JSON.stringify(freeShelfHeightAudit));
 
     // Shelf references: base, previous shelf, and a selected drawer element must resolve to absolute cabinet heights.
