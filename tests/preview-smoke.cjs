@@ -223,7 +223,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForSelector('#hwUnitsNewModal [role="dialog"]');
     const newProjectModalAudit=await page.evaluate(()=>{
       const modal=document.querySelector('#hwUnitsNewModal');
-      return {dialog:modal?.getAttribute('role'),confirm:!![...modal.querySelectorAll('button')].find(b=>b.textContent.includes('ابدأ المشروع')),cancel:!![...modal.querySelectorAll('button')].find(b=>b.textContent.trim()==='إلغاء'),close:!!modal.querySelector('.hw-project-dialog-head button')};
+      return {dialog:modal?.querySelector('[role="dialog"]')?.getAttribute('role'),confirm:!![...modal.querySelectorAll('button')].find(b=>b.textContent.includes('ابدأ المشروع')),cancel:!![...modal.querySelectorAll('button')].find(b=>b.textContent.trim()==='إلغاء'),close:!!modal.querySelector('.hw-project-dialog-head button')};
     });
     if(newProjectModalAudit.dialog!=='dialog'||!newProjectModalAudit.confirm||!newProjectModalAudit.cancel||!newProjectModalAudit.close)
       throw new Error('New project dialog must expose clear confirm and close controls: '+JSON.stringify(newProjectModalAudit));
