@@ -1564,6 +1564,7 @@ function frShelfLevels(l,d,n,t,u,F){F=F||frLay(u);const base=F.H-t-(d.y+d.h);ret
 function frShelfEnsureV2(u,l,d,n,t,F,abs){
  const refs=Array.isArray(l.n.shelfRefs)?l.n.shelfRefs.slice():[],offsets=Array.isArray(l.n.shelfOffsets)?l.n.shelfOffsets.slice():[];
  if(l.n.shelfHeightVersion!==2){l.n.shelfRefs=Array(n).fill('base');l.n.shelfOffsets=abs.slice();l.n.shelfHeights=abs.slice();l.n.shelfHeightVersion=2;return}
+ l.n.shelfRefs=refs;l.n.shelfOffsets=offsets;l.n.shelfHeights=Array.isArray(l.n.shelfHeights)?l.n.shelfHeights.slice():[];
  for(let i=0;i<n;i++){
   let options=frShelfAnchorOptions(u,l,i,i?abs[i-1]:null,F),id=refs[i]||'base',ref=options.find(x=>x.id===id);
   if(!ref){id='base';ref=options[0]}
