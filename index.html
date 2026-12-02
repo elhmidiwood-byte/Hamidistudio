@@ -4416,8 +4416,19 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  };
  window.hwRoomOpeningAdd=function(type){
   const R=ensureRoom();if(!['door','window'].includes(type))return;
-  R.openings.push({type,wall:'back',width:type==='window'?100:90,height:type==='window'?110:210,along:40,sill:type==='window'?90:0});
-  sv();r();
+  const width=Math.min(type==='window'?100:90,Math.max(30,R.W)),height=Math.min(type==='window'?110:210,R.H),sill=type==='window'?90:0,walls=['back','right','front','left'];
+  let placement=null;
+  for(const wall of walls){
+   const length=wall==='back'||wall==='front'?R.W:R.L,maxAlong=Math.max(0,length-width),candidates=[40,0,maxAlong,Math.round(maxAlong/2),Math.round(maxAlong*.75),Math.round(maxAlong*.25)];
+   for(const along0 of candidates){
+    const along=Math.max(0,Math.min(maxAlong,along0));
+    const overlaps=R.openings.some(o=>o&&o.wall===wall&&along<(+o.along||0)+(+o.width||90)&&along+width>(+o.along||0)&&sill<(+o.sill||0)+(+o.height||210)&&sill+height>(+o.sill||0));
+    if(!overlaps){placement={wall,width,height,along,sill};break}
+   }
+   if(placement)break;
+  }
+  if(!placement){alert('مفيش مساحة متاحة للفتحة الجديدة من غير ما تتداخل مع باب أو شباك موجود.');return}
+  R.openings.push({type,...placement});sv();r();
  };
  window.hwRoomOpeningRemove=function(index){const R=ensureRoom();R.openings.splice(index,1);sv();r()};
  window.hwRoomOpeningUpdate=function(index,key,value){
