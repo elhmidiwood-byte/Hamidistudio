@@ -2311,17 +2311,23 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.setViewportSize({width:390,height:844});
     await page.evaluate(()=>{
       S.tab='u';S.room=S.room||{W:400,L:300,H:270,p:{}};
-      S.room.view=true;S.room.uiStep='category';sv();r();
+      S.room.view=true;S.room.uiStep='category';S.room.wizardStep='category';sv();r();window.hwRoomWizardRender?.();
     });
     await page.waitForSelector('.hw-room-wizard');
     const wizardMobile=await page.locator('.hw-room-wizard').evaluate(el=>{
-      const c=getComputedStyle(el),r=el.getBoundingClientRect();
-      return {position:c.position,overflowY:c.overflowY,maxHeight:c.maxHeight,width:r.width,left:r.left,right:r.right,top:r.top,bottom:r.bottom};
+      const c=getComputedStyle(el),r=el.getBoundingClientRect(),card=el.querySelector('.hw-room-wizard-card'),cc=getComputedStyle(card),cr=card.getBoundingClientRect();
+      return {position:c.position,overflowY:c.overflowY,maxHeight:c.maxHeight,overlayWidth:r.width,left:r.left,right:r.right,cardWidth:cr.width,cardLeft:cr.left,cardRight:cr.right,cardMaxHeight:cc.maxHeight,cardOverflowY:cc.overflowY};
     });
     if(wizardMobile.position!=='fixed'||wizardMobile.overflowY!=='auto'||wizardMobile.maxHeight==='none'||
-       wizardMobile.left<0||wizardMobile.right>390||wizardMobile.width>370)
-      throw new Error('Mobile unit wizard must be centered within the screen and scrollable: '+JSON.stringify(wizardMobile));
-    console.log('ROOM_UNIT_WIZARD_MOBILE_LAYOUT '+JSON.stringify(wizardMobile));
+       wizardMobile.left<0||wizardMobile.right>390||wizardMobile.cardWidth>374.5||
+       wizardMobile.cardLeft<7||wizardMobile.cardRight>383||wizardMobile.cardOverflowY!=='auto')
+      throw new Error('Mobile unit wizard overlay/card must fit the viewport and the card must scroll: '+JSON.stringify(wizardMobile));
+    await page.locator('.hw-wizard-category').first().click();
+    if(!(await page.locator('.hw-wizard-shape').count())||await page.locator('.hw-wizard-category').count())
+      throw new Error('Mobile unit picker did not advance from categories to shapes');
+    await page.locator('.hw-room-wizard').evaluate(el=>el.click());
+    await page.waitForFunction(()=>!document.querySelector('.hw-room-wizard')&&S.room?.wizardStep==null);
+    console.log('ROOM_UNIT_WIZARD_MOBILE_LAYOUT '+JSON.stringify({...wizardMobile,categoryToShapes:true,backdropCloseAfterInteraction:true}));
 
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
