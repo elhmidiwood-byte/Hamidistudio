@@ -1464,11 +1464,11 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForTimeout(80);
     const sequentialPickerAudit=await page.evaluate(()=>({
       categoryStep:S.room.uiStep,
-      shapes:document.querySelectorAll('#pv .hw-room-library-card').length,
-      categoryList:document.querySelectorAll('#pv .hw-rflow-grid').length,
-      labeledShapes:document.querySelectorAll('#pv .hw-room-library-card svg').length
+      shapes:document.querySelectorAll('body>.hw-room-wizard .hw-wizard-shapes .hw-wizard-shape').length,
+      categoryList:document.querySelectorAll('body>.hw-room-wizard .hw-wizard-category-grid').length,
+      labeledShapes:document.querySelectorAll('body>.hw-room-wizard .hw-wizard-shapes .hw-wizard-shape svg').length
     }));
-    if(sequentialPickerAudit.categoryStep!=='shapes'||!sequentialPickerAudit.shapes||sequentialPickerAudit.categoryList)      throw new Error('Choosing a category must replace the list with only its unit shapes: '+JSON.stringify(sequentialPickerAudit));
+    if(sequentialPickerAudit.categoryStep!=='shapes'||!sequentialPickerAudit.shapes||sequentialPickerAudit.categoryList||!sequentialPickerAudit.labeledShapes) throw new Error('Choosing a category must replace the list with only its unit shapes: '+JSON.stringify(sequentialPickerAudit));
     await page.evaluate(()=>rmBackToRoom());
     await page.waitForTimeout(80);
     await page.evaluate(()=>{S.room.view=false;sv();r()});
