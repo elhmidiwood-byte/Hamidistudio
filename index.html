@@ -3793,7 +3793,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  const esc=window.rmSafe||function(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))};
  const refresh=()=>{try{sv()}catch(e){};const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML();if(S.room?.view)requestAnimationFrame(()=>window.hwRoom3dRefresh?.())};
  window.rmPanelHTML=function(){
-  const R=S.room||(S.room={W:400,L:300,H:270,p:{}}),I=rmInit();let step=R.uiStep||'room';if(!['room','edit'].includes(step)||(step==='edit'&&!R.editKey)){R.uiStep='room';step='room';}
+  const R=S.room||(S.room={W:400,L:300,H:270,p:{}}),I=rmInit();let step=R.uiStep||'room';if(!['room','edit','edit-category','edit-shapes'].includes(step)||(['edit','edit-category','edit-shapes'].includes(step)&&!R.editKey)){R.uiStep='room';step='room';}
   const ci=Math.max(0,Math.min(CAT.length-1,Number(S.cat)||0));
   const dims=step==='room'?'<details class="hw-room-dim-menu"><summary><span>مقاسات الغرفة</span><small>تعديل أبعاد مساحة التصميم</small></summary><div class="hw-room-dims"><label>العرض (سم)<input type="number" min="100" value="'+R.W+'" data-rm-dim="W" onchange="rmSetDim(\'W\',this.value)"></label><label>الطول (سم)<input type="number" min="100" value="'+R.L+'" data-rm-dim="L" onchange="rmSetDim(\'L\',this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="'+R.H+'" data-rm-dim="H" onchange="rmSetDim(\'H\',this.value)"></label></div></details>':'';
   const back='<button type="button" class="hw-rflow-btn" onclick="rmBackToRoom()">العودة إلى الغرفة</button>';
