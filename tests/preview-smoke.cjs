@@ -618,7 +618,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await editDimensions.nth(0).fill('111');
     await editDimensions.nth(1).fill('74');await editDimensions.nth(2).fill('60');
     await page.locator('.hw-room-panel .hw-rflow-btn.primary').filter({hasText:'حفظ التعديلات'}).click();
-    const liveEditAudit=await page.evaluate(()=>{const u=S.u[S.sel],item=window.hwRoom3dState?.().items?.find(x=>x.key===S.room?.editKey);return {unitWidth:u?.w,unitHeight:u?.h,unitDepth:u?.d,roomWidth:item?.w,cutPieces:gen(u,S.sel).length}});
+    const liveEditAudit=await page.evaluate(()=>{const u=S.u[S.sel],item=window.hwRoom3dState?.().items?.find(x=>x.key===rmSel);return {unitWidth:u?.w,unitHeight:u?.h,unitDepth:u?.d,roomWidth:item?.w,cutPieces:gen(u,S.sel).length}});
     if(liveEditAudit.unitWidth!==111||liveEditAudit.unitHeight!==74||liveEditAudit.unitDepth!==60||liveEditAudit.roomWidth!==111||!liveEditAudit.cutPieces)throw new Error('Saving unit dimensions must update the shared unit model, room preview and cutting source: '+JSON.stringify(liveEditAudit));
     const dimensionLinkAudit=await page.evaluate(()=>{
       const u=S.u[S.sel];u.hw3dDims={...(u.hw3dDims||{}),left:{height:62,depth:57},right:{height:60,depth:55}};const model=window.hwGetDesignModel(u),cuts=gen(u,S.sel),sides=model.parts.filter(p=>p.id==='left'||p.id==='right');
