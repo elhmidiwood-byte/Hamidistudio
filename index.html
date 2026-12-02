@@ -1692,21 +1692,23 @@ window.hwStudioApply=function(path,bay,action){
 };
 function frDh(i,v){const u=frUnit();if(!u)return;const n=frGet(u,frS);if(!n||n.k!=='c')return;n.hs=Array.isArray(n.hs)?n.hs:[];n.hs[i]=+v||0;sv();r()}
 function frSh(i,v){
- const u=frUnit();if(!u)return;const l=frGet(u,frS);if(!l||l.k!=='c'||l.c!=='open')return;
- const F=frLay(u),leaf=F.lv.find(x=>x.p===frS)||F.lv[0],d=frDD(leaf,F.t),count=Math.max(0,Math.round(+l.n.n||0)),abs=frShelfAbsLevels(u,l,d,count,F.t,F);
- frShelfEnsureV2(u,l,d,count,F.t,F,abs);
- const refOptions=frShelfAnchorOptions(u,l,i,i?abs[i-1]:null,F),ref=refOptions.find(x=>x.id===l.n.shelfRefs[i])||refOptions[0],gap=Math.max(1,F.t+1),base=F.H-F.t-(d.y+d.h),minAbs=base+(i?abs[i-1]-base+gap:gap),maxAbs=base+d.h-gap*(count-i),offset=Number(v),minOffset=minAbs-ref.height,maxOffset=maxAbs-ref.height;
+ const u=frUnit();if(!u)return;const node=frGet(u,frS);if(!node||node.k!=='c'||node.c!=='open')return;
+ const F=frLay(u),leaf=F.lv.find(x=>x.p===frS)||F.lv[0];if(!leaf)return;
+ const d=frDD(leaf,F.t),count=Math.max(0,Math.round(+node.n||0)),abs=frShelfAbsLevels(u,leaf,d,count,F.t,F);
+ frShelfEnsureV2(u,leaf,d,count,F.t,F,abs);
+ const refOptions=frShelfAnchorOptions(u,leaf,i,i?abs[i-1]:null,F),ref=refOptions.find(x=>x.id===node.shelfRefs[i])||refOptions[0],gap=Math.max(1,F.t+1),base=F.H-F.t-(d.y+d.h),minAbs=base+(i?abs[i-1]-base+gap:gap),maxAbs=base+d.h-gap*(count-i),offset=Number(v),minOffset=minAbs-ref.height,maxOffset=maxAbs-ref.height;
  if(!Number.isFinite(offset)||offset<minOffset-.001||offset>maxOffset+.001){alert('المسافة غير مناسبة. المسموح من '+f1(minOffset)+' إلى '+f1(maxOffset)+' سم من المرجع المحدد.');r();return}
- l.n.shelfOffsets[i]=offset;l.n.shelfHeights[i]=ref.height+offset;l.n.shelfHeightVersion=2;sv();r()
+ node.shelfOffsets[i]=offset;node.shelfHeights[i]=ref.height+offset;node.shelfHeightVersion=2;sv();r()
 }
 function frSr(i,refId){
- const u=frUnit();if(!u)return;const l=frGet(u,frS);if(!l||l.k!=='c'||l.c!=='open')return;
- const F=frLay(u),leaf=F.lv.find(x=>x.p===frS)||F.lv[0],d=frDD(leaf,F.t),count=Math.max(0,Math.round(+l.n.n||0)),abs=frShelfAbsLevels(u,l,d,count,F.t,F),options=frShelfAnchorOptions(u,l,i,i?abs[i-1]:null,F),ref=options.find(x=>x.id===refId);
+ const u=frUnit();if(!u)return;const node=frGet(u,frS);if(!node||node.k!=='c'||node.c!=='open')return;
+ const F=frLay(u),leaf=F.lv.find(x=>x.p===frS)||F.lv[0];if(!leaf)return;
+ const d=frDD(leaf,F.t),count=Math.max(0,Math.round(+node.n||0)),abs=frShelfAbsLevels(u,leaf,d,count,F.t,F),options=frShelfAnchorOptions(u,leaf,i,i?abs[i-1]:null,F),ref=options.find(x=>x.id===refId);
  if(!ref){alert('مرجع القياس غير متاح. اختار مرجعاً آخر.');r();return}
- frShelfEnsureV2(u,l,d,count,F.t,F,abs);
+ frShelfEnsureV2(u,leaf,d,count,F.t,F,abs);
  const gap=Math.max(1,F.t+1),base=F.H-F.t-(d.y+d.h),minAbs=base+(i?abs[i-1]-base+gap:gap),maxAbs=base+d.h-gap*(count-i),next=Math.max(abs[i],ref.height+gap,minAbs);
  if(next>maxAbs){alert('المرجع المختار لا يترك مساحة كافية لهذا الرف. اختار مرجعاً أقل ارتفاعاً.');r();return}
- l.n.shelfRefs[i]=refId;l.n.shelfOffsets[i]=next-ref.height;l.n.shelfHeights[i]=next;l.n.shelfHeightVersion=2;sv();r()
+ node.shelfRefs[i]=refId;node.shelfOffsets[i]=next-ref.height;node.shelfHeights[i]=next;node.shelfHeightVersion=2;sv();r()
 }
 function frSize(v){const u=frUnit();if(!u||!frS)return;const F=frLay(u),pp=frS.split('.').slice(0,-1).join('.'),side=frS.split('.').pop(),par=frGet(u,pp),R=F.sp[pp];if(!par||!R)return;
  const full=R.v?R.w:R.h,z=+v;if(!(z>=1&&z<=full-F.t-1)){alert('اكتب مقاس بين 1 و '+f1(full-F.t-1)+' سم');r();return}
