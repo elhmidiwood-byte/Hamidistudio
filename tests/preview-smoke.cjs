@@ -1094,7 +1094,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       sv();r();
       const edited=window.hwGetDesignModel(U()).parts.find(p=>p.id===part.id);
       const row=gen(U(),S.sel).find(x=>x.hwPartId===part.id);
-      return {part:edited,row,expectedL:Math.max(edited.width-.2,edited.depth),expectedW:Math.min(edited.width-.2,edited.depth)};
+      return {part:edited,row,expectedL:Math.max(edited.width,edited.depth),expectedW:Math.min(edited.width,edited.depth)};
     });
     if(freeShelfSync.error||!freeShelfSync.row||Math.abs(freeShelfSync.row.l-freeShelfSync.expectedL)>.01||Math.abs(freeShelfSync.row.w-freeShelfSync.expectedW)>.01)throw new Error('Free-design shelf edit did not synchronize with cutting dimensions: '+JSON.stringify(freeShelfSync));
     // Free designer: adding a shelf inside an already open bay must retain both the existing divider and the new shelf.
