@@ -4532,9 +4532,12 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  };
  function render(){
   const host=root();if(!host)return;
+  const R=S.room||{};
   let modal=host.querySelector('.hw-room-wizard');
+  /* A cleared wizardStep means the modal is closed; never recreate it as the category fallback. */
+  if(!R.wizardStep){if(modal)modal.remove();return}
   if(!modal){modal=document.createElement('div');modal.className='hw-room-wizard';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');host.appendChild(modal)}
-  const R=S.room||{},step=R.wizardStep||'category',ci=Math.max(0,Math.min(CAT.length-1,Number(S.cat)||0)),d=R.draft||{},u=d.data||nu(d.name,TPL[d.name]||{});
+  const step=R.wizardStep,ci=Math.max(0,Math.min(CAT.length-1,Number(S.cat)||0)),d=R.draft||{},u=d.data||nu(d.name,TPL[d.name]||{});
   let body='';
   if(step==='category'){
    body='<p class="hw-room-wizard-note">اختار القسم الأول، وبعدها هتظهر أشكال الوحدات التابعة له فقط.</p><div class="hw-wizard-category-grid">'+CAT.map((c,i)=>'<button type="button" class="hw-wizard-category" onclick="hwRoomWizardCategory('+i+')">'+esc(c[0])+'<small>'+c[1].length+' شكل متاح</small></button>').join('')+'</div>';
