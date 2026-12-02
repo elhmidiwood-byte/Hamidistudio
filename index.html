@@ -500,6 +500,29 @@ body:not(.hw-app-ready)>header,body:not(.hw-app-ready)>nav,body:not(.hw-app-read
 @media(max-width:600px){.hw-room-wizard{padding:8px!important}.hw-room-wizard-card{width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;padding:12px!important;border-radius:14px!important}.hw-wizard-category-grid,.hw-wizard-shapes{grid-template-columns:repeat(2,minmax(0,1fr))!important}.hw-wizard-category{min-height:68px!important;padding:9px!important}.hw-wizard-shape{min-height:100px!important;padding:7px!important}.hw-wizard-shape svg{height:56px!important}.hw-wizard-options{grid-template-columns:minmax(0,1fr)!important}}
 @media(max-width:360px){.hw-wizard-category-grid,.hw-wizard-shapes{grid-template-columns:minmax(0,1fr)!important}}
 </style>
+
+<style id="HW_STUDIO_PREMIUM_ROOM_UI_V1">
+/* Quiet, architectural interface: restrained surfaces, consistent spacing and clear controls. */
+.hw-room-panel,.hw-room-opening-menu,.hw-room-dim-menu{font-family:Tahoma,Arial,sans-serif;color:#302d27}
+.hw-room-opening-menu{margin:12px 0;padding:14px;border:1px solid #e4dfd5;border-radius:12px;background:#fffefa}
+.hw-room-opening-menu>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;font-weight:700;color:#3b3832}
+.hw-room-opening-menu>summary::-webkit-details-marker{display:none}
+.hw-room-opening-menu>summary:after{content:'＋';font-size:18px;color:#8b744f}
+.hw-room-opening-menu[open]>summary:after{content:'−'}
+.hw-room-opening-menu>summary small{margin-inline-start:auto;color:#888176;font-size:11px;font-weight:400}
+.hw-room-opening-row{margin-top:12px;padding:12px;border:1px solid #ece7dd;border-radius:10px;background:#faf8f3}
+.hw-room-opening-row-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.hw-room-opening-row-head button{border:1px solid #e5d8d3;border-radius:8px;background:#fff;color:#8c4d42;padding:6px 10px}
+.hw-room-opening-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hw-room-opening-fields label{display:grid;gap:5px;min-width:0;font-size:12px;color:#6d665a}
+.hw-room-opening-fields input,.hw-room-opening-fields select{width:100%;min-width:0;min-height:40px;border:1px solid #ded8cd;border-radius:8px;background:#fff;padding:7px 9px;color:#302d27}
+.hw-room-opening-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hw-room-opening-actions button{min-height:40px;padding:8px 14px;border:1px solid #d9d1c4;border-radius:8px;background:#fff;color:#4b453a;font-weight:600}
+.hw-room-opening-actions button:first-child{background:#354d3b;border-color:#354d3b;color:#fff}
+.hw-room-opening-note,.hw-room-opening-empty{display:block;margin-top:9px;color:#8c8579;font-size:11px;line-height:1.7}
+.hw-room-panel .hw-rflow-btn,.hw-design-actions .b{box-shadow:none!important;border-radius:9px!important;font-weight:600;letter-spacing:0!important}
+@media(max-width:600px){.hw-room-opening-fields{grid-template-columns:minmax(0,1fr)}.hw-room-opening-menu{padding:11px}.hw-room-opening-menu>summary{flex-wrap:wrap}.hw-room-opening-menu>summary small{width:100%;margin:3px 0 0}}
+</style>
 </head><body>
 <div id="hw-startup-splash" role="status" aria-live="polite"><img src="./pwa-icon.svg?v=23" alt="شعار الحميدي وود"><div id="hw-startup-message"><strong>الحميدي وود</strong><span>اختيارك المظبوط</span></div></div>
 <script>
@@ -1080,6 +1103,10 @@ function rmCanPlace(key,wall,x,z,rotation){
 }
 function rmInit(){
  const R=S.room=S.room||{};R.W=Math.max(100,+R.W||400);R.L=Math.max(100,+R.L||300);R.H=Math.max(200,+R.H||270);R.p=R.p||{};
+ R.openings=Array.isArray(R.openings)?R.openings:[];
+ /* Every new room starts with one editable door and one editable window. */
+ if(!R.openings.some(o=>o&&o.type==='door'))R.openings.push({type:'door',wall:'back',width:90,height:Math.min(210,R.H),along:24,sill:0});
+ if(!R.openings.some(o=>o&&o.type==='window'))R.openings.push({type:'window',wall:'right',width:Math.min(120,R.L),height:Math.min(110,R.H-90),along:Math.min(60,Math.max(0,R.L-120)),sill:90});
  const I=rmI(),keys=new Set(I.map(x=>x.key)),walls=['back','right','front','left'];
  let changed=false;
  Object.keys(R.p).forEach(k=>{if(!keys.has(k)){delete R.p[k];changed=true}});
@@ -1254,7 +1281,7 @@ function rmPanelHTML(){
  if(step==='edit-category')body=back+'<b>تغيير قسم الوحدة</b><div class="hw-rflow-grid">'+CAT.map((c,i)=>'<button type="button" onclick="rmEditChooseCategory('+i+')">'+rmSafe(c[0])+'</button>').join('')+'</div>';
  if(step==='edit-shapes')body=back+'<b>اختار الشكل الجديد — '+rmSafe(CAT[ci][0])+'</b><div class="hw-room-library-grid">'+CAT[ci][1].map(n=>'<button type="button" class="hw-room-library-card" onclick="rmEditChooseShape(this.dataset.n)" data-n="'+rmSafe(n)+'">'+qprev(nu(n,TPL[n]))+'<span>'+rmSafe(n)+'</span></button>').join('')+'</div>';
  if(step==='edit'){const d=R.editDraft||(R.editDraft={w:it?.u.w||60,h:it?.u.h||80,depth:FD(it?.u)||55}),u=it?.u;body=back+'<b>تعديل '+rmSafe(it?.n||'الوحدة')+'</b><button type="button" class="hw-rflow-btn" onclick="window.hwRoomShowEditCategories()">تغيير شكل الوحدة</button><div class="hw-rflow-preview">'+(u?qprev(u):'')+'</div><div class="hw-rflow-dims"><label>العرض (سم)<input type="number" value="'+d.w+'" oninput="S.room.editDraft.w=this.value"></label><label>الارتفاع (سم)<input type="number" value="'+d.h+'" oninput="S.room.editDraft.h=this.value"></label><label>العمق (سم)<input type="number" value="'+d.depth+'" oninput="S.room.editDraft.depth=this.value"></label></div><div class="hw-room-edit-error" role="status" style="color:#a33;font-size:12px;margin:8px 0">'+(R.editError?rmSafe(R.editError):'')+'</div><button class="hw-rflow-btn primary" onclick="rmSaveEdit()">حفظ التعديل</button>';}
- return '<div class="hw-room-panel">'+dims+body+'<div class="hw-room-actions"><button type="button" data-rm-camera="home">منظور حر</button><button type="button" data-rm-camera="front">أمامي</button><button type="button" data-rm-camera="side">جانبي</button><button type="button" data-rm-camera="top">علوي</button></div></div>';
+ return '<div class="hw-room-panel">'+dims+body+(typeof window.hwRoomOpeningEditorHTML==='function'?window.hwRoomOpeningEditorHTML():'')+'<div class="hw-room-actions"><button type="button" data-rm-camera="home">منظور حر</button><button type="button" data-rm-camera="front">أمامي</button><button type="button" data-rm-camera="side">جانبي</button><button type="button" data-rm-camera="top">علوي</button></div></div>';
 }
 function rmUpdatePlacement(){sv();const panel=document.querySelector('#pv .hw-room-panel');if(panel)panel.outerHTML=rmPanelHTML();if(S.room?.view)requestAnimationFrame(()=>window.hwRoom3dRefresh?.())}
 function rmSetDim(k,v){if(!['W','L','H'].includes(k))return;S.room=S.room||{};const R=S.room;const n=Number(v);if(!Number.isFinite(n))return;R[k]=Math.max(k==='H'?200:100,n);rmInit();sv();rp()}
