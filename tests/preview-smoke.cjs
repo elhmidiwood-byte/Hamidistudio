@@ -501,9 +501,12 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     // Room openings and finishes intentionally live in Settings, not in the room design workspace.
     await page.waitForFunction(()=>document.querySelector('.hw-room-opening-menu'));
     if(await page.locator('.hw-room-opening-menu').count()!==1)throw new Error('Room designer is missing the door/window editor');
-    const openingsBefore=await page.evaluate(()=>S.room?.openings?.length||0);
     const defaultOpeningAudit=await page.evaluate(()=>({door:S.room?.openings?.some(o=>o.type==='door'),window:S.room?.openings?.some(o=>o.type==='window')}));
     if(!defaultOpeningAudit.door||!defaultOpeningAudit.window)throw new Error('A new room must start with one default door and one default window: '+JSON.stringify(defaultOpeningAudit));
+    await page.evaluate(()=>{const i=S.room.openings.findIndex(o=>o.type==='window');hwRoomOpeningRemove(i);rmInit()});
+    const deletedDefaultAudit=await page.evaluate(()=>({window:S.room?.openings?.some(o=>o.type==='window'),initialized:S.room?.hwOpeningsInitialized===true}));
+    if(deletedDefaultAudit.window||!deletedDefaultAudit.initialized)throw new Error('A manually deleted default opening must stay deleted after room reinitialization: '+JSON.stringify(deletedDefaultAudit));
+    const openingsBefore=await page.evaluate(()=>S.room?.openings?.length||0);
     await page.locator('.hw-room-opening-menu summary').click();
     await page.locator('.hw-room-opening-actions button').filter({hasText:'إضافة باب'}).click();
     await page.waitForFunction(before=>Array.isArray(S.room?.openings)&&S.room.openings.length===before+1,openingsBefore);
