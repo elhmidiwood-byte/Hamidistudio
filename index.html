@@ -4162,7 +4162,21 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
    b.classList.toggle('hw-room-unit-preview',!!S.room?.view);
    b.onclick=()=>{S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.view=!S.room.view;sv();r()};
   });
-  document.querySelectorAll('.hw-room-preview-tools,.hw-room-add-unit-top').forEach(e=>e.remove());
+  const stage=document.querySelector('#pv .hw3d-real-stage');
+  const showRoomTools=S.tab==='u'&&!!S.room?.view&&!!stage;
+  let tools=stage?.querySelector(':scope > .hw-room-preview-tools');
+  if(showRoomTools){
+   if(!tools){
+    tools=document.createElement('div');
+    tools.className='hw-room-preview-tools';
+    tools.innerHTML='<button type="button" class="hw-room-add-unit-top">＋ إضافة وحدة</button><button type="button" class="hw-room-unit-preview">معاينة الوحدة</button>';
+    stage.appendChild(tools);
+   }
+   const add=tools.querySelector('.hw-room-add-unit-top');
+   const preview=tools.querySelector('.hw-room-unit-preview');
+   if(add)add.onclick=()=>document.querySelector('#pv .hw-room-panel .hw-rm-add-trigger')?.click();
+   if(preview)preview.onclick=()=>{S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.view=false;sv();r()};
+  }else if(tools)tools.remove();
  }
  const start=()=>{apply();new MutationObserver(apply).observe(document.documentElement,{childList:true,subtree:true})};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
