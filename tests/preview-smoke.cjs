@@ -2213,8 +2213,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     // Regression: room-editor dimensions must feed the manufacturing part generator.
     const linkedDimensions=await page.evaluate(()=>{
       const name=CAT[0][1][0],unit=nu(name,TPL[name]);S.tab='u';S.u=[unit];S.sel=0;
-      S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.p={};rmSel='0:0';
-      S.room.editKey='0:0';S.room.editDraft={w:123,h:88,depth:61};rmSaveEdit();
+      /* Isolate the dimension-to-manufacturing contract from stale room geometry and default openings. */
+      S.room={W:400,L:300,H:270,p:{},openings:[],hwOpeningsInitialized:true,view:true,uiStep:'room',editKey:'0:0',editDraft:{w:123,h:88,depth:61}};rmSel='0:0';
+      rmInit();rmSaveEdit();
       const parts=gen(S.u[0],0),side=parts.find(p=>p.n==='جنب');
       return {unit:{w:S.u[0].w,h:S.u[0].h,d:S.u[0].d,pl:S.u[0].pl||0},side:side?{length:side.l,width:side.w,quantity:side.q}:null,allPositive:parts.every(p=>p.l>0&&p.w>0&&p.q>0)};
     });
