@@ -1614,7 +1614,7 @@ function frPrev(u){const grainId='hwFreeWoodGrain_'+(++frSvgSeq),baseId=grainId+
  F.lv.forEach(l=>{s+=R(l.x-.12,l.y-.12,l.w+.24,l.h+.24,l.n.c==='empty'?'#f3ece0':finish[0],0,'none')});
  F.pt.forEach(p=>{s+=p.d==='v'?R(p.x,p.y,t,p.len,'url(#${grainId})',1):R(p.x,p.y,p.len,t,'url(#${grainId})',1)});
  F.lv.forEach((l,i)=>{const c=l.n.c,n=Math.max(0,Math.round(+l.n.n||0)),d=frDD(l,t),hr=(l.n.hd||'r')==='r';
-  if(c==='open'&&n){const d=frDD(l,t),levels=frShelfLevels(l,d,n,t,u,F);for(let k=0;k<n;k++)s+=R(d.x,d.y+d.h-levels[k],d.w,t,finish[0],1)}
+  if(c==='open'&&n){const d=frDD(l,t),levels=frShelfLevels(l,d,n,t,u,F);for(let k=0;k<n;k++)s+=R(d.x+.1,d.y+d.h-levels[k],Math.max(.1,d.w-.2),t,finish[0],1)}
   else if(c==='door'||c==='glass'){const g=c==='glass',x=d.x+.15,y=d.y+.15,w=d.w-.3,h=d.h-.3,hx=hr?x+w:x,ox=hr?x:x+w;
    s+=g?R(x,y,w,h,'#b9c3cc',1.2)+R(x+2,y+2,w-4,h-4,'#d6ecf7',.6,'#7a8a96'):R(x,y,w,h,finish[0],1.2);
    s+=`<polyline points="${ox},${y+h/2} ${hx},${y} ${hx},${y+h} ${ox},${y+h/2}" fill="none" stroke="#8a6d1f" stroke-width=".7" stroke-dasharray="3 2" ${V}/>`;
@@ -2527,7 +2527,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   if(free){
    free.pt.forEach((p,i)=>add('free-sep-'+i,p.d==='v'?'فاصل رأسي '+(i+1):'رف ثابت '+(i+1),p.x-W/2,p.y,0,p.d==='v'?t:p.len,p.d==='v'?p.len:t,D-1.5,'separator'));
    free.lv.forEach((l,i)=>{const c=l.n.c,n=Math.max(0,Math.round(+l.n.n||0)),d=frDD(l,t),base='free-'+String(i)+'-';
-    if(c==='open'&&n){const levels=frShelfLevels(l,d,n,t,u,free);for(let k=0;k<n;k++)add(base+'shelf-'+(k+1),'رف '+(k+1),d.x-W/2,d.y+d.h-levels[k],0,d.w,t,D-1.5,'shelf')}
+    if(c==='open'&&n){const levels=frShelfLevels(l,d,n,t,u,free);for(let k=0;k<n;k++)add(base+'shelf-'+(k+1),'رف '+(k+1),d.x+.1-W/2,d.y+d.h-levels[k],0,Math.max(.1,d.w-.2),t,D-1.5,'shelf')}
     if(showDoors&&(c==='door'||c==='glass'))add(base+'door','ضلفة '+(i+1),d.x-W/2,d.y,-t*.55,d.w,d.h,t,c==='glass'?'glass':'door',l.n.handle||'normal');
     else if(showDoors&&c==='door2'){const gap=Math.max(.8,Math.min(1.4,d.w*.01)),half=(d.w-gap)/2;add(base+'door-0','الضلفة الأولى '+(i+1),d.x-W/2,d.y,-t*.55,half,d.h,t,'door',l.n.handle||'normal');add(base+'door-1','الضلفة الثانية '+(i+1),d.x-W/2+half+gap,d.y,-t*.55,half,d.h,t,'door',l.n.handle||'normal')}
     else if(c==='drawers'&&n){const heights=frPit(l,d,n);let yb=d.y+d.h;for(let k=n-1;k>=0;k--){const ph=heights[k],yy=yb-ph+.15;add(base+'drawer-'+k,'وش درج '+(k+1),d.x-W/2+.15,yy,-t*.6,d.w-.3,ph-.3,t,'drawer',l.n.handle||'normal');yb-=ph}}
@@ -2672,7 +2672,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
    if(u.ty==='free'||u.tree){
     let m;
     if((m=/^free-sep-(\d+)$/.exec(part.id))){const fp=geom.free&&geom.free.pt[+m[1]];if(fp){row=fp.d==='v'?'قائم رأسي (فاصل)':'رف ثابت (فاصل أفقي)';freeInfo={axis:fp.d==='v'?'height':'width',offset:0}}}
-    else if(/^free-\d+-shelf-\d+$/.test(part.id)){row='رف';freeInfo={axis:'width',offset:.2}}
+    else if(/^free-\d+-shelf-\d+$/.test(part.id)){row='رف';freeInfo={axis:'width',offset:0}}
     else if(/^free-\d+-door(?:-\d+)?$/.test(part.id)){row='ضلفة';freeInfo={axis:'height',offset:.3,second:'width',secondOffset:.3}}
     else if(/^free-\d+-drawer-\d+$/.test(part.id)){row='وش درج';freeInfo={axis:'width',second:'height'}}
    }
