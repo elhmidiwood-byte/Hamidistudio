@@ -680,12 +680,15 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         const preferredHeight=Math.max(0,Math.min(state.H-item.h,state.H*.55-item.h/2));
         const heights=[preferredHeight,state.H*.7-item.h/2,state.H*.4-item.h/2,0]
           .map(y=>Math.max(0,Math.min(state.H-item.h,y))).filter((y,i,a)=>a.findIndex(v=>Math.abs(v-y)<.01)===i);
+        const placementAttempts=[];
         for(const wall of visibleWalls){
           const limit=(wall==='back'||wall==='front'?state.W:state.L);
           for(const height of heights){
             for(const fraction of [.2,.4,.6,.8]){
               const along=Math.max(0,Math.min(limit-item.w,limit*fraction-item.w/2));
-              if(window.hwRoom3dCanPlace?.(item.key,wall,along,height,item.rotation)===false)continue;
+              const can=window.hwRoom3dCanPlace?.(item.key,wall,along,height,item.rotation)!==false;
+              placementAttempts.push({wall,along,height,can});
+              if(!can)continue;
               window.hwRoom3dMove?.(item.key,wall,along,height,item.rotation);
               audit=window.hwRoom3dAudit?.().find(x=>x.key===item.key);
               if(audit?.screenCenter?.visible)break;
@@ -694,8 +697,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
           }
           if(audit?.screenCenter?.visible)break;
         }
+        if(!audit?.screenCenter?.visible)return {error:'no visible wall-mounted unit after trying visible collision-free walls',item:{key:item.key,wall:item.wall,x:item.x,y:item.y},openings:state.openings,items:state.items.map(x=>({key:x.key,wall:x.wall,x:x.x,y:x.y,w:x.w,h:x.h,d:x.d})),placementAttempts,audit};
       }
-      if(!audit?.screenCenter?.visible)return {error:'no visible wall-mounted unit after trying visible collision-free walls',item:{key:item.key,wall:item.wall,x:item.x,y:item.y},audit};
       const center=audit.screenCenter,rect=audit.canvasRect;
       let source=null,sourceHits=[];
       // Search the rendered cabinet surface because an open-shelf unit's geometric center can be empty.
