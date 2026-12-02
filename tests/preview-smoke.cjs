@@ -1153,21 +1153,21 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>{
       const u=U();u.tree={k:'c',c:'empty'};frS='';sv();r();window.hwStudioDragBegin('v');
     });
-    await page.waitForFunction(()=>!!document.getElementById('fr-drag-line'));
+    await page.waitForFunction(()=>!!document.querySelector('[data-fr-drag-line]'));
     const pointerDrag=await page.evaluate(()=>{
       const svg=[...document.querySelectorAll('#pv svg')].find(x=>x.querySelector('[data-fr-drag-hit]'));
       const hit=svg?.querySelector('rect[data-fr-drag-hit]');if(!svg||!hit)return {error:'drag surface missing'};
       const b=hit.getBoundingClientRect(),x=b.left+b.width*.5,y=b.top+b.height*.5,initial=frDrag.pos;
       const event=(type,cx,cy)=>new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:41,pointerType:'mouse',isPrimary:true,clientX:cx,clientY:cy});
       hit.dispatchEvent(event('pointerdown',x,y));svg.dispatchEvent(event('pointermove',x+36,y));
-      return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{svg.dispatchEvent(event('pointerup',x+36,y));resolve({initial,after:frDrag.pos,distance:frDragDistance(),line:!!document.getElementById('fr-drag-line')})})));
+      return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{svg.dispatchEvent(event('pointerup',x+36,y));resolve({initial,after:frDrag.pos,distance:frDragDistance(),line:!!document.querySelector('[data-fr-drag-line]')})})));
     });
     if(pointerDrag.error||Math.abs(pointerDrag.after-pointerDrag.initial)<1||!pointerDrag.line)throw new Error('Pointer dragging the vertical sawas did not move the visible line: '+JSON.stringify(pointerDrag));
     await page.evaluate(()=>window.hwStudioDragCommit());
     const verticalSplit=await page.evaluate(()=>({kind:U().tree.k,axis:U().tree.d,leaves:frLay(U()).lv.length,selected:frS}));
     if(verticalSplit.kind!=='s'||verticalSplit.axis!=='v'||verticalSplit.leaves!==2)throw new Error('Confirming vertical sawas did not split the real bay: '+JSON.stringify(verticalSplit));
     await page.evaluate(()=>{frS='A';window.hwStudioDragBegin('h');window.hwStudioDragSetPosition(55)});
-    const horizontalPreview=await page.evaluate(()=>({axis:frDrag.axis,distance:frDragDistance(),line:!!document.getElementById('fr-drag-line')}));
+    const horizontalPreview=await page.evaluate(()=>({axis:frDrag.axis,distance:frDragDistance(),line:!!document.querySelector('[data-fr-drag-line]')}));
     if(horizontalPreview.axis!=='h'||!horizontalPreview.line)throw new Error('Horizontal shelf preview did not appear: '+JSON.stringify(horizontalPreview));
     await page.evaluate(()=>window.hwStudioDragCommit());
     const horizontalSplit=await page.evaluate(()=>({kind:U().tree.A.k,axis:U().tree.A.d,leaves:frLay(U()).lv.length}));
