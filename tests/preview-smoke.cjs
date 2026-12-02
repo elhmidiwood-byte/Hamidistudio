@@ -1067,6 +1067,16 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(!freeShelfPlacementAudit.applied||freeShelfPlacementAudit.leaves.length!==2||freeShelfPlacementAudit.shelfParts!==1||freeShelfPlacementAudit.parts.length<2)
       throw new Error('Adding a shelf inside an existing open bay did not preserve the original shelf and create the new shelf: '+JSON.stringify(freeShelfPlacementAudit));
+    // Individually positioned free-design shelves must agree across editor, 3D model, cut list and costing.
+    const freeShelfHeightAudit=await page.evaluate(()=>{
+      const u=U();u.ty='free';u.w=100;u.h=200;u.d=50;u.tree={k:'c',c:'open',n:2,hs:[40,110]};u.doors=0;u.drawers=0;S.tab='u';frS='';sv();r();
+      const F=frLay(u),leaf=F.lv[0],d=frDD(leaf,F.t),levels=frShelfLevels(leaf,d,2,F.t),model=window.hwGetDesignModel(u);
+      const p1=model.parts.find(p=>p.id==='free-0-shelf-1'),p2=model.parts.find(p=>p.id==='free-0-shelf-2');
+      const cut1=gen(u,S.sel).find(p=>p.hwPartId==='free-0-shelf-1'),cost1=calc().parts.find(p=>p.hwPartId==='free-0-shelf-1');
+      return {levels,p1,p2,expectedY1:leaf.y+leaf.h-levels[0]-F.t/2,expectedY2:leaf.y+leaf.h-levels[1]-F.t/2,cut1,cost1,inputs:document.querySelectorAll('#frc input[onchange^="frSh("]').length};
+    });
+    if(!freeShelfHeightAudit.p1||!freeShelfHeightAudit.p2||Math.abs(freeShelfHeightAudit.p1.y-freeShelfHeightAudit.expectedY1)>.01||Math.abs(freeShelfHeightAudit.p2.y-freeShelfHeightAudit.expectedY2)>.01||!freeShelfHeightAudit.cut1||!freeShelfHeightAudit.cost1||freeShelfHeightAudit.inputs!==2)
+      throw new Error('Individual shelf heights did not synchronize across editor, 3D, cutting and costing: '+JSON.stringify(freeShelfHeightAudit));
 
     // Adding a door in the open bay above an existing drawer bay must preserve the drawer bay and all partitions.
     const doorAboveDrawerAudit=await page.evaluate(()=>{
