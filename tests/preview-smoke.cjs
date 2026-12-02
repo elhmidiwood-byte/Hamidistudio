@@ -2226,30 +2226,29 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
 
 
 
-    // Regression: unit selection and room settings must be adjacent on desktop; mobile has a separate responsive layout.
+    // Regression: the design workspace keeps unit selection and room preview only; room dimensions/colors are managed from Settings.
     await page.setViewportSize({width:1440,height:900});
     await page.evaluate(()=>{
       const name=CAT[0][1][0];S.tab='u';S.u=[nu(name,TPL[name])];S.sel=0;
       S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.p={};S.room.W=420;S.room.L=310;S.room.H=275;
       S.room.wallColor='#d8d0c2';S.room.floorColor='#806448';rmSel='0:0';sv();r();
     });
-    await page.waitForFunction(()=>!!document.querySelector('#pv .hw-room-panel-v5 .hw-design-unit-picker')&&!!document.querySelector('#pv .hw-room-panel-v5 .hw-design-room-settings'));
+    await page.waitForFunction(()=>!!document.querySelector('#pv .hw-room-panel-v3.hw-design-panel-v4 .hw-design-unit-picker'));
     const roomLayoutAudit=await page.evaluate(()=>{
-      const panel=document.querySelector('#pv .hw-room-panel-v5'),unit=panel?.querySelector('.hw-design-unit-picker'),room=panel?.querySelector('.hw-design-room-settings');
-      return {unitCard:!!unit,roomCard:!!room,unitHeading:unit?.innerText.includes('اختيار وحدة'),roomHeading:room?.innerText.includes('إعدادات الغرفة'),
-        dimensions:room?.querySelectorAll('input[type=number]').length||0,colors:room?.querySelectorAll('input[type=color]').length||0,
-        designHasRoomColors:!!panel?.querySelector('input[type=color]'),designHasRoomDimensions:!!panel?.querySelector('.hw-design-room-dims input[type=number]'),
+      const panel=document.querySelector('#pv .hw-room-panel-v3.hw-design-panel-v4'),unit=panel?.querySelector('.hw-design-unit-picker');
+      return {unitCard:!!unit,unitHeading:unit?.innerText.includes('اختيار وحدة'),
+        inlineDimensions:panel?.querySelectorAll('input[type=number]').length||0,inlineColors:panel?.querySelectorAll('input[type=color]').length||0,
+        staleRoomSettingsCard:!!panel?.querySelector('.hw-design-room-settings'),
         duplicateDimensionMenus:panel?.querySelectorAll('.hw-room-dim-menu').length??-1,
         duplicateTopbarAdd:[...document.querySelectorAll('.hw-design-topbar button')].some(b=>b.textContent.includes('إضافة وحدة')),
-        gridColumns:getComputedStyle(panel).gridTemplateColumns,
         secondaryUnitPreview:document.querySelectorAll('#pv > svg.hw3d-ortho-view').length,
         roomModeToggle:panel?.querySelectorAll('[data-hw-room-toggle]').length??-1,
         roomSceneCount:document.querySelectorAll('#pv [data-room-scene]').length};
     });
-    if(!roomLayoutAudit.unitCard||!roomLayoutAudit.roomCard||!roomLayoutAudit.unitHeading||!roomLayoutAudit.roomHeading||
-       roomLayoutAudit.dimensions!==0||roomLayoutAudit.colors!==0||roomLayoutAudit.designHasRoomColors||roomLayoutAudit.designHasRoomDimensions||
+    if(!roomLayoutAudit.unitCard||!roomLayoutAudit.unitHeading||roomLayoutAudit.staleRoomSettingsCard||
+       roomLayoutAudit.inlineDimensions!==0||roomLayoutAudit.inlineColors!==0||
        roomLayoutAudit.duplicateDimensionMenus!==0||roomLayoutAudit.duplicateTopbarAdd||roomLayoutAudit.secondaryUnitPreview!==0||roomLayoutAudit.roomModeToggle!==0||roomLayoutAudit.roomSceneCount!==1)
-      throw new Error('Design page must show only a shortcut to room settings, with no inline color/dimension controls: '+JSON.stringify(roomLayoutAudit));
+      throw new Error('Design page must show unit selection and room preview only, with room setup controls kept in Settings: '+JSON.stringify(roomLayoutAudit));
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).evaluate(el=>el.click());
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
     const archiveTimeoutFallback=await page.evaluate(async()=>{
