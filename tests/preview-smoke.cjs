@@ -673,17 +673,23 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       // Put the test fixture on a genuinely visible, collision-free wall first.
       // The room camera can hide a valid unit on the far wall behind the cutaway.
       if(!audit.screenCenter?.visible){
-        // Use the audit's visible-wall list to place the fixture directly.
-        // Raycasting a wall-drop marker can legitimately select a nearer
-        // adjacent wall, so it is not a reliable way to prepare this fixture.
+        // The initial unit can be valid but below the camera's visible area.
+        // Place the fixture around the same height as the visible wall markers.
+        // Try collision-free positions on walls that are actually in view.
         const visibleWalls=[...new Set((audit.wallDropPoints||[]).map(p=>p.wall))];
+        const preferredHeight=Math.max(0,Math.min(state.H-item.h,state.H*.55-item.h/2));
+        const heights=[preferredHeight,state.H*.7-item.h/2,state.H*.4-item.h/2,0]
+          .map(y=>Math.max(0,Math.min(state.H-item.h,y))).filter((y,i,a)=>a.findIndex(v=>Math.abs(v-y)<.01)===i);
         for(const wall of visibleWalls){
           const limit=(wall==='back'||wall==='front'?state.W:state.L);
-          for(const fraction of [.2,.4,.6,.8]){
-            const along=Math.max(0,Math.min(limit-item.w,limit*fraction-item.w/2));
-            if(window.hwRoom3dCanPlace?.(item.key,wall,along,item.y,item.rotation)===false)continue;
-            window.hwRoom3dMove?.(item.key,wall,along,item.y,item.rotation);
-            audit=window.hwRoom3dAudit?.().find(x=>x.key===item.key);
+          for(const height of heights){
+            for(const fraction of [.2,.4,.6,.8]){
+              const along=Math.max(0,Math.min(limit-item.w,limit*fraction-item.w/2));
+              if(window.hwRoom3dCanPlace?.(item.key,wall,along,height,item.rotation)===false)continue;
+              window.hwRoom3dMove?.(item.key,wall,along,height,item.rotation);
+              audit=window.hwRoom3dAudit?.().find(x=>x.key===item.key);
+              if(audit?.screenCenter?.visible)break;
+            }
             if(audit?.screenCenter?.visible)break;
           }
           if(audit?.screenCenter?.visible)break;
