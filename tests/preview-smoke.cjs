@@ -292,16 +292,16 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const addTestUnit=async()=>{
       const categoryIndex=await page.evaluate(()=>CAT.findIndex(c=>c[1].includes('وحدة أرضية ضلفتين')));
       await page.locator('#pv .hw-room-panel .hw-rm-add-trigger').click();
-      await page.waitForSelector('#pv .hw-room-wizard[role="dialog"]');
-      if(await page.locator('#pv .hw-wizard-category').count()<1)throw new Error('Add unit must open the centered category chooser');
-      await page.locator('#pv .hw-wizard-category').nth(categoryIndex).click();
-      if(!(await page.locator('#pv .hw-wizard-shape').count()))throw new Error('Category selection must replace the category list with its shapes');
-      await page.locator('#pv .hw-wizard-shape[data-n="وحدة أرضية ضلفتين"]').click();
-      const shapeDraftAudit=await page.evaluate(()=>({step:S.room?.uiStep,draftName:S.room?.draft?.name,modal:document.querySelector('#pv .hw-room-wizard')?.innerText||'',wizardCount:document.querySelectorAll('#pv .hw-room-wizard').length,dimensions:document.querySelectorAll('#pv .hw-room-wizard .hw-rflow-dims input').length,finishFields:document.querySelectorAll('#pv .hw-room-wizard .hw-wizard-options select').length,handleOption:!![...document.querySelectorAll('#pv .hw-room-wizard .hw-wizard-option')].find(x=>x.textContent.includes('نوع المقابض')),dialog:document.querySelector('#pv .hw-room-wizard')?.getAttribute('aria-modal')}));
+      await page.waitForSelector('.hw-room-wizard[role="dialog"]');
+      if(await page.locator('.hw-wizard-category').count()<1)throw new Error('Add unit must open the centered category chooser');
+      await page.locator('.hw-wizard-category').nth(categoryIndex).click();
+      if(!(await page.locator('.hw-wizard-shape').count()))throw new Error('Category selection must replace the category list with its shapes');
+      await page.locator('.hw-wizard-shape[data-n="وحدة أرضية ضلفتين"]').click();
+      const shapeDraftAudit=await page.evaluate(()=>({step:S.room?.uiStep,draftName:S.room?.draft?.name,modal:document.querySelector('.hw-room-wizard')?.innerText||'',wizardCount:document.querySelectorAll('.hw-room-wizard').length,dimensions:document.querySelectorAll('.hw-room-wizard .hw-rflow-dims input').length,finishFields:document.querySelectorAll('.hw-room-wizard .hw-wizard-options select').length,handleOption:!![...document.querySelectorAll('.hw-room-wizard .hw-wizard-option')].find(x=>x.textContent.includes('نوع المقابض')),dialog:document.querySelector('.hw-room-wizard')?.getAttribute('aria-modal')}));
       if(shapeDraftAudit.step!=='draft'||shapeDraftAudit.dimensions!==3||shapeDraftAudit.finishFields<4||!shapeDraftAudit.handleOption||shapeDraftAudit.dialog!=='true')throw new Error('Shape selection must open dimensions, materials and handle choices in a centered dialog: '+JSON.stringify(shapeDraftAudit));
-      const inputs=page.locator('#pv .hw-room-wizard .hw-rflow-dims input');
+      const inputs=page.locator('.hw-room-wizard .hw-rflow-dims input');
       await inputs.nth(0).fill('100');await inputs.nth(1).fill('72');await inputs.nth(2).fill('58');
-      await page.locator('#pv .hw-room-wizard .hw-rm-add-main').click();
+      await page.locator('.hw-room-wizard .hw-rm-add-main').click();
       await page.waitForFunction(()=>S.u.length===1&&document.querySelectorAll('#pv .hw-room-unit-row').length===1);
       return page.evaluate(()=>({count:S.u.length,w:S.u[0].w,h:S.u[0].h,d:S.u[0].d,room:!!document.querySelector('#pv [data-room-scene]'),picker:!!document.querySelector('.hw-design-unit-picker'),list:document.querySelectorAll('#pv .hw-room-unit-list').length}));
     };
@@ -1384,9 +1384,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Legacy details page must show one add action and one dimensions panel, not a duplicate catalog: '+JSON.stringify(legacyPickerAudit));
     await page.locator('#m .hw-units-toolbar button').click();
     await page.waitForTimeout(100);
-    if(!(await page.locator('#pv .hw-room-wizard .hw-wizard-grid').count())||!(await page.locator('#pv .hw-wizard-category').count()))throw new Error('Add unit must open the dedicated room category step');
+    if(!(await page.locator('.hw-room-wizard .hw-wizard-grid').count())||!(await page.locator('.hw-wizard-category').count()))throw new Error('Add unit must open the dedicated room category step');
     const categoryIndex=await page.evaluate(()=>CAT.findIndex(c=>c[1].includes('وحدة أرضية ضلفتين')));
-    await page.locator('#pv .hw-wizard-category').nth(categoryIndex).click();
+    await page.locator('.hw-wizard-category').nth(categoryIndex).click();
     await page.waitForTimeout(80);
     const sequentialPickerAudit=await page.evaluate(()=>({
       categoryStep:S.room.uiStep,
@@ -2241,8 +2241,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       S.tab='u';S.room=S.room||{W:400,L:300,H:270,p:{}};
       S.room.view=true;S.room.uiStep='category';sv();r();
     });
-    await page.waitForSelector('#pv .hw-room-wizard');
-    const wizardMobile=await page.locator('#pv .hw-room-wizard').evaluate(el=>{
+    await page.waitForSelector('.hw-room-wizard');
+    const wizardMobile=await page.locator('.hw-room-wizard').evaluate(el=>{
       const c=getComputedStyle(el),r=el.getBoundingClientRect();
       return {position:c.position,overflowY:c.overflowY,maxHeight:c.maxHeight,width:r.width,left:r.left,right:r.right,top:r.top,bottom:r.bottom};
     });
