@@ -4441,7 +4441,22 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   }else sv();
  };
  /* Room finishes and openings are owned by the unified Settings/Archive page. */
- const ensureRoom=()=>{S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.openings=Array.isArray(S.room.openings)?S.room.openings:[];return S.room};
+ const ensureRoom=()=>{
+  S.room=S.room||{W:400,L:300,H:270,p:{}};
+  const R=S.room,W=Math.max(30,+R.W||400),L=Math.max(30,+R.L||300),H=Math.max(60,+R.H||270);
+  if(!R.hwOpeningsInitialized){
+   if(!Array.isArray(R.openings)||R.openings.length===0){
+    const doorW=Math.min(90,W),doorH=Math.min(210,H),windowW=Math.min(100,L),windowH=Math.min(110,Math.max(30,H-30)),sill=Math.min(90,Math.max(0,H-windowH));
+    R.openings=[
+     {type:'door',wall:'back',width:doorW,height:doorH,along:Math.min(40,Math.max(0,W-doorW)),sill:0},
+     {type:'window',wall:'right',width:windowW,height:windowH,along:Math.min(40,Math.max(0,L-windowW)),sill}
+    ];
+   }else R.openings=R.openings.filter(o=>o&&['door','window'].includes(o.type));
+   R.hwOpeningsInitialized=true;
+  }
+  if(!Array.isArray(R.openings))R.openings=[];
+  return R;
+ };
  const finishHTML=()=>{
   const R=ensureRoom();
   return '<div class="cd" style="margin-top:12px"><h4>تشطيبات الغرفة</h4><div class="hw-room-finish-presets">'+
