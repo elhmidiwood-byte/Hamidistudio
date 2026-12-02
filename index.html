@@ -4572,7 +4572,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   if(![w,h,depth].every(v=>Number.isFinite(v)&&v>0)){alert('راجع المقاسات: لازم تكون أرقام أكبر من صفر.');return}
   const u=d.data;u.w=w;u.h=h;if('depth'in u)u.depth=depth;else u.d=depth;
   S.u.push(u);S.sel=S.u.length-1;rmSel=S.sel+':0';
-  R.draft=null;R.uiStep='room';R.wizardStep=null;R.view=true;sv();r();
+  R.draft=null;R.uiStep='room';R.wizardStep=null;R.view=true;document.querySelectorAll('body>.hw-room-wizard').forEach(el=>el.remove());sv();r();
  };
  const oldPanel=window.rmPanelHTML;
  if(typeof oldPanel==='function')window.rmPanelHTML=function(){
