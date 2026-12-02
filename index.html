@@ -1156,7 +1156,7 @@ function rmInit(){
    if(occupied.floor.some(o=>{const g=clearance(o);return !(x+w+g<=o.x||o.x+o.w+g<=x||z+h+g<=o.z||o.z+o.h+g<=z)}))return false;
    return !occupied.all.some(o=>{const same=current?.u?.hwKitchenLayout?.projectId&&current.u.hwKitchenLayout.projectId===o.projectId;return rmBoxesOverlap(candidate,rmWallBox(o.wall,o.x,o.z,o.w,o.h,o.depth,R),same?0:gap)});
   }
-  const limit=(wall==='back'||wall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-w)/2));
+  const limit=(wall==='back'||wall==='front')?R.W:R.L,edge=current?.u?.hwKitchenLayout?.projectId?0:Math.min(5,Math.max(0,(limit-w)/2));
   if(x<edge-.001||z<-.001||x+w>limit-edge+.001||z+h>R.H+.001)return false;
   if(current&&rmOpeningBlocks(wall,x,z,w,h,R))return false;
   const candidate=current?rmWallBox(wall,x,z,w,h,FD(current.u),R):null;
