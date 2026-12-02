@@ -55,6 +55,8 @@ assert(!appSource.includes('اتجاه عروق القطعة') && !appSource.inc
 
 // Exercise the exact production fallback parser, not a copied test implementation.
 const workerSource = fs.readFileSync(path.join(__dirname, '../shahin-worker/worker.js'), 'utf8');
+assert(workerSource.includes('أنت شاهين، المساعد الداخلي لبرنامج Hammidi Studio فقط.') && workerSource.includes('لا تجب عن الأسئلة العامة أو الموضوعات خارج Hammidi Studio'), 'Shahin must be explicitly scoped to Hammidi Studio assistance only');
+assert(!workerSource.includes('وتستطيع أيضًا مناقشة الأسئلة العامة بوضوح'), 'Shahin must not retain the previous instruction to answer general questions');
 const normalizeStart = workerSource.indexOf('function normalizeArabicDigits(');
 const fallbackStart = workerSource.indexOf('function deterministicFreeDesignFallback(', normalizeStart);
 const fallbackEnd = workerSource.indexOf('function deterministicCreateFallback(', fallbackStart);
