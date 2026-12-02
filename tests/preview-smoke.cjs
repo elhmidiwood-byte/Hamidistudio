@@ -1130,7 +1130,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       if(!drawerRef)return {error:'drawer reference missing',options:opts};
       frSr(2,drawerRef.id);frSh(2,'15');
       F=frLay(u);leaf=F.lv.find(x=>x.p==='A');d=frDD(leaf,F.t);
-      const abs=frShelfAbsLevels(u,leaf,d,3,F.t,F),local=frShelfLevels(leaf,d,3,F.t,u,F),model=hwGetDesignModel(u),p3=model.parts.find(p=>p.id==='free-0-shelf-3'),cuts=gen(u,S.sel),cut=cuts.filter(p=>p.n==='رف').reduce((s,p)=>s+p.q,0),cutPart=cuts.find(p=>p.hwPartId==='free-0-shelf-3'),expectedY=d.y+d.h-local[2],expectedWidth=d.w-.2;
+      const abs=frShelfAbsLevels(u,leaf,d,3,F.t,F),local=frShelfLevels(leaf,d,3,F.t,u,F),model=hwGetDesignModel(u),p3=model.parts.find(p=>p.id==='free-0-shelf-3'),cuts=gen(u,S.sel),cut=cuts.filter(p=>p.n==='رف').reduce((s,p)=>s+p.q,0),/* Free-design shelf cut rows are aggregated by equal dimensions, so match the shelf row by label. */cutPart=cuts.find(p=>p.n==='رف'),expectedY=d.y+d.h-local[2],expectedWidth=d.w-.2;
       const selected=frShelfAnchorOptions(u,leaf,2,abs[1],F).find(x=>x.id===drawerRef.id);
       return {abs,refs:leaf.n.shelfRefs,offsets:leaf.n.shelfOffsets,drawerRef:selected?.height,p3,expectedY,expectedWidth,cut,cutPart,referenceSelectors:document.querySelectorAll('#frc select[onchange^="frSr("]').length,heightInputs:document.querySelectorAll('#frc input[onchange^="frSh("]').length};
     });
