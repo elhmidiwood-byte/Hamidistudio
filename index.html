@@ -1585,7 +1585,7 @@ function frPrev(u){const grainId='hwFreeWoodGrain_'+(++frSvgSeq),baseId=grainId+
  F.lv.forEach(l=>{s+=R(l.x-.12,l.y-.12,l.w+.24,l.h+.24,l.n.c==='empty'?'#f3ece0':finish[0],0,'none')});
  F.pt.forEach(p=>{s+=p.d==='v'?R(p.x,p.y,t,p.len,'url(#${grainId})',1):R(p.x,p.y,p.len,t,'url(#${grainId})',1)});
  F.lv.forEach((l,i)=>{const c=l.n.c,n=Math.max(0,Math.round(+l.n.n||0)),d=frDD(l,t),hr=(l.n.hd||'r')==='r';
-  if(c==='open'&&n){const d=frDD(l,t),levels=frShelfLevels(l,d,n,t);for(let k=0;k<n;k++)s+=R(l.x,l.y+l.h-levels[k],l.w,t,finish[0],1)}
+  if(c==='open'&&n){const d=frDD(l,t),levels=frShelfLevels(l,d,n,t);for(let k=0;k<n;k++)s+=R(d.x,d.y+d.h-levels[k],d.w,t,finish[0],1)}
   else if(c==='door'||c==='glass'){const g=c==='glass',x=d.x+.15,y=d.y+.15,w=d.w-.3,h=d.h-.3,hx=hr?x+w:x,ox=hr?x:x+w;
    s+=g?R(x,y,w,h,'#b9c3cc',1.2)+R(x+2,y+2,w-4,h-4,'#d6ecf7',.6,'#7a8a96'):R(x,y,w,h,finish[0],1.2);
    s+=`<polyline points="${ox},${y+h/2} ${hx},${y} ${hx},${y+h} ${ox},${y+h/2}" fill="none" stroke="#8a6d1f" stroke-width=".7" stroke-dasharray="3 2" ${V}/>`;
