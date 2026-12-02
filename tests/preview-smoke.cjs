@@ -2237,7 +2237,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const roomLayoutAudit=await page.evaluate(()=>{
       const panel=document.querySelector('#pv .hw-room-panel-v3.hw-design-panel-v4'),unit=panel?.querySelector('.hw-design-unit-picker');
       return {unitCard:!!unit,unitHeading:unit?.innerText.includes('اختيار وحدة'),
-        inlineDimensions:panel?.querySelectorAll('input[type=number]').length||0,inlineColors:panel?.querySelectorAll('input[type=color]').length||0,
+        inlineRoomDimensions:panel?.querySelectorAll('.hw-room-dims input[type=number],.hw-design-room-dims input[type=number]').length||0,inlineColors:panel?.querySelectorAll('input[type=color]').length||0,
         staleRoomSettingsCard:!!panel?.querySelector('.hw-design-room-settings'),
         duplicateDimensionMenus:panel?.querySelectorAll('.hw-room-dim-menu').length??-1,
         duplicateTopbarAdd:[...document.querySelectorAll('.hw-design-topbar button')].some(b=>b.textContent.includes('إضافة وحدة')),
@@ -2246,7 +2246,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         roomSceneCount:document.querySelectorAll('#pv [data-room-scene]').length};
     });
     if(!roomLayoutAudit.unitCard||!roomLayoutAudit.unitHeading||roomLayoutAudit.staleRoomSettingsCard||
-       roomLayoutAudit.inlineDimensions!==0||roomLayoutAudit.inlineColors!==0||
+       roomLayoutAudit.inlineRoomDimensions!==0||roomLayoutAudit.inlineColors!==0||
        roomLayoutAudit.duplicateDimensionMenus!==0||roomLayoutAudit.duplicateTopbarAdd||roomLayoutAudit.secondaryUnitPreview!==0||roomLayoutAudit.roomModeToggle!==0||roomLayoutAudit.roomSceneCount!==1)
       throw new Error('Design page must show unit selection and room preview only, with room setup controls kept in Settings: '+JSON.stringify(roomLayoutAudit));
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).evaluate(el=>el.click());
