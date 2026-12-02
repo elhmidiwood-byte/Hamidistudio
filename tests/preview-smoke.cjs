@@ -303,10 +303,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       await inputs.nth(0).fill('100');await inputs.nth(1).fill('72');await inputs.nth(2).fill('58');
       await page.locator('.hw-room-wizard .hw-rm-add-main').click();
       await page.waitForFunction(()=>S.u.length===1&&document.querySelectorAll('#pv .hw-room-unit-row').length===1);
-      return page.evaluate(()=>({count:S.u.length,w:S.u[0].w,h:S.u[0].h,d:S.u[0].d,room:!!document.querySelector('#pv [data-room-scene]'),picker:!!document.querySelector('.hw-design-unit-picker'),list:document.querySelectorAll('#pv .hw-room-unit-list').length}));
+      return page.evaluate(()=>({count:S.u.length,w:S.u[0].w,h:S.u[0].h,d:S.u[0].d,room:!!document.querySelector('#pv [data-room-scene]'),picker:!!document.querySelector('.hw-design-unit-picker'),list:document.querySelectorAll('#pv .hw-room-unit-list').length,wizard:!!document.querySelector('body>.hw-room-wizard')}));
     };
     const firstAddAudit=await addTestUnit();
-    if(firstAddAudit.count!==1||firstAddAudit.w!==100||firstAddAudit.h!==72||firstAddAudit.d!==58||!firstAddAudit.room||!firstAddAudit.picker||firstAddAudit.list!==1)
+    if(firstAddAudit.count!==1||firstAddAudit.w!==100||firstAddAudit.h!==72||firstAddAudit.d!==58||!firstAddAudit.room||!firstAddAudit.picker||firstAddAudit.list!==1||firstAddAudit.wizard)
       throw new Error('Category → shape → dimensions → room preview flow failed: '+JSON.stringify(firstAddAudit));
     await page.locator('#pv .hw-room-unit-row .hw-rflow-pen').first().click();
     await page.waitForTimeout(80);
