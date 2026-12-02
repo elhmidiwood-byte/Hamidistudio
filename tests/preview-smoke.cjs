@@ -665,7 +665,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('[data-room-scene]').evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));
     await page.waitForTimeout(120);
     // Exercise a real browser pointer gesture on the room canvas, not only the placement API.
-    const realDragSetup=await page.evaluate(()=>{
+    const realDragSetup=await page.evaluate(async()=>{
       const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor);
       if(!item)return {error:'no wall-mounted unit in room state',items:state?.items?.map(x=>({key:x.key,floor:x.floor,wall:x.wall}))||[]};
       let audit=window.hwRoom3dAudit?.().find(x=>x.key===item.key);
@@ -690,6 +690,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
               placementAttempts.push({wall,along,height,can});
               if(!can)continue;
               window.hwRoom3dMove?.(item.key,wall,along,height,item.rotation);
+              // rmUpdatePlacement rebuilds the room panel and refreshes the
+              // Three.js scene on the next animation frame. Wait for that
+              // refresh before auditing the rendered cabinet position.
+              await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
               audit=window.hwRoom3dAudit?.().find(x=>x.key===item.key);
               if(audit?.screenCenter?.visible)break;
             }
