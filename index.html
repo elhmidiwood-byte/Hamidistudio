@@ -4636,7 +4636,7 @@ body .hw-room-wizard-actions .primary{border-color:#24452f;background:#31583c;co
   }
   const title=step==='category'?'اختيار القسم':step==='shapes'?'اختيار شكل الوحدة':'مقاسات وخامات الوحدة';
   modal.innerHTML='<div class="hw-room-wizard-card"><div class="hw-room-wizard-head"><b>'+title+'</b><button type="button" aria-label="إغلاق القائمة" title="إغلاق القائمة" onclick="hwRoomWizardClose()">×</button></div>'+body+'<div class="hw-room-wizard-actions">'+(step!=='category'?'<button type="button" onclick="hwRoomWizardBack()">رجوع</button>':'')+(step==='draft'?'<button type="button" class="primary hw-rm-add-main" onclick="rmSaveDraft()">تأكيد وإضافة الوحدة</button>':'')+'<button type="button" class="hw-room-wizard-close" onclick="hwRoomWizardClose()">إغلاق القائمة</button></div></div>';
-  modal.addEventListener('click',e=>{if(e.target===modal)window.hwRoomWizardClose()},{once:true});
+  modal.onclick=e=>{if(e.target===modal)window.hwRoomWizardClose()};
   const trigger=host.querySelector('.hw-room-panel .hw-rm-add-main');if(trigger)trigger.classList.add('hw-rm-add-trigger');
  }
  window.hwRoomWizardRender=render;
