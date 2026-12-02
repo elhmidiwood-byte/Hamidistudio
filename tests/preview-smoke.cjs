@@ -463,6 +463,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await bodyMaterialPicker.count()!==1||await bodyMaterialPicker.locator('option').count()<1) throw new Error('Body material selector is missing from the room unit wizard');
     const chosenBodyMaterial=await bodyMaterialPicker.locator('option').first().getAttribute('value');await bodyMaterialPicker.selectOption(chosenBodyMaterial);if(String(await page.evaluate(()=>S.room?.draft?.data?.bm))!==String(chosenBodyMaterial))throw new Error('Body material choice did not persist to the room unit draft');
     await page.evaluate(()=>{rmBackToRoom();S.room.view=false;sv();r()});await page.waitForTimeout(100);
+    if(await page.locator('body>.hw-room-wizard').count()!==0) throw new Error('Room wizard remained mounted after returning to the room preview');
+    if(await page.evaluate(()=>S.room?.wizardStep??null)!==null) throw new Error('Room wizard state was not cleared by rmBackToRoom');
     await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
     const doorsAfter=await doorCount();
     if(doorsBefore===0||doorsHidden!==0||doorsAfter===0) throw new Error('Door visibility toggle failed: '+JSON.stringify({doorsBefore,doorsHidden,doorsAfter,thumbnailState}));
