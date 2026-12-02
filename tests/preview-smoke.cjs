@@ -493,7 +493,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     try{await page.waitForSelector('[data-room-canvas] canvas',{timeout:15000})}catch(e){throw new Error('3D room canvas did not mount. Browser errors: '+JSON.stringify(errors)+'; module state: '+JSON.stringify(await page.evaluate(()=>({THREE:typeof THREE,scene:!!document.querySelector('[data-room-canvas] canvas'),fallback:document.querySelector('[data-room-svg-fallback]')?.hidden}))))}
     await page.waitForFunction(()=>{const fallback=document.querySelector('[data-room-svg-fallback]');return !!fallback&&fallback.hidden},{timeout:5000});
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).click();
-    await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
+    try{await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'),{timeout:8000})}catch(e){const debug=await page.evaluate(()=>({tab:S?.tab,mainText:document.querySelector('#m')?.innerText?.slice(0,1200),mainHtml:document.querySelector('#m')?.innerHTML?.slice(0,1800),archiveFallback:localStorage.getItem('hw_project_archive_v1'),archiveDb:!!window.indexedDB,room:!!S?.room}));throw new Error('Settings page did not render: '+JSON.stringify({debug,browserErrors:errors.slice(-12)}))}
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الأرضية"]').selectOption('grey');
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الحوائط"]').selectOption('sand');
     const finishPresetAudit=await page.evaluate(()=>({floor:S.room.floorColor,wall:S.room.wallColor}));
