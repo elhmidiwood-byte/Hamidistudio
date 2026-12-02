@@ -673,12 +673,19 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       // Put the test fixture on a genuinely visible, collision-free wall first.
       // The room camera can hide a valid unit on the far wall behind the cutaway.
       if(!audit.screenCenter?.visible){
-        for(const point of audit.wallDropPoints||[]){
-          const hit=window.hwRoom3dWallHitAudit?.(point.x,point.y)?.chosen;if(!hit||hit.wall!==point.wall)continue;
-          const coordinate=hit.along==='x'?hit.point[0]:hit.point[2],along=coordinate*100-item.w/2;
-          if(window.hwRoom3dCanPlace?.(item.key,point.wall,along,item.y,item.rotation)===false)continue;
-          window.hwRoom3dMove?.(item.key,point.wall,along,item.y,item.rotation);
-          audit=window.hwRoom3dAudit?.().find(x=>x.key===item.key);
+        // Use the audit's visible-wall list to place the fixture directly.
+        // Raycasting a wall-drop marker can legitimately select a nearer
+        // adjacent wall, so it is not a reliable way to prepare this fixture.
+        const visibleWalls=[...new Set((audit.wallDropPoints||[]).map(p=>p.wall))];
+        for(const wall of visibleWalls){
+          const limit=(wall==='back'||wall==='front'?state.W:state.L);
+          for(const fraction of [.2,.4,.6,.8]){
+            const along=Math.max(0,Math.min(limit-item.w,limit*fraction-item.w/2));
+            if(window.hwRoom3dCanPlace?.(item.key,wall,along,item.y,item.rotation)===false)continue;
+            window.hwRoom3dMove?.(item.key,wall,along,item.y,item.rotation);
+            audit=window.hwRoom3dAudit?.().find(x=>x.key===item.key);
+            if(audit?.screenCenter?.visible)break;
+          }
           if(audit?.screenCenter?.visible)break;
         }
       }
