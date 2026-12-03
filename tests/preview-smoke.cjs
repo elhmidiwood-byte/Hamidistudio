@@ -59,6 +59,16 @@ assert(appSource.includes('if(!Array.isArray(S.u)||!S.u.length){S.room=S.room||{
 assert(!["#15803d","#21b45b","#315b3e","#385b40","#41945b","#35513a","#426349","#36543b","#355b3d","#31553b","#354d3b","#23834b","#14532d","#174c38","#20bd68","#4d7556","#345b40","#31583c","#53665a","#49664f","#405447","#4a5a4d","#718b75","#46574a","#304d38","#ccebd5","#e3f0df","#eaf0e9","#f0f3ef","#e1e5df","#e0e4de","#dfe3dd","#dfe5dc"].some(color=>appSource.toLowerCase().includes(color)), 'The application UI must not retain the previous green palette, including status, room, cutlist and contact accents');
 assert(!appSource.includes('أخضر: متبقي قابل للاستغلال'), 'Cutlist legend must use the neutral palette wording');
 assert(!appSource.includes('أخضر باهت') && appSource.includes('<option value="sage">بيج حجري</option>'), 'Room color presets must not offer the retired green tint under a green label');
+const paletteTokens=appSource.match(/#[0-9a-fA-F]{6}\\b|rgba?\\([^)]*\\)/g)||[];
+const nonWhatsAppGreenTokens=paletteTokens.filter(token=>{
+  if(token.toLowerCase()==='#25d366'||token.toLowerCase()==='#052e16')return false;
+  let rgb;
+  if(token[0]==='#'){rgb=[0,2,4].map(i=>parseInt(token.slice(i+1,i+3),16))}
+  else{const values=token.slice(token.indexOf('(')+1,-1).split(/[,/ ]+/).filter(Boolean).slice(0,3).map(Number);if(values.length!==3||values.some(v=>!Number.isFinite(v)))return false;rgb=values}
+  return rgb[1]>rgb[0]+8&&rgb[1]>rgb[2]+8&&rgb[1]>80;
+});
+assert.deepEqual(nonWhatsAppGreenTokens,[], 'No green-tinted interface colors may remain outside WhatsApp brand green');
+
 assert(!['#1c3325','#26352a','#14251b','#e6efdf','#d6e4d0','#294632','rgba(30,43,31,.2)','#263d2d','rgba(30,43,31,.25)','#1e3527','#eaf1e6','#dce8d6','#2e4933','#edf3e9','#b7c8ad','#263b30','#344238','#173d2e','#174b2a','rgba(36,69,47,.16)','#284b34','#cbd4c4','#27352a0d','#263c2c12','#3d4940','#68736b','#f5f6f3','#f2f3f0'].some(color=>appSource.toLowerCase().includes(color)), 'Shahin, room, install and furniture selection visuals must remain beige, black and white');
 assert(!['#66745f','#8da184','rgba(89,125,91,.12)','#24432e','#4b574e','#d5ded6','#f7f8f6','#f6f7f4','#30372e'].some(color=>appSource.toLowerCase().includes(color)), 'Shahin, navigation and room controls must not retain green-tinted neutral colors');
 assert(appSource.includes('.ft .lk a.w{background:#25d366;border-color:#25d366') && appSource.includes('background:#25d366;color:#fff') && appSource.includes('border:2px solid #25d366;animation:wp'), 'WhatsApp contact controls must retain their recognizable brand green');
