@@ -44,12 +44,42 @@ async function run(c){
   const lowerAllowed=["وحدة أرضية ضلفتين","وحدة أرضية ضلفة","وحدة أرضية 3 ضلف","وحدة أرضية ضلفتين + درج","وحدة أرضية أدراج","وحدة أرضية درجين","وحدة حوض","وحدة بوتاجاز","وحدة ركنية أرضية","وحدة غسالة أطباق","وحدة تخزين سحب"];
   if(u.level==="upper"&&!upperAllowed.includes(u.template))throw Error("Invalid upper template "+u.template);
   if(u.level==="lower"&&!lowerAllowed.includes(u.template))throw Error("Invalid lower template "+u.template);
-  if(!Number.isInteger(Number(u.doors))||!Number.isInteger(Number(u.drawers))||!Number.isInteger(Number(u.shelves)))throw Error("Door/drawer/shelf counts must be numeric integers "+JSON.stringify(u));
-  if(u.level==="upper"&&Number(u.drawers)>0)throw Error("Upper unit unexpectedly has drawers "+JSON.stringify(u));
-  if(/ضلفتين/.test(u.template)&&Number(u.doors)!==2)throw Error("Two-door template has wrong door count "+JSON.stringify(u));
-  if(/3 ضلف/.test(u.template)&&Number(u.doors)!==3)throw Error("Three-door template has wrong door count "+JSON.stringify(u));
-  if(/ضلفة/.test(u.template)&&Number(u.doors)!==1)throw Error("Single-door template has wrong door count "+JSON.stringify(u));
-  if(/مفتوحة/.test(u.template)&&Number(u.doors)!==0)throw Error("Open upper template must have zero doors "+JSON.stringify(u));
+  // Match the app's safeAction() behavior: omitted count fields inherit the
+  // selected catalog template defaults before the unit is added to the project.
+  const catalogCounts={
+   "وحدة أرضية ضلفتين":{doors:2,shelves:1,drawers:0},
+   "وحدة أرضية ضلفة":{doors:1,shelves:1,drawers:0},
+   "وحدة أرضية 3 ضلف":{doors:3,shelves:1,drawers:0},
+   "وحدة أرضية ضلفتين + درج":{doors:2,shelves:1,drawers:1},
+   "وحدة أرضية أدراج":{doors:0,shelves:0,drawers:3},
+   "وحدة أرضية درجين":{doors:0,shelves:0,drawers:2},
+   "وحدة حوض":{doors:2,shelves:0,drawers:0},
+   "وحدة بوتاجاز":{doors:0,shelves:0,drawers:1},
+   "وحدة علوية ضلفتين":{doors:2,shelves:1,drawers:0},
+   "وحدة علوية ضلفة":{doors:1,shelves:1,drawers:0},
+   "وحدة علوية 3 ضلف":{doors:3,shelves:1,drawers:0},
+   "وحدة علوية ضلف زجاج":{doors:2,shelves:1,drawers:0},
+   "وحدة علوية مفتوحة":{doors:0,shelves:2,drawers:0},
+   "وحدة فوق الثلاجة":{doors:2,shelves:0,drawers:0},
+   "دولاب مطبخ عالي":{doors:2,shelves:4,drawers:0},
+   "وحدة ركنية أرضية":{doors:2,shelves:1,drawers:0},
+   "وحدة ركنية علوية":{doors:2,shelves:1,drawers:0},
+   "وحدة غسالة أطباق":{doors:0,shelves:0,drawers:0}
+  };
+  const defaults=catalogCounts[u.template];
+  if(!defaults)throw Error("Missing catalog count defaults for "+u.template);
+  const counts={};
+  for(const key of ["doors","drawers","shelves"]){
+   const raw=u[key]===undefined||u[key]===null||u[key]===""?defaults[key]:u[key];
+   const value=Number(raw);
+   if(!Number.isInteger(value)||value<0)throw Error("Door/drawer/shelf counts must resolve to non-negative integers "+JSON.stringify({unit:u,key,raw}));
+   counts[key]=value;
+  }
+  if(u.level==="upper"&&counts.drawers>0)throw Error("Upper unit unexpectedly has drawers "+JSON.stringify(u));
+  if(/ضلفتين/.test(u.template)&&counts.doors!==2)throw Error("Two-door template has wrong door count "+JSON.stringify({unit:u,counts}));
+  if(/3 ضلف/.test(u.template)&&counts.doors!==3)throw Error("Three-door template has wrong door count "+JSON.stringify({unit:u,counts}));
+  if(/ضلفة/.test(u.template)&&counts.doors!==1)throw Error("Single-door template has wrong door count "+JSON.stringify({unit:u,counts}));
+  if(/مفتوحة/.test(u.template)&&counts.doors!==0)throw Error("Open upper template must have zero doors "+JSON.stringify({unit:u,counts}));
   for(const k of ["width","height","depth"])if(!(Number(u[k])>0&&Number(u[k])<=1000))throw Error("Bad "+k+" "+JSON.stringify(u));
   const key=u.wall+"|"+u.level;sums[key]=(sums[key]||0)+Number(u.width);seen.add(u.wall+"|"+u.level);
  }
