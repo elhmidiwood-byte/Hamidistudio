@@ -3297,15 +3297,34 @@ window.__shahinGetAppContext=appContext;window.__shahinWidgetReady=true;
 <script id="HW_UPDATE_ANNOUNCEMENT_V2">
 /* Non-blocking update notice disabled to prevent startup overlay on mobile. */
 </script>
-<script id="HW_PWA_UPDATE_V10">
+<script id="HW_PWA_UPDATE_V11">
 (()=>{
  if(!('serviceWorker' in navigator))return;
+ let reloadingForControllerChange=false;
+ // An activated worker controls existing tabs but does not replace their loaded HTML.
+ // Reload once when control changes so the new app shell is actually displayed.
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(reloadingForControllerChange)return;
+  reloadingForControllerChange=true;
+  window.location.reload();
+ });
  window.addEventListener('load',async()=>{
   try{
    const registration=await navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'});
-   if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});
+   const activateWaiting=()=>{
+    if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});
+   };
+   registration.addEventListener('updatefound',()=>{
+    const installing=registration.installing;
+    if(!installing)return;
+    installing.addEventListener('statechange',()=>{
+     if(installing.state==='installed'&&navigator.serviceWorker.controller)activateWaiting();
+    });
+   });
+   activateWaiting();
    await registration.update();
-  }catch(error){console.warn('Hamidi Studio update check failed:',error)}
+   activateWaiting();
+  }catch(error){console.warn('Hammidi Studio update check failed:',error)}
  });
 })();
 </script>
