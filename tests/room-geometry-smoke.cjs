@@ -26,6 +26,25 @@ const assert = require('node:assert/strict');
     await new Promise(resolve=>setTimeout(resolve,1200));
     const geometry=window.hwRoom3dAudit?.()||[];
     const geometryAudit=geometry.map(x=>({key:x.key,withinRoom:x.withinRoom,minY:x.minY,wallClearance:x.wallClearance,wall:x.wall}));
+    // Placement, collision and rendering must use the same canonical dimensions as the design model.
+    const physicalDimensionAudit=[];
+    for(const [templateName,template] of Object.entries(TPL)){
+      if(!template||template.ty==='door')continue;
+      const unit=nu(templateName,template);unit.q=1;S.u=[unit];S.sel=0;
+      S.room={W:600,L:600,H:400,p:{}};rmSel='0:0';rmInit();
+      const item=rmI()[0],model=window.hwGetDesignModel(unit),dims=model.dimensions,placed=rmDim(item),bed=unit.ty==='bed';
+      const expected={w:dims.width,h:bed?dims.depth:dims.height,d:bed?dims.height:dims.depth};
+      if(['w','h','d'].some(k=>Math.abs(placed[k]-expected[k])>.001))physicalDimensionAudit.push({templateName,placed,expected});
+    }
+    // A real bed mesh must sit on the floor plane after rotation and scene refresh.
+    const bedEntry=Object.entries(TPL).find(([,template])=>template?.ty==='bed');
+    let floorGeometryAudit=[];
+    if(bedEntry){
+      const bed=nu(bedEntry[0],bedEntry[1]);bed.q=1;S.u=[bed];S.sel=0;
+      S.room={W:500,L:500,H:320,p:{'0:0':{wall:'floor',x:30,z:40,rot:90}}};rmSel='0:0';rmInit();S.room.view=true;
+      window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,900));
+      floorGeometryAudit=window.hwRoom3dAudit?.()||[];
+    }
     // An oversized item must remain explicitly unplaced, not be forced outside the room.
     const oversized=nu(name,TPL[name]);oversized.w=320;oversized.h=210;oversized.d=60;oversized.q=1;
     S.u=[oversized];S.sel=0;S.room={W:150,L:150,H:220,p:{},openings:[{type:'door',wall:'back',width:90,height:210,along:0}]};
@@ -44,6 +63,8 @@ const assert = require('node:assert/strict');
   assert.ok(result.geometryAudit.every(x=>x.withinRoom),'Actual rendered meshes must remain inside all room bounds: '+JSON.stringify(result.geometryAudit));
   assert.ok(result.geometryAudit.every(x=>Math.abs(x.minY)<.0001),'Wall units must start at the requested floor height');
   assert.ok(result.geometryAudit.every(x=>Math.abs(x.wallClearance-.002)<.0002),'Wall units must retain 2 mm clearance from the wall');
+  assert.deepEqual(result.physicalDimensionAudit,[],'Room placement dimensions must match the canonical design model for every furniture template');
+  assert.ok(result.floorGeometryAudit.length&&result.floorGeometryAudit.every(x=>x.floor&&x.withinRoom&&Math.abs(x.minY)<.0001),'A rendered bed must physically touch the floor without floating or leaving the room: '+JSON.stringify(result.floorGeometryAudit));
   assert.equal(result.autoUnplaced,true,'Oversized unit must be explicitly marked unplaced');
   assert.equal(result.autoCanPlace,false,'Auto placement must never store an invalid position');
   assert.deepEqual(errors,[],'Browser runtime must not report uncaught errors');
