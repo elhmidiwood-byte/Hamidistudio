@@ -2,7 +2,7 @@
   "name": "Hammidi Studio",
   "short_name": "Hammidi Studio",
   "description": "Hammidi Studio",
-  "start_url": "./?app_version=24",
+  "start_url": "./?app_version=25",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f3eadb",
