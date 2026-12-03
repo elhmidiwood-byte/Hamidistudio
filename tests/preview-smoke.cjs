@@ -339,8 +339,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(lastUnitDeleteAudit.count!==0||!lastUnitDeleteAudit.empty||!lastUnitDeleteAudit.room)
       throw new Error('Deleting the final unit individually must leave a persistent empty project: '+JSON.stringify(lastUnitDeleteAudit));
     await addTestUnit();
-    await page.locator('#m .hw-room-unit-preview').click();
-    await page.waitForTimeout(100);    if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
+    // The room-stage toolbar is the only remaining preview workspace control.
+    if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
     await page.waitForFunction(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(Boolean),null,{timeout:15000});
     if(await page.locator('#hw-update-announcement').count())throw new Error('Blocking startup announcement must not cover the app');
     if(!(await page.locator('#shahin-preview-fab').isVisible()))throw new Error('Shahin floating assistant is not visible');
