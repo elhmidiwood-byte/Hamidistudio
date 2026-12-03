@@ -1075,12 +1075,6 @@ function rmOpeningBlocks(wall,x,z,w,h,R){
   return x<local+ow-.001&&x+w>local+.001&&z<bottom+oh-.001&&z+h>bottom+.001;
  });
 }
-function rmPhysicalDims(it){
- const u=it?.u||{},floor=u.ty==='bed';let model=null;try{model=typeof window.hwGetDesignModel==='function'?window.hwGetDesignModel(u):null}catch{}
- const d=model?.physical||model?.dimensions||{},positive=(v,f)=>Number.isFinite(+v)&&+v>0?+v:f;
- const width=positive(d.width,positive(u.w,60)),height=positive(d.height,positive(u.h,80)),depth=positive(d.depth,positive(FD(u),positive(u.d,55)));
- return {w:width,h:floor?depth:height,d:floor?height:depth,modelHeight:height,floor};
-}
 function rmCanPlace(key,wall,x,z,rotation){
  const R=S.room||{W:400,L:300,H:270,p:{}},items=rmI(),it=items.find(v=>v.key===key);if(!it)return false;
  const floor=it.u.ty==='bed',rot=((Number(rotation)||0)%360+360)%360;
