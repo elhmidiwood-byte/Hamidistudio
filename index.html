@@ -1083,25 +1083,24 @@ function rmPhysicalDims(it){
 }
 function rmCanPlace(key,wall,x,z,rotation){
  const R=S.room||{W:400,L:300,H:270,p:{}},items=rmI(),it=items.find(v=>v.key===key);if(!it)return false;
- const physical=rmPhysicalDims(it),floor=physical.floor,rot=((Number(rotation)||0)%360+360)%360;
- let w=physical.w,h=physical.h;
+ const floor=it.u.ty==='bed',rot=((Number(rotation)||0)%360+360)%360;
+ let w=Math.max(1,+it.u.w||60),h=Math.max(1,floor?(+FD(it.u)||+it.u.d||200):(+it.u.h||80));
  if(floor&&Math.abs(rot%180)===90)[w,h]=[h,w];
  if(floor){if(x<-.001||z<-.001||x+w>R.W+.001||z+h>R.L+.001)return false}
  else{if(!['back','front','left','right'].includes(wall))return false;const limit=(wall==='back'||wall==='front')?R.W:R.L,edge=it.u?.hwKitchenLayout?.projectId?0:Math.min(5,Math.max(0,(limit-w)/2));if(x<edge-.001||x+w>limit-edge+.001||z<-.001||z+h>R.H+.001)return false;if(rmOpeningBlocks(wall,x,z,w,h,R))return false}
  const floorBox=(fx,fz,fw,fd,fh)=>({x:fx,y:fz,z:0,w:fw,depth:fd,h:Math.max(1,fh)});
- const candidate=floor?floorBox(x,z,w,h,physical.modelHeight):rmWallBox(wall,x,z,w,h,physical.d,R);
+ const candidate=floor?floorBox(x,z,w,h,+it.u.h||10):rmWallBox(wall,x,z,w,h,FD(it.u),R);
  for(const other of items){
   if(other.key===key)continue;
   const op=R.p?.[other.key];if(!op)continue;
   const ofloor=other.u.ty==='bed';
   let otherBox;
   if(ofloor){
-   const odims=rmPhysicalDims(other);let ow=odims.w,od=odims.h;
+   let ow=Math.max(1,+other.u.w||60),od=Math.max(1,+FD(other.u)||+other.u.d||200);
    if(Math.abs((Number(op.rot)||0)%180)===90)[ow,od]=[od,ow];
-   otherBox=floorBox(+op.x||0,+op.z||0,ow,od,odims.modelHeight);
+   otherBox=floorBox(+op.x||0,+op.z||0,ow,od,+other.u.h||10);
   }else{
-   const odims=rmPhysicalDims(other);
-   otherBox=rmWallBox(op.wall,+op.x||0,+op.z||0,odims.w,odims.h,odims.d,R);
+   otherBox=rmWallBox(op.wall,+op.x||0,+op.z||0,Math.max(1,+other.u.w||60),Math.max(1,+other.u.h||80),FD(other.u),R);
   }
   const same=!!it.u.hwKitchenLayout?.projectId&&it.u.hwKitchenLayout.projectId===other.u.hwKitchenLayout?.projectId;
   /* A single L/U kitchen project intentionally joins perpendicular wall runs at the corner. Their depth boxes may intersect in plan while the wall-mounted fronts remain on their assigned walls. Keep strict collision checks within each wall and between unrelated projects. */
@@ -1158,23 +1157,22 @@ function rmInit(){
   });
   if(accepted.length!==R.openings.length){R.openings=accepted;changed=true}
  }
- const dims=it=>{const p=R.p[it.key]||{},d=rmPhysicalDims(it);let w=d.w,h=d.h;if(d.floor&&Math.abs((+p.rot||0)%180)===90)[w,h]=[h,w];return {w,h,d:d.d,modelHeight:d.modelHeight,floor:d.floor}};
+ const dims=it=>{const p=R.p[it.key]||{},floor=it.u.ty==='bed';let w=Math.max(1,+it.u.w||60),h=Math.max(1,floor?(+FD(it.u)||+it.u.d||200):(+it.u.h||80));if(floor&&Math.abs((+p.rot||0)%180)===90)[w,h]=[h,w];return {w,h,d:Math.max(1,+FD(it.u)||55),modelHeight:Math.max(1,+it.u.h||10),floor}};
  const fits=(wall,x,z,w,h,floor=false,current=null)=>{
   const clearance=o=>current?.u?.hwKitchenLayout?.projectId&&o.projectId===current.u.hwKitchenLayout.projectId?0:gap;
   if(floor){
    if(x<-.001||z<-.001||x+w>R.W+.001||z+h>R.L+.001)return false;
-   const currentDims=current?rmPhysicalDims(current):{modelHeight:10};
-   const candidate={x,y:z,z:0,w,depth:h,h:currentDims.modelHeight};
+   const candidate={x,y:z,z:0,w,depth:h,h:Math.max(1,+current?.u?.h||10)};
    if(occupied.floor.some(o=>{const g=clearance(o);return !(x+w+g<=o.x||o.x+o.w+g<=x||z+h+g<=o.z||o.z+o.h+g<=z)}))return false;
    return !occupied.all.some(o=>{const same=current?.u?.hwKitchenLayout?.projectId&&current.u.hwKitchenLayout.projectId===o.projectId;return rmBoxesOverlap(candidate,rmWallBox(o.wall,o.x,o.z,o.w,o.h,o.depth,R),same?0:gap)});
   }
   const limit=(wall==='back'||wall==='front')?R.W:R.L,edge=current?.u?.hwKitchenLayout?.projectId?0:Math.min(5,Math.max(0,(limit-w)/2));
   if(x<edge-.001||z<-.001||x+w>limit-edge+.001||z+h>R.H+.001)return false;
   if(current&&rmOpeningBlocks(wall,x,z,w,h,R))return false;
-  const candidate=current?rmWallBox(wall,x,z,w,h,rmPhysicalDims(current).d,R):null;
+  const candidate=current?rmWallBox(wall,x,z,w,h,FD(current.u),R):null;
   if(occupied.all.some(o=>{const same=current?.u?.hwKitchenLayout?.projectId&&current.u.hwKitchenLayout.projectId===o.projectId;if(same&&o.wall!==wall)return false;return candidate&&rmBoxesOverlap(candidate,rmWallBox(o.wall,o.x,o.z,o.w,o.h,o.depth,R),same?0:gap)}))return false;
   return !occupied.floor.some(o=>{
-   const other=I.find(v=>v.key===o.key),od=other?rmPhysicalDims(other):{modelHeight:10},box={x:o.x,y:o.z,z:0,w:o.w,depth:o.h,h:od.modelHeight};
+   const other=I.find(v=>v.key===o.key),box={x:o.x,y:o.z,z:0,w:o.w,depth:o.h,h:Math.max(1,+other?.u?.h||10)};
    const same=current?.u?.hwKitchenLayout?.projectId&&current.u.hwKitchenLayout.projectId===other?.u?.hwKitchenLayout?.projectId;
    return candidate&&rmBoxesOverlap(candidate,box,same?0:gap);
   });
@@ -1209,20 +1207,20 @@ function rmInit(){
    else{p.overlap=true;changed=true}
   }else if(p.overlap){delete p.overlap;changed=true}
   const final=R.p[it.key];
-  const record={wall:final.wall,x:final.x,z:final.z,w,h,depth:rmPhysicalDims(it).d,key:it.key,projectId:it.u.hwKitchenLayout?.projectId||null};(occupied[final.wall]||occupied.back).push(record);if(!floor)occupied.all.push(record);
+  const record={wall:final.wall,x:final.x,z:final.z,w,h,depth:Math.max(1,+FD(it.u)||55),key:it.key,projectId:it.u.hwKitchenLayout?.projectId||null};(occupied[final.wall]||occupied.back).push(record);if(!floor)occupied.all.push(record);
  });
  // Place new quantity instances in the first available wall space.
  I.forEach(it=>{
   if(R.p[it.key])return;
   const {w,h,floor}=dims(it),chosen=findFree(w,h,undefined,floor,it);
   R.p[it.key]=chosen||{wall:floor?'floor':'back',x:0,z:0,overlap:true};
-  const record={wall:R.p[it.key].wall,x:R.p[it.key].x,z:R.p[it.key].z,w,h,depth:rmPhysicalDims(it).d,key:it.key,projectId:it.u.hwKitchenLayout?.projectId||null};(occupied[R.p[it.key].wall]||occupied.back).push(record);if(!floor)occupied.all.push(record);
+  const record={wall:R.p[it.key].wall,x:R.p[it.key].x,z:R.p[it.key].z,w,h,depth:Math.max(1,+FD(it.u)||55),key:it.key,projectId:it.u.hwKitchenLayout?.projectId||null};(occupied[R.p[it.key].wall]||occupied.back).push(record);if(!floor)occupied.all.push(record);
   changed=true;
  });
  if(changed&&typeof sv==='function')sv();
  return I;
 }
-const rmDim=x=>{const d=rmPhysicalDims(x);let w=d.w,h=d.h;if(d.floor&&Math.abs((+S.room?.p?.[x.key]?.rot||0)%180)===90)[w,h]=[h,w];return {w,h,d:d.d,floor:d.floor}};
+const rmDim=x=>{let w=Math.max(1,+x.u.w||60),h=Math.max(1,x.u.ty==='bed'?(+FD(x.u)||+x.u.d||200):(+x.u.h||80));const floor=x.u.ty==='bed';if(floor&&Math.abs((+S.room?.p?.[x.key]?.rot||0)%180)===90)[w,h]=[h,w];return {w,h,d:Math.max(1,+FD(x.u)||55),floor}};
 const rmSafe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rmRoomSvgMarkup(){
  const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),W=R.W,L=R.L,H=R.H,scale=Math.min(690/((W+L)*.72),390/(H*.86+(W+L)*.35)),angle=((rmCamera%4)+4)%4*Math.PI/2,cx=W/2,cy=L/2;
@@ -1264,7 +1262,7 @@ function rm3dMarkup(){
 window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),finish=window.hwGetRoomFinishData?.()||{key:'5085',texture:null,colors:['#a77b50','#735034','#d0a574']};return {W:R.W,L:R.L,H:R.H,wallColor:R.wallColor||'#e9e3d7',floorColor:R.floorColor||'#d7cdbb',openings:(Array.isArray(R.openings)?R.openings:[]).map(o=>({...o})),selected:rmSel,finish:{...finish,colors:Array.isArray(R.unitColors)&&R.unitColors.length===3?R.unitColors:finish.colors},items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0},model=window.hwGetDesignModel?.(it.u),dims=model?.physical||model?.dimensions||{width:+it.u.w||60,height:+it.u.h||80,depth:+FD(it.u)||55};return {key:it.key,name:it.n,w:dims.width,h:dims.height,d:dims.depth,centerX:dims.centerX||0,centerZ:dims.centerZ||0,geometryWidth:dims.geometryWidth||model?.dimensions?.width||dims.width,geometryDepth:dims.geometryDepth||model?.dimensions?.depth||dims.depth,parts:model?.parts||[],floor:it.u.ty==='bed',wall:p.wall||'back',x:+p.x||0,y:+p.z||0,rotation:+p.rot||0,projectId:it.u.hwKitchenLayout?.projectId||null}})}};
 window.hwRoom3dSelect=key=>{rmSel=key;const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()};
 window.hwRoom3dCanPlace=(key,wall,along,height,rotation)=>rmCanPlace(key,wall,Math.max(0,+along||0),Math.max(0,+height||0),rotation);
-window.hwRoom3dMove=(key,wall,along,height,rotation)=>{const R=S.room||{},p=R.p?.[key],it=rmI().find(x=>x.key===key);if(!p||!it)return;const rot=Number.isFinite(+rotation)?((+rotation%360)+360)%360:(+p.rot||0),dims=rmDim(it),floor=dims.floor,nextWall=floor?'floor':(['back','front','left','right'].includes(wall)?wall:'back');let x=+along||0,z=Number.isFinite(+height)?+height:(+p.z||0);if(floor){const physical=rmPhysicalDims(it),swap=Math.abs(rot%180)===90,w=swap?physical.h:physical.w,h=swap?physical.w:physical.h;x=rmClamp(x,R.W-w);z=rmClamp(z,R.L-h)}else{const limit=(nextWall==='back'||nextWall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-dims.w)/2));x=Math.max(edge,Math.min(Math.max(edge,limit-dims.w-edge),x));z=rmClamp(z,R.H-dims.h);if(z<8)z=0}if(!rmCanPlace(key,nextWall,x,z,rot)){
+window.hwRoom3dMove=(key,wall,along,height,rotation)=>{const R=S.room||{},p=R.p?.[key],it=rmI().find(x=>x.key===key);if(!p||!it)return;const rot=Number.isFinite(+rotation)?((+rotation%360)+360)%360:(+p.rot||0),dims=rmDim(it),floor=dims.floor,nextWall=floor?'floor':(['back','front','left','right'].includes(wall)?wall:'back');let x=+along||0,z=Number.isFinite(+height)?+height:(+p.z||0);if(floor){const baseW=Math.max(1,+it.u.w||60),baseH=Math.max(1,+FD(it.u)||+it.u.d||200),swap=Math.abs(rot%180)===90,w=swap?baseH:baseW,h=swap?baseW:baseH;x=rmClamp(x,R.W-w);z=rmClamp(z,R.L-h)}else{const limit=(nextWall==='back'||nextWall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-dims.w)/2));x=Math.max(edge,Math.min(Math.max(edge,limit-dims.w-edge),x));z=rmClamp(z,R.H-dims.h);if(z<8)z=0}if(!rmCanPlace(key,nextWall,x,z,rot)){
   if(floor||!rmOpeningBlocks(nextWall,x,z,dims.w,dims.h,R))return;
   const limit=(nextWall==='back'||nextWall==='front')?R.W:R.L,edge=it.u?.hwKitchenLayout?.projectId?0:Math.min(5,Math.max(0,(limit-dims.w)/2)),maxX=Math.max(edge,limit-dims.w-edge),origin=x;let alternative=null;
   for(let delta=1;delta<=limit&&!alternative;delta++){
