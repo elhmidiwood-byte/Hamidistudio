@@ -4187,18 +4187,16 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   document.querySelectorAll('.hw-design-topbar .hw-design-actions').forEach(e=>{if(e.textContent.includes('تفاصيل التصنيع'))e.remove()});
   document.querySelectorAll('.hw-design-topbar .hw-room-back-preview').forEach(b=>b.remove());
   const stage=document.querySelector('#pv .hw3d-real-stage');
-  const showRoomTools=S.tab==='u'&&!!S.room?.view&&!!stage;
+  const inDesign=S.tab==='u'&&!!stage,showRoomTools=inDesign&&!!S.room?.view;
   let tools=stage?.querySelector(':scope > .hw-room-preview-tools');
-  if(showRoomTools){
-   if(!tools){
-    tools=document.createElement('div');
-    tools.className='hw-room-preview-tools';
-    tools.innerHTML='<button type="button" class="hw-room-add-unit-top">＋ إضافة وحدة</button>';
-    stage.appendChild(tools);
+  if(inDesign){
+   if(!tools){tools=document.createElement('div');tools.className='hw-room-preview-tools';stage.appendChild(tools)}
+   if(showRoomTools){
+    tools.innerHTML='<button type="button" class="hw-room-add-unit-top">＋ إضافة وحدة</button><button type="button" class="hw-room-back-preview" data-hw-room-toggle>معاينة الوحدة</button>';
+    const add=tools.querySelector('.hw-room-add-unit-top');if(add)add.onclick=()=>window.rmOpenLibrary?.();
+   }else{
+    tools.innerHTML='<button type="button" class="hw-room-back-preview" data-hw-room-toggle>معاينة الغرفة</button>';
    }
-   const add=tools.querySelector('.hw-room-add-unit-top');
-   if(add)add.onclick=()=>window.rmOpenLibrary?.();
-   tools.querySelectorAll('.hw-room-unit-preview').forEach(b=>b.remove());
   }else if(tools)tools.remove();
  }
  const start=()=>{apply();new MutationObserver(apply).observe(document.documentElement,{childList:true,subtree:true})};
