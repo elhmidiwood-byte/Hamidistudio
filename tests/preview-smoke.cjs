@@ -56,8 +56,10 @@ assert(appSource.includes("const knownType=!u.ty||u.ty==='free'||!!u.tree||!!TY[
 assert(appSource.includes("S.sel=Number.isInteger(+S.sel)&&+S.sel>=0&&+S.sel<S.u.length?Math.floor(+S.sel):0;"), 'Saved negative, non-integer or out-of-range unit selections must be normalized before rendering');
 assert(appSource.includes('if(!Number.isInteger(S.sel)||S.sel<0||S.sel>=S.u.length)S.sel=0;'), 'Legacy unit editor must recover safely from an invalid selection instead of reading ty from undefined');
 assert(appSource.includes('if(!Array.isArray(S.u)||!S.u.length){S.room=S.room||{};S.room.view=true;S.room.editing=false;S.room.editDraft=null;'), 'An empty project must return to the room workspace without constructing a phantom unit');
-assert(!["#15803d","#25d366","#21b45b","#315b3e","#385b40","#41945b","#35513a","#426349","#36543b","#355b3d","#31553b","#354d3b","#23834b","#14532d","#174c38","#20bd68","#4d7556","#345b40","#31583c","#53665a","#49664f","#405447","#4a5a4d","#718b75","#46574a","#304d38","#ccebd5","#e3f0df","#eaf0e9","#f0f3ef","#e1e5df","#e0e4de","#dfe3dd","#dfe5dc"].some(color=>appSource.toLowerCase().includes(color)), 'The application UI must not retain the previous green palette, including status, room, cutlist and contact accents');
+assert(!["#15803d","#21b45b","#315b3e","#385b40","#41945b","#35513a","#426349","#36543b","#355b3d","#31553b","#354d3b","#23834b","#14532d","#174c38","#20bd68","#4d7556","#345b40","#31583c","#53665a","#49664f","#405447","#4a5a4d","#718b75","#46574a","#304d38","#ccebd5","#e3f0df","#eaf0e9","#f0f3ef","#e1e5df","#e0e4de","#dfe3dd","#dfe5dc"].some(color=>appSource.toLowerCase().includes(color)), 'The application UI must not retain the previous green palette, including status, room, cutlist and contact accents');
 assert(!appSource.includes('أخضر: متبقي قابل للاستغلال'), 'Cutlist legend must use the neutral palette wording');
+assert(appSource.includes('.ft .lk a.w{background:#25d366;border-color:#25d366') && appSource.includes('background:#25d366;color:#fff') && appSource.includes('border:2px solid #25d366;animation:wp'), 'WhatsApp contact controls must retain their recognizable brand green');
+assert(!appSource.includes("S.u=S.u.filter(u=>u.ty!=='chair'&&u.ty!=='sofa')"), 'Loading the application must preserve legacy saved units rather than silently deleting them');
 assert(appSource.includes('data-room-svg-fallback') && appSource.includes('roomFallback.hidden=true'), 'Room preview must retain its SVG fallback when Three.js or WebGL is unavailable');
 assert(appSource.includes('controls.enablePan=true') && appSource.includes('THREE.TOUCH.DOLLY_PAN'), 'Room two-finger pan/zoom controls are missing');
 assert(appSource.includes('HW_ROOM_WORKSPACE_EXPANSION_V1') && appSource.includes('grid-column:1/-1') && appSource.includes('height:clamp(620px,78vh,960px)'), 'Desktop room workspace must expand across the available layout and use a larger viewport');
@@ -1535,7 +1537,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         S.cutManual=[{width:111,height:50,qty:1}];
         const result=cutBuildResults()[0]?.result;if(!result)return {error:'No visual audit result'};
         const svg=sheetSvg(result.s[0],0,result);
-        return {pieceCount:result.s[0].pl.length,hasBoardDimensions:svg.includes(' سم — الصافي'),hasReusableOffcut:svg.includes('fill=\"#ccebd5\"'),hasSmallOffcut:svg.includes('fill=\"#ffe3ad\"'),hasPieceDimensions:svg.includes('111')&&svg.includes('50')};
+        return {pieceCount:result.s[0].pl.length,hasBoardDimensions:svg.includes(' سم — الصافي'),hasReusableOffcut:svg.includes('fill=\"#eee5d6\"'),hasSmallOffcut:svg.includes('fill=\"#ffe3ad\"'),hasPieceDimensions:svg.includes('111')&&svg.includes('50')};
       }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.p.kerf=saved.kerf;S.p.trim=saved.trim;S.p.first=saved.first;S.cutManual=saved.manual}
     });
     if(offcutVisualAudit.error||offcutVisualAudit.pieceCount!==1||!offcutVisualAudit.hasBoardDimensions||!offcutVisualAudit.hasReusableOffcut||!offcutVisualAudit.hasSmallOffcut||!offcutVisualAudit.hasPieceDimensions)
