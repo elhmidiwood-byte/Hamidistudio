@@ -1066,17 +1066,21 @@ function rmWallBox(wall,x,z,w,h,depth,R){
 function rmBoxesOverlap(a,b,gap=2){
  return a.x<b.x+b.w+gap&&b.x<a.x+a.w+gap&&a.y<b.y+b.depth+gap&&b.y<a.y+a.depth+gap&&a.z<b.z+b.h+.001&&b.z<a.z+a.h+.001;
 }
+function rmNormalizeOpening(o,R){
+ if(!o||!['back','front','left','right'].includes(o.wall))return null;
+ const length=(o.wall==='back'||o.wall==='front')?R.W:R.L,type=o.type==='window'?'window':'door';
+ const width=Math.max(30,Math.min(Math.max(30,length-5),Number.isFinite(+o.width)?+o.width:90));
+ const height=Math.max(50,Math.min(R.H,Number.isFinite(+o.height)?+o.height:(type==='window'?110:210)));
+ const sill=Number.isFinite(+o.sill)?+o.sill:90,bottom=type==='window'?Math.max(0,Math.min(R.H-height,sill)):0;
+ const along=Math.max(0,Math.min(length-width,Number.isFinite(+o.along)?+o.along:0));
+ const local=(o.wall==='front'||o.wall==='left')?length-along-width:along;
+ return {...o,width,height,bottom,top:bottom+height,along,local};
+}
+window.hwNormalizeRoomOpening=rmNormalizeOpening;
 function rmOpeningBlocks(wall,x,z,w,h,R){
- const length=(wall==='back'||wall==='front')?R.W:R.L;
  return (Array.isArray(R.openings)?R.openings:[]).some(o=>{
-  if(!o||o.wall!==wall)return false;
-  const type=o.type==='window'?'window':'door';
-  const ow=Math.max(30,Math.min(length,Number.isFinite(+o.width)?+o.width:90));
-  const oh=Math.max(50,Math.min(R.H,Number.isFinite(+o.height)?+o.height:(type==='window'?110:210)));
-  const bottom=type==='window'?Math.max(0,Math.min(R.H-oh,Number.isFinite(+o.sill)?+o.sill:90)):0;
-  const along=Math.max(0,Math.min(length-ow,Number.isFinite(+o.along)?+o.along:0));
-  const local=(wall==='front'||wall==='left')?length-along-ow:along;
-  return x<local+ow-.001&&x+w>local+.001&&z<bottom+oh-.001&&z+h>bottom+.001;
+  const n=rmNormalizeOpening(o,R);if(!n||n.wall!==wall)return false;
+  return x<n.local+n.width-.001&&x+w>n.local+.001&&z<n.top-.001&&z+h>n.bottom+.001;
  });
 }
 function rmPhysicalDims(it){const u=it?.u||{},floor=u.ty==='bed';let model=null;try{model=typeof window.hwGetDesignModel==='function'?window.hwGetDesignModel(u):null}catch{}const d=model?.physical||model?.dimensions||{},pos=(v,f)=>Number.isFinite(+v)&&+v>0?+v:f,width=pos(d.width,+u.w||60),height=pos(d.height,+u.h||80),depth=pos(d.depth,+FD(u)||+u.d||55);return {w:width,h:floor?depth:height,d:floor?height:depth,modelHeight:height,floor}};
@@ -3357,7 +3361,7 @@ function mount(root){
  const frameMat=mat('#eee5d7',.62),doorLeafMat=mat('#8b6747',.7),openingGlassMat=new THREE.MeshStandardMaterial({color:'#a9cfdf',roughness:.2,metalness:.08,transparent:true,opacity:.72});
  const wall=(name,length,m,position,yaw)=>{
   const shape=new THREE.Shape();shape.moveTo(0,0);shape.lineTo(length,0);shape.lineTo(length,roomH);shape.lineTo(0,roomH);shape.closePath();
-  const valid=(Array.isArray(state.openings)?state.openings:[]).filter(o=>o&&o.wall===name).map(o=>{const width=Math.min(Math.max(.3,length-.05),Math.max(.3,(+o.width||90)/100)),height=Math.min(roomH,Math.max(.5,(+o.height||(o.type==='window'?110:210))/100)),bottom=o.type==='window'?THREE.MathUtils.clamp((+o.sill||90)/100,0,Math.max(0,roomH-height)):0,worldAlong=THREE.MathUtils.clamp((+o.along||0)/100,0,Math.max(0,length-width)),along=(name==='front'||name==='left')?length-worldAlong-width:worldAlong;return {...o,width,height,bottom,top:bottom+height,along}});
+  const valid=(Array.isArray(state.openings)?state.openings:[]).map(o=>window.hwNormalizeRoomOpening?.(o,{W:state.W,L:state.L,H:state.H})).filter(o=>o&&o.wall===name).map(o=>({...o,width:o.width/100,height:o.height/100,bottom:o.bottom/100,top:o.top/100,along:o.local/100}));
   valid.forEach(o=>{const hole=new THREE.Path();hole.moveTo(o.along,o.bottom);hole.lineTo(o.along,o.top);hole.lineTo(o.along+o.width,o.top);hole.lineTo(o.along+o.width,o.bottom);hole.closePath();shape.holes.push(hole)});
   const group=new THREE.Group(),geometry=new THREE.ExtrudeGeometry(shape,{depth:.035,bevelEnabled:false,curveSegments:1}),panel=new THREE.Mesh(geometry,m);panel.position.z=-.035;panel.receiveShadow=true;panel.castShadow=true;group.add(panel);
   const addBox=(w,h,d,x,y,z,material)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.005,w),Math.max(.005,h),Math.max(.005,d)),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh)};
