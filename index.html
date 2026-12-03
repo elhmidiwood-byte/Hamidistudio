@@ -3520,20 +3520,6 @@ function mount(root){
   groups.forEach(g=>g.traverse(o=>{if(o.isMesh||o.isLineSegments)objects.push(o)}));
   return raycaster.intersectObjects(objects,false).slice(0,48).map(h=>({key:h.object.userData.key,partId:h.object.userData.partId,kind:h.object.userData.kind||'',distance:h.distance,point:h.point.toArray()}));
  };
- window.hwRoom3dPartScreenAudit=(key,partId)=>{
-  scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
-  const group=groups.get(key);if(!group)return null;
-  const rect=renderer.domElement.getBoundingClientRect();let result=null;
-  group.traverse(o=>{
-   if(result||!o.isMesh||o.userData?.partId!==partId||!['shelf','shelf-edge'].includes(o.userData?.kind))return;
-   const p=o.getWorldPosition(new THREE.Vector3()).project(camera);
-   if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.z< -1||p.z>1)return;
-   const x=rect.left+(p.x+1)*rect.width/2,y=rect.top+(1-p.y)*rect.height/2;
-   if(x<rect.left||x>rect.right||y<rect.top||y>rect.bottom)return;
-   result={x,y,key,partId,kind:o.userData.kind};
-  });
-  return result;
- };
  const updateRay=e=>{
   camera.updateMatrixWorld(true);
   const rect=renderer.domElement.getBoundingClientRect();
