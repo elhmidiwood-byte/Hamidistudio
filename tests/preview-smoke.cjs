@@ -428,6 +428,18 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const doorCount=async()=>Number((await roomMeshAudit())?.doorMeshCount||0);
     const overlaysBefore=await roomMeshAudit();
     if(!overlaysBefore||overlaysBefore.doorMeshCount===0||overlaysBefore.handleMeshCount===0)throw new Error('Room 3D scene must render actual door and handle meshes: '+JSON.stringify(overlaysBefore));
+    const shelfEdgeAudit=await page.evaluate(async()=>{
+      const saved=JSON.parse(JSON.stringify(S));
+      try{
+        const name='وحدة أرضية ضلفتين',u=nu(name,TPL[name]);u.shelves=3;u.doors=0;u.drawers=0;u.q=1;
+        S.u=[u];S.sel=0;S.room={W:500,L:500,H:300,p:{'0:0':{wall:'back',x:100,z:0}},openings:[]};rmSel='0:0';rmInit();S.room.view=true;
+        window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,500));
+        return window.hwRoom3dTextureAudit?.()||null;
+      }finally{Object.assign(S,saved);rmInit();sv();r();requestAnimationFrame(()=>window.hwRoom3dRefresh?.())}
+    });
+    if(!shelfEdgeAudit||shelfEdgeAudit.shelfEdgeMeshCount<1)
+      throw new Error('Open cabinet shelves must render a distinct finished front edge in the 3D room view: '+JSON.stringify(shelfEdgeAudit));
+
     // Handle selection must preserve its string value, update the actual 3D model,
     // and charge the correct per-piece price for the selected type only.
     const handlePricingRegressionResult=await page.evaluate(()=>{
