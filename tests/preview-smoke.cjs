@@ -725,7 +725,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       }
       if(!source)return {error:'no rendered cabinet surface could be picked',center,rect};
       const sourceWall=window.hwRoom3dWallHitAudit?.(source.x,source.y)?.chosen;
-      if(!sourceWall)return {error:'source wall ray did not resolve',source};
+      if(!sourceWall)return {error:'source wall ray did not resolve',source,wallAudit:window.hwRoom3dWallHitAudit?.(source.x,source.y),state:window.hwRoom3dState?.()?.items?.map(v=>({key:v.key,wall:v.wall,floor:v.floor,x:v.x,y:v.y,w:v.w,h:v.h,d:v.d}))};
       const sign=w=>w==='front'||w==='left'?-1:1;
       const targets=(audit.wallDropPoints||[]).filter(p=>p.wall!==item.wall).map(p=>({point:p,hit:window.hwRoom3dWallHitAudit?.(p.x,p.y)?.chosen})).filter(x=>x.hit?.wall===x.point.wall).map(x=>{
         const a=x.hit.along==='x'?x.hit.point[0]:x.hit.point[2],b=sourceWall.along==='x'?sourceWall.point[0]:sourceWall.point[2];
