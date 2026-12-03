@@ -2458,6 +2458,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     await page.waitForFunction(()=>!!document.querySelector('#pv [data-room-canvas] canvas'),{timeout:15000});
     // Room 3D shelf selection must reach the existing parametric dimension editor.
+    await page.locator('#pv [data-room-canvas] canvas').scrollIntoViewIfNeeded();
     const roomShelfTarget=await page.evaluate(()=>{
       const state=window.hwRoom3dState?.(),canvas=document.querySelector('#pv [data-room-canvas] canvas');
       if(!state||!canvas)return {error:'room canvas/state unavailable'};
@@ -2469,9 +2470,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         for(const part of model?.parts||[])if(part.id==='hwadd-995')shelfParts.push({key:item.key,id:part.id,label:part.label});
       }
       if(!shelfParts.length)return {error:'no shelf parts in current room unit',items:state.items?.map(x=>x.key)};
-      const rect=canvas.getBoundingClientRect();let target=null;
-      for(let y=rect.top+8;y<rect.bottom-8&&!target;y+=5){
-        for(let x=rect.left+8;x<rect.right-8&&!target;x+=5){
+      const rect=canvas.getBoundingClientRect(),left=Math.max(8,rect.left),right=Math.min(innerWidth-8,rect.right),top=Math.max(8,rect.top),bottom=Math.min(innerHeight-8,rect.bottom);let target=null;
+      for(let y=top;y<bottom&&!target;y+=5){
+        for(let x=left;x<right&&!target;x+=5){
           const hits=window.hwRoom3dPointerAudit?.(x,y)||[];
           const firstShelf=hits.find(h=>['shelf','shelf-edge'].includes(h.kind));
           const hit=firstShelf&&shelfParts.some(p=>p.key===firstShelf.key&&p.id===firstShelf.partId)?firstShelf:null;
