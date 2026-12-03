@@ -942,6 +942,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await page.locator('.hw-room-svg').count()!==1) throw new Error('Room scene is missing after selecting a unit');
     await page.locator('[data-hw-room-toggle]').click();
     if(!(await page.locator('.hw3d-real-stage svg').count())) throw new Error('Returning from room mode did not restore the original unit preview');
+    const stage=page.locator('.hw3d-real-stage');
     await stage.evaluate(el=>{
       const r=el.getBoundingClientRect(),send=(type,id,x,y)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:id,pointerType:'touch',isPrimary:id===8,clientX:x,clientY:y}));
       send('pointerdown',8,r.left+r.width*.35,r.top+r.height*.5);send('pointerdown',9,r.left+r.width*.65,r.top+r.height*.5);
