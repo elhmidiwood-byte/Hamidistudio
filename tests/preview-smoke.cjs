@@ -2038,7 +2038,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await desktopPage.waitForSelector('#m',{timeout:15000});
     await desktopPage.evaluate(()=>{S.u=[nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين'])];S.sel=0;S.room=S.room||{};S.room.view=true;sv();r()});
     await desktopPage.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='التصميم');if(!el)throw new Error('Design tab missing from desktop test');el.click()});
-    await desktopPage.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
+    await desktopPage.waitForSelector('#pv .hw3d-real-stage [data-room-scene]',{state:'visible',timeout:15000});
+    await desktopPage.waitForFunction(()=>{const scene=document.querySelector('#pv .hw3d-real-stage [data-room-scene]');return !!scene&&scene.getBoundingClientRect().width>300&&scene.getBoundingClientRect().height>300},{timeout:15000});
     const responsiveAudits=[];
     for(const viewport of [{width:768,height:1024},{width:1440,height:900}]){
       await desktopPage.setViewportSize(viewport);await desktopPage.waitForTimeout(120);
