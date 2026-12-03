@@ -2584,7 +2584,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   const grainId='hw3dWoodGrain_'+(++hwSvgWoodSeq);
   angle=Number.isFinite(+angle)?+angle:-28;zoom=Number.isFinite(+zoom)?Math.max(.55,Math.min(1.8,+zoom)):1;
   const model=designModel(u),g=model.geometry,{W,H,D,t}=g,boards=model.parts.map(b=>({id:b.id,label:b.label,x:b.x,y:b.y,z:b.z,w:b.width,h:b.height,d:b.depth,kind:b.kind,handle:b.handle})),[base,shadow,light]=mat();
-  const rad=angle*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad),cx=0,cy=g.H/2,cz=g.D/2,cam=900;
+  const rad=angle*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad),cx=0,cy=g.H/2,cz=g.D/2,cam=620;
   const raw=(x,y,z)=>{const xx=x*ca+ (z-cz)*sa,zz=-(x)*sa+(z-cz)*ca;return {x:xx,y:y-cy,z:zz}};
   const project=p=>{const q=raw(p.x,p.y,p.z),f=cam/(cam+q.z);return{x:q.x*f,y:-q.y*f,z:q.z}};
   const faces=[];
