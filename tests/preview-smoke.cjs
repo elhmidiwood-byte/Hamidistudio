@@ -1398,7 +1398,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!zonePoint)throw new Error('Selected compartment has no visible clickable interior point: '+JSON.stringify({rect:zoneBox,pointerEvents:await zoneHit.evaluate(el=>getComputedStyle(el).pointerEvents),points:await zoneHit.getAttribute('points')}));
     await page.mouse.click(zonePoint.x,zonePoint.y);
     await page.waitForTimeout(100);
-    const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,heightFromBottom:U().hw3dAdds?.at(-1)?.heightFromBottom,shelfInput:document.querySelector('[data-hw-shelf-height]')?.value,status:document.querySelector('[data-hw-add-status]')?.textContent,clickDebug:window.__hwCellClickDebug,addDebug:window.__hwAddToolDebug,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
+    const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,heightFromBottom:U().hw3dAdds?.at(-1)?.heightFromBottom,shelfInput:document.querySelector('[data-hw-shelf-height]')?.value,status:document.querySelector('[data-hw-add-status]')?.textContent,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
     if(addState.type!=='shelf'||Math.abs(addState.heightFromBottom-shelfRise)>.001||addState.previews!==3)throw new Error('Shelf placement must preserve the chosen valid compartment height and all three live previews: '+JSON.stringify({...addState,expectedHeight:shelfRise}));
 
     await page.evaluate(()=>{S.room=S.room||{};S.room.view=true;S.room.uiStep='room';sv();r()});
