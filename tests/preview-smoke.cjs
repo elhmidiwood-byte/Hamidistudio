@@ -68,6 +68,7 @@ const nonWhatsAppGreenTokens=paletteTokens.filter(token=>{
   return rgb[1]>rgb[0]+8&&rgb[1]>rgb[2]+8&&rgb[1]>80;
 });
 assert.deepEqual(nonWhatsAppGreenTokens,[], 'No green-tinted interface colors may remain outside WhatsApp brand green');
+assert(appSource.includes("hsl(38,28%,'+(82-shade)+'%)") && !appSource.includes("hsl('+hue+',55%,78%)"), 'Cutting piece colors must use warm neutral shades rather than cycling through green hues');
 
 assert(!['#1c3325','#26352a','#14251b','#e6efdf','#d6e4d0','#294632','rgba(30,43,31,.2)','#263d2d','rgba(30,43,31,.25)','#1e3527','#eaf1e6','#dce8d6','#2e4933','#edf3e9','#b7c8ad','#263b30','#344238','#173d2e','#174b2a','rgba(36,69,47,.16)','#284b34','#cbd4c4','#27352a0d','#263c2c12','#3d4940','#68736b','#f5f6f3','#f2f3f0'].some(color=>appSource.toLowerCase().includes(color)), 'Shahin, room, install and furniture selection visuals must remain beige, black and white');
 assert(!['#66745f','#8da184','rgba(89,125,91,.12)','#24432e','#4b574e','#d5ded6','#f7f8f6','#f6f7f4','#30372e'].some(color=>appSource.toLowerCase().includes(color)), 'Shahin, navigation and room controls must not retain green-tinted neutral colors');
