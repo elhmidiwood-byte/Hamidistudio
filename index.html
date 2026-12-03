@@ -523,6 +523,30 @@ body:not(.hw-app-ready)>header,body:not(.hw-app-ready)>nav,body:not(.hw-app-read
 .hw-room-panel .hw-rflow-btn,.hw-design-actions .b{box-shadow:none!important;border-radius:9px!important;font-weight:600;letter-spacing:0!important}
 @media(max-width:600px){.hw-room-opening-fields{grid-template-columns:minmax(0,1fr)}.hw-room-opening-menu{padding:11px}.hw-room-opening-menu>summary{flex-wrap:wrap}.hw-room-opening-menu>summary small{width:100%;margin:3px 0 0}}
 </style>
+<style id="HW_NEUTRAL_DESIGN_SYSTEM_V2">
+:root{--hw-ink:#292825;--hw-ink-soft:#514e48;--hw-paper:#f7f5f0;--hw-beige:#e9e2d7;--hw-beige-deep:#cfc4b4;--hw-line:#d8d2c8;--hw-muted:#817c73}
+body{background:#f7f5f0!important;color:#292825}
+button,.b,.hw-rflow-btn{font-family:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #81796d!important;outline-offset:2px}
+.hw-room-preview-tools button,.hw-room-panel .hw-rflow-btn,.hw-design-actions .b{background:#292825!important;border-color:#292825!important;color:#fff!important;box-shadow:none!important}
+.hw-room-preview-tools button:hover,.hw-room-panel .hw-rflow-btn:hover,.hw-design-actions .b:hover{background:#45423d!important;border-color:#45423d!important}
+.hw-room-wizard,.hw-room-colors-card,.hw-room-opening-menu,.hw-room-panel{border-color:#d8d2c8!important;background:#f8f6f1!important;color:#292825!important;box-shadow:0 12px 36px rgba(25,23,20,.12)!important}
+.hw-room-wizard button,.hw-room-library-card,.hw-room-colors-tabs button{border:1px solid #d7d0c5!important;background:#fffefa!important;color:#383631!important;border-radius:10px!important}
+.hw-room-wizard button[aria-pressed=true],.hw-room-colors-tabs button[aria-pressed=true]{background:#292825!important;color:#fff!important;border-color:#292825!important}
+.hw-room-library-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))!important;gap:12px!important}
+.hw-room-library-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;padding:9px!important;min-width:0!important;transition:transform .16s ease,box-shadow .16s ease!important}
+.hw-room-library-card:hover{transform:translateY(-2px);box-shadow:0 7px 18px rgba(25,23,20,.10)!important}
+.hw-room-library-card svg{width:100%!important;height:112px!important;background:linear-gradient(145deg,#fffefa,#eee9df)!important;border:1px solid #e4ded4!important;border-radius:7px!important}
+.hw-room-library-card span{font-size:12px!important;font-weight:700!important;color:#292825!important;line-height:1.5}
+.hw-room-color-swatch{border-color:#ddd6cc!important;background:#fffefa!important;color:#393631!important}
+.hw-room-color-swatch i{border:1px solid rgba(30,28,24,.12)}
+.hw-room-colors-tabs button[aria-pressed=true]{background:#292825!important;color:#fff!important}
+.hw-room-opening-actions button:first-child{background:#292825!important;border-color:#292825!important;color:#fff!important}
+.hw-room-position,.hw-rflow-dims input,.hw-room-opening-fields input{border-color:#d6d0c6!important}
+.hw3d-edit-panel,.hw3d-add-tray{border-color:#d7d0c5!important;background:#f8f6f1!important}
+.hw3d-edit-panel button,.hw3d-additions button{background:#fffefa!important;border-color:#d7d0c5!important;color:#302e29!important}
+@media(max-width:600px){.hw-room-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.hw-room-library-card svg{height:96px!important}}
+</style>
 </head><body>
 <div id="hw-startup-splash" role="status" aria-live="polite"><img src="./pwa-icon.svg?v=23" alt="شعار الحميدي وود"><div id="hw-startup-message"><strong>الحميدي وود</strong><span>اختيارك المظبوط</span></div></div>
 <script>
@@ -1538,6 +1562,59 @@ Object.assign(TPL,{
 });
 CAT[0][1].push('وحدة ميكرويف (دولاب عالي)','وحدة فرن بلت إن','وحدة غسالة','وحدة ثلاجة');
 CAT[3][1].push('كومودينو ضلفة');
+/* ===== مكتبة موسعة: وحدات عملية إضافية بمقاسات وتكوينات جاهزة ===== */
+Object.assign(TPL,{
+ 'وحدة مخزن مطبخ طويلة':{w:60,h:220,d:60,doors:2,divs:1,shelves:5,acc:350},
+ 'وحدة ركنية أرضية بباب':{w:90,h:72,d:58,doors:1,shelves:1,acc:300},
+ 'وحدة ركنية علوية بباب':{w:70,h:70,d:32,doors:1,shelves:2,acc:220},
+ 'وحدة سحب توابل':{w:20,h:72,d:55,doors:1,shelves:4,acc:250},
+ 'وحدة جزيرة مطبخ':{w:160,h:90,d:80,doors:4,divs:2,shelves:2,acc:650},
+ 'وحدة ميكروويف علوية':{w:60,h:45,d:38,doors:0,shelves:1,acc:120},
+ 'وحدة تخزين مكانس':{w:55,h:210,d:55,doors:1,shelves:2,acc:250},
+ 'مكتب كمبيوتر برف علوي':{ty:'desk',w:120,h:75,d:60,drawers:2,mir:35,doors:0,shelves:0,acc:240},
+ 'مكتب مدير بوحدة جانبية':{ty:'desk',w:180,h:75,d:80,drawers:3,doors:2,shelves:1,acc:420},
+ 'مكتب استقبال':{ty:'desk',w:160,h:110,d:65,drawers:2,doors:2,shelves:1,acc:400},
+ 'وحدة طابعة وأدراج':{w:70,h:85,d:55,doors:1,shelves:1,drawers:2,dh:18,acc:220},
+ 'دولاب ملفات ببابين':{w:100,h:180,d:45,doors:2,shelves:4,acc:300},
+ 'مكتبة حائط عريضة':{w:180,h:210,d:32,doors:0,shelves:6,divs:2,acc:350},
+ 'مكتبة بأبواب سفلية':{w:150,h:200,d:35,doors:2,shelves:5,divs:2,acc:400},
+ 'سرير تخزين بقاعدة':{...BED,w:160,h:105,d:200,fh:38,sh:28,lg:8,sl:14,drawers:2,acc:500},
+ 'سرير دورين':{...BED,w:100,h:170,d:200,fh:0,sh:18,lg:8,sl:18,drawers:0,acc:550},
+ 'سرير بظهرية رفوف':{...BED,w:160,h:135,d:200,fh:38,sh:25,lg:10,sl:14,drawers:0,acc:420},
+ 'سرير كينج بأدراج':{...BED,w:180,h:115,d:200,fh:40,sh:30,lg:10,sl:16,drawers:4,acc:650},
+ 'دولاب 2 ضلفة مع أدراج':{w:100,h:220,d:60,doors:2,shelves:3,drawers:2,dh:22,acc:420},
+ 'دولاب 5 ضلف':{w:250,h:240,d:60,doors:5,divs:2,shelves:5,acc:650},
+ 'دولاب سحاب 3 ضلف':{w:240,h:240,d:65,doors:3,sd:1,divs:2,shelves:5,acc:650},
+ 'دولاب داخلي بأرفف وأدراج':{w:120,h:220,d:60,doors:0,shelves:6,drawers:3,dh:20,acc:420},
+ 'وحدة ملابس مفتوحة':{w:160,h:220,d:55,doors:0,shelves:6,divs:2,drawers:2,acc:350},
+ 'وحدة أحذية بأدراج':{w:90,h:110,d:35,doors:2,shelves:3,drawers:2,dh:18,acc:260},
+ 'تسريحة بأدراج جانبية':{ty:'desk',w:120,h:78,d:45,drawers:5,mir:85,doors:0,shelves:0,acc:280},
+ 'تسريحة معلقة':{ty:'desk',w:100,h:35,d:42,drawers:2,mir:90,doors:0,shelves:0,acc:220},
+ 'وحدة تلفزيون حائط كاملة':{w:240,h:210,d:40,doors:4,divs:3,shelves:5,acc:650},
+ 'وحدة تلفزيون عائمة':{w:180,h:35,d:38,doors:2,shelves:1,acc:260},
+ 'بوفيه 4 ضلف':{w:180,h:90,d:45,doors:4,divs:3,shelves:2,acc:450},
+ 'بوفيه بأدراج وضلف':{w:160,h:90,d:45,doors:2,drawers:3,dh:20,shelves:1,acc:430},
+ 'نيش زجاج طويل':{w:100,h:210,d:42,doors:2,dg:[1,1],shelves:5,acc:500},
+ 'وحدة بار منزلية':{w:120,h:110,d:45,doors:2,shelves:3,drawers:1,acc:380},
+ 'ترابيزة قهوة بدرج':{ty:'table',w:110,h:42,d:60,drawers:1,shelves:1,acc:180},
+ 'ترابيزة جانبية بباب':{ty:'table',w:45,h:55,d:40,doors:1,shelves:1,acc:120},
+ 'وحدة عرض حائطية':{w:120,h:200,d:35,doors:0,shelves:7,divs:2,acc:350},
+ 'ستاند عرض متعدد الأرفف':{w:90,h:180,d:40,doors:0,shelves:6,divs:1,acc:300},
+ 'كاونتر كاشير بأدراج':{w:150,h:105,d:65,doors:2,drawers:3,dh:18,shelves:1,acc:500},
+ 'كاونتر استقبال بواجهة':{w:180,h:110,d:70,doors:3,drawers:2,shelves:1,acc:600},
+ 'فاترينة عرض طويلة':{w:90,h:200,d:40,doors:2,dg:[1,1],shelves:5,acc:500},
+ 'دولاب تخزين للمحل':{w:120,h:210,d:50,doors:4,divs:2,shelves:5,acc:450},
+ 'باب مجلد بقشرة خشب':{...DRB,cf:9201,cd:9201},
+ 'باب زجاج بإطار':{...DRB,doors:1,cf:9202,cd:9202}
+});
+CAT[0][1].push('وحدة مخزن مطبخ طويلة','وحدة ركنية أرضية بباب','وحدة ركنية علوية بباب','وحدة سحب توابل','وحدة جزيرة مطبخ','وحدة ميكروويف علوية','وحدة تخزين مكانس');
+CAT[1][1].push('مكتب كمبيوتر برف علوي','مكتب مدير بوحدة جانبية','مكتب استقبال','وحدة طابعة وأدراج','دولاب ملفات ببابين','مكتبة حائط عريضة','مكتبة بأبواب سفلية');
+CAT[2][1].push('سرير تخزين بقاعدة','سرير دورين','سرير بظهرية رفوف','سرير كينج بأدراج');
+CAT[3][1].push('دولاب 2 ضلفة مع أدراج','دولاب 5 ضلف','دولاب سحاب 3 ضلف','دولاب داخلي بأرفف وأدراج','وحدة ملابس مفتوحة','وحدة أحذية بأدراج','تسريحة بأدراج جانبية','تسريحة معلقة');
+CAT[4][1].push('وحدة تلفزيون حائط كاملة','وحدة تلفزيون عائمة','بوفيه 4 ضلف','بوفيه بأدراج وضلف','نيش زجاج طويل','وحدة بار منزلية','ترابيزة قهوة بدرج','ترابيزة جانبية بباب');
+CAT[5][1].push('وحدة عرض حائطية','ستاند عرض متعدد الأرفف','كاونتر كاشير بأدراج','كاونتر استقبال بواجهة','فاترينة عرض طويلة','دولاب تخزين للمحل');
+CAT[6][1].push('باب مجلد بقشرة خشب','باب زجاج بإطار');
+
 /* إزالة التكرار والبطاقات غير المرتبطة بقالب بعد اكتمال كل تعريفات الوحدات. */
 (()=>{
  const seen=new Set();
@@ -4164,23 +4241,24 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 <script id="HW_ROOM_COLOR_MODAL_REPAIR">
 (function(){
  const roomPalettes=[
-  {n:'بيج دافئ',w:'#e9e3d7',f:'#98734f'},
-  {n:'أوف وايت وخشب',w:'#f3efe7',f:'#b18a5e'},
-  {n:'رمادي هادئ',w:'#d9dcda',f:'#77736c'},
-  {n:'كريمي طبيعي',w:'#e8dcc8',f:'#a58a69'},
-  {n:'زيتي راقٍ',w:'#d8ded1',f:'#756b50'},
-  {n:'فحمي عصري',w:'#777773',f:'#4b4741'},
-  {n:'سيراميك رخامي فاتح',w:'#e6e2dc',f:'#b9b5ad',wt:'ceramic-marble',ft:'ceramic-marble'},
-  {n:'سيراميك رملي',w:'#d9c7a8',f:'#a88b67',wt:'ceramic-sand',ft:'ceramic-sand'},
-  {n:'محيط أزرق هادئ',w:'#d6e3e8',f:'#668c9b',wt:'ocean-blue',ft:'ocean-blue'},
-  {n:'محيط فيروزي',w:'#c6e0dc',f:'#4c8f8c',wt:'ocean-turquoise',ft:'ocean-turquoise'},
-  {n:'محيط عميق',w:'#aabdc5',f:'#385d70',wt:'ocean-deep',ft:'ocean-deep'}
+  {n:'بيج رملي',w:'#e8dfd1',f:'#b8a58d'},
+  {n:'أوف وايت دافئ',w:'#f4f1eb',f:'#d5cabb'},
+  {n:'بيج وجريج',w:'#d8d0c4',f:'#aaa195'},
+  {n:'أبيض وأسود',w:'#f5f4f1',f:'#4a4844'},
+  {n:'فحمي هادئ',w:'#aaa69f',f:'#373633'},
+  {n:'كريمي وحجر',w:'#e9e2d7',f:'#aaa397'},
+  {n:'رخام أبيض',w:'#f0efeb',f:'#c9c6c0',wt:'ceramic-marble',ft:'ceramic-marble'},
+  {n:'حجر بيج',w:'#e3d8c8',f:'#b5a48e',wt:'ceramic-sand',ft:'ceramic-sand'},
+  {n:'رمادي فاتح',w:'#dededb',f:'#aaa9a4'},
+  {n:'أسود مطفي',w:'#777570',f:'#343330'},
+  {n:'بيج فاتح موحد',w:'#eee9e0',f:'#d8d0c5'}
  ];
  const unitPalettes=[
-  {n:'بلوط طبيعي',c:['#b58a5c','#785538','#d8b383']},{n:'جوز داكن',c:['#75513a','#493226','#a77c55']},
-  {n:'بيج فاتح',c:['#d9c7aa','#aa967a','#eee2cf']},{n:'رمادي مودرن',c:['#9da09d','#666b69','#c9ccca']},
-  {n:'أبيض دافئ',c:['#e9dfcd','#bcae99','#fff8eb']},{n:'أسود وخشب',c:['#4d4944','#292724','#817568']},
-  {n:'عسلي',c:['#bd925d','#87613a','#e0b77e']},{n:'رمادي بيج',c:['#aaa092','#766e63','#d0c5b4']}
+  {n:'بيج فاتح',c:['#e7dfd2','#bdb2a2','#f5f1e9']},{n:'أبيض مطفي',c:['#f2f0eb','#d8d5ce','#fffdfa']},
+  {n:'أسود مطفي',c:['#393835','#242321','#65625c']},{n:'أبيض وأسود',c:['#f1eee8','#373633','#c9c4ba']},
+  {n:'جريج هادئ',c:['#bcb4a8','#898277','#ded8ce']},{n:'بيج رمادي',c:['#d5ccbf','#a69d91','#eee8de']},
+  {n:'فحمي وأوف وايت',c:['#4b4945','#292826','#e8e2d8']},{n:'خشب طبيعي فاتح',c:['#c6b092','#8f7a60','#e6dac7']},
+  {n:'كونتراست أبيض وأسود',c:['#fffdf8','#252422','#aaa69e']},{n:'رمادي وأسود',c:['#a7a49e','#393835','#d9d6d0']}
  ];
  const room=()=>S.room||(S.room={W:400,L:300,H:270,p:{}}),unitColors=()=>Array.isArray(room().unitColors)&&room().unitColors.length===3?room().unitColors:['#a77b50','#735034','#d0a574'];
  window.hwSetColor=function(kind,key,value){
