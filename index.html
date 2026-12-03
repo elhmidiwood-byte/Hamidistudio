@@ -4191,12 +4191,14 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   let tools=stage?.querySelector(':scope > .hw-room-preview-tools');
   if(inDesign){
    if(!tools){tools=document.createElement('div');tools.className='hw-room-preview-tools';stage.appendChild(tools)}
-   if(showRoomTools){
-    tools.innerHTML='<button type="button" class="hw-room-add-unit-top">＋ إضافة وحدة</button><button type="button" class="hw-room-back-preview" data-hw-room-toggle>معاينة الوحدة</button>';
-    const add=tools.querySelector('.hw-room-add-unit-top');if(add)add.onclick=()=>window.rmOpenLibrary?.();
-   }else{
-    tools.innerHTML='<button type="button" class="hw-room-back-preview" data-hw-room-toggle>معاينة الغرفة</button>';
+   const mode=showRoomTools?'room':'unit';
+   if(tools.dataset.mode!==mode){
+    tools.dataset.mode=mode;
+    tools.innerHTML=showRoomTools
+     ?'<button type="button" class="hw-room-add-unit-top">＋ إضافة وحدة</button><button type="button" class="hw-room-back-preview" data-hw-room-toggle>معاينة الوحدة</button>'
+     :'<button type="button" class="hw-room-back-preview" data-hw-room-toggle>معاينة الغرفة</button>';
    }
+   if(showRoomTools){const add=tools.querySelector('.hw-room-add-unit-top');if(add)add.onclick=()=>window.rmOpenLibrary?.()}
   }else if(tools)tools.remove();
  }
  const start=()=>{apply();new MutationObserver(apply).observe(document.documentElement,{childList:true,subtree:true})};
