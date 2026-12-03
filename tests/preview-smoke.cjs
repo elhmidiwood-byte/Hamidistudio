@@ -428,7 +428,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const roomMeshAudit=()=>page.evaluate(()=>window.hwRoom3dTextureAudit?.()||null);
     const doorCount=async()=>Number((await roomMeshAudit())?.doorMeshCount||0);
     const overlaysBefore=await roomMeshAudit();
-    if(!overlaysBefore||overlaysBefore.doorMeshCount===0||overlaysBefore.handleMeshCount===0)throw new Error('Room 3D scene must render actual door and handle meshes: '+JSON.stringify(overlaysBefore));
+    if(!overlaysBefore||overlaysBefore.doorMeshCount===0||overlaysBefore.handleMeshCount===0||overlaysBefore.boardOutlineCount===0||overlaysBefore.baseboardCount===0||overlaysBefore.grainMappedSurfaceCount===0)throw new Error('Room 3D scene must render door/handle meshes, board edge detail, multi-surface wood grain and architectural baseboards: '+JSON.stringify(overlaysBefore));
     const shelfEdgeAudit=await page.evaluate(async()=>{
       const saved=JSON.parse(JSON.stringify(S));
       try{
