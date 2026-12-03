@@ -551,6 +551,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 
 <style id="HW_MOBILE_ROOM_OVERLAY_LAYOUT_V1">
 /* Keep the toolbar hit area limited to its visible buttons; never stretch across the stage. */
+/* Put the camera row below the toolbar even when an embedded preview has a wider CSS viewport. */
+#pv .hw-room-view-controls{top:52px!important;}
+
 #pv .hw-room-preview-tools{inset:8px auto auto 8px!important;width:fit-content!important;max-width:calc(100% - 16px)!important;}
 #pv .hw-room-preview-tools .hw-room-back-preview{margin:0!important;position:static!important;}
 
