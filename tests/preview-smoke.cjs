@@ -7,7 +7,9 @@ const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8')
 assert(appSource.includes('<html lang="ar" dir="rtl" data-theme="light">'), 'Hammidi Studio must keep its approved light interface even when the device uses dark mode');
 assert(!appSource.includes('new THREE.EdgesGeometry(geo)'), 'Room furniture should not draw a wireframe outline around every board');
 assert(appSource.includes('function rmStep(delta){') && appSource.includes('const d=rmDim(it),floor=d.floor,rot=+p.rot||0,limit='), 'Room placement step controls must preserve the selected unit rotation without an undefined variable');
-assert(appSource.includes('map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span))') && appSource.includes('map.offset.set((part.x+item.w/2)/span,part.y/span)'), 'Wood grain must use stable unit-space coordinates across adjacent boards');
+assert(appSource.includes('map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span))') && appSource.includes('map.offset.set((part.x+geometryWidth/2)/span,part.y/span)'), 'Wood grain must use stable unit-space coordinates across adjacent boards');
+assert(appSource.includes('part.x+part.width/2-(item.centerX||0)') && !appSource.includes('part.x+part.width/2-item.w/2'), '3D furniture parts must be centered on measured physical bounds, not shifted by half their width');
+assert(appSource.includes('handle.position.set((hx-(item.centerX||0))/100'), '3D handles must share the same physical origin as their door and drawer parts');
 assert(!appSource.includes('${u.n}') && !appSource.includes('${x.u.n}') && !appSource.includes('value="${u.n}"'), 'Unit names must always be HTML-escaped before rendering into text or quoted attributes');
 assert(appSource.includes('rmSafe(u.n)') && appSource.includes('rmSafe(x.u.n)'), 'Unit name output must pass through the shared HTML escape helper');
 assert(appSource.includes('hwFreeWoodGrain_') && appSource.includes('hw3dWoodGrain_') && !appSource.includes('id="hwWoodGrain"'), 'Repeated unit previews must use unique SVG wood-grain IDs');
@@ -723,7 +725,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       }
       if(!source)return {error:'no rendered cabinet surface could be picked',center,rect};
       const sourceWall=window.hwRoom3dWallHitAudit?.(source.x,source.y)?.chosen;
-      if(!sourceWall)return {error:'source wall ray did not resolve',source};
+      if(!sourceWall)return {error:'source wall ray did not resolve',source,wallAudit:window.hwRoom3dWallHitAudit?.(source.x,source.y),state:window.hwRoom3dState?.()?.items?.map(v=>({key:v.key,wall:v.wall,floor:v.floor,x:v.x,y:v.y,w:v.w,h:v.h,d:v.d}))};
       const sign=w=>w==='front'||w==='left'?-1:1;
       const targets=(audit.wallDropPoints||[]).filter(p=>p.wall!==item.wall).map(p=>({point:p,hit:window.hwRoom3dWallHitAudit?.(p.x,p.y)?.chosen})).filter(x=>x.hit?.wall===x.point.wall).map(x=>{
         const a=x.hit.along==='x'?x.hit.point[0]:x.hit.point[2],b=sourceWall.along==='x'?sourceWall.point[0]:sourceWall.point[2];
