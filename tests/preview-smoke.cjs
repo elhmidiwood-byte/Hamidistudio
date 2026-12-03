@@ -583,13 +583,14 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await doorCount()===0)throw new Error('Door meshes did not return after enabling doors: '+JSON.stringify(await roomMeshAudit()));
 
     const zoomHitAudit=await page.evaluate(()=>{
-      const zoom=document.querySelector('[data-room-control="zoom-in"]'),tools=document.querySelector('#pv .hw-room-preview-tools'),back=tools?.querySelector('.hw-room-back-preview');
+      const zoom=document.querySelector('[data-room-control="zoom-in"]'),tools=document.querySelector('#pv .hw-room-preview-tools'),back=tools?.querySelector('.hw-room-back-preview'),controls=document.querySelector('#pv .hw-room-view-controls'),scene=document.querySelector('#pv [data-room-scene]');
       if(!zoom)return {error:'zoom control missing'};
       const z=zoom.getBoundingClientRect(),tr=tools?.getBoundingClientRect(),br=back?.getBoundingClientRect(),hit=document.elementFromPoint(z.left+z.width/2,z.top+z.height/2);
       return {zoom:{left:z.left,right:z.right,top:z.top,bottom:z.bottom},toolbar:tr?{left:tr.left,right:tr.right,top:tr.top,bottom:tr.bottom,width:tr.width}:null,
         backButton:br?{left:br.left,right:br.right,top:br.top,bottom:br.bottom}:null,
         hit:hit?.outerHTML?.slice(0,180)||null,hitIsZoom:hit===zoom||zoom.contains(hit),
-        toolbarMargin:getComputedStyle(back||tools).marginInlineStart,toolbarWidth:getComputedStyle(tools).width};
+        toolbarMargin:getComputedStyle(back||tools).marginInlineStart,toolbarWidth:getComputedStyle(tools).width,
+        controlsTop:getComputedStyle(controls).top,sceneRect:scene?.getBoundingClientRect().toJSON?.()||null};
     });
     console.log('ROOM_PREVIEW_OVERLAY_HIT_AUDIT '+JSON.stringify(zoomHitAudit));
     if(zoomHitAudit.error||!zoomHitAudit.hitIsZoom)throw new Error('Camera zoom control must receive taps instead of the preview toolbar: '+JSON.stringify(zoomHitAudit));
