@@ -873,7 +873,6 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       // native pointer capture. OrbitControls nevertheless releases capture on
       // pointerup; guard that browser API in this synthetic-gesture harness while
       // leaving the app's own pointer/touch cleanup listeners fully active.
-      const releaseDescriptor=Object.getOwnPropertyDescriptor(c,'releasePointerCapture');
       const safeRelease=id=>{if(c.hasPointerCapture(id))Element.prototype.releasePointerCapture.call(c,id)};
       c.releasePointerCapture=safeRelease;
       const send=(type,id,x,y)=>c.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',isPrimary:id===1,clientX:x,clientY:y,button:0}));
