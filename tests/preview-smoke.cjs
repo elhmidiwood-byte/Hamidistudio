@@ -17,8 +17,9 @@ assert(appSource.includes('data-fr-drag-line') && appSource.includes('data-fr-dr
 assert(appSource.includes('window.hwRoomShowEditCategories=function') && appSource.includes('window.hwRoomShowEditCategories()'), 'Changing a unit shape must use the deterministic room-editor category transition');
 assert(!appSource.includes('window.rmSetRoomColor=function'), 'Room color changes must not leave an unused setter in the design workspace');
 assert(appSource.includes('wallClearance') && appSource.includes('faceQ'), 'Wall placement must anchor transformed bounds to the wall plane without rotating through it');
+assert(appSource.includes('sun.shadow.mapSize.set(1024,1024)') && appSource.includes('sun.shadow.normalBias=.025') && appSource.includes('sun.shadow.camera.updateProjectionMatrix()'), 'Room 3D lighting must use sufficient soft-shadow resolution and a room-sized shadow frustum');
 assert(!appSource.includes('stroke="#e7d4b3"') && !appSource.includes('stroke="#d9e8ed"') && !appSource.includes('stroke="#f5e7ce"'), 'Preview and library must not render the unwanted pale/white door lines');
-assert(appSource.includes('stroke="none" stroke-width="0"') && appSource.includes('shape-rendering:crispEdges'), 'Furniture faces must render without board-outline strokes or antialias seams');
+assert(appSource.includes('stroke-opacity=".34"') && appSource.includes("edge=f.kind==='shelf'" ) && appSource.includes('shape-rendering:crispEdges') && appSource.includes('cam=620'), '3D furniture must show subtle dark board edges, clearer shelf fronts and stronger perspective without pale/white outlines');
 assert(appSource.includes('alongSign(dragWall)*alongSign(hit.wall)'), 'Dragging between walls must preserve the grabbed point and avoid snapping the unit center to the pointer');
 assert(!appSource.includes('stroke="#ffffff" stroke-opacity=".42"'), 'Door thumbnails must not draw the unwanted white glass highlight');
 assert(appSource.includes('id="hw-startup-splash"') && appSource.includes('<strong>الحميدي وود</strong>') && appSource.includes('<span>اختيارك المظبوط</span>'), 'Startup splash branding/copy is incomplete');
@@ -428,6 +429,18 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const doorCount=async()=>Number((await roomMeshAudit())?.doorMeshCount||0);
     const overlaysBefore=await roomMeshAudit();
     if(!overlaysBefore||overlaysBefore.doorMeshCount===0||overlaysBefore.handleMeshCount===0)throw new Error('Room 3D scene must render actual door and handle meshes: '+JSON.stringify(overlaysBefore));
+    const shelfEdgeAudit=await page.evaluate(async()=>{
+      const saved=JSON.parse(JSON.stringify(S));
+      try{
+        const name='وحدة أرضية ضلفتين',u=nu(name,TPL[name]);u.shelves=3;u.doors=0;u.drawers=0;u.q=1;
+        S.u=[u];S.sel=0;S.room={W:500,L:500,H:300,p:{'0:0':{wall:'back',x:100,z:0}},openings:[]};rmSel='0:0';rmInit();S.room.view=true;
+        window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,500));
+        return window.hwRoom3dTextureAudit?.()||null;
+      }finally{Object.assign(S,saved);rmInit();sv();r();requestAnimationFrame(()=>window.hwRoom3dRefresh?.())}
+    });
+    if(!shelfEdgeAudit||shelfEdgeAudit.shelfEdgeMeshCount<1)
+      throw new Error('Open cabinet shelves must render a distinct finished front edge in the 3D room view: '+JSON.stringify(shelfEdgeAudit));
+
     // Handle selection must preserve its string value, update the actual 3D model,
     // and charge the correct per-piece price for the selected type only.
     const handlePricingRegressionResult=await page.evaluate(()=>{
@@ -910,6 +923,27 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const cameraLimits=roomTouchAudit.final;
     if(!(cameraLimits.minDistance>0&&cameraLimits.minDistance<cameraLimits.maxDistance&&cameraLimits.minDistance<2.0))
       throw new Error('Room camera cannot approach furniture closely enough for detail inspection: '+JSON.stringify(cameraLimits));
+    // A genuinely user-driven orbit must survive a room preview rebuild.
+    const manualOrbitPoint=await page.evaluate(()=>{
+      const c=document.querySelector('[data-room-canvas] canvas'),r=c?.getBoundingClientRect();if(!r)return null;
+      for(const fx of [.12,.2,.8,.9,.5])for(const fy of [.12,.2,.8,.9,.5]){
+        const x=r.left+r.width*fx,y=r.top+r.height*fy;
+        if(!(window.hwRoom3dPointerAudit?.(x,y)||[]).length)return {x,y};
+      }
+      return null;
+    });
+    if(!manualOrbitPoint)throw new Error('Could not find an empty canvas point to test manual camera orbit');
+    await page.mouse.move(manualOrbitPoint.x,manualOrbitPoint.y);
+    await page.mouse.down();
+    await page.mouse.move(manualOrbitPoint.x+83,manualOrbitPoint.y+37,{steps:6});
+    await page.mouse.up();
+    await page.waitForTimeout(180);
+    const cameraBeforeRefresh=await page.evaluate(()=>window.hwRoom3dGestureAudit?.().camera||[]);
+    await page.evaluate(()=>window.hwRoom3dRefresh?.());
+    await page.waitForTimeout(650);
+    const cameraAfterRefresh=await page.evaluate(()=>window.hwRoom3dGestureAudit?.().camera||[]);
+    if(cameraBeforeRefresh.length!==cameraAfterRefresh.length||cameraBeforeRefresh.some((v,i)=>Math.abs(v-cameraAfterRefresh[i])>.02))
+      throw new Error('Manual room camera angle must persist when the 3D preview refreshes: '+JSON.stringify({cameraBeforeRefresh,cameraAfterRefresh}));
     await page.evaluate(()=>window.hwRoom3dControl?.('home'));
     await page.waitForTimeout(450);
     const dragAfterCamera=await page.evaluate(()=>{

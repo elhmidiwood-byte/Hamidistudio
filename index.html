@@ -1066,13 +1066,22 @@ function rmWallBox(wall,x,z,w,h,depth,R){
 function rmBoxesOverlap(a,b,gap=2){
  return a.x<b.x+b.w+gap&&b.x<a.x+a.w+gap&&a.y<b.y+b.depth+gap&&b.y<a.y+a.depth+gap&&a.z<b.z+b.h+.001&&b.z<a.z+a.h+.001;
 }
+function rmNormalizeOpening(o,R){
+ if(!o||!['back','front','left','right'].includes(o.wall))return null;
+ const length=(o.wall==='back'||o.wall==='front')?R.W:R.L,type=o.type==='window'?'window':'door';
+ const numeric=(value,fallback)=>value!==null&&value!==''&&Number.isFinite(+value)?+value:fallback;
+ const width=Math.max(30,Math.min(Math.max(30,length-5),numeric(o.width,90)));
+ const height=Math.max(50,Math.min(R.H,numeric(o.height,type==='window'?110:210)));
+ const sill=numeric(o.sill,90),bottom=type==='window'?Math.max(0,Math.min(R.H-height,sill)):0;
+ const along=Math.max(0,Math.min(length-width,numeric(o.along,0)));
+ const local=(o.wall==='front'||o.wall==='left')?length-along-width:along;
+ return {...o,width,height,bottom,top:bottom+height,along,local};
+}
+window.hwNormalizeRoomOpening=rmNormalizeOpening;
 function rmOpeningBlocks(wall,x,z,w,h,R){
- const length=(wall==='back'||wall==='front')?R.W:R.L;
  return (Array.isArray(R.openings)?R.openings:[]).some(o=>{
-  if(!o||o.wall!==wall)return false;
-  const ow=Math.max(.3,+o.width||90),oh=Math.max(.5,+o.height||(o.type==='window'?110:210)),bottom=o.type==='window'?Math.max(0,+o.sill||90):0;
-  const along=Math.max(0,Math.min(length-ow,+o.along||0)),local=(wall==='front'||wall==='left')?length-along-ow:along;
-  return x<local+ow-.001&&x+w>local+.001&&z<bottom+oh-.001&&z+h>bottom+.001;
+  const n=rmNormalizeOpening(o,R);if(!n||n.wall!==wall)return false;
+  return x<n.local+n.width-.001&&x+w>n.local+.001&&z<n.top-.001&&z+h>n.bottom+.001;
  });
 }
 function rmPhysicalDims(it){const u=it?.u||{},floor=u.ty==='bed';let model=null;try{model=typeof window.hwGetDesignModel==='function'?window.hwGetDesignModel(u):null}catch{}const d=model?.physical||model?.dimensions||{},pos=(v,f)=>Number.isFinite(+v)&&+v>0?+v:f,width=pos(d.width,+u.w||60),height=pos(d.height,+u.h||80),depth=pos(d.depth,+FD(u)||+u.d||55);return {w:width,h:floor?depth:height,d:floor?height:depth,modelHeight:height,floor}};
@@ -1122,12 +1131,8 @@ function rmInit(){
  if(Array.isArray(R.openings))R.openings.forEach(o=>{
   if(!o||typeof o!=='object')return;
   const wall=['back','right','front','left'].includes(o.wall)?o.wall:'back';
-  const type=o.type==='window'?'window':'door';
-  const length=(wall==='back'||wall==='front')?R.W:R.L;
-  const width=Math.max(30,Math.min(length,Number.isFinite(+o.width)?+o.width:90));
-  const height=Math.max(50,Math.min(R.H,Number.isFinite(+o.height)?+o.height:(type==='window'?110:210)));
-  const along=Math.max(0,Math.min(length-width,Number.isFinite(+o.along)?+o.along:0));
-  const sill=type==='window'?Math.max(0,Math.min(R.H-height,Number.isFinite(+o.sill)?+o.sill:90)):0;
+  const normalized=rmNormalizeOpening({...o,wall},R);if(!normalized)return;
+  const {type,width,height,along}=normalized,sill=type==='window'?normalized.bottom:0;
   if(o.wall!==wall||o.type!==type||o.width!==width||o.height!==height||o.along!==along||o.sill!==sill)changed=true;
   Object.assign(o,{wall,type,width,height,along,sill});
  });
@@ -1257,7 +1262,7 @@ function rm3dMarkup(){
 window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),finish=window.hwGetRoomFinishData?.()||{key:'5085',texture:null,colors:['#a77b50','#735034','#d0a574']};return {W:R.W,L:R.L,H:R.H,wallColor:R.wallColor||'#e9e3d7',floorColor:R.floorColor||'#d7cdbb',openings:(Array.isArray(R.openings)?R.openings:[]).map(o=>({...o})),selected:rmSel,finish:{...finish,colors:Array.isArray(R.unitColors)&&R.unitColors.length===3?R.unitColors:finish.colors},items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0},model=window.hwGetDesignModel?.(it.u),dims=model?.physical||model?.dimensions||{width:+it.u.w||60,height:+it.u.h||80,depth:+FD(it.u)||55};return {key:it.key,name:it.n,w:dims.width,h:dims.height,d:dims.depth,layoutH:rmLayoutDims(it,p.rot||0).h,centerX:dims.centerX||0,centerZ:dims.centerZ||0,geometryWidth:dims.geometryWidth||model?.dimensions?.width||dims.width,geometryDepth:dims.geometryDepth||model?.dimensions?.depth||dims.depth,parts:model?.parts||[],floor:it.u.ty==='bed',wall:p.wall||'back',x:+p.x||0,y:+p.z||0,rotation:+p.rot||0,projectId:it.u.hwKitchenLayout?.projectId||null}})}};
 window.hwRoom3dSelect=key=>{rmSel=key;const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()};
 window.hwRoom3dCanPlace=(key,wall,along,height,rotation)=>rmCanPlace(key,wall,Math.max(0,+along||0),Math.max(0,+height||0),rotation);
-window.hwRoom3dMove=(key,wall,along,height,rotation)=>{const R=S.room||{},p=R.p?.[key],it=rmI().find(x=>x.key===key);if(!p||!it)return;const rot=Number.isFinite(+rotation)?((+rotation%360)+360)%360:(+p.rot||0),dims=rmDim(it),floor=dims.floor,nextWall=floor?'floor':(['back','front','left','right'].includes(wall)?wall:'back');let x=+along||0,z=Number.isFinite(+height)?+height:(+p.z||0);if(floor){const bed=rmPhysicalDims(it),swap=Math.abs(rot%180)===90,w=swap?bed.h:bed.w,h=swap?bed.w:bed.h;x=rmClamp(x,R.W-w);z=rmClamp(z,R.L-h)}else{const limit=(nextWall==='back'||nextWall==='front')?R.W:R.L,edge=Math.min(5,Math.max(0,(limit-dims.w)/2));x=Math.max(edge,Math.min(Math.max(edge,limit-dims.w-edge),x));z=rmClamp(z,R.H-dims.h);if(z<8)z=0}if(!rmCanPlace(key,nextWall,x,z,rot)){
+window.hwRoom3dMove=(key,wall,along,height,rotation)=>{const R=S.room||{},p=R.p?.[key],it=rmI().find(x=>x.key===key);if(!p||!it)return;const rot=Number.isFinite(+rotation)?((+rotation%360)+360)%360:(+p.rot||0),dims=rmDim(it),floor=dims.floor,nextWall=floor?'floor':(['back','front','left','right'].includes(wall)?wall:'back');let x=+along||0,z=Number.isFinite(+height)?+height:(+p.z||0);if(floor){const bed=rmPhysicalDims(it),swap=Math.abs(rot%180)===90,w=swap?bed.h:bed.w,h=swap?bed.w:bed.h;x=rmClamp(x,R.W-w);z=rmClamp(z,R.L-h)}else{const limit=(nextWall==='back'||nextWall==='front')?R.W:R.L,edge=it.u?.hwKitchenLayout?.projectId?0:Math.min(5,Math.max(0,(limit-dims.w)/2));x=Math.max(edge,Math.min(Math.max(edge,limit-dims.w-edge),x));z=rmClamp(z,R.H-dims.h);if(z<8)z=0}if(!rmCanPlace(key,nextWall,x,z,rot)){
   if(floor||!rmOpeningBlocks(nextWall,x,z,dims.w,dims.h,R))return;
   const limit=(nextWall==='back'||nextWall==='front')?R.W:R.L,edge=it.u?.hwKitchenLayout?.projectId?0:Math.min(5,Math.max(0,(limit-dims.w)/2)),maxX=Math.max(edge,limit-dims.w-edge),origin=x;let alternative=null;
   for(let delta=1;delta<=limit&&!alternative;delta++){
@@ -1305,8 +1310,8 @@ function rmPanelHTML(){
 }
 function rmUpdatePlacement(){sv();const panel=document.querySelector('#pv .hw-room-panel');if(panel)panel.outerHTML=rmPanelHTML();if(S.room?.view)requestAnimationFrame(()=>window.hwRoom3dRefresh?.())}
 function rmSetDim(k,v){if(!['W','L','H'].includes(k))return;S.room=S.room||{};const R=S.room;const n=Number(v);if(!Number.isFinite(n))return;R[k]=Math.max(k==='H'?200:100,n);rmInit();sv();rp()}
-function rmSetPos(k,v){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;let wall=p.wall,x=+p.x||0,z=+p.z||0;if(k==='wall'&&it.u.ty!=='bed'){wall=v;x=0}else if(k==='x')x=+v||0;else if(k==='z')z=+v||0;else return;const d=rmDim(it),floor=d.floor,rot=+p.rot||0;if(floor){x=rmClamp(x,S.room.W-d.w);z=rmClamp(z,S.room.L-d.h)}else{const limit=(wall==='back'||wall==='front')?S.room.W:S.room.L,edge=Math.min(5,Math.max(0,(limit-d.w)/2));x=Math.max(edge,Math.min(Math.max(edge,limit-d.w-edge),x));z=rmClamp(z,S.room.H-d.h)}if(!rmCanPlace(rmSel,wall,x,z,rot))return;p.wall=wall;p.x=x;p.z=z;p.manual=true;rmUpdatePlacement()}
-function rmStep(delta){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;const d=rmDim(it),floor=d.floor,rot=+p.rot||0,limit=floor?S.room.W:(['back','front'].includes(p.wall)?S.room.W:S.room.L),edge=floor?0:Math.min(5,Math.max(0,(limit-d.w)/2)),x=Math.max(edge,Math.min(Math.max(edge,limit-d.w-edge),(+p.x||0)+delta));if(!rmCanPlace(rmSel,p.wall,x,+p.z||0,rot))return;p.x=x;p.manual=true;rmUpdatePlacement()}
+function rmSetPos(k,v){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;let wall=p.wall,x=+p.x||0,z=+p.z||0;if(k==='wall'&&it.u.ty!=='bed'){wall=v;x=0}else if(k==='x')x=+v||0;else if(k==='z')z=+v||0;else return;const d=rmDim(it),floor=d.floor,rot=+p.rot||0;if(floor){x=rmClamp(x,S.room.W-d.w);z=rmClamp(z,S.room.L-d.h)}else{const limit=(wall==='back'||wall==='front')?S.room.W:S.room.L,edge=it.u?.hwKitchenLayout?.projectId?0:Math.min(5,Math.max(0,(limit-d.w)/2));x=Math.max(edge,Math.min(Math.max(edge,limit-d.w-edge),x));z=rmClamp(z,S.room.H-d.h)}if(!rmCanPlace(rmSel,wall,x,z,rot))return;p.wall=wall;p.x=x;p.z=z;p.manual=true;rmUpdatePlacement()}
+function rmStep(delta){const p=S.room?.p?.[rmSel],it=rmI().find(x=>x.key===rmSel);if(!p||!it)return;const d=rmDim(it),floor=d.floor,rot=+p.rot||0,limit=floor?S.room.W:(['back','front'].includes(p.wall)?S.room.W:S.room.L),edge=floor||it.u?.hwKitchenLayout?.projectId?0:Math.min(5,Math.max(0,(limit-d.w)/2)),x=Math.max(edge,Math.min(Math.max(edge,limit-d.w-edge),(+p.x||0)+delta));if(!rmCanPlace(rmSel,p.wall,x,+p.z||0,rot))return;p.x=x;p.manual=true;rmUpdatePlacement()}
 function rmSetWall(wall){rmSetPos('wall',wall)}
 function rmAutoBtn(){const R=S.room||(S.room={W:400,L:300,H:270,p:{}});R.p={};rmInit();const I=rmI();rmSel=I[0]?.key||null;rmUpdatePlacement()}
 function rmSelect(k){rmSel=k;rmUpdatePlacement()}
@@ -1903,17 +1908,18 @@ function hwArchiveWait(task,label){
  });
 }
 async function hwArchiveAll(){
+ const fallback=hwArchiveFallbackRead();
  try{
   const db=await hwArchiveWait(hwArchiveOpenDB(),'انتهت مهلة فتح قاعدة الأرشيف');
   const rows=await hwArchiveWait(new Promise((resolve,reject)=>{const tx=db.transaction('projects','readonly'),q=tx.objectStore('projects').getAll();q.onsuccess=()=>resolve(q.result||[]);q.onerror=()=>reject(q.error);tx.onabort=()=>reject(tx.error||new Error('تعذرت قراءة الأرشيف'))}),'انتهت مهلة قراءة الأرشيف');
-  const known=new Set(rows.map(x=>x.id)),legacy=hwArchiveFallbackRead().filter(x=>x&&x.id&&x.state&&!known.has(x.id));
+  const known=new Set(rows.map(x=>x.id)),legacy=fallback.filter(x=>x&&x.id&&x.state&&!known.has(x.id));
   if(legacy.length){
    await hwArchiveWait(new Promise((resolve,reject)=>{const tx=db.transaction('projects','readwrite'),store=tx.objectStore('projects');legacy.forEach(x=>store.put(x));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('تعذر ترحيل الأرشيف القديم'))}),'انتهت مهلة ترحيل الأرشيف القديم');
    try{localStorage.removeItem('hw_project_archive_v1')}catch(e){}
    rows.push(...legacy);
   }
   return rows;
- }catch(e){hwArchiveDbPromise=null;return hwArchiveFallbackRead()}
+ }catch(e){hwArchiveDbPromise=null;return fallback}
 }
 async function hwArchivePut(project){
  try{const db=await hwArchiveWait(hwArchiveOpenDB(),'انتهت مهلة فتح قاعدة الأرشيف');await hwArchiveWait(new Promise((resolve,reject)=>{const tx=db.transaction('projects','readwrite');tx.objectStore('projects').put(project);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('تعذر الحفظ'))}),'انتهت مهلة حفظ المشروع')}
@@ -2578,7 +2584,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   const grainId='hw3dWoodGrain_'+(++hwSvgWoodSeq);
   angle=Number.isFinite(+angle)?+angle:-28;zoom=Number.isFinite(+zoom)?Math.max(.55,Math.min(1.8,+zoom)):1;
   const model=designModel(u),g=model.geometry,{W,H,D,t}=g,boards=model.parts.map(b=>({id:b.id,label:b.label,x:b.x,y:b.y,z:b.z,w:b.width,h:b.height,d:b.depth,kind:b.kind,handle:b.handle})),[base,shadow,light]=mat();
-  const rad=angle*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad),cx=0,cy=g.H/2,cz=g.D/2,cam=900;
+  const rad=angle*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad),cx=0,cy=g.H/2,cz=g.D/2,cam=620;
   const raw=(x,y,z)=>{const xx=x*ca+ (z-cz)*sa,zz=-(x)*sa+(z-cz)*ca;return {x:xx,y:y-cy,z:zz}};
   const project=p=>{const q=raw(p.x,p.y,p.z),f=cam/(cam+q.z);return{x:q.x*f,y:-q.y*f,z:q.z}};
   const faces=[];
@@ -2606,8 +2612,8 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   const polygons=visibleFaces.map(f=>{
    const pts=f.pts.map(p=>sx(p.x)+','+sy(p.y)).join(' ');
    const front=f.front;
-   const faceFill=front?'url(#'+grainId+')':f.color;
-   return '<g data-hw-part="'+esc(f.id)+'" data-hw-label="'+esc(f.label)+'" class="hw-part '+(selected===f.id?'selected':'')+'" data-hw-face="'+f.face+'" style="cursor:pointer"><polygon points="'+pts+'" fill="'+faceFill+'" fill-opacity="1" stroke="none" stroke-width="0"/></g>';
+   const faceFill=front?'url(#'+grainId+')':f.color,edge=f.kind==='shelf'?'#493421':'#59432f';
+   return '<g data-hw-part="'+esc(f.id)+'" data-hw-label="'+esc(f.label)+'" class="hw-part '+(selected===f.id?'selected':'')+'" data-hw-face="'+f.face+'" style="cursor:pointer"><polygon points="'+pts+'" fill="'+faceFill+'" fill-opacity="1" stroke="'+edge+'" stroke-opacity=".34" stroke-width=".7" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g>';
   }).join('');
   /* واجهة الضلف: فواصل واضحة، برواز خفيف ومقابض ظاهرة بدل اندماج الضلفة مع جسم الوحدة */
   const doorBoards=boards.filter(b=>b.kind==='door'||b.kind==='glass'||/^door\\d+$/.test(b.id));
@@ -3337,9 +3343,14 @@ function mount(root){
  controls.minDistance=Math.max(.35,insideSpan*.16);controls.maxDistance=maxRoom*5.2;
  controls.minPolarAngle=.12;controls.maxPolarAngle=1.52;
  controls.zoomToCursor=true;controls.target.copy(target);
+ // Keep a user's manual camera view when the preview panel is rebuilt after unit edits.
+ const cameraSignature=[state.W,state.L,state.H].join('x'),savedCamera=window.__hwRoomCameraState;
+ if(savedCamera?.signature===cameraSignature&&Array.isArray(savedCamera.position)&&Array.isArray(savedCamera.target)&&Array.isArray(savedCamera.up)){
+  camera.position.fromArray(savedCamera.position);controls.target.fromArray(savedCamera.target);camera.up.fromArray(savedCamera.up);camera.zoom=Number(savedCamera.zoom)||1;camera.updateProjectionMatrix();camera.lookAt(controls.target);
+ }
  controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;controls.update();
  scene.add(new THREE.HemisphereLight(0xffffff,0xb4a58d,2.1));
- const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-4,7,5);sun.castShadow=true;sun.shadow.mapSize.set(512,512);scene.add(sun);
+ const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-4,7,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-maxRoom*1.5;sun.shadow.camera.right=maxRoom*1.5;sun.shadow.camera.top=maxRoom*1.5;sun.shadow.camera.bottom=-maxRoom*.5;sun.shadow.camera.near=.1;sun.shadow.camera.far=maxRoom*5;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00012;sun.shadow.normalBias=.025;sun.shadow.radius=3;scene.add(sun);
  const mat=(color,rough=.82)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0});
  const tileCanvas=document.createElement('canvas');tileCanvas.width=tileCanvas.height=512;const tileCtx=tileCanvas.getContext('2d');tileCtx.fillStyle='#c9c0b3';tileCtx.fillRect(0,0,512,512);for(let ty=0;ty<4;ty++)for(let tx=0;tx<4;tx++){const x=tx*128,y=ty*128;tileCtx.fillStyle=state.floorColor||'#d7cdbb';tileCtx.fillRect(x+4,y+4,120,120);const glaze=tileCtx.createLinearGradient(x,y,x+128,y+128);glaze.addColorStop(0,'rgba(255,255,255,.24)');glaze.addColorStop(.55,'rgba(255,255,255,.04)');glaze.addColorStop(1,'rgba(70,58,43,.13)');tileCtx.fillStyle=glaze;tileCtx.fillRect(x+4,y+4,120,120);for(let n=0;n<22;n++){const px=x+12+((n*37+tx*17+ty*11)%104),py=y+12+((n*53+tx*13+ty*19)%104);tileCtx.fillStyle=n%2?'rgba(255,255,255,.055)':'rgba(75,65,54,.035)';tileCtx.fillRect(px,py,2+(n%3),1+(n%2));}}const tileMap=new THREE.CanvasTexture(tileCanvas);tileMap.colorSpace=THREE.SRGBColorSpace;tileMap.wrapS=THREE.RepeatWrapping;tileMap.wrapT=THREE.RepeatWrapping;tileMap.repeat.set(Math.max(.2,roomW/2.4),Math.max(.2,roomL/2.4));const floor=new THREE.Mesh(new THREE.PlaneGeometry(state.W/100,state.L/100),new THREE.MeshStandardMaterial({map:tileMap,roughness:.58,metalness:0}));floor.rotation.x=-Math.PI/2;floor.position.set(state.W/200,0,state.L/200);floor.receiveShadow=true;scene.add(floor);
  const wallMat=new THREE.MeshStandardMaterial({color:state.wallColor||'#e9e3d7',roughness:.92,side:THREE.DoubleSide});
@@ -3348,7 +3359,7 @@ function mount(root){
  const frameMat=mat('#eee5d7',.62),doorLeafMat=mat('#8b6747',.7),openingGlassMat=new THREE.MeshStandardMaterial({color:'#a9cfdf',roughness:.2,metalness:.08,transparent:true,opacity:.72});
  const wall=(name,length,m,position,yaw)=>{
   const shape=new THREE.Shape();shape.moveTo(0,0);shape.lineTo(length,0);shape.lineTo(length,roomH);shape.lineTo(0,roomH);shape.closePath();
-  const valid=(Array.isArray(state.openings)?state.openings:[]).filter(o=>o&&o.wall===name).map(o=>{const width=Math.min(Math.max(.3,length-.05),Math.max(.3,(+o.width||90)/100)),height=Math.min(roomH,Math.max(.5,(+o.height||(o.type==='window'?110:210))/100)),bottom=o.type==='window'?THREE.MathUtils.clamp((+o.sill||90)/100,0,Math.max(0,roomH-height)):0,worldAlong=THREE.MathUtils.clamp((+o.along||0)/100,0,Math.max(0,length-width)),along=(name==='front'||name==='left')?length-worldAlong-width:worldAlong;return {...o,width,height,bottom,top:bottom+height,along}});
+  const valid=(Array.isArray(state.openings)?state.openings:[]).map(o=>window.hwNormalizeRoomOpening?.(o,{W:state.W,L:state.L,H:state.H})).filter(o=>o&&o.wall===name).map(o=>({...o,width:o.width/100,height:o.height/100,bottom:o.bottom/100,top:o.top/100,along:o.local/100}));
   valid.forEach(o=>{const hole=new THREE.Path();hole.moveTo(o.along,o.bottom);hole.lineTo(o.along,o.top);hole.lineTo(o.along+o.width,o.top);hole.lineTo(o.along+o.width,o.bottom);hole.closePath();shape.holes.push(hole)});
   const group=new THREE.Group(),geometry=new THREE.ExtrudeGeometry(shape,{depth:.035,bevelEnabled:false,curveSegments:1}),panel=new THREE.Mesh(geometry,m);panel.position.z=-.035;panel.receiveShadow=true;panel.castShadow=true;group.add(panel);
   const addBox=(w,h,d,x,y,z,material)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.005,w),Math.max(.005,h),Math.max(.005,d)),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh)};
@@ -3367,7 +3378,10 @@ function mount(root){
   wallObjects.forEach((o,i)=>{o.visible=i!==hideX&&i!==hideZ});
  };
  updateCameraSideWall();
- controls.addEventListener('change',updateCameraSideWall);
+ controls.addEventListener('change',()=>{
+  updateCameraSideWall();
+  window.__hwRoomCameraState={signature:cameraSignature,position:camera.position.toArray(),target:controls.target.toArray(),up:camera.up.toArray(),zoom:camera.zoom};
+ });
  const groups=new Map(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
  const finishTextures=new Map();
  const finishTexture=()=>{
@@ -3390,7 +3404,7 @@ function mount(root){
    map.offset.set((part.x+geometryWidth/2)/span,part.y/span);map.needsUpdate=true;
    return new THREE.MeshStandardMaterial({map,roughness:.68,metalness:0});
   };
-  const handleMat=mat('#514438',.42),glassMat=new THREE.MeshStandardMaterial({color:'#b8d9e6',roughness:.22,metalness:.04,transparent:true,opacity:.82});
+  const handleMat=mat('#514438',.42),shelfEdgeMat=mat(colors[1]||'#735034',.72),glassMat=new THREE.MeshStandardMaterial({color:'#b8d9e6',roughness:.22,metalness:.04,transparent:true,opacity:.82});
   (item.parts||[]).forEach(part=>{
    const w=part.width/100,h=part.height/100,d=part.depth/100;if(w<=0||h<=0||d<=0)return;
    const isGlass=part.kind==='glass',faceMat=isGlass?glassMat:makeFrontMat(part);
@@ -3399,6 +3413,12 @@ function mount(root){
    const geometryDepth=item.geometryDepth||item.d;
    mesh.position.set((part.x+part.width/2-(item.centerX||0))/100,(part.y+part.height/2)/100,(geometryDepth/2-(part.z+part.depth/2)-(item.centerZ||0))/100);
    mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={key:item.key,partId:part.id};g.add(mesh);
+   // Give horizontal shelves a clearly readable finished front edge in the perspective room view.
+   if(part.kind==='shelf'){
+    const edgeDepth=.012,edge=new THREE.Mesh(new THREE.BoxGeometry(w,Math.max(.004,h),edgeDepth),shelfEdgeMat);
+    edge.position.set(mesh.position.x,mesh.position.y,mesh.position.z+d/2+edgeDepth/2);
+    edge.castShadow=true;edge.receiveShadow=true;edge.userData={key:item.key,partId:part.id,kind:'shelf-edge'};g.add(edge);
+   }
    const mode=part.handle||'normal';
    if((part.kind==='door'||part.kind==='drawer')&&mode!=='none'){
     const vertical=part.kind==='door',hw=vertical?.014:Math.min(w*.22,.09),hh=vertical?Math.min(h*.2,.09):.014;
@@ -3461,14 +3481,16 @@ function mount(root){
   const actualAlong=item.wall==='left'||item.wall==='right'?box.min.z:box.min.x,alongOffset=item.floor?null:actualAlong-(Number(item.x)||0)/100;
   const floorOffset=item.floor?{x:box.min.x-(Number(item.x)||0)/100,z:box.min.z-(Number(item.y)||0)/100}:null;
   const roomBounds={x:state.W/100,y:state.H/100,z:state.L/100},eps=1e-6,withinRoom=box.min.x>=-eps&&box.min.y>=-eps&&box.min.z>=-eps&&box.max.x<=roomBounds.x+eps&&box.max.y<=roomBounds.y+eps&&box.max.z<=roomBounds.z+eps;
-  return {key,withinRoom,alongOffset,floorOffset,bounds:{min:{x:box.min.x,y:box.min.y,z:box.min.z},max:{x:box.max.x,y:box.max.y,z:box.max.z}},roomBounds,minY:box.min.y,maxY:box.max.y,requestedY:item.floor?0:(Number(item.y)||0)/100,wall:item.wall,floor:!!item.floor,wallClearance,floorDepth:item.floor?Math.max(0,state.L/100-((Number(item.y)||0)/100+floorD/100)):null,overflow:Math.max(0,-start,end-limit),screenCenter:toScreen(center),wallDropPoints,canvasRect:rect.toJSON()};
+  const sideBaseY=[];g.traverse(o=>{if(!o.isMesh||!o.userData?.partId)return;const part=(item.parts||[]).find(p=>p.id===o.userData.partId);if(part&&/الجنب/.test(String(part.label||''))){const b=new THREE.Box3().setFromObject(o);sideBaseY.push({label:part.label,minY:b.min.y,maxY:b.max.y})}});
+  return {key,withinRoom,sideBaseY,alongOffset,floorOffset,bounds:{min:{x:box.min.x,y:box.min.y,z:box.min.z},max:{x:box.max.x,y:box.max.y,z:box.max.z}},roomBounds,minY:box.min.y,maxY:box.max.y,requestedY:item.floor?0:(Number(item.y)||0)/100,wall:item.wall,floor:!!item.floor,wallClearance,floorDepth:item.floor?Math.max(0,state.L/100-((Number(item.y)||0)/100+floorD/100)):null,overflow:Math.max(0,-start,end-limit),screenCenter:toScreen(center),wallDropPoints,canvasRect:rect.toJSON()};
  });
  window.hwRoom3dTextureAudit=()=>{
-  let textureMapCount=0,loadedTextureCount=0,doorMeshCount=0,handleMeshCount=0;
+  let textureMapCount=0,loadedTextureCount=0,doorMeshCount=0,handleMeshCount=0,shelfEdgeMeshCount=0;
   groups.forEach(g=>g.traverse(o=>{
    if(!o.isMesh)return;
    if(String(o.userData?.partId||'').startsWith('door'))doorMeshCount++;
    if(o.userData?.kind==='handle')handleMeshCount++;
+   if(o.userData?.kind==='shelf-edge')shelfEdgeMeshCount++;
    const materials=Array.isArray(o.material)?o.material:[o.material];
    materials.forEach(m=>{
     const image=m?.map?.image;
@@ -3477,7 +3499,7 @@ function mount(root){
     if(image&&image.complete&&Number(image.naturalWidth)>0)loadedTextureCount++;
    });
   }));
-  return {finishKey:state.finish?.key||null,finishTextureAvailable:!!state.finish?.texture,textureMapCount,loadedTextureCount,doorMeshCount,handleMeshCount};
+  return {finishKey:state.finish?.key||null,finishTextureAvailable:!!state.finish?.texture,textureMapCount,loadedTextureCount,doorMeshCount,handleMeshCount,shelfEdgeMeshCount};
  };
  window.hwRoom3dPointerAudit=(screenX,screenY)=>{
   const rect=renderer.domElement.getBoundingClientRect();
