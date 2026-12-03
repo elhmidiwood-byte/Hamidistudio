@@ -3444,13 +3444,13 @@ function mount(root){
  }
  state.items.forEach(x=>makeUnit(x));
  window.hwRoom3dAudit=()=>Array.from(groups.entries()).map(([key,g])=>{
-  const item=g.userData,box=new THREE.Box3().setFromObject(g),limit=(item.floor||item.wall==='back'||item.wall==='front'?state.W:state.L)/100,start=(Number(item.x)||0)/100,end=start+(Number(item.w)||0)/100;
+  const item=g.userData,box=new THREE.Box3().setFromObject(g),floorSwap=!!item.floor&&Math.abs(Math.sin(THREE.MathUtils.degToRad(Number(item.rotation)||0)))>.5,floorW=floorSwap?item.d:item.w,floorD=floorSwap?item.w:item.d,limit=(item.floor||item.wall==='back'||item.wall==='front'?state.W:state.L)/100,start=(Number(item.x)||0)/100,end=start+(Number(item.floor?floorW:item.w)||0)/100;
   const rect=renderer.domElement.getBoundingClientRect(),toScreen=v=>{camera.updateMatrixWorld(true);const p=v.clone().project(camera);return {x:rect.left+(p.x+1)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2,depth:p.z,visible:p.z>-1&&p.z<1&&p.x>=-1&&p.x<=1&&p.y>=-1&&p.y<=1}};
   // Aim at the actual front panel plane, not the empty center of the cabinet.
   // Cabinet interiors are hollow, so a ray through the bounding-box center
   // often hits nothing and cannot begin a drag.
   const x=(Number(item.x)||0)/100,y0=(Number(item.y)||0)/100,w=(Number(item.w)||0)/100,h=(Number(item.h)||0)/100,d=(Number(item.d)||0)/100;
-  const center=item.floor?new THREE.Vector3(x+w/2,.25,y0+d/2):item.wall==='back'?new THREE.Vector3(x+w/2,y0+h/2,d+.002):
+  const center=item.floor?new THREE.Vector3(x+floorW/200,.25,y0+floorD/200):item.wall==='back'?new THREE.Vector3(x+w/2,y0+h/2,d+.002):
    item.wall==='front'?new THREE.Vector3(x+w/2,y0+h/2,state.L/100-d-.002):
    item.wall==='right'?new THREE.Vector3(state.W/100-d-.002,y0+h/2,x+w/2):
    new THREE.Vector3(d+.002,y0+h/2,x+w/2);
@@ -3467,7 +3467,7 @@ function mount(root){
   const actualAlong=item.wall==='left'||item.wall==='right'?box.min.z:box.min.x,alongOffset=item.floor?null:actualAlong-(Number(item.x)||0)/100;
   const floorOffset=item.floor?{x:box.min.x-(Number(item.x)||0)/100,z:box.min.z-(Number(item.y)||0)/100}:null;
   const roomBounds={x:state.W/100,y:state.H/100,z:state.L/100},eps=1e-6,withinRoom=box.min.x>=-eps&&box.min.y>=-eps&&box.min.z>=-eps&&box.max.x<=roomBounds.x+eps&&box.max.y<=roomBounds.y+eps&&box.max.z<=roomBounds.z+eps;
-  return {key,withinRoom,alongOffset,floorOffset,bounds:{min:{x:box.min.x,y:box.min.y,z:box.min.z},max:{x:box.max.x,y:box.max.y,z:box.max.z}},roomBounds,minY:box.min.y,maxY:box.max.y,requestedY:item.floor?0:(Number(item.y)||0)/100,wall:item.wall,floor:!!item.floor,wallClearance,floorDepth:item.floor?Math.max(0,-(Number(item.y)||0)/100+state.L/100-item.d/100):null,overflow:Math.max(0,-start,end-limit),screenCenter:toScreen(center),wallDropPoints,canvasRect:rect.toJSON()};
+  return {key,withinRoom,alongOffset,floorOffset,bounds:{min:{x:box.min.x,y:box.min.y,z:box.min.z},max:{x:box.max.x,y:box.max.y,z:box.max.z}},roomBounds,minY:box.min.y,maxY:box.max.y,requestedY:item.floor?0:(Number(item.y)||0)/100,wall:item.wall,floor:!!item.floor,wallClearance,floorDepth:item.floor?Math.max(0,state.L/100-((Number(item.y)||0)/100+floorD/100)):null,overflow:Math.max(0,-start,end-limit),screenCenter:toScreen(center),wallDropPoints,canvasRect:rect.toJSON()};
  });
  window.hwRoom3dPointerAudit=(screenX,screenY)=>{
   const rect=renderer.domElement.getBoundingClientRect();
