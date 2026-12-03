@@ -48,7 +48,7 @@ assert.deepEqual(appManifest.icons, [
 assert(appSource.includes('rel="icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"') && appSource.includes('rel="shortcut icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"'), 'Browser favicon links must use the current versioned beige-and-black brand icon');
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-worker.js'), 'utf8');
 assert(serviceWorkerSource.includes('hamidi-studio-v27') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
-assert(appSource.includes('HW_PWA_UPDATE_V11') && appSource.includes("addEventListener('controllerchange'") && appSource.includes('window.location.reload()'), 'Installed PWA must reload its open tab when the updated service worker takes control');
+assert(appSource.includes('HW_PWA_UPDATE_V11') && appSource.includes('addEventListener(\'controllerchange\'') && appSource.includes('hadControllerAtStartup=!!navigator.serviceWorker.controller') && appSource.includes('window.location.reload()'), 'Existing PWA tabs must reload after updates without forcing a redundant first-install reload');
 assert(appManifest.start_url === './?app_version=24', 'Installed app start URL must be versioned to refresh its launch entry');
 assert(appSource.includes('data-room-svg-fallback') && appSource.includes('roomFallback.hidden=true'), 'Room preview must retain its SVG fallback when Three.js or WebGL is unavailable');
 assert(appSource.includes('controls.enablePan=true') && appSource.includes('THREE.TOUCH.DOLLY_PAN'), 'Room two-finger pan/zoom controls are missing');
