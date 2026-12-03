@@ -2674,7 +2674,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   const model=designModel(u),state=model.geometry;
   const labels=model.parts.map(b=>'<button type="button" data-hw-pick="'+esc(b.id)+'" aria-pressed="'+(selectedOwner===u&&selected===b.id)+'">'+esc(b.label)+'</button>').join('');
   const addMenu='<div class="hw3d-additions"><button type="button" data-hw-add-toggle aria-expanded="'+additionsOpen+'">＋ إضافات</button><div class="hw3d-add-tray" '+(additionsOpen?'':'hidden')+'><button type="button" data-hw-add="drawer" aria-pressed="'+(pendingAdd==='drawer')+'"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M8 5h32v30H8z"/><path d="M8 15h32M8 25h32"/><path d="M20 10h8M20 20h8M20 30h8" stroke-width="2.4"/></svg><b>درج</b></button><button type="button" data-hw-add="shelf" aria-pressed="'+(pendingAdd==='shelf')+'"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M7 7h34v26H7z"/><path d="M9 19h30M9 21h30" stroke-width="2.4"/><path d="M12 9v8m24-8v8"/></svg><b>رف</b></button><button type="button" data-hw-add="divider" aria-pressed="'+(pendingAdd==='divider')+'"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M8 5h32v30H8z"/><path d="M22 6v28M26 6v28" stroke-width="2.2"/><path d="M18 12h12M18 28h12"/></svg><b>قائم / سواس</b></button><button type="button" data-hw-add="door" aria-pressed="'+(pendingAdd==='door')+'"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M13 4h22v32H13z"/><path d="M17 8h14v24H17z"/><path d="M29 19v3" stroke-width="2.6"/></svg><b>ضلفة</b></button><button type="button" data-hw-add="glass" aria-pressed="'+(pendingAdd==='glass')+'"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M13 4h22v32H13z"/><path d="M17 8h14v24H17z"/><path d="m18 29 12-18M29 19v3" stroke-width="1.8"/></svg><b>زجاج</b></button><button type="button" data-hw-add="door2" aria-pressed="'+(pendingAdd==='door2')+'"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M6 5h36v30H6z"/><path d="M24 6v28M10 9h11v22H10zM27 9h11v22H27z"/><path d="M20 19v3m8-3v3" stroke-width="2.4"/></svg><b>ضلفتين</b></button><button type="button" data-hw-add="braceTop" aria-pressed="'+(pendingAdd==='braceTop')+'"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M5 8h38v7H5zM5 25h38v7H5z"/><path d="M9 11h30M9 28h30" stroke-width="1.2"/></svg><b>شدادات سقف</b></button><button type="button" data-hw-add="braceSide" aria-pressed="'+(pendingAdd==='braceSide')+'"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M8 4h7v32H8zM33 4h7v32h-7z"/><path d="M10 8h3m22 0h3M10 32h3m22 0h3" stroke-width="1.2"/></svg><b>شدادات جنب</b></button><label style="display:flex;align-items:center;gap:4px;font-size:11px">العدد <input type="number" min="1" max="8" step="1" value="'+braceCount+'" data-hw-brace-count style="width:48px;padding:5px;border:1px solid #cbb994;border-radius:6px"></label></div><small data-hw-add-status>اختار الإضافة ثم اضغط على مكانها داخل الوحدة بعد إخفاء الضلف</small></div>';
-  const selectedBoard=selectedOwner===u?state.boards.find(b=>b.id===selected):null;const edit=selectedBoard?(u.hw3dDims&&u.hw3dDims[selectedBoard.id])||selectedBoard:null;const editPanel=selectedBoard?'<div class="hw3d-edit-panel"><b>الجزء المحدد: '+esc(selectedBoard.label)+' — تعديل المقاس</b><label>العرض (سم)<input type="number" step="0.1" min="1" data-hw-dim="width" value="'+(+edit.w||+edit.width)+'"></label><label>الارتفاع (سم)<input type="number" step="0.1" min="1" data-hw-dim="height" value="'+(+edit.h||+edit.height)+'"></label><label>العمق (سم)<input type="number" step="0.1" min="1" data-hw-dim="depth" value="'+(+edit.d||+edit.depth)+'"></label><button type="button" data-hw-apply-dims>تطبيق المقاسات</button></div>':'';const secondary=canonicalOrthographic(u);const roomMode=!!(S.room&&S.room.view);const scene='<section class="hw3d-real"><div class="hw3d-real-head"><span>'+(roomMode?'معاينة الغرفة ثلاثية الأبعاد':'معاينة الوحدة ثلاثية الأبعاد')+'</span><span class="hw3d-angle">زاوية '+Math.round((angle%360+360)%360)+'°</span></div>'+(roomMode?'':addMenu)+'<div class="hw3d-real-stage" data-hw-stage>'+stageHTML(u,angle,zoom,selectedFor(u))+'</div>'+(roomMode?rmPanelHTML():editPanel+'<div class="hw3d-real-controls hw3d-view-tools"><button type="button" data-hw-rotate="-15" title="تدوير لليسار" aria-label="تدوير لليسار">↶</button><button type="button" data-hw-rotate="15" title="تدوير لليمين" aria-label="تدوير لليمين">↷</button><button type="button" data-hw-zoom="-1" title="تصغير" aria-label="تصغير">−</button><button type="button" data-hw-zoom="1" title="تكبير" aria-label="تكبير">＋</button><button type="button" data-hw-home title="الزاوية الأصلية" aria-label="الزاوية الأصلية">⌂</button><button type="button" class="hw3d-door-toggle" data-hw-door-toggle aria-pressed="'+showDoors+'">'+(showDoors?'إخفاء الضلف':'إظهار الضلف')+'</button></div><div class="hw3d-real-toolbar"><button type="button" data-hw-parts-toggle aria-expanded="'+partsOpen+'">الأجزاء والتعديل <span>'+(partsOpen?'⌃':'⌄')+'</span></button><div class="hw3d-real-parts-panel" '+(partsOpen?'':'hidden')+'><div class="hw3d-real-parts">'+labels+'</div><div class="hw3d-real-controls"><button type="button" data-hw-restore>استعادة الأجزاء المحذوفة</button></div></div></div><div class="hw3d-real-note" data-hw-note>اسحب بإصبعك للدوران. يمكنك عرض الوحدة بالضلف أو من الداخل، وتحديد أي لوح لحذفه.</div>')+'</section>'+(roomMode?'':secondary);
+  const selectedBoard=selectedOwner===u?state.boards.find(b=>b.id===selected):null;const edit=selectedBoard?(u.hw3dDims&&u.hw3dDims[selectedBoard.id])||selectedBoard:null;const editPanel=selectedBoard?'<div class="hw3d-edit-panel"><b>الجزء المحدد: '+esc(selectedBoard.label)+' — تعديل المقاس</b><label>العرض (سم)<input type="number" step="0.1" min="1" data-hw-dim="width" value="'+(+edit.w||+edit.width)+'"></label><label>الارتفاع (سم)<input type="number" step="0.1" min="1" data-hw-dim="height" value="'+(+edit.h||+edit.height)+'"></label><label>العمق (سم)<input type="number" step="0.1" min="1" data-hw-dim="depth" value="'+(+edit.d||+edit.depth)+'"></label><button type="button" data-hw-apply-dims>تطبيق المقاسات</button></div>':'';const secondary=canonicalOrthographic(u);const roomMode=!!(S.room&&S.room.view);const scene='<section class="hw3d-real"><div class="hw3d-real-head"><span>'+(roomMode?'معاينة الغرفة ثلاثية الأبعاد':'معاينة الوحدة ثلاثية الأبعاد')+'</span><span class="hw3d-angle">زاوية '+Math.round((angle%360+360)%360)+'°</span></div>'+(roomMode?'':addMenu)+'<div class="hw3d-real-stage" data-hw-stage>'+stageHTML(u,angle,zoom,selectedFor(u))+'</div>'+(roomMode?rmPanelHTML().replace(/<\/div>$/,editPanel+'</div>'):editPanel+'<div class="hw3d-real-controls hw3d-view-tools"><button type="button" data-hw-rotate="-15" title="تدوير لليسار" aria-label="تدوير لليسار">↶</button><button type="button" data-hw-rotate="15" title="تدوير لليمين" aria-label="تدوير لليمين">↷</button><button type="button" data-hw-zoom="-1" title="تصغير" aria-label="تصغير">−</button><button type="button" data-hw-zoom="1" title="تكبير" aria-label="تكبير">＋</button><button type="button" data-hw-home title="الزاوية الأصلية" aria-label="الزاوية الأصلية">⌂</button><button type="button" class="hw3d-door-toggle" data-hw-door-toggle aria-pressed="'+showDoors+'">'+(showDoors?'إخفاء الضلف':'إظهار الضلف')+'</button></div><div class="hw3d-real-toolbar"><button type="button" data-hw-parts-toggle aria-expanded="'+partsOpen+'">الأجزاء والتعديل <span>'+(partsOpen?'⌃':'⌄')+'</span></button><div class="hw3d-real-parts-panel" '+(partsOpen?'':'hidden')+'><div class="hw3d-real-parts">'+labels+'</div><div class="hw3d-real-controls"><button type="button" data-hw-restore>استعادة الأجزاء المحذوفة</button></div></div></div><div class="hw3d-real-note" data-hw-note>اسحب بإصبعك للدوران. يمكنك عرض الوحدة بالضلف أو من الداخل، وتحديد أي لوح لحذفه.</div>')+'</section>'+(roomMode?'':secondary);
   return scene;
  };
  window.hwThumbnailRenderer=prev;
@@ -3404,18 +3404,18 @@ function mount(root){
    map.offset.set((part.x+geometryWidth/2)/span,part.y/span);map.needsUpdate=true;
    return new THREE.MeshStandardMaterial({map,roughness:.68,metalness:0});
   };
-  const handleMat=mat('#514438',.42),shelfEdgeMat=mat(colors[1]||'#735034',.72),glassMat=new THREE.MeshStandardMaterial({color:'#b8d9e6',roughness:.22,metalness:.04,transparent:true,opacity:.82});
+  const handleMat=mat('#514438',.42),shelfEdgeMat=mat('#52351f',.58),glassMat=new THREE.MeshStandardMaterial({color:'#b8d9e6',roughness:.22,metalness:.04,transparent:true,opacity:.82});
   (item.parts||[]).forEach(part=>{
    const w=part.width/100,h=part.height/100,d=part.depth/100;if(w<=0||h<=0||d<=0)return;
-   const isGlass=part.kind==='glass',faceMat=isGlass?glassMat:makeFrontMat(part);
+   const isGlass=part.kind==='glass',faceMat=isGlass?glassMat:makeFrontMat(part);if(part.kind==='door'&&(item.parts||[]).some(p=>p.kind==='shelf')){faceMat.transparent=true;faceMat.opacity=.42;faceMat.depthWrite=false;}
    const geo=new THREE.BoxGeometry(w,h,d);
    const mesh=new THREE.Mesh(geo,[sideMat,sideMat,topMat,sideMat,faceMat,sideMat]);
    const geometryDepth=item.geometryDepth||item.d;
    mesh.position.set((part.x+part.width/2-(item.centerX||0))/100,(part.y+part.height/2)/100,(geometryDepth/2-(part.z+part.depth/2)-(item.centerZ||0))/100);
-   mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={key:item.key,partId:part.id};g.add(mesh);
+   mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={key:item.key,partId:part.id,kind:part.kind||''};if(window.__hwRoomSelectedPart?.key===item.key&&window.__hwRoomSelectedPart?.partId===part.id&&faceMat?.emissive){faceMat.emissive.set('#d49a2f');faceMat.emissiveIntensity=.28}g.add(mesh);
    // Give horizontal shelves a clearly readable finished front edge in the perspective room view.
    if(part.kind==='shelf'){
-    const edgeDepth=.012,edge=new THREE.Mesh(new THREE.BoxGeometry(w,Math.max(.004,h),edgeDepth),shelfEdgeMat);
+    const edgeDepth=.018,edge=new THREE.Mesh(new THREE.BoxGeometry(w,Math.max(.006,h),edgeDepth),shelfEdgeMat);
     edge.position.set(mesh.position.x,mesh.position.y,mesh.position.z+d/2+edgeDepth/2);
     edge.castShadow=true;edge.receiveShadow=true;edge.userData={key:item.key,partId:part.id,kind:'shelf-edge'};g.add(edge);
    }
@@ -3506,7 +3506,7 @@ function mount(root){
   pointer.set((screenX-rect.left)/Math.max(1,rect.width)*2-1,-((screenY-rect.top)/Math.max(1,rect.height))*2+1);
   raycaster.setFromCamera(pointer,camera);const objects=[];
   groups.forEach(g=>g.traverse(o=>{if(o.isMesh||o.isLineSegments)objects.push(o)}));
-  return raycaster.intersectObjects(objects,false).slice(0,6).map(h=>({key:h.object.userData.key,partId:h.object.userData.partId,distance:h.distance,point:h.point.toArray()}));
+  return raycaster.intersectObjects(objects,false).slice(0,24).map(h=>({key:h.object.userData.key,partId:h.object.userData.partId,distance:h.distance,point:h.point.toArray()}));
  };
  const updateRay=e=>{
   camera.updateMatrixWorld(true);
@@ -3522,7 +3522,7 @@ function mount(root){
  const pickUnit=e=>{
   const hits=pick(e).filter(h=>h.object.userData.key);
   const selected=window.hwRoom3dState?.()?.selected;
-  return hits.find(h=>h.object.userData.key===selected)||hits[0]||null;
+  return hits.find(h=>['shelf','shelf-edge'].includes(h.object.userData.kind))||hits[0]||null;
  };
  const wallPlaneFor=(name,st=state)=>{
   const specs={
@@ -3564,13 +3564,13 @@ function mount(root){
   const key=hit.object.userData.key,g=groups.get(key);if(!g)return false;
   const original={...g.userData};window.hwRoom3dSelect?.(key);updateRay(e);
   const st=window.hwRoom3dState?.()||state,item=original,grabPoint=new THREE.Vector3();
-  if(item.floor){const angle=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360),swap=Math.abs(Math.sin(angle))>.5,fw=swap?item.d:item.w,fd=swap?item.w:item.d,gotFloor=raycaster.ray.intersectPlane(floorPlane,grabPoint),grabOffset=gotFloor?{along:item.x+fw/2-grabPoint.x*100,height:item.y+fd/2-grabPoint.z*100}:{along:0,height:0};dragWall='floor';dragAlong=Number(item.x)||0;dragHeight=Number(item.y)||0;dragCandidate={key,g,original,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,wall:'floor',grabOffset};return true}
+  if(item.floor){const angle=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360),swap=Math.abs(Math.sin(angle))>.5,fw=swap?item.d:item.w,fd=swap?item.w:item.d,gotFloor=raycaster.ray.intersectPlane(floorPlane,grabPoint),grabOffset=gotFloor?{along:item.x+fw/2-grabPoint.x*100,height:item.y+fd/2-grabPoint.z*100}:{along:0,height:0};dragWall='floor';dragAlong=Number(item.x)||0;dragHeight=Number(item.y)||0;dragCandidate={key,g,original,partId:hit.object.userData.partId||null,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,wall:'floor',grabOffset};return true}
   const wall=wallPlaneFor(item.wall||'back',st);let gotWall=!!(wall&&raycaster.ray.intersectPlane(wall.plane,grabPoint));
   if(wall&&hit.point){const limit=wall.along==='x'?st.W/100:st.L/100,alongNow=wall.along==='x'?grabPoint.x:grabPoint.z;if(!gotWall||grabPoint.y<0||grabPoint.y>st.H/100||alongNow<0||alongNow>limit){wall.plane.projectPoint(hit.point,grabPoint);grabPoint.y=THREE.MathUtils.clamp(grabPoint.y,0,st.H/100);if(wall.along==='x')grabPoint.x=THREE.MathUtils.clamp(grabPoint.x,0,limit);else grabPoint.z=THREE.MathUtils.clamp(grabPoint.z,0,limit);gotWall=true}}
   const along=wall?.along==='x'?grabPoint.x:grabPoint.z;
   const grabOffset=gotWall?{along:item.x+item.w/2-along*100,height:item.y+item.h/2-grabPoint.y*100}:{along:0,height:0};
   dragWall=item.wall||'back';dragAlong=Number(item.x)||0;dragHeight=Number(item.y)||0;
-  dragCandidate={key,g,original,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,wall:item.wall||'back',grabOffset};
+  dragCandidate={key,g,original,partId:hit.object.userData.partId||null,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,wall:item.wall||'back',grabOffset};
   return true;
  };
  const setDragFeedback=(g,valid)=>{g?.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(!m?.emissive)return;m.userData=m.userData||{};if(valid===null){if(m.userData.hwDragEmissive!==undefined){m.emissive.setHex(m.userData.hwDragEmissive);delete m.userData.hwDragEmissive}m.emissiveIntensity=m.userData.hwDragIntensity??0;delete m.userData.hwDragIntensity;return}if(m.userData.hwDragEmissive===undefined){m.userData.hwDragEmissive=m.emissive.getHex();m.userData.hwDragIntensity=m.emissiveIntensity||0}m.emissive.set(valid?'#174b2a':'#6d1b18');m.emissiveIntensity=valid ? 0.22 : 0.3})})};
@@ -3640,7 +3640,7 @@ function mount(root){
  const finishUnitDrag=(e,cancelled=false)=>{
   flushUnitDragMove(e);
   window.hwRoom3dDragDebug.finish={id:e.pointerId,cancelled,mode:touchMode,candidate:!!dragCandidate,dragging:!!dragging,validMove:!!dragging?.validMove};
-  if(dragCandidate&&e.pointerId===dragCandidate.pointerId){dragCandidate=null;return}
+  if(dragCandidate&&e.pointerId===dragCandidate.pointerId){const picked=dragCandidate;dragCandidate=null;if(picked.partId){const m=String(picked.key).match(/^(\d+):/),index=m?Number(m[1]):-1,owner=index>=0?S.u[index]:null;window.__hwRoomSelectedPart={key:picked.key,partId:picked.partId};if(owner){S.sel=index;window.hwSelectDesignPart?.(owner,picked.partId)}r()}return}
   if(!dragging||e.pointerId!==dragging.pointerId)return;
   const d=dragging;dragging=null;setDragFeedback(d.g,null);
   window.hwRoom3dDragDebug.lastFinish={cancelled,validMove:d.validMove,key:d.key,wall:dragWall,x:dragAlong,y:dragHeight};
@@ -4336,6 +4336,19 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  .hw3d-real:has(.hw-room-panel)>.hw-room-panel{max-height:none!important}
  .hw3d-real .hw-room-panel .hw-room-unit-list{max-height:260px!important}
 }
+</style>
+
+<style id="HW_ROOM_UI_AND_PART_SELECTION_REPAIR_V1">
+/* Restore the compact single add-unit control above the room preview. */
+.hw-room-preview-tools{justify-content:flex-start!important;top:8px!important;inset-inline-start:8px!important;inset-inline-end:auto!important}
+.hw-room-preview-tools .hw-room-add-unit-top{min-height:34px!important;padding:6px 10px!important;border-radius:8px!important;font-size:11px!important;font-weight:700!important;box-shadow:0 1px 4px #00000012!important}
+.hw-room-preview-tools .hw-room-back-preview{min-height:32px!important;padding:5px 9px!important;font-size:10px!important}
+.hw3d-real:has(.hw-room-panel)>.hw-room-panel .hw3d-edit-panel{margin-top:10px;padding:11px;border:1px solid #d9c69f;border-radius:10px;background:#fffdf7;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hw3d-real:has(.hw-room-panel)>.hw-room-panel .hw3d-edit-panel>b{grid-column:1/-1;color:#60461f;font-size:12px}
+.hw3d-real:has(.hw-room-panel)>.hw-room-panel .hw3d-edit-panel label{display:flex;flex-direction:column;gap:4px;font-size:10px;color:#77654a}
+.hw3d-real:has(.hw-room-panel)>.hw-room-panel .hw3d-edit-panel input{width:100%;min-width:0;min-height:36px;padding:6px;border:1px solid #ded4c4;border-radius:7px;background:#fff}
+.hw3d-real:has(.hw-room-panel)>.hw-room-panel .hw3d-edit-panel button{grid-column:1/-1;min-height:36px;border:0;border-radius:8px;background:#31583c;color:#fff;font-weight:700}
+@media(max-width:520px){.hw3d-real:has(.hw-room-panel)>.hw-room-panel .hw3d-edit-panel{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px}.hw3d-real:has(.hw-room-panel)>.hw-room-panel .hw3d-edit-panel input{font-size:12px}}
 </style>
 </body>
 </html>

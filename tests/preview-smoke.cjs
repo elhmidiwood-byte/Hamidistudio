@@ -573,6 +573,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('#nv button').filter({hasText:'التصميم'}).click();
     await page.waitForSelector('#pv [data-room-scene]');
     await page.waitForFunction(()=>{const fallback=document.querySelector('#pv [data-room-svg-fallback]');return !!fallback&&fallback.hidden&&!!document.querySelector('#pv [data-room-canvas] canvas')},{timeout:15000});
+
+
     const fallbackAudit=await page.evaluate(()=>({sceneCount:document.querySelectorAll('#pv [data-room-scene]').length,fallbackCount:document.querySelectorAll('#pv [data-room-svg-fallback]').length,fallbacks:[...document.querySelectorAll('#pv [data-room-svg-fallback]')].map(el=>({hidden:el.hidden,display:getComputedStyle(el).display,visible:!!(el.getClientRects().length)})),roomCanvasCount:document.querySelectorAll('#pv [data-room-canvas] canvas').length}));
     if(fallbackAudit.fallbackCount!==1||fallbackAudit.fallbacks.some(x=>x.visible))throw new Error('SVG fallback must be retained but hidden after the interactive 3D canvas mounts: '+JSON.stringify(fallbackAudit));
     const roomHead=await page.locator('.hw3d-real-head').innerText();
@@ -2431,7 +2433,48 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForFunction(()=>S.room?.uiStep==='edit'&&!!document.querySelector('#pv .hw-room-panel .hw-rflow-dims'));
     console.log('ROOM_UNIT_WIZARD_MOBILE_LAYOUT '+JSON.stringify({...wizardMobile,categoryToShapes:true,backdropCloseAfterInteraction:true,oneAddButton:true,unitNameSelects:true,editPencilOpensEditor:true}));
 
-    if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
+    // Keep the shelf-picking fixture last so it cannot disturb the earlier room drag/touch tests.
+    await page.locator('#nv button').filter({hasText:'التصميم'}).click();
+    await page.waitForSelector('#pv [data-room-scene]');
+    await page.waitForFunction(()=>!!document.querySelector('#pv [data-room-canvas] canvas'),{timeout:15000});
+    // Use a deterministic wardrobe fixture with three shelves for direct 3D picking.
+    await page.evaluate(()=>{
+      const unit=nu('دولاب 3 ضلف',TPL['دولاب 3 ضلف']);
+      S.u=[unit];S.sel=0;S.tab='u';
+      S.room={W:400,L:300,H:270,p:{},openings:[],hwOpeningsInitialized:true,view:true,uiStep:'room'};
+      rmInit();sv();r();requestAnimationFrame(()=>window.hwRoom3dMount?.(document.querySelector('#pv [data-room-scene]')));
+    });
+    await page.waitForFunction(()=>!!document.querySelector('#pv [data-room-canvas] canvas'),{timeout:15000});
+    // Room 3D shelf selection must reach the existing parametric dimension editor.
+    const roomShelfTarget=await page.evaluate(()=>{
+      const state=window.hwRoom3dState?.(),canvas=document.querySelector('#pv [data-room-canvas] canvas');
+      if(!state||!canvas)return {error:'room canvas/state unavailable'};
+      const shelfParts=[];
+      for(const item of state.items||[]){
+        const m=String(item.key).match(/^(\d+):/),owner=m?S.u[Number(m[1])]:null;
+        if(!owner)continue;
+        const model=window.hwGetDesignModel?.(owner);
+        for(const part of model?.parts||[])if(part.kind==='shelf'||String(part.label||'').startsWith('رف'))shelfParts.push({key:item.key,id:part.id,label:part.label});
+      }
+      if(!shelfParts.length)return {error:'no shelf parts in current room unit',items:state.items?.map(x=>x.key)};
+      const rect=canvas.getBoundingClientRect();let target=null;
+      for(let y=rect.top+8;y<rect.bottom-8&&!target;y+=5){
+        for(let x=rect.left+8;x<rect.right-8&&!target;x+=5){
+          const hits=window.hwRoom3dPointerAudit?.(x,y)||[];
+          const hit=hits.find(h=>shelfParts.some(p=>p.key===h.key&&p.id===h.partId));
+          if(hit)target={x,y,hit};
+        }
+      }
+      return target?{...target,shelfParts,button:document.querySelector('#pv .hw-room-add-unit-top')?{height:document.querySelector('#pv .hw-room-add-unit-top').getBoundingClientRect().height}:null}: {error:'no visible shelf surface could be picked',shelfParts,rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height}};
+    });
+    if(roomShelfTarget.error)throw new Error('Room shelf selection target failed: '+JSON.stringify(roomShelfTarget));
+    if(roomShelfTarget.button&&roomShelfTarget.button.height>38)throw new Error('Add Unit button grew beyond the compact room toolbar size: '+JSON.stringify(roomShelfTarget.button));
+    await page.mouse.click(roomShelfTarget.x,roomShelfTarget.y);
+    await page.waitForFunction(({key,partId})=>window.__hwRoomSelectedPart?.key===key&&window.__hwRoomSelectedPart?.partId===partId&&!!document.querySelector('#pv .hw3d-edit-panel'),roomShelfTarget.hit);
+    const roomShelfSelectionAudit=await page.evaluate(()=>({selected:window.__hwRoomSelectedPart,editor:!!document.querySelector('#pv .hw3d-edit-panel'),fields:[...document.querySelectorAll('#pv .hw3d-edit-panel [data-hw-dim]')].map(x=>x.dataset.hwDim)}));
+    if(!roomShelfSelectionAudit.editor||!['width','height','depth'].every(k=>roomShelfSelectionAudit.fields.includes(k)))
+      throw new Error('Selecting a shelf in the 3D room must expose its width, height and depth editor: '+JSON.stringify(roomShelfSelectionAudit));
+    console.log('ROOM_3D_SHELF_SELECTION_AUDIT '+JSON.stringify({selected:roomShelfSelectionAudit.selected,fields:roomShelfSelectionAudit.fields,button:roomShelfTarget.button}));    if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,automaticCuttingRefresh:true,finishPaletteAllTabs:true,previewOnlyOnUnits:true,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
     await browser.close();
