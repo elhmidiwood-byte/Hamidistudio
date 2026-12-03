@@ -448,6 +448,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
     const doorsHidden=await doorCount();
     await page.evaluate(()=>rmOpenLibrary());await page.waitForTimeout(80);
+    /* Close the still-open Shahin helper before interacting with the wizard; its panel legitimately overlays the page. */
+    await page.locator('#shahin-preview-panel .sh-close').evaluate(el=>el.click());
     await page.locator('.hw-wizard-category').first().click();
     await page.waitForTimeout(120);
     if(await doorCount()!==0) throw new Error('Doors reappeared in the 3D preview after rerender while hidden');
