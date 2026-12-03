@@ -1166,6 +1166,13 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>{const name='وحدة أرضية ضلفتين';S.u=[nu(name,{...TPL[name],q:1})];S.sel=0;S.tab='u';sv();r()});
     const addToggleStyle=await page.locator('[data-hw-add-toggle]').evaluate(el=>({height:el.getBoundingClientRect().height,fontSize:getComputedStyle(el).fontSize}));
     if(addToggleStyle.height>36||parseFloat(addToggleStyle.fontSize)>12)throw new Error('Additions toggle should be compact: '+JSON.stringify(addToggleStyle));
+    const additionsPlacement=await page.evaluate(()=>{
+      const stage=document.querySelector('#pv .hw3d-real-stage'),menu=document.querySelector('#pv .hw3d-real>.hw3d-additions');
+      return {stageFound:!!stage,menuFound:!!menu,stageBeforeMenu:!!stage&&!!menu&&!!(stage.compareDocumentPosition(menu)&Node.DOCUMENT_POSITION_FOLLOWING),
+        samePreview:!!stage&&!!menu&&stage.parentElement===menu.parentElement,menuOutsideStage:!!stage&&!!menu&&!stage.contains(menu)};
+    });
+    if(!additionsPlacement.stageFound||!additionsPlacement.menuFound||!additionsPlacement.stageBeforeMenu||!additionsPlacement.samePreview||!additionsPlacement.menuOutsideStage)
+      throw new Error('3D structural-edit actions must sit in a dedicated row below the unit preview: '+JSON.stringify(additionsPlacement));
     const previewToggleStyle=await page.locator('[data-hw-room-toggle]').evaluate(el=>({height:el.getBoundingClientRect().height,fontSize:getComputedStyle(el).fontSize}));
     if(previewToggleStyle.height>34||parseFloat(previewToggleStyle.fontSize)>11)throw new Error('Room preview toggle should remain compact and legible: '+JSON.stringify(previewToggleStyle));
     await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
