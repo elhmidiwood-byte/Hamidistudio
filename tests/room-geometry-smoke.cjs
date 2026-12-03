@@ -63,32 +63,6 @@ const assert = require('node:assert/strict');
         floorGridAudit.push(audit?{x,z,rot,floor:audit.floor,withinRoom:audit.withinRoom,minY:audit.minY,floorOffset:audit.floorOffset}:{x,z,rot,error:'missing rendered bed'});
       }
     }
-    // Full wall grid: 3 horizontal positions x 3 heights on each of four walls.
-    const placementGridAudit=[];
-    for(const wall of ['back','front','left','right']){
-      for(const along of [60,250,440])for(const height of [0,80,190]){
-        const unit=nu(name,TPL[name]);unit.w=100;unit.h=210;unit.d=60;unit.q=1;
-        S.u=[unit];S.sel=0;S.room={W:600,L:600,H:400,p:{}};rmSel='0:0';rmInit();
-        const allowed=rmCanPlace('0:0',wall,along,height,0);
-        if(!allowed){placementGridAudit.push({wall,along,height,allowed:false});continue;}
-        window.hwRoom3dMove('0:0',wall,along,height,0);
-        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-        const audit=window.hwRoom3dAudit?.().find(x=>x.key==='0:0');
-        placementGridAudit.push(audit?{wall,along,height,allowed:true,actualWall:audit.wall,withinRoom:audit.withinRoom,minY:audit.minY,wallClearance:audit.wallClearance,alongOffset:audit.alongOffset}:{wall,along,height,allowed:true,error:'missing rendered unit'});
-      }
-    }
-    // Floor grid for a bed, including all quarter-turn orientations.
-    const floorGridAudit=[];
-    const bedGridEntry=Object.entries(TPL).find(([,template])=>template?.ty==='bed');
-    if(bedGridEntry){
-      for(const x of [60,250,440])for(const z of [60,250,440])for(const rot of [0,90,180,270]){
-        const bed=nu(bedGridEntry[0],bedGridEntry[1]);bed.q=1;S.u=[bed];S.sel=0;
-        S.room={W:600,L:600,H:400,p:{'0:0':{wall:'floor',x,z,rot}}};rmSel='0:0';rmInit();S.room.view=true;
-        window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,30));
-        const audit=window.hwRoom3dAudit?.().find(x=>x.key==='0:0');
-        floorGridAudit.push(audit?{x,z,rot,floor:audit.floor,withinRoom:audit.withinRoom,minY:audit.minY,floorOffset:audit.floorOffset}:{x,z,rot,error:'missing rendered bed'});
-      }
-    }
     // Placement, collision and rendering must use the same canonical dimensions as the design model.
     const physicalDimensionAudit=[];
     for(const [templateName,template] of Object.entries(TPL)){
