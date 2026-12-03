@@ -3417,7 +3417,7 @@ function mount(root){
    const geometryDepth=item.geometryDepth||item.d;
    mesh.position.set((part.x+part.width/2-(item.centerX||0))/100,(part.y+part.height/2)/100,(geometryDepth/2-(part.z+part.depth/2)-(item.centerZ||0))/100);
    mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={key:item.key,partId:part.id,kind:part.kind||''};if(window.__hwRoomSelectedPart?.key===item.key&&window.__hwRoomSelectedPart?.partId===part.id&&faceMat?.emissive){faceMat.emissive.set('#d49a2f');faceMat.emissiveIntensity=.28}g.add(mesh);
-   const outline=new THREE.LineSegments(new THREE.EdgesGeometry(geo,18),new THREE.LineBasicMaterial({color:'#4b3825',transparent:true,opacity:.2}));outline.position.copy(mesh.position);outline.userData={kind:'board-outline'};g.add(outline);
+   const outline=new THREE.LineSegments(new THREE.EdgesGeometry(geo,18),new THREE.LineBasicMaterial({color:'#4b3825',transparent:true,opacity:.2}));outline.position.copy(mesh.position);outline.userData={kind:'board-outline'};outline.raycast=()=>{};g.add(outline);
    // Give horizontal shelves a clearly readable finished front edge in the perspective room view.
    if(part.kind==='shelf'){
     const edgeDepth=.018,edge=new THREE.Mesh(new THREE.BoxGeometry(w,Math.max(.006,h),edgeDepth),shelfEdgeMat);
