@@ -573,6 +573,14 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('#nv button').filter({hasText:'التصميم'}).click();
     await page.waitForSelector('#pv [data-room-scene]');
     await page.waitForFunction(()=>{const fallback=document.querySelector('#pv [data-room-svg-fallback]');return !!fallback&&fallback.hidden&&!!document.querySelector('#pv [data-room-canvas] canvas')},{timeout:15000});
+    // Use a deterministic wardrobe fixture with three shelves for direct 3D picking.
+    await page.evaluate(()=>{
+      const unit=nu('دولاب 3 ضلف',TPL['دولاب 3 ضلف']);
+      S.u=[unit];S.sel=0;S.tab='u';
+      S.room={W:400,L:300,H:270,p:{},openings:[],hwOpeningsInitialized:true,view:true,uiStep:'room'};
+      rmInit();sv();r();
+    });
+    await page.waitForFunction(()=>!!document.querySelector('#pv [data-room-canvas] canvas'));
     // Room 3D shelf selection must reach the existing parametric dimension editor.
     const roomShelfTarget=await page.evaluate(()=>{
       const state=window.hwRoom3dState?.(),canvas=document.querySelector('#pv [data-room-canvas] canvas');
