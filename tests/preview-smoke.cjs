@@ -1569,7 +1569,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         S.cutManual=[{width:111,height:50,qty:1}];
         const result=cutBuildResults()[0]?.result;if(!result)return {error:'No visual audit result'};
         const svg=sheetSvg(result.s[0],0,result);
-        return {pieceCount:result.s[0].pl.length,hasBoardDimensions:svg.includes(' سم — الصافي'),hasReusableOffcut:svg.includes('fill=\"#eee5d6\"'),hasSmallOffcut:svg.includes('fill=\"#ffe3ad\"'),hasPieceDimensions:svg.includes('111')&&svg.includes('50')};
+        const paletteSvg=sheetSvg({pl:result.s[0].pl,f:[{x:0,y:0,w:20,h:20},{x:20,y:20,w:5,h:5}]},0,result);
+        return {pieceCount:result.s[0].pl.length,hasBoardDimensions:svg.includes(' سم — الصافي'),hasReusableOffcut:paletteSvg.includes('fill=\"#eee5d6\"'),hasSmallOffcut:paletteSvg.includes('fill=\"#ffe3ad\"'),hasPieceDimensions:svg.includes('111')&&svg.includes('50')};
       }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.p.kerf=saved.kerf;S.p.trim=saved.trim;S.p.first=saved.first;S.cutManual=saved.manual}
     });
     if(offcutVisualAudit.error||offcutVisualAudit.pieceCount!==1||!offcutVisualAudit.hasBoardDimensions||!offcutVisualAudit.hasReusableOffcut||!offcutVisualAudit.hasSmallOffcut||!offcutVisualAudit.hasPieceDimensions)
