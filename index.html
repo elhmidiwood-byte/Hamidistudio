@@ -3403,7 +3403,7 @@ function mount(root){
    map.offset.set((part.x+geometryWidth/2)/span,part.y/span);map.needsUpdate=true;
    return new THREE.MeshStandardMaterial({map,roughness:.68,metalness:0});
   };
-  const handleMat=mat('#514438',.42),glassMat=new THREE.MeshStandardMaterial({color:'#b8d9e6',roughness:.22,metalness:.04,transparent:true,opacity:.82});
+  const handleMat=mat('#514438',.42),shelfEdgeMat=mat(colors[1]||'#735034',.72),glassMat=new THREE.MeshStandardMaterial({color:'#b8d9e6',roughness:.22,metalness:.04,transparent:true,opacity:.82});
   (item.parts||[]).forEach(part=>{
    const w=part.width/100,h=part.height/100,d=part.depth/100;if(w<=0||h<=0||d<=0)return;
    const isGlass=part.kind==='glass',faceMat=isGlass?glassMat:makeFrontMat(part);
@@ -3412,6 +3412,12 @@ function mount(root){
    const geometryDepth=item.geometryDepth||item.d;
    mesh.position.set((part.x+part.width/2-(item.centerX||0))/100,(part.y+part.height/2)/100,(geometryDepth/2-(part.z+part.depth/2)-(item.centerZ||0))/100);
    mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={key:item.key,partId:part.id};g.add(mesh);
+   // Give horizontal shelves a clearly readable finished front edge in the perspective room view.
+   if(part.kind==='shelf'){
+    const edgeDepth=.012,edge=new THREE.Mesh(new THREE.BoxGeometry(w,Math.max(.004,h),edgeDepth),shelfEdgeMat);
+    edge.position.set(mesh.position.x,mesh.position.y,mesh.position.z+d/2+edgeDepth/2);
+    edge.castShadow=true;edge.receiveShadow=true;edge.userData={key:item.key,partId:part.id,kind:'shelf-edge'};g.add(edge);
+   }
    const mode=part.handle||'normal';
    if((part.kind==='door'||part.kind==='drawer')&&mode!=='none'){
     const vertical=part.kind==='door',hw=vertical?.014:Math.min(w*.22,.09),hh=vertical?Math.min(h*.2,.09):.014;
