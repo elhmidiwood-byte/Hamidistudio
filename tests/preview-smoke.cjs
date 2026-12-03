@@ -487,6 +487,31 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForTimeout(100);
     const cameraAfter=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.distance||0);
     if(!(cameraBefore>0&&cameraAfter<cameraBefore))throw new Error('Room zoom-in control did not move the 3D camera closer: '+JSON.stringify({cameraBefore,cameraAfter}));
+    // Verify the actual one-finger/mouse orbit path, not only the zoom buttons.
+    const canvas=page.locator('#pv [data-room-canvas] canvas');
+    const bounds=await canvas.boundingBox();
+    if(!bounds)throw new Error('Room canvas has no measurable bounds for orbit regression');
+    const orbitBefore=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.camera||null);
+    const orbitX=bounds.x+bounds.width*.13,orbitY=bounds.y+bounds.height*.18;
+    await page.mouse.move(orbitX,orbitY);
+    await page.mouse.down();
+    await page.mouse.move(orbitX+Math.max(45,bounds.width*.12),orbitY+Math.max(18,bounds.height*.06),{steps:5});
+    await page.mouse.up();
+    await page.waitForTimeout(180);
+    const orbitAfter=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.camera||null);
+    if(!orbitBefore||!orbitAfter||Math.hypot(...orbitAfter.map((v,i)=>v-orbitBefore[i]))<.015)
+      throw new Error('Dragging empty room canvas must orbit the camera: '+JSON.stringify({orbitBefore,orbitAfter}));
+    // A cancelled touch must release the gesture state and re-enable camera controls.
+    const cancelAudit=await page.evaluate(()=>{
+      const canvas=document.querySelector('#pv [data-room-canvas] canvas');
+      const r=canvas.getBoundingClientRect(),x=r.left+r.width*.13,y=r.top+r.height*.18;
+      const send=(type)=>canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:91,pointerType:'touch',isPrimary:true,button:0,clientX:x,clientY:y}));
+      send('pointerdown');send('pointercancel');
+      const a=window.hwRoom3dGestureAudit?.();
+      return a?{activeTouches:a.activeTouches,controlsEnabled:a.controlsEnabled,touchMode:a.touchMode}:null;
+    });
+    if(!cancelAudit||cancelAudit.activeTouches!==0||!cancelAudit.controlsEnabled||cancelAudit.touchMode)
+      throw new Error('Cancelled touch must release pointers and restore room controls: '+JSON.stringify(cancelAudit));
     await page.locator('[data-room-control="home"]').click();
     if(await page.locator('#pv [data-room-scene]').count()!==1)throw new Error('Unified design workspace must retain one room scene');
     try{await page.waitForSelector('#pv [data-room-canvas] canvas',{timeout:15000})}catch(e){throw new Error('3D room canvas did not mount. Browser errors: '+JSON.stringify(errors)+'; module state: '+JSON.stringify(await page.evaluate(()=>({THREE:typeof THREE,scene:!!document.querySelector('#pv [data-room-canvas] canvas'),fallback:document.querySelector('#pv [data-room-svg-fallback]')?.hidden}))))}
