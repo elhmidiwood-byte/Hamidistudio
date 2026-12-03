@@ -52,6 +52,7 @@ assert(appSource.includes('HW_PWA_UPDATE_V12') && appSource.includes('addEventLi
 assert(appManifest.start_url === './?app_version=25', 'Installed app start URL must be versioned to refresh its launch entry');
 assert(appSource.includes('HW_NEUTRALIZE_REMAINING_GREEN_V1') && appSource.includes('.ok{color:#8a6a16!important}') && appSource.includes('background:#c9a227!important'), 'Workspace success and Shahin online accents must use the neutral palette instead of green');
 assert(appSource.includes('visibilitychange') && appSource.includes('addEventListener(\'focus\',checkForUpdate)'), 'PWA must recheck for updates when the app returns to the foreground');
+assert(appSource.includes("const knownType=!u.ty||u.ty==='free'||!!u.tree||!!TY[u.ty]||!!GX[u.ty];if(!knownType)return;"), 'Room placement must ignore corrupted or unsupported saved unit types rather than rendering invalid geometry');
 assert(appSource.includes('data-room-svg-fallback') && appSource.includes('roomFallback.hidden=true'), 'Room preview must retain its SVG fallback when Three.js or WebGL is unavailable');
 assert(appSource.includes('controls.enablePan=true') && appSource.includes('THREE.TOUCH.DOLLY_PAN'), 'Room two-finger pan/zoom controls are missing');
 assert(appSource.includes('HW_ROOM_WORKSPACE_EXPANSION_V1') && appSource.includes('grid-column:1/-1') && appSource.includes('height:clamp(620px,78vh,960px)'), 'Desktop room workspace must expand across the available layout and use a larger viewport');
