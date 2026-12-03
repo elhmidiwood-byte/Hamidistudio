@@ -29,7 +29,14 @@ const assert = require('node:assert/strict');
       const normalized=window.hwNormalizeRoomOpening?.(R.openings[0],R);
       const zeroSill=window.hwNormalizeRoomOpening?.({...R.openings[0],sill:0},R);
       const nullSill=window.hwNormalizeRoomOpening?.({...R.openings[0],sill:null},R);
-      openingAudit[wall]={aboveSill:rmOpeningBlocks(wall,local,0,80,80,R),throughWindow:rmOpeningBlocks(wall,local,80,80,80,R),atSillZero:rmOpeningBlocks(wall,local,0,80,80,{...R,openings:[{...R.openings[0],sill:0}]}),normalized,zeroSillBottom:zeroSill?.bottom,nullSillBottom:nullSill?.bottom};
+      const savedRoom=S.room,savedUnits=S.u,savedSelection=S.sel;
+      const probe=nu(name,TPL[name]);probe.w=80;probe.h=80;probe.d=50;probe.q=1;S.u=[probe];S.sel=0;
+      S.room={...R,p:{},openings:[R.openings[0]]};rmInit();
+      const canPlaceAboveSill=rmCanPlace('0:0',wall,local,0,0),canPlaceThroughWindow=rmCanPlace('0:0',wall,local,80,0);
+      S.room.openings=[{...R.openings[0],sill:0}];rmInit();
+      const canPlaceAtZeroSill=rmCanPlace('0:0',wall,local,0,0);
+      S.room=savedRoom;S.u=savedUnits;S.sel=savedSelection;rmInit();
+      openingAudit[wall]={aboveSill:rmOpeningBlocks(wall,local,0,80,80,R),throughWindow:rmOpeningBlocks(wall,local,80,80,80,R),atSillZero:rmOpeningBlocks(wall,local,0,80,80,{...R,openings:[{...R.openings[0],sill:0}]}),canPlaceAboveSill,canPlaceThroughWindow,canPlaceAtZeroSill,normalized,zeroSillBottom:zeroSill?.bottom,nullSillBottom:nullSill?.bottom};
     }
 
     // Keep one valid cabinet to audit actual Three.js geometry.
@@ -110,7 +117,7 @@ const assert = require('node:assert/strict');
   assert.equal(result.cornerCollision,false,'Perpendicular wall units must not collide at the corner');
   assert.equal(result.clearWall,true,'A non-overlapping unit on another wall must remain placeable');
   assert.equal(result.doorOpeningCount,1,'Room door opening must remain part of the room geometry');
-  assert.ok(Object.values(result.openingAudit).every(v=>v.aboveSill===false&&v.throughWindow===true&&v.atSillZero===true),'Furniture collision checks must match window holes on all four walls, including a zero-height sill: '+JSON.stringify(result.openingAudit));
+  assert.ok(Object.values(result.openingAudit).every(v=>v.aboveSill===false&&v.throughWindow===true&&v.atSillZero===true&&v.canPlaceAboveSill===true&&v.canPlaceThroughWindow===false&&v.canPlaceAtZeroSill===false),'Furniture placement must reject window overlap and allow clear wall space on all four walls, including zero-height sills: '+JSON.stringify(result.openingAudit));
   assert.ok(Object.values(result.openingAudit).every(v=>v.normalized&&v.normalized.width===120&&v.normalized.height===110&&v.zeroSillBottom===0&&v.nullSillBottom===90),'3D wall openings and collision checks must share the same dimensions, including explicit zero sill and null defaults: '+JSON.stringify(result.openingAudit));
   assert.ok(result.openingAudit&&Object.keys(result.openingAudit).length===4,'Window collision audit must cover all four walls');
 
