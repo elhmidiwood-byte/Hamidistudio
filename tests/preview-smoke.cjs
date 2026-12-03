@@ -2440,6 +2440,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     // Use a deterministic wardrobe fixture with three shelves for direct 3D picking.
     await page.evaluate(()=>{
       const unit=nu('دولاب 3 ضلف',TPL['دولاب 3 ضلف']);
+      const initialModel=window.hwGetDesignModel?.(unit),initialZone=initialModel?.zones?.[0];
+      if(!initialZone)throw new Error('shelf fixture has no interior compartment');
+      unit.hw3dAdds=[{id:'custom-shelf-test',zone:initialZone.id,type:'shelf',heightFromBottom:Math.min(20,initialZone.h-initialModel.geometry.t)}];
       S.u=[unit];S.sel=0;S.tab='u';
       S.room={W:400,L:300,H:270,p:{},openings:[],hwOpeningsInitialized:true,view:true,uiStep:'room'};
       rmInit();sv();r();requestAnimationFrame(()=>window.hwRoom3dMount?.(document.querySelector('#pv [data-room-scene]')));
@@ -2454,7 +2457,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         const m=String(item.key).match(/^(\d+):/),owner=m?S.u[Number(m[1])]:null;
         if(!owner)continue;
         const model=window.hwGetDesignModel?.(owner);
-        for(const part of model?.parts||[])if(part.kind==='shelf'||String(part.label||'').startsWith('رف'))shelfParts.push({key:item.key,id:part.id,label:part.label});
+        for(const part of model?.parts||[])if(part.id==='hwadd-custom-shelf-test')shelfParts.push({key:item.key,id:part.id,label:part.label});
       }
       if(!shelfParts.length)return {error:'no shelf parts in current room unit',items:state.items?.map(x=>x.key)};
       const rect=canvas.getBoundingClientRect();let target=null;
@@ -2471,8 +2474,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(roomShelfTarget.button&&(roomShelfTarget.button.height>34||roomShelfTarget.button.width>150||roomShelfTarget.button.count!==1))throw new Error('Add Unit control must remain a single compact button: '+JSON.stringify(roomShelfTarget.button));
     await page.mouse.click(roomShelfTarget.x,roomShelfTarget.y);
     await page.waitForFunction(({key,partId})=>window.__hwRoomSelectedPart?.key===key&&window.__hwRoomSelectedPart?.partId===partId&&!!document.querySelector('#pv .hw3d-edit-panel'),roomShelfTarget.hit);
-    const roomShelfSelectionAudit=await page.evaluate(()=>({selected:window.__hwRoomSelectedPart,editor:!!document.querySelector('#pv .hw3d-edit-panel'),fields:[...document.querySelectorAll('#pv .hw3d-edit-panel [data-hw-dim]')].map(x=>x.dataset.hwDim)}));
-    if(!roomShelfSelectionAudit.editor||!['width','height','depth'].every(k=>roomShelfSelectionAudit.fields.includes(k)))
+    const roomShelfSelectionAudit=await page.evaluate(()=>({selected:window.__hwRoomSelectedPart,editor:!!document.querySelector('#pv .hw3d-edit-panel'),fields:[...document.querySelectorAll('#pv .hw3d-edit-panel [data-hw-dim]')].map(x=>x.dataset.hwDim),shelfHeightField:!!document.querySelector('#pv .hw3d-edit-panel [data-hw-shelf-height]')}));
+    if(!roomShelfSelectionAudit.editor||!['width','height','depth'].every(k=>roomShelfSelectionAudit.fields.includes(k))||!roomShelfSelectionAudit.shelfHeightField)
       throw new Error('Selecting a shelf in the 3D room must expose its width, height and depth editor: '+JSON.stringify(roomShelfSelectionAudit));
     console.log('ROOM_3D_SHELF_SELECTION_AUDIT '+JSON.stringify({selected:roomShelfSelectionAudit.selected,fields:roomShelfSelectionAudit.fields,button:roomShelfTarget.button}));
     const shelfHeightPlacementAudit=await page.evaluate(()=>{const unit=S.u[0],model=window.hwGetDesignModel?.(unit),zone=model?.zones?.[0];if(!unit||!model||!zone)return {error:'standard unit compartment unavailable'};const rise=Math.min(35,Math.max(1,zone.h-model.geometry.t));unit.hw3dAdds=[{id:'height-audit',zone:zone.id,type:'shelf',heightFromBottom:rise}];const updated=window.hwGetDesignModel(unit),shelf=updated.parts.find(p=>p.id==='hwadd-height-audit');return {zone:zone.id,zoneBottom:zone.y,heightFromBottom:rise,actualY:shelf?.y,expectedY:zone.y+rise,partFound:!!shelf};});
