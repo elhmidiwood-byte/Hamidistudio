@@ -2449,7 +2449,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const unit=nu('دولاب 3 ضلف',TPL['دولاب 3 ضلف']);
       const initialModel=window.hwGetDesignModel?.(unit),initialZone=initialModel?.zones?.[0];
       if(!initialZone)throw new Error('shelf fixture has no interior compartment');
-      unit.hw3dAdds=[{id:'custom-shelf-test',zone:initialZone.id,type:'shelf',heightFromBottom:Math.min(20,initialZone.h-initialModel.geometry.t)}];
+      unit.hw3dAdds=[{id:'995',zone:initialZone.id,type:'shelf',heightFromBottom:Math.min(20,initialZone.h-initialModel.geometry.t)}];
       S.u=[unit];S.sel=0;S.tab='u';
       S.room={W:400,L:300,H:270,p:{},openings:[],hwOpeningsInitialized:true,view:true,uiStep:'room'};
       rmInit();sv();r();requestAnimationFrame(()=>window.hwRoom3dMount?.(document.querySelector('#pv [data-room-scene]')));
@@ -2464,7 +2464,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         const m=String(item.key).match(/^(\d+):/),owner=m?S.u[Number(m[1])]:null;
         if(!owner)continue;
         const model=window.hwGetDesignModel?.(owner);
-        for(const part of model?.parts||[])if(part.id==='hwadd-custom-shelf-test')shelfParts.push({key:item.key,id:part.id,label:part.label});
+        for(const part of model?.parts||[])if(part.id==='hwadd-995')shelfParts.push({key:item.key,id:part.id,label:part.label});
       }
       if(!shelfParts.length)return {error:'no shelf parts in current room unit',items:state.items?.map(x=>x.key)};
       const rect=canvas.getBoundingClientRect();let target=null;
