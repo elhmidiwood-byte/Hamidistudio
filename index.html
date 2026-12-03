@@ -3297,7 +3297,7 @@ window.__shahinGetAppContext=appContext;window.__shahinWidgetReady=true;
 <script id="HW_UPDATE_ANNOUNCEMENT_V2">
 /* Non-blocking update notice disabled to prevent startup overlay on mobile. */
 </script>
-<script id="HW_PWA_UPDATE_V11">
+<script id="HW_PWA_UPDATE_V12">
 (()=>{
  if(!('serviceWorker' in navigator))return;
  const hadControllerAtStartup=!!navigator.serviceWorker.controller;
@@ -3323,7 +3323,10 @@ window.__shahinGetAppContext=appContext;window.__shahinWidgetReady=true;
     });
    });
    activateWaiting();
-   await registration.update();
+   const checkForUpdate=()=>registration.update().then(activateWaiting).catch(error=>console.warn('Hammidi Studio update check failed:',error));
+   await checkForUpdate();
+   window.addEventListener('focus',checkForUpdate);
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForUpdate()});
    activateWaiting();
   }catch(error){console.warn('Hammidi Studio update check failed:',error)}
  });
@@ -4988,4 +4991,10 @@ th{background:#f0f3ef!important;color:#4a5a4d!important}
 .hw3d-ortho-view [data-hw-model-part].selected{filter:drop-shadow(0 0 2px #292825)!important}
 .hw3d-real-controls button,.hw3d-real-toolbar>button{background:#fff!important;color:#46574a!important;border:1px solid #dfe3dd!important;box-shadow:none!important}
 .hw3d-real-controls button:focus-visible,.hw3d-real-toolbar>button:focus-visible{outline:2px solid #718b75!important;outline-offset:2px}
+</style>
+<style id="HW_NEUTRALIZE_REMAINING_GREEN_V1">
+/* Keep the workspace strictly beige, black and white; WhatsApp retains its brand green. */
+.ok{color:#8a6a16!important}
+#shahin-preview-fab .sh-fab-avatar::after,#shahin-preview-panel .sh-avatar::after{background:#c9a227!important}
+#shahin-preview-fab.sh-sleeping .sh-fab-avatar::after,#shahin-preview-panel.sh-sleeping .sh-avatar::after{background:#b91c1c!important}
 </style>
