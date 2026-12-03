@@ -3417,7 +3417,7 @@ function mount(root){
    if(part.kind==='shelf'){
     const edgeDepth=.018,edge=new THREE.Mesh(new THREE.BoxGeometry(w,Math.max(.006,h),edgeDepth),shelfEdgeMat);
     edge.position.set(mesh.position.x,mesh.position.y,mesh.position.z+d/2+edgeDepth/2);
-    edge.castShadow=true;edge.receiveShadow=true;edge.userData={key:item.key,partId:part.id,kind:'shelf'};g.add(edge);
+    edge.castShadow=true;edge.receiveShadow=true;edge.userData={key:item.key,partId:part.id,kind:'shelf-edge'};g.add(edge);
    }
    const mode=part.handle||'normal';
    if((part.kind==='door'||part.kind==='drawer')&&mode!=='none'){
@@ -3522,7 +3522,7 @@ function mount(root){
  const pickUnit=e=>{
   const hits=pick(e).filter(h=>h.object.userData.key);
   const selected=window.hwRoom3dState?.()?.selected;
-  return hits.find(h=>h.object.userData.kind==='shelf')||hits[0]||null;
+  return hits.find(h=>['shelf','shelf-edge'].includes(h.object.userData.kind))||hits[0]||null;
  };
  const wallPlaneFor=(name,st=state)=>{
   const specs={
