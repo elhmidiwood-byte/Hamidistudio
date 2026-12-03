@@ -4697,7 +4697,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   const R=ensureRoom();
   return '<div class="cd" style="margin-top:12px"><h4>تشطيبات الغرفة</h4><div class="hw-room-finish-presets">'+
    '<label>نموذج الأرضية<select aria-label="نموذج الأرضية" onchange="hwRoomFinishPreset(\'floor\',this.value)"><option value="default">افتراضي</option><option value="grey">سيراميك رمادي</option><option value="sand">بيج رملي</option><option value="marble">رخام فاتح</option><option value="wood">باركيه خشبي</option></select></label>'+
-   '<label>نموذج الحوائط<select aria-label="نموذج الحوائط" onchange="hwRoomFinishPreset(\'wall\',this.value)"><option value="default">افتراضي</option><option value="sand">بيج رملي</option><option value="grey">رمادي هادئ</option><option value="white">أبيض دافئ</option><option value="sage">أخضر باهت</option></select></label></div></div>';
+   '<label>نموذج الحوائط<select aria-label="نموذج الحوائط" onchange="hwRoomFinishPreset(\'wall\',this.value)"><option value="default">افتراضي</option><option value="sand">بيج رملي</option><option value="grey">رمادي هادئ</option><option value="white">أبيض دافئ</option><option value="sage">بيج حجري</option></select></label></div></div>';
  };
  window.hwRoomFinishPreset=function(target,value){
   const R=ensureRoom(),sets={floor:{default:'#eee9df',grey:'#bfc3c3',sand:'#d9cbb7',marble:'#e8e4dc',wood:'#a9825b'},wall:{default:'#f4f0e8',sand:'#d9cbb7',grey:'#c9ccca',white:'#f4f1e9',sage:'#ded3c0'}};
