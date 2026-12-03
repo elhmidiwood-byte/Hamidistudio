@@ -1079,7 +1079,7 @@ function tPrice(){const p=S.p,F=[['cut','تقطيع اللوح'],['edge','متر
 /* ===== غرفة المطبخ ثلاثية الأبعاد داخل معاينة التصميم ===== */
 let rmSel=null,rmCamera=0;
 const RMC=['#d9b46a','#c9a227','#b98c45','#e0c27a','#a9824a','#8a6a16'];
-const rmI=()=>{const out=[];(Array.isArray(S.u)?S.u:[]).forEach((u,i)=>{if(!u||typeof u!=='object'||Array.isArray(u)||u.ty==='door')return;const q=Math.max(1,Math.min(30,Math.round(+u.q||1)));for(let k=0;k<q;k++)out.push({key:i+':'+k,i,u,n:q>1?String(u.n||u.tp||'وحدة')+' '+(k+1):String(u.n||u.tp||'وحدة')})});return out};
+const rmI=()=>{const out=[];(Array.isArray(S.u)?S.u:[]).forEach((u,i)=>{if(!u||typeof u!=='object'||Array.isArray(u)||u.ty==='door')return;const knownType=!u.ty||u.ty==='free'||!!u.tree||!!TY[u.ty]||!!GX[u.ty];if(!knownType)return;const q=Math.max(1,Math.min(30,Math.round(+u.q||1)));for(let k=0;k<q;k++)out.push({key:i+':'+k,i,u,n:q>1?String(u.n||u.tp||'وحدة')+' '+(k+1):String(u.n||u.tp||'وحدة')})});return out};
 const rmClamp=(value,max)=>Math.max(0,Math.min(Math.max(0,max),Number.isFinite(+value)?+value:0));
 function rmWallBox(wall,x,z,w,h,depth,R){
  const d=Math.max(1,+depth||55);
