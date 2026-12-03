@@ -5,6 +5,8 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 assert(appSource.includes('id="HW_NEUTRAL_DESIGN_SYSTEM_V2"'), 'The application must use the restrained beige/black/white design system instead of the green accent treatment');
+assert(appSource.includes('--nv:#292825') && appSource.includes('--gd:#ded6ca') && appSource.includes('nav button.on{background:#ded6ca!important;color:#292825!important}'), 'The app navigation and brand tokens must use black with a beige active state, not green or bright gold');
+assert(appSource.includes('.hw-room-preview-tools .hw-room-add-unit-top,.hw-room-panel .hw-rflow-btn,.hw-room-panel-v3 .hw-rflow-btn.primary'), 'Room primary controls must use the same neutral black styling');
 assert(appSource.includes("n:'بيج رملي'") && appSource.includes("n:'أبيض وأسود'") && appSource.includes("n:'كونتراست أبيض وأسود'"), 'Room and furniture palettes must include beige, white and black combinations');
 assert(appSource.includes("'وحدة مخزن مطبخ طويلة'") && appSource.includes("'سرير دورين'") && appSource.includes("'وحدة تلفزيون حائط كاملة'") && appSource.includes("'كاونتر استقبال بواجهة'"), 'The expanded catalog must cover additional kitchen, bedroom, living-room and retail furniture forms');
 assert(appSource.includes('.hw-room-library-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))!important') && appSource.includes('.hw-room-library-card svg{width:100%!important;height:112px!important'), 'Furniture library cards must use a clearer, responsive visual catalog layout');
