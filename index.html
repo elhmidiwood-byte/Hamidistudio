@@ -550,8 +550,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 </style>
 
 <style id="HW_MOBILE_ROOM_OVERLAY_LAYOUT_V1">
-/* The old auto margin stretched the toolbar's invisible hit area across the stage. */
-#pv .hw-room-preview-tools .hw-room-back-preview{margin-inline-start:0!important;}
+/* Keep the toolbar hit area limited to its visible buttons; never stretch across the stage. */
+#pv .hw-room-preview-tools{inset:8px auto auto 8px!important;width:fit-content!important;max-width:calc(100% - 16px)!important;}
+#pv .hw-room-preview-tools .hw-room-back-preview{margin:0!important;position:static!important;}
 
 /* Keep the add-unit action, camera controls and room dimensions in separate mobile zones. */
 @media(max-width:799px){
