@@ -3363,6 +3363,9 @@ function mount(root){
   valid.forEach(o=>{const hole=new THREE.Path();hole.moveTo(o.along,o.bottom);hole.lineTo(o.along,o.top);hole.lineTo(o.along+o.width,o.top);hole.lineTo(o.along+o.width,o.bottom);hole.closePath();shape.holes.push(hole)});
   const group=new THREE.Group(),geometry=new THREE.ExtrudeGeometry(shape,{depth:.035,bevelEnabled:false,curveSegments:1}),panel=new THREE.Mesh(geometry,m);panel.position.z=-.035;panel.receiveShadow=true;panel.castShadow=true;group.add(panel);
   const addBox=(w,h,d,x,y,z,material)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.005,w),Math.max(.005,h),Math.max(.005,d)),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh)};
+  /* Architectural trim makes the cutaway room read as a finished interior, not four bare planes. */
+  addBox(length,.075,.028,length/2,.0375,.028,frameMat);
+  addBox(length,.038,.025,length/2,roomH-.019,.024,frameMat);
   valid.forEach(o=>{const z=.045,cx=o.along+o.width/2,cy=o.bottom+o.height/2;addBox(.04,o.height,.06,o.along+.02,cy,z,frameMat);addBox(.04,o.height,.06,o.along+o.width-.02,cy,z,frameMat);addBox(o.width,.04,.06,cx,o.top-.02,z,frameMat);if(o.type==='window'){addBox(o.width,.055,.075,cx,o.bottom+.0275,z,frameMat);addBox(o.width-.085,o.height-.085,.012,cx,cy,z+.012,openingGlassMat);addBox(.018,o.height-.1,.026,cx,cy,z+.026,frameMat);addBox(o.width-.08,.018,.026,cx,cy,z+.026,frameMat)}else{addBox(o.width-.085,o.height-.085,.022,cx,cy,z+.012,doorLeafMat);addBox(.018,.075,.026,o.along+o.width*.82,o.bottom+o.height*.52,z+.035,frameMat)}});
   group.position.copy(position);group.rotation.y=yaw;scene.add(group);wallObjects.push(group);return group;
  };
@@ -3395,7 +3398,8 @@ function mount(root){
  const makeUnit=item=>{
   const g=new THREE.Group();g.userData={...item};
   const colors=state.finish?.colors||['#a77b50','#735034','#d0a574'],wood=finishTexture();
-  const sideMat=mat(colors[1]||'#735034',.78),topMat=mat(colors[2]||'#d0a574',.82);
+  const grainMat=(color,rough,width,height)=>{if(!wood)return mat(color,rough);const map=wood.clone();map.wrapS=THREE.RepeatWrapping;map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.025,width/80),Math.max(.025,height/80));map.needsUpdate=true;return new THREE.MeshStandardMaterial({color,map,roughness:rough,metalness:0})};
+  const sideMat=grainMat(colors[1]||'#735034',.78,item.geometryDepth||item.d,item.h),topMat=grainMat(colors[2]||'#d0a574',.82,item.w,item.geometryDepth||item.d);
   const makeFrontMat=part=>{
    if(!wood)return mat(colors[0]||'#a77b50',.72);
    const map=wood.clone(),span=80,geometryWidth=item.geometryWidth||item.w;
@@ -3404,7 +3408,7 @@ function mount(root){
    map.offset.set((part.x+geometryWidth/2)/span,part.y/span);map.needsUpdate=true;
    return new THREE.MeshStandardMaterial({map,roughness:.68,metalness:0});
   };
-  const handleMat=mat('#514438',.42),shelfEdgeMat=mat('#52351f',.58),glassMat=new THREE.MeshStandardMaterial({color:'#b8d9e6',roughness:.22,metalness:.04,transparent:true,opacity:.82});
+  const handleMat=mat('#5b554d',.34),shelfEdgeMat=mat('#52351f',.58),glassMat=new THREE.MeshStandardMaterial({color:'#b8d9e6',roughness:.22,metalness:.04,transparent:true,opacity:.82});
   (item.parts||[]).forEach(part=>{
    const w=part.width/100,h=part.height/100,d=part.depth/100;if(w<=0||h<=0||d<=0)return;
    const isGlass=part.kind==='glass',faceMat=isGlass?glassMat:makeFrontMat(part);if(part.kind==='door'&&(item.parts||[]).some(p=>p.kind==='shelf')){faceMat.transparent=true;faceMat.opacity=.42;faceMat.depthWrite=false;}
@@ -3421,10 +3425,13 @@ function mount(root){
    }
    const mode=part.handle||'normal';
    if((part.kind==='door'||part.kind==='drawer')&&mode!=='none'){
-    const vertical=part.kind==='door',hw=vertical?.014:Math.min(w*.22,.09),hh=vertical?Math.min(h*.2,.09):.014;
-    const handle=new THREE.Mesh(new THREE.BoxGeometry(hw,hh,.018),handleMat);
+    const vertical=part.kind==='door',barLength=vertical?Math.min(h*.2,.14):Math.min(w*.26,.16),radius=.0045;
+    const handle=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,barLength,10),handleMat);
+    if(!vertical)handle.rotation.z=Math.PI/2;
     const geometryDepth=item.geometryDepth||item.d,hx=part.x+part.width*(vertical?.84:.5),hy=part.y+part.height*(vertical?.52:.72),hz=geometryDepth/2-(part.z+.008)-(item.centerZ||0);
     handle.position.set((hx-(item.centerX||0))/100,hy/100,hz/100);handle.userData={key:item.key,partId:part.id,kind:'handle'};g.add(handle);
+    const postGeometry=new THREE.CylinderGeometry(.004,.004,.014,8),postOffsets=vertical?[{x:0,y:-barLength*.42},{x:0,y:barLength*.42}]:[{x:-barLength*.42,y:0},{x:barLength*.42,y:0}];
+    postOffsets.forEach(offset=>{const post=new THREE.Mesh(postGeometry,handleMat);post.rotation.x=Math.PI/2;post.position.set((hx-(item.centerX||0))/100+offset.x,hy/100+offset.y,hz/100+.006);post.castShadow=true;post.userData={key:item.key,partId:part.id,kind:'handle'};g.add(post)});
    }
   });
   setPlacement(g,item,state);scene.add(g);groups.set(item.key,g);return g;
