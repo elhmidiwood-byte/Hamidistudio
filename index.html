@@ -3337,6 +3337,11 @@ function mount(root){
  controls.minDistance=Math.max(.35,insideSpan*.16);controls.maxDistance=maxRoom*5.2;
  controls.minPolarAngle=.12;controls.maxPolarAngle=1.52;
  controls.zoomToCursor=true;controls.target.copy(target);
+ // Keep a user's manual camera view when the preview panel is rebuilt after unit edits.
+ const cameraSignature=[state.W,state.L,state.H].join('x'),savedCamera=window.__hwRoomCameraState;
+ if(savedCamera?.signature===cameraSignature&&Array.isArray(savedCamera.position)&&Array.isArray(savedCamera.target)&&Array.isArray(savedCamera.up)){
+  camera.position.fromArray(savedCamera.position);controls.target.fromArray(savedCamera.target);camera.up.fromArray(savedCamera.up);camera.zoom=Number(savedCamera.zoom)||1;camera.updateProjectionMatrix();camera.lookAt(controls.target);
+ }
  controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;controls.update();
  scene.add(new THREE.HemisphereLight(0xffffff,0xb4a58d,2.1));
  const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-4,7,5);sun.castShadow=true;sun.shadow.mapSize.set(512,512);scene.add(sun);
@@ -3367,7 +3372,10 @@ function mount(root){
   wallObjects.forEach((o,i)=>{o.visible=i!==hideX&&i!==hideZ});
  };
  updateCameraSideWall();
- controls.addEventListener('change',updateCameraSideWall);
+ controls.addEventListener('change',()=>{
+  updateCameraSideWall();
+  window.__hwRoomCameraState={signature:cameraSignature,position:camera.position.toArray(),target:controls.target.toArray(),up:camera.up.toArray(),zoom:camera.zoom};
+ });
  const groups=new Map(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
  const finishTextures=new Map();
  const finishTexture=()=>{
