@@ -47,9 +47,9 @@ assert.deepEqual(appManifest.icons, [
 ], 'Android and desktop installs must receive the refreshed white-and-black brand icon');
 assert(appSource.includes('rel="icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"') && appSource.includes('rel="shortcut icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"'), 'Browser favicon links must use the current versioned beige-and-black brand icon');
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-worker.js'), 'utf8');
-assert(serviceWorkerSource.includes('hamidi-studio-v28') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
+assert(serviceWorkerSource.includes('hamidi-studio-v29') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
 assert(appSource.includes('HW_PWA_UPDATE_V12') && appSource.includes('addEventListener(\'controllerchange\'') && appSource.includes('hadControllerAtStartup=!!navigator.serviceWorker.controller') && appSource.includes('window.location.reload()'), 'Existing PWA tabs must reload after updates without forcing a redundant first-install reload');
-assert(appManifest.start_url === './?app_version=25', 'Installed app start URL must be versioned to refresh its launch entry');
+assert(appManifest.start_url === './?app_version=26', 'Installed app start URL must be versioned to refresh its launch entry');
 assert(appSource.includes('HW_NEUTRALIZE_REMAINING_GREEN_V1') && appSource.includes('.ok{color:#8a6a16!important}') && appSource.includes('background:#c9a227!important'), 'Workspace success and Shahin online accents must use the neutral palette instead of green');
 assert(appSource.includes('visibilitychange') && appSource.includes('addEventListener(\'focus\',checkForUpdate)'), 'PWA must recheck for updates when the app returns to the foreground');
 assert(appSource.includes("const knownType=!u.ty||u.ty==='free'||!!u.tree||!!TY[u.ty]||!!GX[u.ty];if(!knownType)return;"), 'Room placement must ignore corrupted or unsupported saved unit types rather than rendering invalid geometry');
@@ -581,6 +581,19 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const doorsAfter=await doorCount();
     if(doorsBefore===0||doorsHidden!==0||doorsAfter===0) throw new Error('Door visibility toggle failed: '+JSON.stringify({doorsBefore,doorsHidden,doorsAfter,thumbnailState}));
     if(await doorCount()===0)throw new Error('Door meshes did not return after enabling doors: '+JSON.stringify(await roomMeshAudit()));
+
+    const zoomHitAudit=await page.evaluate(()=>{
+      const zoom=document.querySelector('[data-room-control="zoom-in"]'),tools=document.querySelector('#pv .hw-room-preview-tools'),back=tools?.querySelector('.hw-room-back-preview'),controls=document.querySelector('#pv .hw-room-view-controls'),scene=document.querySelector('#pv [data-room-scene]');
+      if(!zoom)return {error:'zoom control missing'};
+      const z=zoom.getBoundingClientRect(),tr=tools?.getBoundingClientRect(),br=back?.getBoundingClientRect(),hit=document.elementFromPoint(z.left+z.width/2,z.top+z.height/2);
+      return {zoom:{left:z.left,right:z.right,top:z.top,bottom:z.bottom},toolbar:tr?{left:tr.left,right:tr.right,top:tr.top,bottom:tr.bottom,width:tr.width}:null,
+        backButton:br?{left:br.left,right:br.right,top:br.top,bottom:br.bottom}:null,
+        hit:hit?.outerHTML?.slice(0,180)||null,hitIsZoom:hit===zoom||zoom.contains(hit),
+        toolbarMargin:getComputedStyle(back||tools).marginInlineStart,toolbarWidth:getComputedStyle(tools).width,
+        controlsTop:getComputedStyle(controls).top,sceneRect:scene?.getBoundingClientRect().toJSON?.()||null};
+    });
+    console.log('ROOM_PREVIEW_OVERLAY_HIT_AUDIT '+JSON.stringify(zoomHitAudit));
+    if(zoomHitAudit.error||!zoomHitAudit.hitIsZoom)throw new Error('Camera zoom control must receive taps instead of the preview toolbar: '+JSON.stringify(zoomHitAudit));
     const cameraBefore=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.distance||0);
     await page.locator('[data-room-control="zoom-in"]').click();
     await page.waitForTimeout(100);
@@ -793,6 +806,41 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForTimeout(180);
     if(!mobileRoomAudit.stacked||mobileRoomAudit.unitRows<1||mobileRoomAudit.documentWidth>mobileRoomAudit.viewportWidth+2)
       throw new Error('Mobile room workflow must stack cleanly without horizontal overflow: '+JSON.stringify(mobileRoomAudit));
+
+    const mobileOverlayAudits=[];
+    for(const width of [320,360,390,430]){
+      await page.setViewportSize({width,height:844});
+      await page.waitForTimeout(100);
+      const audit=await page.evaluate(()=> {
+        const rect=el=>{const r=el?.getBoundingClientRect();return r?{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}:null};
+        const overlap=(a,b)=>!!a&&!!b&&Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.5;
+        const root=document.querySelector('#pv .hw3d-real:has(.hw-room-panel)'),stage=root?.querySelector(':scope > .hw3d-real-stage'),scene=stage?.querySelector('[data-room-scene]');
+        const tools=stage?.querySelector(':scope > .hw-room-preview-tools'),controls=scene?.querySelector('.hw-room-view-controls'),size=scene?.querySelector('.hw-room-size-label');
+        const boxes={tools:rect(tools),controls:rect(controls),size:rect(size),stage:rect(stage),scene:rect(scene)};
+        const buttons=[...(controls?.querySelectorAll('button')||[])].map((el,i)=>({index:i,...rect(el)}));
+        const toolButtons=[...(tools?.querySelectorAll('button')||[])].map(el=>rect(el));
+        const toolContentWidth=toolButtons.reduce((sum,b)=>sum+(b?.width||0),0);
+        const buttonOverlaps=[];
+        for(let i=0;i<buttons.length;i++)for(let j=i+1;j<buttons.length;j++)if(overlap(buttons[i],buttons[j]))buttonOverlaps.push([i,j]);
+        return {width:innerWidth,documentWidth:document.documentElement.scrollWidth,boxes,buttons,buttonOverlaps,
+          toolsControlsOverlap:overlap(boxes.tools,boxes.controls),toolsSizeOverlap:overlap(boxes.tools,boxes.size),
+          controlsSizeOverlap:overlap(boxes.controls,boxes.size),
+          controlsWithinScene:!!boxes.controls&&!!boxes.scene&&boxes.controls.left>=boxes.scene.left-1&&boxes.controls.right<=boxes.scene.right+1,
+          toolsWithinStage:!!boxes.tools&&!!boxes.stage&&boxes.tools.left>=boxes.stage.left-1&&boxes.tools.right<=boxes.stage.right+1,
+          toolbarCompact:!!boxes.tools&&toolButtons.length>0&&boxes.tools.width<=toolContentWidth+20};
+      });
+      mobileOverlayAudits.push(audit);
+    }
+    await page.setViewportSize(originalViewport);
+    await page.waitForTimeout(120);
+    for(const audit of mobileOverlayAudits){
+      if(!audit.boxes.tools||!audit.boxes.controls||!audit.boxes.size||audit.documentWidth>audit.width+2||
+         audit.toolsControlsOverlap||audit.toolsSizeOverlap||audit.controlsSizeOverlap||
+         audit.buttonOverlaps.length||!audit.controlsWithinScene||!audit.toolsWithinStage||!audit.toolbarCompact)
+        throw new Error('Mobile room preview controls must stay separated, fully visible and non-overlapping at every phone width: '+JSON.stringify(audit));
+    }
+    console.log('MOBILE_ROOM_PREVIEW_OVERLAY_AUDIT '+JSON.stringify(mobileOverlayAudits));
+
     // Keep pointer coordinates inside the viewport after the larger room canvas changes the page scroll position.
     await page.locator('[data-room-scene]').evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));
     await page.waitForTimeout(120);
