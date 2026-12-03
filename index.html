@@ -3463,6 +3463,20 @@ function mount(root){
   const roomBounds={x:state.W/100,y:state.H/100,z:state.L/100},eps=1e-6,withinRoom=box.min.x>=-eps&&box.min.y>=-eps&&box.min.z>=-eps&&box.max.x<=roomBounds.x+eps&&box.max.y<=roomBounds.y+eps&&box.max.z<=roomBounds.z+eps;
   return {key,withinRoom,alongOffset,floorOffset,bounds:{min:{x:box.min.x,y:box.min.y,z:box.min.z},max:{x:box.max.x,y:box.max.y,z:box.max.z}},roomBounds,minY:box.min.y,maxY:box.max.y,requestedY:item.floor?0:(Number(item.y)||0)/100,wall:item.wall,floor:!!item.floor,wallClearance,floorDepth:item.floor?Math.max(0,state.L/100-((Number(item.y)||0)/100+floorD/100)):null,overflow:Math.max(0,-start,end-limit),screenCenter:toScreen(center),wallDropPoints,canvasRect:rect.toJSON()};
  });
+ window.hwRoom3dTextureAudit=()=>{
+  let textureMapCount=0,loadedTextureCount=0;
+  groups.forEach(g=>g.traverse(o=>{
+   if(!o.isMesh)return;
+   const materials=Array.isArray(o.material)?o.material:[o.material];
+   materials.forEach(m=>{
+    const image=m?.map?.image;
+    if(!m?.map)return;
+    textureMapCount++;
+    if(image&&image.complete&&Number(image.naturalWidth)>0)loadedTextureCount++;
+   });
+  }));
+  return {finishKey:state.finish?.key||null,finishTextureAvailable:!!state.finish?.texture,textureMapCount,loadedTextureCount};
+ };
  window.hwRoom3dPointerAudit=(screenX,screenY)=>{
   const rect=renderer.domElement.getBoundingClientRect();
   pointer.set((screenX-rect.left)/Math.max(1,rect.width)*2-1,-((screenY-rect.top)/Math.max(1,rect.height))*2+1);
