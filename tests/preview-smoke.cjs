@@ -243,6 +243,17 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const startupBrandAudit=await page.evaluate(()=>{const splash=document.querySelector('#hw-startup-splash'),splashLogo=splash?.querySelector('img'),headerLogo=document.querySelector('#hl'),style=splash?getComputedStyle(splash):null;return {splashExists:!!splash,splashIconCurrent:!!splashLogo&&splashLogo.getAttribute('src')==='./pwa-icon.svg?v=23',logoLoaded:!!splashLogo&&splashLogo.complete&&splashLogo.naturalWidth>0,oldIconRemoved:!splashLogo?.getAttribute('src')?.endsWith('/icon.svg')&&splashLogo?.getAttribute('src')!=='./icon.svg',background:style?.backgroundImage||'',title:splash?.querySelector('strong')?.textContent||'',tagline:splash?.querySelector('span')?.textContent||'',appReady:document.body.classList.contains('hw-app-ready'),splashHidden:splash?.classList.contains('hw-startup-hidden')||false,documentTitle:document.title}});
     if(!startupBrandAudit.splashExists||!startupBrandAudit.splashIconCurrent||!startupBrandAudit.logoLoaded||!startupBrandAudit.oldIconRemoved||!startupBrandAudit.background.startsWith('radial-gradient')||startupBrandAudit.title!=='الحميدي وود'||startupBrandAudit.tagline!=='اختيارك المظبوط'||!startupBrandAudit.appReady||!startupBrandAudit.splashHidden||startupBrandAudit.documentTitle!=='Hammidi Studio')throw new Error('Startup brand consistency/readiness/visual treatment failed: '+JSON.stringify(startupBrandAudit));
     console.log('STARTUP_BRAND_AUDIT '+JSON.stringify(startupBrandAudit));
+    const legacyUnitPreservationAudit=await page.evaluate(()=>{
+      const savedUnits=S.u,savedSelection=S.sel;
+      try{
+        const legacy={ty:'chair',n:'وحدة قديمة محفوظة',w:60,h:80,d:45};
+        S.u=[legacy];S.sel=0;sv();
+        const persisted=JSON.parse(localStorage.getItem('hw5_preview')||'{}');
+        return {livePreserved:S.u.length===1&&S.u[0]===legacy,storedPreserved:Array.isArray(persisted.u)&&persisted.u.length===1&&persisted.u[0].ty==='chair'&&persisted.u[0].n===legacy.n};
+      }finally{S.u=savedUnits;S.sel=savedSelection;sv()}
+    });
+    if(!legacyUnitPreservationAudit.livePreserved||!legacyUnitPreservationAudit.storedPreserved)throw new Error('Legacy unit data must remain in memory and local storage when its old template is unsupported: '+JSON.stringify(legacyUnitPreservationAudit));
+    console.log('LEGACY_UNIT_DATA_PRESERVATION_OK '+JSON.stringify(legacyUnitPreservationAudit));
     const expandedLibraryAudit=await page.evaluate(()=>{
       const rows=CAT.flatMap(group=>group[1].map(name=>({category:group[0],name})));
       const missing=rows.filter(x=>!Object.prototype.hasOwnProperty.call(TPL,x.name)).map(x=>x.name);
