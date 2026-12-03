@@ -267,6 +267,27 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(expandedLibraryAudit.libraryCardCount<100||expandedLibraryAudit.missing.length||expandedLibraryAudit.duplicateNames.length||expandedLibraryAudit.brokenPreviews.length||expandedLibraryAudit.models.some(x=>!x.valid)||!expandedLibraryAudit.neutralStyle)
       throw new Error('Expanded furniture catalog/neutral palette validation failed: '+JSON.stringify(expandedLibraryAudit));
     console.log('EXPANDED_LIBRARY_NEUTRAL_PALETTE_AUDIT '+JSON.stringify(expandedLibraryAudit));
+    const unitGeometryStressAudit=await page.evaluate(()=>{
+      const names=Object.keys(TPL),errors=[];let generatedPieces=0,modelParts=0;
+      for(let i=0;i<5000;i++){
+        const name=names[i%names.length];
+        try{
+          const u=nu(name,TPL[name]),model=hwGetDesignModel(u),parts=gen(u,i);
+          if(!u||!Number.isFinite(+u.w)||+u.w<=0||!Number.isFinite(+u.h)||+u.h<=0||!Number.isFinite(+u.d)||+u.d<=0)errors.push({i,name,kind:'dimensions'});
+          if(!model||!Array.isArray(model.parts)||!model.parts.length)errors.push({i,name,kind:'model'});
+          else modelParts+=model.parts.length;
+          if(!Array.isArray(parts)||!parts.length)errors.push({i,name,kind:'cut-parts'});
+          else{
+            generatedPieces+=parts.length;
+            parts.forEach((p,j)=>{if(!Number.isFinite(+p.l)||+p.l<=0||!Number.isFinite(+p.w)||+p.w<=0||!Number.isFinite(+p.q)||+p.q<=0)errors.push({i,name,part:j,kind:'invalid-cut-dimensions'})});
+          }
+        }catch(e){errors.push({i,name,kind:'exception',message:String(e)})}
+        if(errors.length>=25)break;
+      }
+      return {cases:5000,templates:names.length,generatedPieces,modelParts,errorCount:errors.length,errors};
+    });
+    if(unitGeometryStressAudit.cases!==5000||unitGeometryStressAudit.errorCount)throw new Error('5,000-unit model/dimension/cut consistency stress test failed: '+JSON.stringify(unitGeometryStressAudit));
+    console.log('UNIT_GEOMETRY_5K_STRESS_OK '+JSON.stringify(unitGeometryStressAudit));
     const librarySearchAudit=await page.evaluate(()=>{
       const host=document.querySelector('#pv');if(!host||typeof rmFilterLibrary!=='function')return {available:false};
       const a=document.createElement('button'),b=document.createElement('button');a.className=b.className='hw-room-library-card';a.textContent='رف إضافي';b.textContent='وحدة ضلفتين';
