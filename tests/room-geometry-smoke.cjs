@@ -39,7 +39,7 @@ const assert = require('node:assert/strict');
       if(!template||template.ty==='door')continue;
       const unit=nu(templateName,template);unit.q=1;S.u=[unit];S.sel=0;
       S.room={W:600,L:600,H:400,p:{}};rmSel='0:0';rmInit();
-      const item=rmI()[0],model=window.hwGetDesignModel(unit),dims=model.dimensions,placed=rmDim(item),bed=unit.ty==='bed';
+      const item=rmI()[0],model=window.hwGetDesignModel(unit),dims=model.physical||model.dimensions,placed=rmDim(item),bed=unit.ty==='bed';
       const expected={w:dims.width,h:bed?dims.depth:dims.height,d:bed?dims.height:dims.depth};
       if(['w','h','d'].some(k=>Math.abs(placed[k]-expected[k])>.001))physicalDimensionAudit.push({templateName,placed,expected});
     }
