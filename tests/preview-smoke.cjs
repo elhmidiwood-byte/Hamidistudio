@@ -793,6 +793,38 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForTimeout(180);
     if(!mobileRoomAudit.stacked||mobileRoomAudit.unitRows<1||mobileRoomAudit.documentWidth>mobileRoomAudit.viewportWidth+2)
       throw new Error('Mobile room workflow must stack cleanly without horizontal overflow: '+JSON.stringify(mobileRoomAudit));
+
+    const mobileOverlayAudits=[];
+    for(const width of [320,360,390,430]){
+      await page.setViewportSize({width,height:844});
+      await page.waitForTimeout(100);
+      const audit=await page.evaluate(()=> {
+        const rect=el=>{const r=el?.getBoundingClientRect();return r?{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}:null};
+        const overlap=(a,b)=>!!a&&!!b&&Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.5;
+        const root=document.querySelector('#pv .hw3d-real:has(.hw-room-panel)'),stage=root?.querySelector(':scope > .hw3d-real-stage'),scene=stage?.querySelector('[data-room-scene]');
+        const tools=stage?.querySelector(':scope > .hw-room-preview-tools'),controls=scene?.querySelector('.hw-room-view-controls'),size=scene?.querySelector('.hw-room-size-label');
+        const boxes={tools:rect(tools),controls:rect(controls),size:rect(size),stage:rect(stage),scene:rect(scene)};
+        const buttons=[...(controls?.querySelectorAll('button')||[])].map((el,i)=>({index:i,...rect(el)}));
+        const buttonOverlaps=[];
+        for(let i=0;i<buttons.length;i++)for(let j=i+1;j<buttons.length;j++)if(overlap(buttons[i],buttons[j]))buttonOverlaps.push([i,j]);
+        return {width:innerWidth,documentWidth:document.documentElement.scrollWidth,boxes,buttons,buttonOverlaps,
+          toolsControlsOverlap:overlap(boxes.tools,boxes.controls),toolsSizeOverlap:overlap(boxes.tools,boxes.size),
+          controlsSizeOverlap:overlap(boxes.controls,boxes.size),
+          controlsWithinScene:!!boxes.controls&&!!boxes.scene&&boxes.controls.left>=boxes.scene.left-1&&boxes.controls.right<=boxes.scene.right+1,
+          toolsWithinStage:!!boxes.tools&&!!boxes.stage&&boxes.tools.left>=boxes.stage.left-1&&boxes.tools.right<=boxes.stage.right+1};
+      });
+      mobileOverlayAudits.push(audit);
+    }
+    await page.setViewportSize(originalViewport);
+    await page.waitForTimeout(120);
+    for(const audit of mobileOverlayAudits){
+      if(!audit.boxes.tools||!audit.boxes.controls||!audit.boxes.size||audit.documentWidth>audit.width+2||
+         audit.toolsControlsOverlap||audit.toolsSizeOverlap||audit.controlsSizeOverlap||
+         audit.buttonOverlaps.length||!audit.controlsWithinScene||!audit.toolsWithinStage)
+        throw new Error('Mobile room preview controls must stay separated, fully visible and non-overlapping at every phone width: '+JSON.stringify(audit));
+    }
+    console.log('MOBILE_ROOM_PREVIEW_OVERLAY_AUDIT '+JSON.stringify(mobileOverlayAudits));
+
     // Keep pointer coordinates inside the viewport after the larger room canvas changes the page scroll position.
     await page.locator('[data-room-scene]').evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));
     await page.waitForTimeout(120);
