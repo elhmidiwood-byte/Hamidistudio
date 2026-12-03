@@ -861,8 +861,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove?.(item.key,'back',0,0)});
     // Reproduce the exact touch gesture paths used on phones: one finger orbits;
     // two fingers pan and pinch; touching a unit and moving it drags that unit.
-    const canvas=page.locator('[data-room-canvas] canvas');
-    if(await canvas.count()!==1)throw new Error('Three.js room canvas was not mounted');
+    const roomTouchCanvas=page.locator('[data-room-canvas] canvas');
+    if(await roomTouchCanvas.count()!==1)throw new Error('Three.js room canvas was not mounted');
     const roomTouchAudit=await page.evaluate(()=>{
       const c=document.querySelector('[data-room-canvas] canvas');if(!c)return {error:'canvas missing'};
       const rect=c.getBoundingClientRect();
