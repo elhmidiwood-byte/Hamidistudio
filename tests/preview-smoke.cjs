@@ -587,11 +587,11 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const roomStudioAudit=await page.evaluate(()=>{
       const root=document.querySelector('.hw3d-real:has(.hw-room-panel)'),stage=root?.querySelector(':scope > .hw3d-real-stage'),panel=root?.querySelector(':scope > .hw-room-panel');
       const a=stage?.getBoundingClientRect(),b=panel?.getBoundingClientRect(),unit=panel?.querySelector('.hw-design-unit-picker')?.getBoundingClientRect(),settings=panel?.querySelector('.hw-design-room-settings')?.getBoundingClientRect();
-      return {stageFound:!!stage,panelFound:!!panel,stageTop:a?.top,panelBottom:b?.bottom,controlsAboveStage:!!a&&!!b&&a.top>=b.bottom-5,
+      return {stageFound:!!stage,panelFound:!!panel,stageBottom:a?.bottom,panelTop:b?.top,panelBelowStage:!!a&&!!b&&b.top>=a.bottom-5,
         unitCard:!!unit,roomSettingsRemoved:!settings,noFullSettings:!panel?.querySelector('.hw-room-opening-menu,.hw-room-finish-presets,.hw-room-dim-menu'),panelDirection:panel?getComputedStyle(panel).direction:null,roomList:!!panel?.querySelector('.hw-room-unit-list'),
         noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:!!stage?.querySelector('.hw-room-add-unit-top')};
     });
-    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.unitCard||!roomStudioAudit.roomSettingsRemoved||!roomStudioAudit.noFullSettings||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
+    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.panelBelowStage||!roomStudioAudit.unitCard||!roomStudioAudit.roomSettingsRemoved||!roomStudioAudit.noFullSettings||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
       throw new Error('Room studio must show one compact unit list and one add action; all room settings belong on the Settings/Archive page: '+JSON.stringify(roomStudioAudit));
     // Exercise the sequential wizard: add → category → shape → dimensions → preview.
     await page.locator('.hw3d-real-stage .hw-room-add-unit-top').click();
