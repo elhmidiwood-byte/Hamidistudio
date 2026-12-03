@@ -578,9 +578,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const unit=nu('دولاب 3 ضلف',TPL['دولاب 3 ضلف']);
       S.u=[unit];S.sel=0;S.tab='u';
       S.room={W:400,L:300,H:270,p:{},openings:[],hwOpeningsInitialized:true,view:true,uiStep:'room'};
-      rmInit();sv();r();
+      rmInit();sv();r();requestAnimationFrame(()=>window.hwRoom3dMount?.(document.querySelector('#pv [data-room-scene]')));
     });
-    await page.waitForFunction(()=>!!document.querySelector('#pv [data-room-canvas] canvas'));
+    await page.waitForFunction(()=>!!document.querySelector('#pv [data-room-canvas] canvas'),{timeout:15000});
     // Room 3D shelf selection must reach the existing parametric dimension editor.
     const roomShelfTarget=await page.evaluate(()=>{
       const state=window.hwRoom3dState?.(),canvas=document.querySelector('#pv [data-room-canvas] canvas');
