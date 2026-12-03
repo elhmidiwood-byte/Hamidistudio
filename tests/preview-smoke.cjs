@@ -2317,6 +2317,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!archiveAudit.includes('ألوان الحوائط والأرضية')||!archiveAudit.includes('ألوان الوحدات')||!archiveAudit.includes('حفظ المشروع الحالي')||archiveAudit.includes('الخامات والألواح'))
       throw new Error('Settings and archive must share one page while prices remain separate: '+archiveAudit.slice(0,700));
     console.log('DESIGN_TOOLBAR_COLORS_ARCHIVE_REGRESSION '+JSON.stringify({toolbarAudit,unitColorAudit:{saved:unitColorAudit.saved,rendered:unitColorAudit.rendered},settingsArchiveUnified:true,pricesSeparated:true}));
+    // Close the unit-colors modal before returning to the room; otherwise it correctly blocks pointer input.
+    await page.locator('#hwColorsClose').click();
+    await page.waitForSelector('#hwColorsModal',{state:'hidden'});
 
     // Regression: the one Add Unit control above the room opens the mobile picker;
     // selecting a unit name selects it and its pencil opens the edit flow.
