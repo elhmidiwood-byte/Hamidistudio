@@ -4741,3 +4741,11 @@ body .hw-room-wizard-actions .primary{border-color:#24452f;background:#31583c;co
  if(typeof base==='function')window.rmEditUnit=function(key){base.apply(this,arguments);requestAnimationFrame(apply)};
 })();
 </script>
+<style id="HW_ROOM_WIZARD_SHAHIN_MODAL_ISOLATION_V2">
+/* A room-unit wizard is the active modal task: Shahin must never cover or intercept it,
+   even if a delayed assistant response tries to reopen its panel. */
+body:has(>.hw-room-wizard) #shahin-preview-panel,
+body:has(>.hw-room-wizard) #shahin-preview-panel.open{
+ display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
+</style>
