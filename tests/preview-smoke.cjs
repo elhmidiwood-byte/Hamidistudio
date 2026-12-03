@@ -272,7 +272,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       for(let i=0;i<5000;i++){
         const name=names[i%names.length];
         try{
-          const u=nu(name,TPL[name]),model=hwGetDesignModel(u),parts=gen(u,i);
+          const u=nu(name,TPL[name]),model=hwGetDesignModel(u),parts=u.ty==='door'?gen0(u,i):gen(u,i);
           if(!u||!Number.isFinite(+u.w)||+u.w<=0||!Number.isFinite(+u.h)||+u.h<=0||!Number.isFinite(+u.d)||+u.d<=0)errors.push({i,name,kind:'dimensions'});
           if(!model||!Array.isArray(model.parts)||!model.parts.length)errors.push({i,name,kind:'model'});
           else modelParts+=model.parts.length;
