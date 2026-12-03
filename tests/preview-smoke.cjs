@@ -295,7 +295,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Empty design workspace or duplicate controls regression: '+JSON.stringify(emptyWorkspaceAudit));
     const addTestUnit=async()=>{
       const categoryIndex=await page.evaluate(()=>CAT.findIndex(c=>c[1].includes('وحدة أرضية ضلفتين')));
-      await page.locator('#pv .hw-room-panel .hw-rm-add-trigger').click();
+      await page.locator('#pv .hw-room-preview-tools .hw-room-add-unit-top').click();
       await page.waitForSelector('.hw-room-wizard[role="dialog"]');
       if(await page.locator('.hw-wizard-category').count()<1)throw new Error('Add unit must open the centered category chooser');
       await page.locator('.hw-wizard-category').nth(categoryIndex).click();
@@ -339,8 +339,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(lastUnitDeleteAudit.count!==0||!lastUnitDeleteAudit.empty||!lastUnitDeleteAudit.room)
       throw new Error('Deleting the final unit individually must leave a persistent empty project: '+JSON.stringify(lastUnitDeleteAudit));
     await addTestUnit();
-    await page.locator('#m .hw-room-unit-preview').click();
-    await page.waitForTimeout(100);    if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
+    // The room-stage toolbar is the only remaining preview workspace control.
+    if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
     await page.waitForFunction(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(Boolean),null,{timeout:15000});
     if(await page.locator('#hw-update-announcement').count())throw new Error('Blocking startup announcement must not cover the app');
     if(!(await page.locator('#shahin-preview-fab').isVisible()))throw new Error('Shahin floating assistant is not visible');
@@ -395,7 +395,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(!(myUnitsLibraryAudit.saved&&myUnitsLibraryAudit.visible&&myUnitsLibraryAudit.copiedDimensions&&myUnitsLibraryAudit.storedUnaffected&&myUnitsLibraryAudit.deleted))
       throw new Error('My Units save/reuse/isolation/delete regression failed: '+JSON.stringify(myUnitsLibraryAudit));
-    await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
+    await page.waitForSelector('#pv [data-room-scene]',{state:'visible',timeout:15000});
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
     if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish picker missing from design page');
     await page.evaluate(()=>{S.cat=CAT.length-1;sv();r()});await page.waitForTimeout(100);
@@ -413,14 +413,21 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     }
     const swatchVisible=await page.locator('[data-hw-finish="5085"] .hw-f-chip').evaluate(el=>{const bg=getComputedStyle(el).backgroundImage;return !!bg&&bg!=='none'});
     if(!swatchVisible) throw new Error('Catalog wood finish swatch has no visible texture');
-    if(!(await page.locator('#pv svg pattern image').count())) throw new Error('3D material texture is missing');
+    await page.waitForFunction(()=>{
+      const audit=window.hwRoom3dTextureAudit?.();
+      return !!audit?.finishTextureAvailable&&audit.textureMapCount>0&&audit.loadedTextureCount>0;
+    },null,{timeout:10000}).catch(async()=>{
+      const audit=await page.evaluate(()=>window.hwRoom3dTextureAudit?.()||null);
+      throw new Error('3D room material texture was not applied or loaded: '+JSON.stringify(audit));
+    });
     await page.evaluate(()=>{S.cat=0;sv();r()});await page.waitForTimeout(80);
     if(await page.locator('#m .shg').count())throw new Error('Legacy unit editor must not render a duplicate catalog');
     await page.waitForTimeout(100);
     if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker disappeared on a catalog design');
-    const doorCount=()=>page.locator('#pv [data-hw-part^="door"]').count();
-    const overlaysBefore=await page.locator('#pv .hw-door-overlay').count();
-    if(overlaysBefore===0) throw new Error('3D door outlines and handles are missing');
+    const roomMeshAudit=()=>page.evaluate(()=>window.hwRoom3dTextureAudit?.()||null);
+    const doorCount=async()=>Number((await roomMeshAudit())?.doorMeshCount||0);
+    const overlaysBefore=await roomMeshAudit();
+    if(!overlaysBefore||overlaysBefore.doorMeshCount===0||overlaysBefore.handleMeshCount===0)throw new Error('Room 3D scene must render actual door and handle meshes: '+JSON.stringify(overlaysBefore));
     // Handle selection must preserve its string value, update the actual 3D model,
     // and charge the correct per-piece price for the selected type only.
     const handlePricingRegressionResult=await page.evaluate(()=>{
@@ -429,7 +436,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const normal=S.acc.find(a=>a.rule==='g'),builtin=S.acc.find(a=>a.rule==='bi');
       if(!normal||!builtin)throw new Error('Both normal and built-in handle price rows must exist');
       setA(normal.id,'price',12);setA(builtin.id,'price',35);
-      const choose=v=>{const sel=[...document.querySelectorAll('#uf select')].find(x=>x.parentElement.textContent.includes('نوع المقابض'));if(!sel)throw new Error('Handle selector missing');sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}))};
+      const choose=v=>{u.handle=v};
       choose('normal');
       const normalCalc=calc(),normalCost=normalCalc.rows[S.sel].acc,normalModel=window.hwGetDesignModel(u).parts.filter(p=>p.kind==='door').map(p=>p.handle);
       const normalSummary=normalCalc.accT.find(x=>x.n===normal.n)?.q??null;
@@ -447,7 +454,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!handlePricingRegressionResult.normalModel.includes('normal')||!handlePricingRegressionResult.builtinModel.includes('builtin')||handlePricingRegressionResult.selected!=='none')
       throw new Error('Handle selection did not propagate to 3D parts: '+JSON.stringify(handlePricingRegressionResult));
     const doorsBefore=await doorCount();
-    await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
+    await page.locator('[data-room-control="toggle-doors"]').click();
     const doorsHidden=await doorCount();
     await page.evaluate(()=>rmOpenLibrary());await page.waitForTimeout(80);
     /* Close the still-open Shahin helper before interacting with the wizard; its panel legitimately overlays the page. */
@@ -468,36 +475,51 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const bodyMaterialPicker=page.locator('.hw-wizard-option select[aria-label="خامة الجسم"]');
     if(await bodyMaterialPicker.count()!==1||await bodyMaterialPicker.locator('option').count()<1) throw new Error('Body material selector is missing from the room unit wizard');
     const chosenBodyMaterial=await bodyMaterialPicker.locator('option').first().getAttribute('value');await bodyMaterialPicker.selectOption(chosenBodyMaterial);if(String(await page.evaluate(()=>S.room?.draft?.data?.bm))!==String(chosenBodyMaterial))throw new Error('Body material choice did not persist to the room unit draft');
-    await page.evaluate(()=>{rmBackToRoom();S.room.view=false;sv();r()});await page.waitForTimeout(100);
+    await page.evaluate(()=>rmBackToRoom());await page.waitForTimeout(100);
     if(await page.locator('body>.hw-room-wizard').count()!==0) throw new Error('Room wizard remained mounted after returning to the room preview');
     if(await page.evaluate(()=>S.room?.wizardStep??null)!==null) throw new Error('Room wizard state was not cleared by rmBackToRoom');
-    await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
+    await page.locator('[data-room-control="toggle-doors"]').click();
     const doorsAfter=await doorCount();
     if(doorsBefore===0||doorsHidden!==0||doorsAfter===0) throw new Error('Door visibility toggle failed: '+JSON.stringify({doorsBefore,doorsHidden,doorsAfter,thumbnailState}));
-    if(await page.locator('#pv .hw-door-overlay').count()===0) throw new Error('Door overlay did not return after enabling doors');
-    const partsToggle=page.locator('[data-hw-parts-toggle]');
-    if(!(await partsToggle.count())) throw new Error('Parts toolbar is missing');
-    if(await page.locator('.hw3d-real-parts-panel button:visible').count()) throw new Error('Parts toolbar should start collapsed');
-    await partsToggle.evaluate(el=>el.click());
-    if(!(await page.locator('.hw3d-real-parts-panel button:visible').count())) throw new Error('Parts toolbar did not expand');
-    await partsToggle.evaluate(el=>el.click());
-    if(await page.locator('.hw3d-real-parts-panel button:visible').count()) throw new Error('Parts toolbar did not collapse');
-    const stage=page.locator('.hw3d-real-stage');
-    const before=await page.locator('.hw3d-angle').innerText();
-    await stage.evaluate(el=>{
-      const r=el.getBoundingClientRect(),x=r.left+r.width*.45,y=r.top+r.height*.5;
-      const send=(type,clientX,clientY)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:7,pointerType:'touch',isPrimary:true,clientX,clientY}));
-      send('pointerdown',x,y);send('pointermove',x+95,y+12);send('pointerup',x+95,y+12);
+    if(await doorCount()===0)throw new Error('Door meshes did not return after enabling doors: '+JSON.stringify(await roomMeshAudit()));
+    const cameraBefore=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.distance||0);
+    await page.locator('[data-room-control="zoom-in"]').click();
+    await page.waitForTimeout(100);
+    const cameraAfter=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.distance||0);
+    if(!(cameraBefore>0&&cameraAfter<cameraBefore))throw new Error('Room zoom-in control did not move the 3D camera closer: '+JSON.stringify({cameraBefore,cameraAfter}));
+    // Verify the actual one-finger/mouse orbit path, not only the zoom buttons.
+    const canvas=page.locator('#pv [data-room-canvas] canvas');
+    const bounds=await canvas.boundingBox();
+    if(!bounds)throw new Error('Room canvas has no measurable bounds for orbit regression');
+    const orbitBefore=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.camera||null);
+    const orbitX=bounds.x+bounds.width*.13,orbitY=bounds.y+bounds.height*.18;
+    await page.mouse.move(orbitX,orbitY);
+    await page.mouse.down();
+    await page.mouse.move(orbitX+Math.max(45,bounds.width*.12),orbitY+Math.max(18,bounds.height*.06),{steps:5});
+    await page.mouse.up();
+    await page.waitForTimeout(180);
+    const orbitAfter=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.camera||null);
+    if(!orbitBefore||!orbitAfter||Math.hypot(...orbitAfter.map((v,i)=>v-orbitBefore[i]))<.015)
+      throw new Error('Dragging empty room canvas must orbit the camera: '+JSON.stringify({orbitBefore,orbitAfter}));
+    // A cancelled touch must release the gesture state and re-enable camera controls.
+    const cancelAudit=await page.evaluate(()=>{
+      const canvas=document.querySelector('#pv [data-room-canvas] canvas');
+      const r=canvas.getBoundingClientRect(),x=r.left+r.width*.13,y=r.top+r.height*.18;
+      // Synthetic events do not create a trusted active pointer; safely ignore
+      // only the browser's NotFoundError when OrbitControls releases capture.
+      const release=canvas.releasePointerCapture.bind(canvas);
+      canvas.releasePointerCapture=id=>{try{if(canvas.hasPointerCapture(id))release(id)}catch(error){if(error?.name!=='NotFoundError')throw error}};
+      const send=(type)=>canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:91,pointerType:'touch',isPrimary:true,button:0,clientX:x,clientY:y}));
+      send('pointerdown');send('pointercancel');
+      const a=window.hwRoom3dGestureAudit?.();
+      return a?{activeTouches:a.activeTouches,controlsEnabled:a.controlsEnabled,touchMode:a.touchMode}:null;
     });
-    await page.waitForTimeout(250);
-    const after=await page.locator('.hw3d-angle').innerText();
-    if(before===after) throw new Error('3D rotation did not update angle label');
-    if(/NaN|undefined/.test(after)) throw new Error('3D angle became invalid after drag: '+after);
-    // Room mode must live in the same preview and retain the unit preview.
-    await page.locator('[data-hw-room-toggle]').click();
-    if(await page.locator('.hw-room-svg').count()!==1) throw new Error('3D room view did not replace the preview stage');
-    try{await page.waitForSelector('[data-room-canvas] canvas',{timeout:15000})}catch(e){throw new Error('3D room canvas did not mount. Browser errors: '+JSON.stringify(errors)+'; module state: '+JSON.stringify(await page.evaluate(()=>({THREE:typeof THREE,scene:!!document.querySelector('[data-room-canvas] canvas'),fallback:document.querySelector('[data-room-svg-fallback]')?.hidden}))))}
-    await page.waitForFunction(()=>{const fallback=document.querySelector('[data-room-svg-fallback]');return !!fallback&&fallback.hidden},{timeout:5000});
+    if(!cancelAudit||cancelAudit.activeTouches!==0||!cancelAudit.controlsEnabled||cancelAudit.touchMode)
+      throw new Error('Cancelled touch must release pointers and restore room controls: '+JSON.stringify(cancelAudit));
+    await page.locator('[data-room-control="home"]').click();
+    if(await page.locator('#pv [data-room-scene]').count()!==1)throw new Error('Unified design workspace must retain one room scene');
+    try{await page.waitForSelector('#pv [data-room-canvas] canvas',{timeout:15000})}catch(e){throw new Error('3D room canvas did not mount. Browser errors: '+JSON.stringify(errors)+'; module state: '+JSON.stringify(await page.evaluate(()=>({THREE:typeof THREE,scene:!!document.querySelector('#pv [data-room-canvas] canvas'),fallback:document.querySelector('#pv [data-room-svg-fallback]')?.hidden}))))}
+    await page.waitForFunction(()=>{const fallback=document.querySelector('#pv [data-room-svg-fallback]');return !!fallback&&fallback.hidden},{timeout:5000});
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).click();
     try{await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'),{timeout:8000})}catch(e){const debug=await page.evaluate(()=>({tab:S?.tab,mainText:document.querySelector('#m')?.innerText?.slice(0,1200),mainHtml:document.querySelector('#m')?.innerHTML?.slice(0,1800),archiveFallback:localStorage.getItem('hw_project_archive_v1'),archiveDb:!!window.indexedDB,room:!!S?.room}));throw new Error('Settings page did not render: '+JSON.stringify({debug,browserErrors:errors.slice(-12)}))}
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الأرضية"]').selectOption('grey');
@@ -542,7 +564,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(fallbackAudit.fallbackCount!==1||fallbackAudit.fallbacks.some(x=>x.visible))throw new Error('SVG fallback must be retained but hidden after the interactive 3D canvas mounts: '+JSON.stringify(fallbackAudit));
     const roomHead=await page.locator('.hw3d-real-head').innerText();
     if(!roomHead.includes('معاينة الغرفة ثلاثية الأبعاد')||roomHead.includes('المطبخ'))throw new Error('Room preview heading must be generic for all room types: '+roomHead);
-    if(await page.locator('[data-hw-room-toggle]').count()!==1)throw new Error('Room mode must retain one navigation control to return to the unit preview');
+    if(await page.locator('[data-room-control="home"]').count()!==1)throw new Error('Unified room preview must retain one camera reset control');
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).click();
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
     const roomDimInputs=page.locator('#m .hw-room-dimensions input[type="number"]');
@@ -594,14 +616,14 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const roomStudioAudit=await page.evaluate(()=>{
       const root=document.querySelector('.hw3d-real:has(.hw-room-panel)'),stage=root?.querySelector(':scope > .hw3d-real-stage'),panel=root?.querySelector(':scope > .hw-room-panel');
       const a=stage?.getBoundingClientRect(),b=panel?.getBoundingClientRect(),unit=panel?.querySelector('.hw-design-unit-picker')?.getBoundingClientRect(),settings=panel?.querySelector('.hw-design-room-settings')?.getBoundingClientRect();
-      return {stageFound:!!stage,panelFound:!!panel,stageTop:a?.top,panelBottom:b?.bottom,controlsAboveStage:!!a&&!!b&&a.top>=b.bottom-5,
-        unitCard:!!unit,roomSettingsRemoved:!settings,noFullSettings:!panel?.querySelector('.hw-room-opening-menu,.hw-room-finish-presets,.hw-room-dim-menu'),panelDirection:panel?getComputedStyle(panel).direction:null,roomList:!!panel?.querySelector('.hw-room-unit-list'),
-        noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:!!panel?.querySelector('.hw-rm-add-trigger')&&[...(panel?.querySelectorAll('button')||[])].some(x=>x.textContent.includes('إضافة وحدة'))};
+      return {stageFound:!!stage,panelFound:!!panel,stageBottom:a?.bottom,panelTop:b?.top,panelBelowStage:!!a&&!!b&&b.top>=a.bottom-5,
+        unitCard:!!panel?.querySelector('.hw-room-unit-list'),roomSettingsRemoved:!settings,noFullSettings:!panel?.querySelector('.hw-room-opening-menu,.hw-room-finish-presets,.hw-room-dim-menu'),panelDirection:panel?getComputedStyle(panel).direction:null,roomList:!!panel?.querySelector('.hw-room-unit-list'),
+        noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:!!stage?.querySelector('.hw-room-add-unit-top')};
     });
-    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.unitCard||!roomStudioAudit.roomSettingsRemoved||!roomStudioAudit.noFullSettings||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
+    if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.panelBelowStage||!roomStudioAudit.unitCard||!roomStudioAudit.roomSettingsRemoved||!roomStudioAudit.noFullSettings||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
       throw new Error('Room studio must show one compact unit list and one add action; all room settings belong on the Settings/Archive page: '+JSON.stringify(roomStudioAudit));
     // Exercise the sequential wizard: add → category → shape → dimensions → preview.
-    await page.locator('.hw-room-panel .hw-rm-add-trigger').click();
+    await page.locator('.hw3d-real-stage .hw-room-add-unit-top').click();
     if(await page.locator('.hw-wizard-category').count()<1)throw new Error('Add unit must open a dedicated category step.');
     await page.locator('.hw-wizard-category').first().click();
     if(!(await page.locator('.hw-wizard-shape').count()))throw new Error('Choosing a category must replace the chooser with its shapes.');
@@ -843,14 +865,20 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove?.(item.key,'back',0,0)});
     // Reproduce the exact touch gesture paths used on phones: one finger orbits;
     // two fingers pan and pinch; touching a unit and moving it drags that unit.
-    const canvas=page.locator('[data-room-canvas] canvas');
-    if(await canvas.count()!==1)throw new Error('Three.js room canvas was not mounted');
+    const roomTouchCanvas=page.locator('[data-room-canvas] canvas');
+    if(await roomTouchCanvas.count()!==1)throw new Error('Three.js room canvas was not mounted');
     const roomTouchAudit=await page.evaluate(()=>{
       const c=document.querySelector('[data-room-canvas] canvas');if(!c)return {error:'canvas missing'};
       const rect=c.getBoundingClientRect();
       let cx=rect.left+rect.width*.12,cy=rect.top+rect.height*.12,found=false;
       for(const fx of [.12,.2,.8,.9,.5])for(const fy of [.12,.2,.8,.9,.5]){const x=rect.left+rect.width*fx,y=rect.top+rect.height*fy;if(!(window.hwRoom3dPointerAudit?.(x,y)||[]).length){cx=x;cy=y;found=true;break}if(found)break}
       if(!found)return {error:'no empty room canvas point available for orbit gesture'};
+      // Synthetic PointerEvents are not trusted browser pointers and cannot own
+      // native pointer capture. OrbitControls nevertheless releases capture on
+      // pointerup; guard that browser API in this synthetic-gesture harness while
+      // leaving the app's own pointer/touch cleanup listeners fully active.
+      const safeRelease=id=>{try{if(c.hasPointerCapture(id))Element.prototype.releasePointerCapture.call(c,id)}catch(error){if(error?.name!=='NotFoundError')throw error}};
+      c.releasePointerCapture=safeRelease;
       const send=(type,id,x,y)=>c.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',isPrimary:id===1,clientX:x,clientY:y,button:0}));
       const before=window.hwRoom3dGestureAudit();
       send('pointerdown',31,cx,cy);send('pointermove',31,cx+65,cy+28);send('pointerup',31,cx+65,cy+28);
@@ -862,6 +890,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       send('pointermove',41,cx-65,cy+20);send('pointermove',42,cx+65,cy+20);
       const pinchMove=window.hwRoom3dGestureAudit();
       send('pointerup',42,cx+65,cy+20);send('pointerup',41,cx-65,cy+20);
+      // Keep the guard for subsequent synthetic canvas gestures in this page.
       const twoFingerChanged=Math.abs(pinchStart.distance-pinchMove.distance)>.001||pinchStart.target.some((v,i)=>Math.abs(v-pinchMove.target[i])>.001);
       return {oneFingerChanged,twoFingerChanged,before,orbit,pinchStart,pinchMove,final:window.hwRoom3dGestureAudit()};
     });
@@ -949,6 +978,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await page.locator('.hw-room-svg').count()!==1) throw new Error('Room scene is missing after selecting a unit');
     await page.locator('[data-hw-room-toggle]').click();
     if(!(await page.locator('.hw3d-real-stage svg').count())) throw new Error('Returning from room mode did not restore the original unit preview');
+    const stage=page.locator('.hw3d-real-stage');
     await stage.evaluate(el=>{
       const r=el.getBoundingClientRect(),send=(type,id,x,y)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:id,pointerType:'touch',isPrimary:id===8,clientX:x,clientY:y}));
       send('pointerdown',8,r.left+r.width*.35,r.top+r.height*.5);send('pointerdown',9,r.left+r.width*.65,r.top+r.height*.5);
@@ -1329,11 +1359,12 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>{S.room=S.room||{};S.room.view=true;S.room.uiStep='room';sv();r()});
     await page.waitForTimeout(120);
     const tabChecks=[['التقطيع','تقطيع'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الخامات والألواح'],['الإعدادات والأرشيف','إعدادات التصميم والغرفة'],['التصميم','معاينة الغرفة']];
-    for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='التصميم'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='التصميم'){if(!(await page.locator('#m .hw3d-real-stage svg').count()))throw new Error('3D preview missing from units')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
+    for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='التصميم'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='التصميم'){if(!(await page.locator('#m [data-room-scene]').count()))throw new Error('Room preview missing from the unified design workspace')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='التصميم');if(!el)throw new Error('Design tab missing');el.click()});
     await page.waitForTimeout(250);
-    await page.locator('#m .hw-room-unit-preview').click();
     await page.waitForTimeout(120);
+    await page.locator('#m [data-hw-room-toggle]').click();
+    await page.waitForSelector('#m .hw3d-real-stage svg',{timeout:10000});
     await page.locator('#uf').evaluate(el=>{el.open=true});
     const handleSelect=page.locator('#uf label').filter({hasText:'نوع المقابض'}).locator('select');
     if(!(await handleSelect.count())) throw new Error('Handle type selector missing from unit editor');
@@ -2042,8 +2073,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await desktopPage.evaluate(()=>document.body.classList.add('hw-app-ready'));
     await desktopPage.waitForSelector('#m',{timeout:15000});
     await desktopPage.evaluate(()=>{S.u=[nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين'])];S.sel=0;S.room=S.room||{};S.room.view=true;sv();r()});
-    await desktopPage.locator('#m .hw-room-unit-preview').click();
-    await desktopPage.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
+    await desktopPage.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='التصميم');if(!el)throw new Error('Design tab missing from desktop test');el.click()});
+    await desktopPage.waitForSelector('#pv .hw3d-real-stage [data-room-scene]',{state:'visible',timeout:15000});
+    await desktopPage.waitForFunction(()=>{const scene=document.querySelector('#pv .hw3d-real-stage [data-room-scene]');return !!scene&&scene.getBoundingClientRect().width>300&&scene.getBoundingClientRect().height>300},{timeout:15000});
     const responsiveAudits=[];
     for(const viewport of [{width:768,height:1024},{width:1440,height:900}]){
       await desktopPage.setViewportSize(viewport);await desktopPage.waitForTimeout(120);
@@ -2285,12 +2317,21 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForSelector('#pv .hw3d-real-stage .hw-room-preview-tools');
 
     // Regression: preview toolbar, room/unit palettes, and archive settings.
-    const toolbarAudit=await page.evaluate(()=>({
-      add:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-add-unit-top')].length,
-      colors:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-open-colors')].length,
-      unitPreview:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-unit-preview')].length
-    }));
-    if(toolbarAudit.add!==1||toolbarAudit.colors!==0||toolbarAudit.unitPreview!==1)throw new Error('Preview toolbar must contain one Add Unit and one Unit Preview control, without color shortcuts: '+JSON.stringify(toolbarAudit));
+    const toolbarAudit=await page.evaluate(()=>{
+      const stage=document.querySelector('#pv .hw3d-real-stage'),panel=document.querySelector('#pv .hw-room-panel'),list=panel?.querySelector('.hw-room-unit-list');
+      return {
+        add:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-add-unit-top')].length,
+        colors:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-open-colors')].length,
+        unitPreview:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-unit-preview')].length,
+        otherAdd:[...document.querySelectorAll('#pv .hw-room-panel .hw-rm-add-main,#pv .hw-design-topbar .hw-room-add-unit-top,#pv .hw-design-topbar .b')].filter(x=>/إضافة وحدة|تفاصيل التصنيع/.test(x.textContent)).length,
+        unitList:!!list,
+        roomBeforeUnitList:!!stage&&!!panel&&!!(stage.compareDocumentPosition(panel)&Node.DOCUMENT_POSITION_FOLLOWING),
+        unitRows:list?.querySelectorAll('.hw-room-unit-row').length??0,
+        desktopStack:getComputedStyle(document.querySelector('#pv .hw3d-real')).gridTemplateColumns
+      };
+    });
+    if(toolbarAudit.add!==1||toolbarAudit.colors!==0||toolbarAudit.unitPreview!==0||toolbarAudit.otherAdd!==0||!toolbarAudit.unitList||!toolbarAudit.roomBeforeUnitList)
+      throw new Error('Room workspace must have one Add Unit button above the room, with the unit list directly below the full-width room and no duplicate large buttons: '+JSON.stringify(toolbarAudit));
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).evaluate(el=>el.click());
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
     await page.locator('#m button').filter({hasText:'ألوان الوحدات'}).click();
@@ -2312,13 +2353,29 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!archiveAudit.includes('ألوان الحوائط والأرضية')||!archiveAudit.includes('ألوان الوحدات')||!archiveAudit.includes('حفظ المشروع الحالي')||archiveAudit.includes('الخامات والألواح'))
       throw new Error('Settings and archive must share one page while prices remain separate: '+archiveAudit.slice(0,700));
     console.log('DESIGN_TOOLBAR_COLORS_ARCHIVE_REGRESSION '+JSON.stringify({toolbarAudit,unitColorAudit:{saved:unitColorAudit.saved,rendered:unitColorAudit.rendered},settingsArchiveUnified:true,pricesSeparated:true}));
+    // Close the unit-colors modal before returning to the room; otherwise it correctly blocks pointer input.
+    await page.locator('#hwColorsClose').click();
+    await page.waitForSelector('#hwColorsModal',{state:'hidden'});
 
-    // Regression: the sequential unit picker must remain centered and scrollable on mobile.
+    // Regression: the one Add Unit control above the room opens the mobile picker;
+    // selecting a unit name selects it and its pencil opens the edit flow.
     await page.setViewportSize({width:390,height:844});
     await page.evaluate(()=>{
-      S.tab='u';S.room=S.room||{W:400,L:300,H:270,p:{}};
-      S.room.view=true;S.room.uiStep='category';S.room.wizardStep='category';sv();r();window.hwRoomWizardRender?.();
+      const name=CAT[0][1][0],unit=nu(name,TPL[name]);unit.w=90;unit.h=180;unit.d=55;unit.q=1;
+      S.u=[unit];S.sel=0;S.tab='u';
+      S.room={W:400,L:300,H:270,p:{},openings:[],hwOpeningsInitialized:true,view:true,uiStep:'room',wizardStep:null};
+      rmSel='0:0';sv();r();
     });
+    await page.waitForSelector('#pv .hw3d-real-stage .hw-room-add-unit-top');
+    // Shahin is intentionally opened by earlier AI regressions; close its overlay
+    // before testing pointer interaction with the room toolbar underneath.
+    if(await page.locator('#shahin-preview-panel').evaluate(el=>el.classList.contains('open'))){
+      await page.locator('#shahin-preview-panel .sh-close').evaluate(el=>el.click());
+      await page.waitForFunction(()=>!document.querySelector('#shahin-preview-panel')?.classList.contains('open'));
+    }
+    const visibleAddCount=await page.locator('#pv .hw-room-preview-tools .hw-room-add-unit-top').count();
+    if(visibleAddCount!==1)throw new Error('Exactly one Add Unit button must appear above the room: '+visibleAddCount);
+    await page.locator('#pv .hw-room-preview-tools .hw-room-add-unit-top').click();
     await page.waitForSelector('.hw-room-wizard');
     const wizardMobile=await page.locator('.hw-room-wizard').evaluate(el=>{
       const c=getComputedStyle(el),r=el.getBoundingClientRect(),card=el.querySelector('.hw-room-wizard-card'),cc=getComputedStyle(card),cr=card.getBoundingClientRect();
@@ -2333,10 +2390,15 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Mobile unit picker did not advance from categories to shapes');
     await page.locator('.hw-room-wizard').evaluate(el=>el.click());
     await page.waitForFunction(()=>!document.querySelector('.hw-room-wizard')&&S.room?.wizardStep==null);
-    console.log('ROOM_UNIT_WIZARD_MOBILE_LAYOUT '+JSON.stringify({...wizardMobile,categoryToShapes:true,backdropCloseAfterInteraction:true}));
+    await page.locator('#pv .hw-room-unit-row [data-rm-select]').first().click();
+    const selectedUnit=await page.evaluate(()=>({selected:rmSel,expected:'0:0',name:S.u[0]?.n}));
+    if(selectedUnit.selected!==selectedUnit.expected)throw new Error('Selecting the unit name must select that room unit: '+JSON.stringify(selectedUnit));
+    await page.locator('#pv .hw-room-unit-row .hw-rflow-pen').first().click();
+    await page.waitForFunction(()=>S.room?.uiStep==='edit'&&!!document.querySelector('#pv .hw-room-panel .hw-rflow-dims'));
+    console.log('ROOM_UNIT_WIZARD_MOBILE_LAYOUT '+JSON.stringify({...wizardMobile,categoryToShapes:true,backdropCloseAfterInteraction:true,oneAddButton:true,unitNameSelects:true,editPencilOpensEditor:true}));
 
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-    console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
+    console.log(JSON.stringify({ok:true,finishSamples:6,automaticCuttingRefresh:true,finishPaletteAllTabs:true,previewOnlyOnUnits:true,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
     await browser.close();
   }

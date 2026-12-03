@@ -968,7 +968,7 @@ function tUnits(){
     calling the legacy unit editor, which expects U() to return a real unit. */
  if(!Array.isArray(S.u)||!S.u.length){S.room.view=true;S.room.uiStep='room';S.room.draft=null;S.room.editDraft=null}
  if(!S.room.view)return tUnitsLegacy();
- return `${hwUnitsProjectBar()}<div class="hw-design-topbar"><div><b>التصميم</b><small>صمّم وحداتك ورتّبها داخل الغرفة</small></div><div class="hw-design-actions"><button type="button" class="b g2" onclick="rmOpenLibrary()">＋ إضافة وحدة</button><button type="button" class="b" onclick="S.room.view=false;sv();r()" title="تفاصيل التصنيع">تفاصيل التصنيع</button></div></div><div class="cd hw-room-only-preview" id="pv"></div>`;
+ return `${hwUnitsProjectBar()}<div class="hw-design-topbar"><div><b>التصميم</b><small>صمّم وحداتك ورتّبها داخل الغرفة</small></div></div><div class="cd hw-room-only-preview" id="pv"></div>`;
 }
 function tUnitsLegacy(){if(S.room?.view)return `${hwUnitsProjectBar()}<div class="hw-room-topbar"><b>معاينة الغرفة</b><button class="b g2" onclick="rmOpenLibrary()">＋ إضافة وحدة</button></div><div class="cd hw-room-only-preview" id="pv"></div>`;const u=U(),D=u.ty==='door';
  return `${hwUnitsProjectBar()}${S.room?.editing?'<div class="hw-room-editbar"><button class="b" onclick="rmBackToRoom()">← رجوع للغرفة</button><span>تعديل الوحدة: '+rmSafe(u.n)+'</span></div>':''}<div class="cd hw-units-toolbar"><div class="row" style="justify-content:space-between;align-items:center"><div><h3>وحدات المشروع (${S.u.length})</h3><small class="mu">أضف وحدة جديدة من خلال خطوات الاختيار المتتالية</small></div><button type="button" class="b g2" onclick="rmOpenLibrary()">＋ إضافة وحدة</button></div></div>
@@ -3404,7 +3404,7 @@ function mount(root){
     const vertical=part.kind==='door',hw=vertical?.014:Math.min(w*.22,.09),hh=vertical?Math.min(h*.2,.09):.014;
     const handle=new THREE.Mesh(new THREE.BoxGeometry(hw,hh,.018),handleMat);
     const geometryDepth=item.geometryDepth||item.d,hx=part.x+part.width*(vertical?.84:.5),hy=part.y+part.height*(vertical?.52:.72),hz=geometryDepth/2-(part.z+.008)-(item.centerZ||0);
-    handle.position.set((hx-(item.centerX||0))/100,hy/100,hz/100);handle.userData.key=item.key;g.add(handle);
+    handle.position.set((hx-(item.centerX||0))/100,hy/100,hz/100);handle.userData={key:item.key,partId:part.id,kind:'handle'};g.add(handle);
    }
   });
   setPlacement(g,item,state);scene.add(g);groups.set(item.key,g);return g;
@@ -3463,6 +3463,22 @@ function mount(root){
   const roomBounds={x:state.W/100,y:state.H/100,z:state.L/100},eps=1e-6,withinRoom=box.min.x>=-eps&&box.min.y>=-eps&&box.min.z>=-eps&&box.max.x<=roomBounds.x+eps&&box.max.y<=roomBounds.y+eps&&box.max.z<=roomBounds.z+eps;
   return {key,withinRoom,alongOffset,floorOffset,bounds:{min:{x:box.min.x,y:box.min.y,z:box.min.z},max:{x:box.max.x,y:box.max.y,z:box.max.z}},roomBounds,minY:box.min.y,maxY:box.max.y,requestedY:item.floor?0:(Number(item.y)||0)/100,wall:item.wall,floor:!!item.floor,wallClearance,floorDepth:item.floor?Math.max(0,state.L/100-((Number(item.y)||0)/100+floorD/100)):null,overflow:Math.max(0,-start,end-limit),screenCenter:toScreen(center),wallDropPoints,canvasRect:rect.toJSON()};
  });
+ window.hwRoom3dTextureAudit=()=>{
+  let textureMapCount=0,loadedTextureCount=0,doorMeshCount=0,handleMeshCount=0;
+  groups.forEach(g=>g.traverse(o=>{
+   if(!o.isMesh)return;
+   if(String(o.userData?.partId||'').startsWith('door'))doorMeshCount++;
+   if(o.userData?.kind==='handle')handleMeshCount++;
+   const materials=Array.isArray(o.material)?o.material:[o.material];
+   materials.forEach(m=>{
+    const image=m?.map?.image;
+    if(!m?.map)return;
+    textureMapCount++;
+    if(image&&image.complete&&Number(image.naturalWidth)>0)loadedTextureCount++;
+   });
+  }));
+  return {finishKey:state.finish?.key||null,finishTextureAvailable:!!state.finish?.texture,textureMapCount,loadedTextureCount,doorMeshCount,handleMeshCount};
+ };
  window.hwRoom3dPointerAudit=(screenX,screenY)=>{
   const rect=renderer.domElement.getBoundingClientRect();
   pointer.set((screenX-rect.left)/Math.max(1,rect.width)*2-1,-((screenY-rect.top)/Math.max(1,rect.height))*2+1);
@@ -3883,7 +3899,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  window.rmPanelHTML=function(){
   const R=S.room||(S.room={W:400,L:300,H:270,p:{}}),I=rmInit();let step=R.uiStep||'room';if(!['room','edit','edit-category','edit-shapes'].includes(step)||(['edit','edit-category','edit-shapes'].includes(step)&&!R.editKey)){R.uiStep='room';step='room';}
   const ci=Math.max(0,Math.min(CAT.length-1,Number(S.cat)||0));
-  const dims=step==='room'?'<details class="hw-room-dim-menu"><summary><span>مقاسات الغرفة</span><small>تعديل أبعاد مساحة التصميم</small></summary><div class="hw-room-dims"><label>العرض (سم)<input type="number" min="100" value="'+R.W+'" data-rm-dim="W" onchange="rmSetDim(\'W\',this.value)"></label><label>الطول (سم)<input type="number" min="100" value="'+R.L+'" data-rm-dim="L" onchange="rmSetDim(\'L\',this.value)"></label><label>الارتفاع (سم)<input type="number" min="200" value="'+R.H+'" data-rm-dim="H" onchange="rmSetDim(\'H\',this.value)"></label></div></details>':'';
+  const dims=''; /* Room dimensions and finishes are managed from Settings, not duplicated under the room preview. */
   const back='<button type="button" class="hw-rflow-btn" onclick="rmBackToRoom()">العودة إلى الغرفة</button>';
   const selected=I.find(x=>x.key===rmSel),pos=selected&&R.p[rmSel];
   let body='';
@@ -3891,7 +3907,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
    const rows=I.map(x=>'<div class="hw-room-unit-row"><button type="button" data-rm-select="'+esc(x.key)+'" class="hw-rm-unit-select '+(x.key===rmSel?'on':'')+'"><b>'+esc(x.n)+'</b><small>'+x.u.w+' × '+x.u.h+' × '+FD(x.u)+' سم</small></button><button type="button" class="hw-rflow-pen" onclick="rmEditUnit(\''+esc(x.key)+'\')" aria-label="تعديل '+esc(x.n)+'" title="تعديل الوحدة">✎</button><button type="button" class="hw-rflow-delete" onclick="rmDeleteUnitByKey(\''+esc(x.key)+'\')" aria-label="حذف '+esc(x.n)+'" title="حذف الوحدة">×</button></div>').join('');
    body='<section class="hw-room-unit-list"><div class="hw-room-unit-head"><b>وحدات المشروع</b><span>'+I.length+' وحدة</span>'+(S.u.length?'<button type="button" class="hw-rflow-clear" onclick="rmDeleteAllUnits()">حذف الكل</button>':'')+'</div>'+(rows||'<p class="hw-rflow-empty">الغرفة لسه فاضية. ابدأ بإضافة أول وحدة.</p>')+'</section>';
    if(selected&&pos)body+='<section class="hw-room-position"><b>موضع الوحدة المحددة</b><label>المسافة على الحائط (سم)<input type="number" value="'+(+pos.x||0)+'" data-rm-pos="x" onchange="rmSetPos(\'x\',this.value)"></label><label>الارتفاع من الأرض (سم)<input type="number" value="'+(+pos.z||0)+'" data-rm-pos="z" onchange="rmSetPos(\'z\',this.value)"></label><small>الأبعاد المعتمدة: '+selected.u.w+' × '+selected.u.h+' × '+FD(selected.u)+' سم</small><button type="button" data-rm-rotate>تدوير الوحدة</button></section>';
-   body+='<button type="button" class="hw-rflow-btn primary hw-rm-add-main" onclick="rmOpenLibrary()">＋ إضافة وحدة</button>';
+   /* إضافة الوحدة لها زر واحد فقط فوق معاينة الغرفة. */
   }else if(step==='category'){
    body=back+'<div class="hw-rm-step-title"><b>اختار نوع الوحدة</b><small>حدد القسم عشان نعرض لك أشكاله</small></div><div class="hw-rflow-grid hw-rm-category-grid">'+CAT.map((c,i)=>'<button type="button" onclick="rmChooseCategory('+i+')"><b>'+esc(c[0])+'</b><small>'+c[1].length+' شكل</small><span>←</span></button>').join('')+'</div>';
   }else if(step==='shapes'){
@@ -4169,28 +4185,20 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  };
  function apply(){
   document.querySelectorAll('.hw-design-topbar .hw-design-actions').forEach(e=>{if(e.textContent.includes('تفاصيل التصنيع'))e.remove()});
-  document.querySelectorAll('.hw-design-topbar,.hw-units-toolbar').forEach(top=>{
-   let b=top.querySelector('.hw-room-back-preview');
-   if(!b){b=document.createElement('button');b.type='button';b.className='hw-room-back-preview';b.setAttribute('data-hw-room-toggle','');top.appendChild(b)}
-   const label=S.room?.view?'↩ معاينة الوحدة':'↩ معاينة الغرفة';
-   if(b.textContent!==label)b.textContent=label;
-   b.classList.remove('hw-room-unit-preview');
-   b.onclick=()=>{S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.view=!S.room.view;sv();r()};
-  });
+  document.querySelectorAll('.hw-design-topbar .hw-room-back-preview').forEach(b=>b.remove());
   const stage=document.querySelector('#pv .hw3d-real-stage');
-  const showRoomTools=S.tab==='u'&&!!S.room?.view&&!!stage;
+  const inDesign=S.tab==='u'&&!!stage,showRoomTools=inDesign&&!!S.room?.view;
   let tools=stage?.querySelector(':scope > .hw-room-preview-tools');
-  if(showRoomTools){
-   if(!tools){
-    tools=document.createElement('div');
-    tools.className='hw-room-preview-tools';
-    tools.innerHTML='<button type="button" class="hw-room-add-unit-top">＋ إضافة وحدة</button><button type="button" class="hw-room-unit-preview">↩ معاينة الوحدة</button>';
-    stage.appendChild(tools);
+  if(inDesign){
+   if(!tools){tools=document.createElement('div');tools.className='hw-room-preview-tools';stage.appendChild(tools)}
+   const mode=showRoomTools?'room':'unit';
+   if(tools.dataset.mode!==mode){
+    tools.dataset.mode=mode;
+    tools.innerHTML=showRoomTools
+     ?'<button type="button" class="hw-room-add-unit-top">＋ إضافة وحدة</button><button type="button" class="hw-room-back-preview" data-hw-room-toggle>معاينة الوحدة</button>'
+     :'<button type="button" class="hw-room-back-preview" data-hw-room-toggle>معاينة الغرفة</button>';
    }
-   const add=tools.querySelector('.hw-room-add-unit-top');
-   if(add)add.onclick=()=>document.querySelector('#pv .hw-room-panel .hw-rm-add-trigger')?.click();
-   const preview=tools.querySelector('.hw-room-unit-preview');
-   if(preview)preview.onclick=()=>{S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.view=false;sv();r()};
+   if(showRoomTools){const add=tools.querySelector('.hw-room-add-unit-top');if(add)add.onclick=()=>window.rmOpenLibrary?.()}
   }else if(tools)tools.remove();
  }
  const start=()=>{apply();new MutationObserver(apply).observe(document.documentElement,{childList:true,subtree:true})};
@@ -4277,6 +4285,36 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
  };
 })();
 </script>
+
+<style id="HW_ROOM_WORKSPACE_SINGLE_ACTION_STACK_V1">
+/* One room-first workspace: the room is full width and its unit list follows below. */
+.hw3d-real:has(.hw-room-panel){
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ grid-auto-flow:row!important;
+}
+.hw3d-real:has(.hw-room-panel)>.hw3d-real-head{grid-column:1/-1!important;grid-row:1!important}
+.hw3d-real:has(.hw-room-panel)>.hw3d-real-stage{
+ grid-column:1/-1!important;grid-row:2!important;
+ width:100%!important;min-width:0!important;
+ min-height:520px!important;height:min(76vh,820px)!important;
+}
+.hw3d-real:has(.hw-room-panel)>.hw-room-panel{
+ grid-column:1/-1!important;grid-row:3!important;
+ width:100%!important;max-width:none!important;
+ max-height:none!important;overflow:visible!important;
+}
+.hw3d-real .hw-room-panel .hw-rm-add-main,
+.hw3d-real .hw-room-panel .hw-rm-add-trigger{display:none!important}
+.hw3d-real .hw-room-panel .hw-room-unit-list{max-height:320px!important}
+.hw-room-preview-tools{justify-content:flex-start!important;top:10px!important;inset-inline-start:10px!important}
+.hw-room-preview-tools .hw-room-add-unit-top{min-height:40px!important;padding:9px 16px!important;border-radius:11px!important;font-size:13px!important;font-weight:800!important}
+@media(max-width:850px){
+ .hw3d-real:has(.hw-room-panel)>.hw3d-real-stage{min-height:440px!important;height:64vh!important}
+ .hw3d-real:has(.hw-room-panel)>.hw-room-panel{max-height:none!important}
+ .hw3d-real .hw-room-panel .hw-room-unit-list{max-height:260px!important}
+}
+</style>
 </body>
 </html>
 
