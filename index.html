@@ -1016,7 +1016,7 @@ function sheetSvg(sh,i,r){
   }
  });
  sh.pl.forEach(x=>{
-  const unitName=x.p.u!=null&&S.u[x.p.u]?S.u[x.p.u].n:(x.p.sourceName||'إدخال يدوي'),nm=x.p.n+' '+unitName,fs=Math.max(1.8,Math.min(x.h/3.4,x.w/(nm.length*.5),6))*(S.cutLabelScale||1),hue=((Number(x.p.u)||0)*67)%360,fill=S.cutColorMode===false?'hsl(0,0%,'+(82-(hue%25))+'%)':'hsl('+hue+',55%,78%)';
+  const unitName=x.p.u!=null&&S.u[x.p.u]?S.u[x.p.u].n:(x.p.sourceName||'إدخال يدوي'),nm=x.p.n+' '+unitName,fs=Math.max(1.8,Math.min(x.h/3.4,x.w/(nm.length*.5),6))*(S.cutLabelScale||1),shade=((Number(x.p.u)||0)*67)%25,fill=S.cutColorMode===false?'hsl(0,0%,'+(82-shade)+'%)':'hsl(38,28%,'+(82-shade)+'%)';
   s+='<rect x="'+x.x+'" y="'+x.y+'" width="'+x.w+'" height="'+x.h+'" fill="'+fill+'" stroke="#222" vector-effect="non-scaling-stroke"/>';
   if(x.w>12&&x.h>6)s+='<text x="'+(x.x+x.w/2)+'" y="'+(x.y+x.h/2-fs*.1)+'" font-size="'+fs+'" text-anchor="middle" fill="#111">'+x.p.n+'</text><text x="'+(x.x+x.w/2)+'" y="'+(x.y+x.h/2+fs*1.1)+'" font-size="'+(fs*.9)+'" text-anchor="middle" fill="#111">'+f1(x.w)+'×'+f1(x.h)+'</text><text x="'+(x.x+3)+'" y="'+(x.y+fs*1.2)+'" font-size="'+Math.max(2,fs*.8)+'" fill="#111">'+(S.cutStrategy==='grain'?(x.p.grainAlongL===false?'↑':'→'):'')+'</text>';
  });
