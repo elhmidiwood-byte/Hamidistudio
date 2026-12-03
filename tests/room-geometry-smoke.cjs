@@ -26,7 +26,10 @@ const assert = require('node:assert/strict');
       const length=(wall==='back'||wall==='front')?600:500;
       const along=80,width=120,local=(wall==='front'||wall==='left')?length-along-width:along;
       const R={W:600,L:500,H:300,openings:[{type:'window',wall,width,height:110,along,sill:90}]};
-      openingAudit[wall]={aboveSill:rmOpeningBlocks(wall,local,0,80,80,R),throughWindow:rmOpeningBlocks(wall,local,80,80,80,R),atSillZero:rmOpeningBlocks(wall,local,0,80,80,{...R,openings:[{...R.openings[0],sill:0}]})};
+      const normalized=window.hwNormalizeRoomOpening?.(R.openings[0],R);
+      const zeroSill=window.hwNormalizeRoomOpening?.({...R.openings[0],sill:0},R);
+      const nullSill=window.hwNormalizeRoomOpening?.({...R.openings[0],sill:null},R);
+      openingAudit[wall]={aboveSill:rmOpeningBlocks(wall,local,0,80,80,R),throughWindow:rmOpeningBlocks(wall,local,80,80,80,R),atSillZero:rmOpeningBlocks(wall,local,0,80,80,{...R,openings:[{...R.openings[0],sill:0}]}),normalized,zeroSillBottom:zeroSill?.bottom,nullSillBottom:nullSill?.bottom};
     }
 
     // Keep one valid cabinet to audit actual Three.js geometry.
@@ -108,6 +111,7 @@ const assert = require('node:assert/strict');
   assert.equal(result.clearWall,true,'A non-overlapping unit on another wall must remain placeable');
   assert.equal(result.doorOpeningCount,1,'Room door opening must remain part of the room geometry');
   assert.ok(Object.values(result.openingAudit).every(v=>v.aboveSill===false&&v.throughWindow===true&&v.atSillZero===true),'Furniture collision checks must match window holes on all four walls, including a zero-height sill: '+JSON.stringify(result.openingAudit));
+  assert.ok(Object.values(result.openingAudit).every(v=>v.normalized&&v.normalized.width===120&&v.normalized.height===110&&v.zeroSillBottom===0&&v.nullSillBottom===90),'3D wall openings and collision checks must share the same dimensions, including explicit zero sill and null defaults: '+JSON.stringify(result.openingAudit));
   assert.ok(result.openingAudit&&Object.keys(result.openingAudit).length===4,'Window collision audit must cover all four walls');
 
   assert.ok(result.geometryAudit.length,'Three.js room geometry must be rendered and auditable');
