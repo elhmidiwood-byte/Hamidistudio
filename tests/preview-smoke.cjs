@@ -4,6 +4,13 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+assert(appSource.includes('id="HW_NEUTRAL_DESIGN_SYSTEM_V2"'), 'The application must use the restrained beige/black/white design system instead of the green accent treatment');
+assert(appSource.includes('--nv:#292825') && appSource.includes('--gd:#ded6ca') && appSource.includes('nav button.on{background:#ded6ca!important;color:#292825!important}'), 'The app navigation and brand tokens must use black with a beige active state, not green or bright gold');
+assert(appSource.includes('.hw-room-preview-tools .hw-room-add-unit-top,.hw-room-panel .hw-rflow-btn,.hw-room-panel-v3 .hw-rflow-btn.primary'), 'Room primary controls must use the same neutral black styling');
+assert(appSource.includes("n:'بيج رملي'") && appSource.includes("n:'أبيض وأسود'") && appSource.includes("n:'كونتراست أبيض وأسود'"), 'Room and furniture palettes must include beige, white and black combinations');
+assert(appSource.includes("'وحدة مخزن مطبخ طويلة'") && appSource.includes("'سرير مفرد بظهرية مرتفعة'") && appSource.includes("'وحدة تلفزيون حائط كاملة'") && appSource.includes("'كاونتر استقبال بواجهة'"), 'The expanded catalog must cover additional kitchen, bedroom, living-room and retail furniture forms');
+assert(appSource.includes('.hw-room-library-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))!important') && appSource.includes('.hw-room-library-card svg{width:100%!important;height:112px!important'), 'Furniture library cards must use a clearer, responsive visual catalog layout');
+assert(appSource.includes('function rmFilterLibrary(query)') && appSource.includes('class="hw-library-search"') && appSource.includes('aria-label="ابحث في مكتبة الوحدات"'), 'The expanded furniture catalog must provide accessible live search in add and edit flows');
 assert(appSource.includes('<html lang="ar" dir="rtl" data-theme="light">'), 'Hammidi Studio must keep its approved light interface even when the device uses dark mode');
 assert(!appSource.includes('new THREE.EdgesGeometry(geo)'), 'Room furniture should not draw a wireframe outline around every board');
 assert(appSource.includes('function rmStep(delta){') && appSource.includes('const d=rmDim(it),floor=d.floor,rot=+p.rot||0,limit='), 'Room placement step controls must preserve the selected unit rotation without an undefined variable');
@@ -224,6 +231,27 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const startupBrandAudit=await page.evaluate(()=>{const splash=document.querySelector('#hw-startup-splash'),splashLogo=splash?.querySelector('img'),headerLogo=document.querySelector('#hl'),style=splash?getComputedStyle(splash):null;return {splashExists:!!splash,splashIconCurrent:!!splashLogo&&splashLogo.getAttribute('src')==='./pwa-icon.svg?v=23',logoLoaded:!!splashLogo&&splashLogo.complete&&splashLogo.naturalWidth>0,oldIconRemoved:!splashLogo?.getAttribute('src')?.endsWith('/icon.svg')&&splashLogo?.getAttribute('src')!=='./icon.svg',background:style?.backgroundImage||'',title:splash?.querySelector('strong')?.textContent||'',tagline:splash?.querySelector('span')?.textContent||'',appReady:document.body.classList.contains('hw-app-ready'),splashHidden:splash?.classList.contains('hw-startup-hidden')||false,documentTitle:document.title}});
     if(!startupBrandAudit.splashExists||!startupBrandAudit.splashIconCurrent||!startupBrandAudit.logoLoaded||!startupBrandAudit.oldIconRemoved||!startupBrandAudit.background.startsWith('radial-gradient')||startupBrandAudit.title!=='الحميدي وود'||startupBrandAudit.tagline!=='اختيارك المظبوط'||!startupBrandAudit.appReady||!startupBrandAudit.splashHidden||startupBrandAudit.documentTitle!=='Hammidi Studio')throw new Error('Startup brand consistency/readiness/visual treatment failed: '+JSON.stringify(startupBrandAudit));
     console.log('STARTUP_BRAND_AUDIT '+JSON.stringify(startupBrandAudit));
+    const expandedLibraryAudit=await page.evaluate(()=>{
+      const rows=CAT.flatMap(group=>group[1].map(name=>({category:group[0],name})));
+      const missing=rows.filter(x=>!Object.prototype.hasOwnProperty.call(TPL,x.name)).map(x=>x.name);
+      const duplicateNames=rows.map(x=>x.name).filter((name,i,all)=>all.indexOf(name)!==i);
+      const previews=rows.map(x=>({name:x.name,svg:typeof qprev==='function'&&qprev(nu(x.name,TPL[x.name])).includes('<svg')}));
+      const brokenPreviews=previews.filter(x=>!x.svg).map(x=>x.name);
+      const sample=['وحدة مخزن مطبخ طويلة','سرير مفرد بظهرية مرتفعة','وحدة تلفزيون حائط كاملة','كاونتر استقبال بواجهة','باب زجاج بإطار'];
+      const models=sample.map(name=>{try{const m=hwGetDesignModel(nu(name,TPL[name]));return {name,parts:m?.parts?.length||0,valid:!!m&&m.parts.length>0}}catch(e){return {name,valid:false,error:String(e)}}});
+      return {categoryCount:CAT.length,templateCount:Object.keys(TPL).length,libraryCardCount:rows.length,missing,duplicateNames,brokenPreviews,models,neutralStyle:!!document.getElementById('HW_NEUTRAL_DESIGN_SYSTEM_V2')};
+    });
+    if(expandedLibraryAudit.libraryCardCount<100||expandedLibraryAudit.missing.length||expandedLibraryAudit.duplicateNames.length||expandedLibraryAudit.brokenPreviews.length||expandedLibraryAudit.models.some(x=>!x.valid)||!expandedLibraryAudit.neutralStyle)
+      throw new Error('Expanded furniture catalog/neutral palette validation failed: '+JSON.stringify(expandedLibraryAudit));
+    console.log('EXPANDED_LIBRARY_NEUTRAL_PALETTE_AUDIT '+JSON.stringify(expandedLibraryAudit));
+    const librarySearchAudit=await page.evaluate(()=>{
+      const host=document.querySelector('#pv');if(!host||typeof rmFilterLibrary!=='function')return {available:false};
+      const a=document.createElement('button'),b=document.createElement('button');a.className=b.className='hw-room-library-card';a.textContent='رف إضافي';b.textContent='وحدة ضلفتين';
+      host.append(a,b);try{rmFilterLibrary('رف');return {available:true,visible:[a,b].filter(x=>!x.hidden).map(x=>x.textContent),hidden:[a,b].filter(x=>x.hidden).map(x=>x.textContent)}}finally{a.remove();b.remove();rmFilterLibrary('')}
+    });
+    if(!librarySearchAudit.available||librarySearchAudit.visible.length!==1||librarySearchAudit.visible[0]!=='رف إضافي')
+      throw new Error('Furniture library live search must filter matching shape cards: '+JSON.stringify(librarySearchAudit));
+    console.log('FURNITURE_LIBRARY_SEARCH_AUDIT '+JSON.stringify(librarySearchAudit));
     await page.evaluate(()=>hwUnitsShowNew());
     await page.waitForSelector('#hwUnitsNewModal [role="dialog"]');
     const newProjectModalAudit=await page.evaluate(()=>{

@@ -177,9 +177,9 @@ body:not(.hw-app-ready)>header,body:not(.hw-app-ready)>nav,body:not(.hw-app-read
 #hw-update-announcement .hw-update-close{width:100%;border:0;border-radius:10px;padding:12px 16px;background:linear-gradient(135deg,#98713a,#6d4d25);color:#fff;font:700 14px inherit;cursor:pointer}
 
 
-#hw-update-announcement .hw-update-new{display:inline-flex;align-items:center;justify-content:center;margin:0 auto 7px;padding:5px 12px;border-radius:20px;background:#e8efdf;color:#31583b;font-size:11px;font-weight:800}
+#hw-update-announcement .hw-update-new{display:inline-flex;align-items:center;justify-content:center;margin:0 auto 7px;padding:5px 12px;border-radius:20px;background:#e9e2d7;color:#292825;font-size:11px;font-weight:800}
 #hw-update-announcement .hw-update-actions{display:flex;gap:9px;margin-top:14px}
-#hw-update-announcement .hw-update-close{flex:1;width:auto;min-height:44px;border-radius:12px;background:linear-gradient(135deg,#426b48,#24432f);font-weight:800}
+#hw-update-announcement .hw-update-close{flex:1;width:auto;min-height:44px;border-radius:12px;background:linear-gradient(135deg,#292825,#403d38);font-weight:800}
 #hw-update-announcement .hw-update-later{min-width:82px;border:1px solid #ded3bd;border-radius:12px;padding:10px 14px;background:#fffaf1;color:#65563d;font:700 13px Tahoma,Arial,sans-serif;cursor:pointer}
 @media(max-width:430px){#hw-update-announcement{padding:12px}#hw-update-announcement .hw-update-card{padding:20px 16px 16px}#hw-update-announcement h2{font-size:20px}#hw-update-announcement ul{padding:10px 18px;font-size:12px}}
 </style>
@@ -522,6 +522,31 @@ body:not(.hw-app-ready)>header,body:not(.hw-app-ready)>nav,body:not(.hw-app-read
 .hw-room-opening-note,.hw-room-opening-empty{display:block;margin-top:9px;color:#8c8579;font-size:11px;line-height:1.7}
 .hw-room-panel .hw-rflow-btn,.hw-design-actions .b{box-shadow:none!important;border-radius:9px!important;font-weight:600;letter-spacing:0!important}
 @media(max-width:600px){.hw-room-opening-fields{grid-template-columns:minmax(0,1fr)}.hw-room-opening-menu{padding:11px}.hw-room-opening-menu>summary{flex-wrap:wrap}.hw-room-opening-menu>summary small{width:100%;margin:3px 0 0}}
+</style>
+<style id="HW_NEUTRAL_DESIGN_SYSTEM_V2">
+:root{--bg:#f6f4ef;--cd:#fffefa;--tx:#292825;--mu:#817c73;--nv:#292825;--gd:#ded6ca;--bd:#ded8ce;--hw-ink:#292825;--hw-ink-soft:#514e48;--hw-paper:#f7f5f0;--hw-beige:#e9e2d7;--hw-beige-deep:#cfc4b4;--hw-line:#d8d2c8;--hw-muted:#817c73}
+body{background:#f6f4ef!important;color:#292825}header{background:#292825!important;color:#fff!important}header b{color:#e9e2d7!important}nav{background:#292825!important}nav button{background:#403d38!important;color:#f7f5f0!important}nav button.on{background:#ded6ca!important;color:#292825!important}
+button,.b,.hw-rflow-btn{font-family:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #81796d!important;outline-offset:2px}
+.hw-room-preview-tools button,.hw-room-preview-tools .hw-room-add-unit-top,.hw-room-panel .hw-rflow-btn,.hw-room-panel-v3 .hw-rflow-btn.primary,.hw-design-actions .b{background:#292825!important;border-color:#292825!important;color:#fff!important;box-shadow:none!important}
+.hw-room-preview-tools button:hover,.hw-room-panel .hw-rflow-btn:hover,.hw-room-panel-v3 .hw-rflow-btn.primary:hover,.hw-design-actions .b:hover{background:#45423d!important;border-color:#45423d!important}
+.hw-room-wizard,.hw-room-colors-card,.hw-room-opening-menu,.hw-room-panel{border-color:#d8d2c8!important;background:#f8f6f1!important;color:#292825!important;box-shadow:0 12px 36px rgba(25,23,20,.12)!important}
+.hw-room-wizard button,.hw-room-library-card,.hw-room-colors-tabs button{border:1px solid #d7d0c5!important;background:#fffefa!important;color:#383631!important;border-radius:10px!important}
+.hw-room-wizard button[aria-pressed=true],.hw-room-colors-tabs button[aria-pressed=true]{background:#292825!important;color:#fff!important;border-color:#292825!important}
+.hw-room-library-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))!important;gap:12px!important}
+.hw-library-search{display:block;width:100%;min-height:42px;margin:10px 0 12px;padding:9px 12px;border:1px solid #d8d2c8;border-radius:9px;background:#fffefa;color:#292825;font:inherit}.hw-library-search::placeholder{color:#918a80}.hw-room-library-card[hidden]{display:none!important}
+.hw-room-library-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;padding:9px!important;min-width:0!important;transition:transform .16s ease,box-shadow .16s ease!important}
+.hw-room-library-card:hover{transform:translateY(-2px);box-shadow:0 7px 18px rgba(25,23,20,.10)!important}
+.hw-room-library-card svg{width:100%!important;height:112px!important;background:linear-gradient(145deg,#fffefa,#eee9df)!important;border:1px solid #e4ded4!important;border-radius:7px!important}
+.hw-room-library-card span{font-size:12px!important;font-weight:700!important;color:#292825!important;line-height:1.5}.hw-room-library-card:focus-visible{outline:2px solid #292825!important}
+.hw-room-color-swatch{border-color:#ddd6cc!important;background:#fffefa!important;color:#393631!important}
+.hw-room-color-swatch i{border:1px solid rgba(30,28,24,.12)}
+.hw-room-colors-tabs button[aria-pressed=true]{background:#292825!important;color:#fff!important}
+.hw-room-opening-actions button:first-child{background:#292825!important;border-color:#292825!important;color:#fff!important}
+.hw-room-position,.hw-rflow-dims input,.hw-room-opening-fields input{border-color:#d6d0c6!important}
+.hw3d-edit-panel,.hw3d-add-tray{border-color:#d7d0c5!important;background:#f8f6f1!important}
+.hw3d-edit-panel button,.hw3d-additions button{background:#fffefa!important;border-color:#d7d0c5!important;color:#302e29!important}
+@media(max-width:600px){.hw-room-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.hw-room-library-card svg{height:96px!important}}
 </style>
 </head><body>
 <div id="hw-startup-splash" role="status" aria-live="polite"><img src="./pwa-icon.svg?v=23" alt="شعار الحميدي وود"><div id="hw-startup-message"><strong>الحميدي وود</strong><span>اختيارك المظبوط</span></div></div>
@@ -1284,6 +1309,7 @@ function rmUiEdit(key){rmSel=key;rmUiGo('edit')}
 function rmUiDim(key,k,v){const it=rmI().find(x=>x.key===key);if(!it||!['w','h','d','depth'].includes(k))return;const old=it.u[k],p=S.room?.p?.[key],oldPos=p?{x:p.x,z:p.z}:null,n=Number(v);if(!Number.isFinite(n)||n<1)return;it.u[k]=n;if(p){const d=rmDim(it),lim=d.floor?S.room.W:(['back','front'].includes(p.wall)?S.room.W:S.room.L),x=rmClamp(p.x,lim-d.w),z=rmClamp(p.z,(d.floor?S.room.L:S.room.H)-d.h);if(!rmCanPlace(key,p.wall,x,z,+p.rot||0)){if(old===undefined)delete it.u[k];else it.u[k]=old;p.x=oldPos.x;p.z=oldPos.z;S.room.editError='المقاس الجديد يسبب تداخلًا أو يخرج عن حدود الغرفة. تم الاحتفاظ بالمقاس السابق.';sv();rmUpdatePlacement();return}p.x=x;p.z=z;p.manual=true}delete S.room.editError;sv();rmUpdatePlacement()}
 function rmOpenLibrary(){S.room=S.room||{};S.room.view=true;S.room.uiStep='category';S.room.draft=null;S.room.editDraft=null;sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML();else r()}
 function rmChooseCategory(i){S.cat=+i;S.room.uiStep='shapes';sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()}
+function rmFilterLibrary(query){const q=String(query||'').trim().toLocaleLowerCase('ar');document.querySelectorAll('#pv .hw-room-library-card').forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase('ar').includes(q)});}
 function rmChooseShape(n){S.room.draft={name:n,data:nu(n,TPL[n])};S.room.uiStep='draft';sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()}
 function rmSaveDraft(){const d=S.room?.draft;if(!d)return;const u=d.data;u.w=Math.max(1,+d.w||+u.w||60);u.h=Math.max(1,+d.h||+u.h||80);u.d=Math.max(1,+d.depth||+u.d||55);S.u.push(u);S.sel=S.u.length-1;rmSel=S.sel+':0';S.room.draft=null;S.room.uiStep='room';S.room.view=true;sv();r()}
 function rmEditUnit(key){const it=rmI().find(x=>x.key===key);if(!it)return;rmSel=key;S.sel=it.i;S.room.editKey=key;S.room.editDraft={w:it.u.w||60,h:it.u.h||80,depth:FD(it.u)||55};S.room.uiStep='edit';sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()}
@@ -1301,10 +1327,10 @@ function rmPanelHTML(){
  let body='';
  if(step==='room')body=units+(it&&p?'<div class="hw-room-position"><b>مكان الوحدة المحددة</b><label>'+posXLabel+'<input type="number" value="'+(+p.x||0)+'" data-rm-pos="x" onchange="rmSetPos(\'x\',this.value)"></label><label>'+posZLabel+'<input type="number" value="'+(+p.z||0)+'" data-rm-pos="z" onchange="rmSetPos(\'z\',this.value)"></label><small>المقاس: '+it.u.w+' × '+it.u.h+' × '+FD(it.u)+' سم</small><button type="button" data-rm-rotate>↻ عكس الاتجاه</button></div>':'<div class="mu">اختار وحدة أو أضف وحدة جديدة.</div>')+'<button class="hw-rflow-btn primary" onclick="rmOpenLibrary()">＋ إضافة وحدة</button>';
  if(step==='category')body=back+'<b>اختار القسم</b><div class="hw-rflow-grid">'+CAT.map((c,i)=>'<button type="button" onclick="rmChooseCategory('+i+')">'+rmSafe(c[0])+'</button>').join('')+'</div>';
- if(step==='shapes')body=back+'<b>'+rmSafe(CAT[ci][0])+'</b><div class="hw-room-library-grid">'+CAT[ci][1].map(n=>'<button type="button" class="hw-room-library-card" onclick="rmChooseShape(this.dataset.n)" data-n="'+rmSafe(n)+'">'+qprev(nu(n,TPL[n]))+'<span>'+rmSafe(n)+'</span></button>').join('')+'</div>';
+ if(step==='shapes')body=back+'<b>'+rmSafe(CAT[ci][0])+'</b><input class="hw-library-search" type="search" placeholder="ابحث عن شكل الوحدة أو اسمها..." aria-label="ابحث في مكتبة الوحدات" oninput="rmFilterLibrary(this.value)"><div class="hw-room-library-grid">'+CAT[ci][1].map(n=>'<button type="button" class="hw-room-library-card" onclick="rmChooseShape(this.dataset.n)" data-n="'+rmSafe(n)+'">'+qprev(nu(n,TPL[n]))+'<span>'+rmSafe(n)+'</span></button>').join('')+'</div>';
  if(step==='draft'){const d=R.draft||{},u=d.data||nu(d.name,TPL[d.name]);body=back+'<b>مقاسات '+rmSafe(d.name||'الوحدة')+'</b><div class="hw-rflow-preview">'+qprev(u)+'</div><div class="hw-rflow-dims"><label>العرض (سم)<input type="number" value="'+(d.w||u.w||60)+'" oninput="S.room.draft.w=this.value"></label><label>الارتفاع (سم)<input type="number" value="'+(d.h||u.h||80)+'" oninput="S.room.draft.h=this.value"></label><label>العمق (سم)<input type="number" value="'+(d.depth||u.d||55)+'" oninput="S.room.draft.depth=this.value"></label></div><button class="hw-rflow-btn primary" onclick="rmSaveDraft()">إضافة الوحدة للغرفة</button>';}
  if(step==='edit-category')body=back+'<b>تغيير قسم الوحدة</b><div class="hw-rflow-grid">'+CAT.map((c,i)=>'<button type="button" onclick="rmEditChooseCategory('+i+')">'+rmSafe(c[0])+'</button>').join('')+'</div>';
- if(step==='edit-shapes')body=back+'<b>اختار الشكل الجديد — '+rmSafe(CAT[ci][0])+'</b><div class="hw-room-library-grid">'+CAT[ci][1].map(n=>'<button type="button" class="hw-room-library-card" onclick="rmEditChooseShape(this.dataset.n)" data-n="'+rmSafe(n)+'">'+qprev(nu(n,TPL[n]))+'<span>'+rmSafe(n)+'</span></button>').join('')+'</div>';
+ if(step==='edit-shapes')body=back+'<b>اختار الشكل الجديد — '+rmSafe(CAT[ci][0])+'</b><input class="hw-library-search" type="search" placeholder="ابحث عن شكل الوحدة أو اسمها..." aria-label="ابحث في مكتبة الوحدات" oninput="rmFilterLibrary(this.value)"><div class="hw-room-library-grid">'+CAT[ci][1].map(n=>'<button type="button" class="hw-room-library-card" onclick="rmEditChooseShape(this.dataset.n)" data-n="'+rmSafe(n)+'">'+qprev(nu(n,TPL[n]))+'<span>'+rmSafe(n)+'</span></button>').join('')+'</div>';
  if(step==='edit'){const d=R.editDraft||(R.editDraft={w:it?.u.w||60,h:it?.u.h||80,depth:FD(it?.u)||55}),u=it?.u;body=back+'<b>تعديل '+rmSafe(it?.n||'الوحدة')+'</b><button type="button" class="hw-rflow-btn" onclick="window.hwRoomShowEditCategories()">تغيير شكل الوحدة</button><div class="hw-rflow-preview">'+(u?qprev(u):'')+'</div><div class="hw-rflow-dims"><label>العرض (سم)<input type="number" value="'+d.w+'" oninput="S.room.editDraft.w=this.value"></label><label>الارتفاع (سم)<input type="number" value="'+d.h+'" oninput="S.room.editDraft.h=this.value"></label><label>العمق (سم)<input type="number" value="'+d.depth+'" oninput="S.room.editDraft.depth=this.value"></label></div><div class="hw-room-edit-error" role="status" style="color:#a33;font-size:12px;margin:8px 0">'+(R.editError?rmSafe(R.editError):'')+'</div><button class="hw-rflow-btn primary" onclick="rmSaveEdit()">حفظ التعديل</button>';}
  return '<div class="hw-room-panel">'+dims+body+(typeof window.hwRoomOpeningEditorHTML==='function'?window.hwRoomOpeningEditorHTML():'')+'<div class="hw-room-actions"><button type="button" data-rm-camera="home">منظور حر</button><button type="button" data-rm-camera="front">أمامي</button><button type="button" data-rm-camera="side">جانبي</button><button type="button" data-rm-camera="top">علوي</button></div></div>';
 }
@@ -1538,6 +1564,59 @@ Object.assign(TPL,{
 });
 CAT[0][1].push('وحدة ميكرويف (دولاب عالي)','وحدة فرن بلت إن','وحدة غسالة','وحدة ثلاجة');
 CAT[3][1].push('كومودينو ضلفة');
+/* ===== مكتبة موسعة: وحدات عملية إضافية بمقاسات وتكوينات جاهزة ===== */
+Object.assign(TPL,{
+ 'وحدة مخزن مطبخ طويلة':{w:60,h:220,d:60,doors:2,divs:1,shelves:5,acc:350},
+ 'وحدة ركنية أرضية بباب':{w:90,h:72,d:58,doors:1,shelves:1,acc:300},
+ 'وحدة ركنية علوية بباب':{w:70,h:70,d:32,doors:1,shelves:2,acc:220},
+ 'وحدة سحب توابل':{w:20,h:72,d:55,doors:1,shelves:4,acc:250},
+ 'وحدة جزيرة مطبخ':{w:160,h:90,d:80,doors:4,divs:2,shelves:2,acc:650},
+ 'وحدة ميكروويف علوية':{w:60,h:45,d:38,doors:0,shelves:1,acc:120},
+ 'وحدة تخزين مكانس':{w:55,h:210,d:55,doors:1,shelves:2,acc:250},
+ 'مكتب كمبيوتر برف علوي':{ty:'desk',w:120,h:75,d:60,drawers:2,mir:35,doors:0,shelves:0,acc:240},
+ 'مكتب مدير بوحدة جانبية':{ty:'desk',w:180,h:75,d:80,drawers:3,doors:2,shelves:1,acc:420},
+ 'مكتب استقبال':{ty:'desk',w:160,h:110,d:65,drawers:2,doors:2,shelves:1,acc:400},
+ 'وحدة طابعة وأدراج':{w:70,h:85,d:55,doors:1,shelves:1,drawers:2,dh:18,acc:220},
+ 'دولاب ملفات ببابين':{w:100,h:180,d:45,doors:2,shelves:4,acc:300},
+ 'مكتبة حائط عريضة':{w:180,h:210,d:32,doors:0,shelves:6,divs:2,acc:350},
+ 'مكتبة بأبواب سفلية':{w:150,h:200,d:35,doors:2,shelves:5,divs:2,acc:400},
+ 'سرير تخزين بقاعدة':{...BED,w:160,h:105,d:200,fh:38,sh:28,lg:8,sl:14,drawers:2,acc:500},
+ 'سرير مفرد بظهرية مرتفعة':{...BED,w:100,h:110,d:200,fh:30,sh:22,lg:10,sl:12,drawers:0,acc:350},
+ 'سرير مزدوج بظهرية مرتفعة':{...BED,w:160,h:120,d:200,fh:38,sh:25,lg:10,sl:14,drawers:0,acc:420},
+ 'سرير كينج بأدراج':{...BED,w:180,h:115,d:200,fh:40,sh:30,lg:10,sl:16,drawers:4,acc:650},
+ 'دولاب 2 ضلفة مع أدراج':{w:100,h:220,d:60,doors:2,shelves:3,drawers:2,dh:22,acc:420},
+ 'دولاب 5 ضلف':{w:250,h:240,d:60,doors:5,divs:2,shelves:5,acc:650},
+ 'دولاب سحاب 3 ضلف':{w:240,h:240,d:65,doors:3,sd:1,divs:2,shelves:5,acc:650},
+ 'دولاب داخلي بأرفف وأدراج':{w:120,h:220,d:60,doors:0,shelves:6,drawers:3,dh:20,acc:420},
+ 'وحدة ملابس مفتوحة':{w:160,h:220,d:55,doors:0,shelves:6,divs:2,drawers:2,acc:350},
+ 'وحدة أحذية بأدراج':{w:90,h:110,d:35,doors:2,shelves:3,drawers:2,dh:18,acc:260},
+ 'تسريحة بأدراج جانبية':{ty:'desk',w:120,h:78,d:45,drawers:5,mir:85,doors:0,shelves:0,acc:280},
+ 'تسريحة معلقة':{ty:'desk',w:100,h:35,d:42,drawers:2,mir:90,doors:0,shelves:0,acc:220},
+ 'وحدة تلفزيون حائط كاملة':{w:240,h:210,d:40,doors:4,divs:3,shelves:5,acc:650},
+ 'وحدة تلفزيون عائمة':{w:180,h:35,d:38,doors:2,shelves:1,acc:260},
+ 'بوفيه 4 ضلف':{w:180,h:90,d:45,doors:4,divs:3,shelves:2,acc:450},
+ 'بوفيه بأدراج وضلف':{w:160,h:90,d:45,doors:2,drawers:3,dh:20,shelves:1,acc:430},
+ 'نيش زجاج طويل':{w:100,h:210,d:42,doors:2,dg:[1,1],shelves:5,acc:500},
+ 'وحدة بار منزلية':{w:120,h:110,d:45,doors:2,shelves:3,drawers:1,acc:380},
+ 'ترابيزة قهوة بدرج':{ty:'table',w:110,h:42,d:60,drawers:1,shelves:1,acc:180},
+ 'ترابيزة جانبية بباب':{ty:'table',w:45,h:55,d:40,doors:1,shelves:1,acc:120},
+ 'وحدة عرض حائطية':{w:120,h:200,d:35,doors:0,shelves:7,divs:2,acc:350},
+ 'ستاند عرض متعدد الأرفف':{w:90,h:180,d:40,doors:0,shelves:6,divs:1,acc:300},
+ 'كاونتر كاشير بأدراج':{w:150,h:105,d:65,doors:2,drawers:3,dh:18,shelves:1,acc:500},
+ 'كاونتر استقبال بواجهة':{w:180,h:110,d:70,doors:3,drawers:2,shelves:1,acc:600},
+ 'فاترينة عرض طويلة':{w:90,h:200,d:40,doors:2,dg:[1,1],shelves:5,acc:500},
+ 'دولاب تخزين للمحل':{w:120,h:210,d:50,doors:4,divs:2,shelves:5,acc:450},
+ 'باب مجلد بقشرة خشب':{...DRB,cf:9201,cd:9201},
+ 'باب زجاج بإطار':{...DRB,doors:1,cf:9202,cd:9202}
+});
+CAT[0][1].push('وحدة مخزن مطبخ طويلة','وحدة ركنية أرضية بباب','وحدة ركنية علوية بباب','وحدة سحب توابل','وحدة جزيرة مطبخ','وحدة ميكروويف علوية','وحدة تخزين مكانس');
+CAT[1][1].push('مكتب كمبيوتر برف علوي','مكتب مدير بوحدة جانبية','مكتب استقبال','وحدة طابعة وأدراج','دولاب ملفات ببابين','مكتبة حائط عريضة','مكتبة بأبواب سفلية');
+CAT[2][1].push('سرير تخزين بقاعدة','سرير مفرد بظهرية مرتفعة','سرير مزدوج بظهرية مرتفعة','سرير كينج بأدراج');
+CAT[3][1].push('دولاب 2 ضلفة مع أدراج','دولاب 5 ضلف','دولاب سحاب 3 ضلف','دولاب داخلي بأرفف وأدراج','وحدة ملابس مفتوحة','وحدة أحذية بأدراج','تسريحة بأدراج جانبية','تسريحة معلقة');
+CAT[4][1].push('وحدة تلفزيون حائط كاملة','وحدة تلفزيون عائمة','بوفيه 4 ضلف','بوفيه بأدراج وضلف','نيش زجاج طويل','وحدة بار منزلية','ترابيزة قهوة بدرج','ترابيزة جانبية بباب');
+CAT[5][1].push('وحدة عرض حائطية','ستاند عرض متعدد الأرفف','كاونتر كاشير بأدراج','كاونتر استقبال بواجهة','فاترينة عرض طويلة','دولاب تخزين للمحل');
+CAT[6][1].push('باب مجلد بقشرة خشب','باب زجاج بإطار');
+
 /* إزالة التكرار والبطاقات غير المرتبطة بقالب بعد اكتمال كل تعريفات الوحدات. */
 (()=>{
  const seen=new Set();
@@ -2638,7 +2717,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
    return '<g pointer-events="none"><line x1="'+sx(a.x)+'" y1="'+sy(a.y)+'" x2="'+sx(b.x)+'" y2="'+sy(b.y)+'" stroke="#3e2c20" stroke-width="2" vector-effect="non-scaling-stroke"/><line x1="'+sx(h1.x)+'" y1="'+sy(h1.y-3)+'" x2="'+sx(h1.x)+'" y2="'+sy(h1.y+3)+'" stroke="#493a2b" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/><line x1="'+sx(h2.x)+'" y1="'+sy(h2.y-3)+'" x2="'+sx(h2.x)+'" y2="'+sy(h2.y+3)+'" stroke="#493a2b" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></g>';
   })():'';
   const ground='<ellipse cx="'+ww/2+'" cy="'+(hh-18)+'" rx="'+Math.min(ww*.35,180)+'" ry="10" fill="#7e6c50" opacity=".12"/>';
-  let cells='';if(g.free&&!showDoors){g.free.lv.forEach(l=>{const count=l.n.c==='open'?Math.max(0,Math.round(+l.n.n||0))+1:1;for(let bay=0;bay<count;bay++){const yy=l.y+l.h*bay/count,yh=l.h/count,x1=l.x-W/2,x2=x1+l.w,pts=[{x:x1,y:yy,z:.08},{x:x2,y:yy,z:.08},{x:x2,y:yy+yh,z:.08},{x:x1,y:yy+yh,z:.08}].map(project).map(p=>sx(p.x)+','+sy(p.y)).join(' ');cells+='<polygon data-hw-cell="'+esc(l.p)+'" data-hw-bay="'+bay+'" points="'+pts+'" fill="#fff" fill-opacity=".001" stroke="none" style="cursor:crosshair"/>'}})}else if(!g.free&&((pendingAdd&&pendingAdd!=='glass')||selectedZone)){g.zones.forEach(z=>{const pts=[{x:z.x,y:z.y,z:.08},{x:z.x+z.w,y:z.y,z:.08},{x:z.x+z.w,y:z.y+z.h,z:.08},{x:z.x,y:z.y+z.h,z:.08}].map(project).map(p=>sx(p.x)+','+sy(p.y)).join(' '),active=selectedZone===z.id;cells+='<polygon data-hw-cell="1" data-hw-zone="'+z.id+'" points="'+pts+'" fill="'+(active?'#dce8dc':'#fff')+'" fill-opacity="'+(active?'.24':'.12')+'" stroke="'+(active?'#55745d':'#718477')+'" stroke-opacity="'+(active?'1':'.85')+'" stroke-width="'+(active?'2.8':'1.5')+'" vector-effect="non-scaling-stroke" style="cursor:crosshair;pointer-events:all"/>'})}
+  let cells='';if(g.free&&!showDoors){g.free.lv.forEach(l=>{const count=l.n.c==='open'?Math.max(0,Math.round(+l.n.n||0))+1:1;for(let bay=0;bay<count;bay++){const yy=l.y+l.h*bay/count,yh=l.h/count,x1=l.x-W/2,x2=x1+l.w,pts=[{x:x1,y:yy,z:.08},{x:x2,y:yy,z:.08},{x:x2,y:yy+yh,z:.08},{x:x1,y:yy+yh,z:.08}].map(project).map(p=>sx(p.x)+','+sy(p.y)).join(' ');cells+='<polygon data-hw-cell="'+esc(l.p)+'" data-hw-bay="'+bay+'" points="'+pts+'" fill="#fff" fill-opacity=".001" stroke="none" style="cursor:crosshair"/>'}})}else if(!g.free&&((pendingAdd&&pendingAdd!=='glass')||selectedZone)){g.zones.forEach(z=>{const pts=[{x:z.x,y:z.y,z:.08},{x:z.x+z.w,y:z.y,z:.08},{x:z.x+z.w,y:z.y+z.h,z:.08},{x:z.x,y:z.y+z.h,z:.08}].map(project).map(p=>sx(p.x)+','+sy(p.y)).join(' '),active=selectedZone===z.id;cells+='<polygon data-hw-cell="1" data-hw-zone="'+z.id+'" points="'+pts+'" fill="'+(active?'#e8e2d8':'#fff')+'" fill-opacity="'+(active?'.24':'.12')+'" stroke="'+(active?'#292825':'#8d877d')+'" stroke-opacity="'+(active?'1':'.85')+'" stroke-width="'+(active?'2.8':'1.5')+'" vector-effect="non-scaling-stroke" style="cursor:crosshair;pointer-events:all"/>'})}
   const vbw=ww/zoom,vbh=hh/zoom,vbx=(ww-vbw)/2,vby=(hh-vbh)/2;
   const signature=boards.map(b=>b.id).join(',');
   return '<svg data-hw-model-version="1" data-hw-part-count="'+boards.length+'" data-hw-model-signature="'+esc(signature)+'" viewBox="'+vbx+' '+vby+' '+vbw+' '+vbh+'" role="img" aria-label="معاينة ثلاثية الأبعاد قابلة للدوران" style="shape-rendering:crispEdges">'+defs+ground+polygons+doorOverlay+drawerOverlay+slidingOverlay+cells+'</svg>';
@@ -2655,7 +2734,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
     if(axis==='front'){x=p.x+g.W/2;y=g.H-p.y-p.height;rw=p.width;rh=p.height}
     else{x=p.z;y=g.H-p.y-p.height;rw=p.depth;rh=p.height}
     const glass=p.kind==='glass',isShelf=p.kind==='shelf'||p.kind==='separator',fill=glass?'#c9e3ed':isShelf?'#d0a574':solid?base:'url(#hwOrthoWood)',stroke=glass?'#7895a0':isShelf?'#735034':'#806448',opacity=glass?'.72':'1',selectedPart=selectedOwner===u&&selected===p.id;
-    return '<rect data-hw-model-part="'+esc(p.id)+'" class="'+(selectedPart?'selected':'')+'" x="'+x+'" y="'+y+'" width="'+Math.max(.1,rw)+'" height="'+Math.max(.1,rh)+'" fill="'+(selectedPart?'#dfe9df':fill)+'" fill-opacity="'+opacity+'" stroke="'+stroke+'" stroke-width="'+(isShelf?'.9':'.55')+'" vector-effect="non-scaling-stroke" style="cursor:pointer"/>';
+    return '<rect data-hw-model-part="'+esc(p.id)+'" class="'+(selectedPart?'selected':'')+'" x="'+x+'" y="'+y+'" width="'+Math.max(.1,rw)+'" height="'+Math.max(.1,rh)+'" fill="'+(selectedPart?'#e8e2d8':fill)+'" fill-opacity="'+opacity+'" stroke="'+stroke+'" stroke-width="'+(isShelf?'.9':'.55')+'" vector-effect="non-scaling-stroke" style="cursor:pointer"/>';
    }).join('');
    return '<div class="hw3d-ortho-view"><b>'+name+'</b><svg data-hw-model-version="1" data-hw-part-count="'+visible.length+'" data-hw-model-signature="'+esc(signature)+'" viewBox="0 0 '+Math.max(1,w)+' '+Math.max(1,h)+'" role="img" aria-label="'+name+' مطابق للمجسم">'+orthoDefs+'<rect x="0" y="0" width="'+w+'" height="'+h+'" fill="#fbf8f1" stroke="#c7b99f" stroke-width=".8"/>'+shapes+'</svg><small>'+Math.round(w*10)/10+' × '+Math.round(h*10)/10+' سم</small></div>';
   };
@@ -3864,7 +3943,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 .hw-room-panel{display:flex;flex-direction:column;gap:13px;padding:16px!important;border:1px solid #e5dccd!important;border-radius:16px!important;background:linear-gradient(180deg,#fffefa,#f8f5ef)!important;box-shadow:0 8px 28px rgba(49,38,22,.07)!important}
 .hw-design-topbar{border-color:#e5dac7!important;border-radius:15px!important;background:linear-gradient(115deg,#fffefa,#f4ecdf)!important;box-shadow:0 5px 18px rgba(55,42,22,.06)!important}
 .hw-design-topbar b{font-size:19px!important}.hw-design-actions .b,.hw-room-panel .hw-rflow-btn{border-radius:11px!important;min-height:42px!important;font-weight:700!important}
-.hw-room-panel .hw-rflow-btn.primary{background:linear-gradient(135deg,#345b40,#24452f)!important;border:1px solid #24452f!important;box-shadow:0 4px 10px rgba(36,69,47,.16)}
+.hw-room-panel .hw-rflow-btn.primary{background:linear-gradient(135deg,#345b40,#403d38)!important;border:1px solid #403d38!important;box-shadow:0 4px 10px rgba(36,69,47,.16)}
 .hw-room-unit-list{gap:8px!important;max-height:300px!important;padding:12px!important;border:1px solid #e8dfd1;border-radius:13px;background:#fff}
 .hw-room-unit-row{padding:5px!important;border:1px solid #eee7dc!important;border-radius:11px!important;background:#fff!important}
 .hw-room-unit-row>button[data-rm-select]{min-height:42px;border:0!important;background:transparent!important;color:#433723!important}
@@ -4046,7 +4125,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 .hw-room-panel-v3 .hw-rflow-pen{width:36px;height:36px;flex:0 0 36px;border:1px solid #e1d3bb;border-radius:9px;background:#f8f2e8;color:#76572d;font-size:17px}
 .hw-room-panel-v3 .hw-rflow-empty{margin:0;padding:20px 12px;border:1px dashed #d9cdbb;border-radius:11px;background:#fcfaf6;color:#80735f;text-align:center;font-size:12px;line-height:1.8}
 .hw-room-panel-v3 .hw-rflow-btn{min-height:43px;padding:10px 14px;border:1px solid #dfd4c4;border-radius:10px;background:#fff;color:#5b4a32;font-size:12px;font-weight:800}
-.hw-room-panel-v3 .hw-rflow-btn.primary{border-color:#254832;background:linear-gradient(135deg,#365f43,#24452f);color:#fff;box-shadow:0 4px 10px #24452f22}
+.hw-room-panel-v3 .hw-rflow-btn.primary{border-color:#292825;background:linear-gradient(135deg,#292825,#403d38);color:#fff;box-shadow:0 4px 10px #403d3822}
 .hw-room-panel-v3 .hw-rm-add-main{width:100%;min-height:49px!important;font-size:14px!important}
 .hw-room-panel-v3 .hw-rm-step-title{display:flex;flex-direction:column;gap:4px}
 .hw-room-panel-v3 .hw-rm-step-title b{font-size:15px;color:#473923}
@@ -4152,11 +4231,11 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 <style id="HW_DESIGN_TOOLBAR_COLORS_V1">
 .hw3d-real-stage{position:relative!important}.hw-room-preview-tools{position:absolute;z-index:12;top:9px;right:9px;left:9px;display:flex;gap:7px;pointer-events:none}
 .hw-room-preview-tools button{pointer-events:auto;min-height:36px;padding:7px 12px;border:1px solid #d8c8ad;border-radius:9px;background:#fffdf8;color:#493a27;font:700 12px 'Tajawal',Tahoma,sans-serif;box-shadow:0 2px 6px #00000012}
-.hw-room-preview-tools .hw-room-add-unit-top{background:#365f43;color:#fff;border-color:#365f43}.hw-room-back-preview{margin-inline-start:auto;min-height:34px;padding:6px 11px;border:1px solid #d8c8ad;border-radius:8px;background:#fffdf8;color:#493a27;font:700 11px 'Tajawal',Tahoma,sans-serif}
+.hw-room-preview-tools .hw-room-add-unit-top{background:#292825;color:#fff;border-color:#292825}.hw-room-back-preview{margin-inline-start:auto;min-height:34px;padding:6px 11px;border:1px solid #d8c8ad;border-radius:8px;background:#fffdf8;color:#493a27;font:700 11px 'Tajawal',Tahoma,sans-serif}
 .hw-room-colors-dialog{position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;padding:14px;background:#17140f70}
 .hw-room-colors-card{width:min(460px,100%);max-height:86dvh;overflow:auto;padding:15px;border:1px solid #e5dac8;border-radius:16px;background:#fffdf8;box-shadow:0 18px 60px #0004;direction:rtl;color:#3f3528}
 .hw-room-colors-head,.hw-room-colors-tabs{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:12px}.hw-room-colors-head button{border:0;background:transparent;font-size:20px}
-.hw-room-colors-tabs button{flex:1;min-height:36px;border:1px solid #e3d8c7;border-radius:8px;background:#f8f4ec;color:#655640;font-size:11px}.hw-room-colors-tabs button[aria-pressed=true]{background:#365f43;color:#fff}
+.hw-room-colors-tabs button{flex:1;min-height:36px;border:1px solid #e3d8c7;border-radius:8px;background:#f8f4ec;color:#655640;font-size:11px}.hw-room-colors-tabs button[aria-pressed=true]{background:#292825;color:#fff}
 .hw-room-colors-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.hw-room-color-swatch{display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 4px;border:1px solid #e8dfd2;border-radius:9px;background:#fff;font-size:10px}.hw-room-color-swatch i{width:100%;height:30px;border-radius:6px}
 .hw-room-color-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.hw-room-color-fields label{display:flex;align-items:center;justify-content:space-between;padding:7px;border:1px solid #eee5d8;border-radius:9px;font-size:11px}.hw-room-color-fields input{width:38px;height:30px}
 @media(max-width:600px){.hw-room-preview-tools{top:6px;right:6px;left:6px}.hw-room-preview-tools button{min-height:32px;padding:5px 9px;font-size:10px}.hw-room-colors-card{padding:12px}}
@@ -4164,23 +4243,24 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 <script id="HW_ROOM_COLOR_MODAL_REPAIR">
 (function(){
  const roomPalettes=[
-  {n:'بيج دافئ',w:'#e9e3d7',f:'#98734f'},
-  {n:'أوف وايت وخشب',w:'#f3efe7',f:'#b18a5e'},
-  {n:'رمادي هادئ',w:'#d9dcda',f:'#77736c'},
-  {n:'كريمي طبيعي',w:'#e8dcc8',f:'#a58a69'},
-  {n:'زيتي راقٍ',w:'#d8ded1',f:'#756b50'},
-  {n:'فحمي عصري',w:'#777773',f:'#4b4741'},
-  {n:'سيراميك رخامي فاتح',w:'#e6e2dc',f:'#b9b5ad',wt:'ceramic-marble',ft:'ceramic-marble'},
-  {n:'سيراميك رملي',w:'#d9c7a8',f:'#a88b67',wt:'ceramic-sand',ft:'ceramic-sand'},
-  {n:'محيط أزرق هادئ',w:'#d6e3e8',f:'#668c9b',wt:'ocean-blue',ft:'ocean-blue'},
-  {n:'محيط فيروزي',w:'#c6e0dc',f:'#4c8f8c',wt:'ocean-turquoise',ft:'ocean-turquoise'},
-  {n:'محيط عميق',w:'#aabdc5',f:'#385d70',wt:'ocean-deep',ft:'ocean-deep'}
+  {n:'بيج رملي',w:'#e8dfd1',f:'#b8a58d'},
+  {n:'أوف وايت دافئ',w:'#f4f1eb',f:'#d5cabb'},
+  {n:'بيج وجريج',w:'#d8d0c4',f:'#aaa195'},
+  {n:'أبيض وأسود',w:'#f5f4f1',f:'#4a4844'},
+  {n:'فحمي هادئ',w:'#aaa69f',f:'#373633'},
+  {n:'كريمي وحجر',w:'#e9e2d7',f:'#aaa397'},
+  {n:'رخام أبيض',w:'#f0efeb',f:'#c9c6c0',wt:'ceramic-marble',ft:'ceramic-marble'},
+  {n:'حجر بيج',w:'#e3d8c8',f:'#b5a48e',wt:'ceramic-sand',ft:'ceramic-sand'},
+  {n:'رمادي فاتح',w:'#dededb',f:'#aaa9a4'},
+  {n:'أسود مطفي',w:'#777570',f:'#343330'},
+  {n:'بيج فاتح موحد',w:'#eee9e0',f:'#d8d0c5'}
  ];
  const unitPalettes=[
-  {n:'بلوط طبيعي',c:['#b58a5c','#785538','#d8b383']},{n:'جوز داكن',c:['#75513a','#493226','#a77c55']},
-  {n:'بيج فاتح',c:['#d9c7aa','#aa967a','#eee2cf']},{n:'رمادي مودرن',c:['#9da09d','#666b69','#c9ccca']},
-  {n:'أبيض دافئ',c:['#e9dfcd','#bcae99','#fff8eb']},{n:'أسود وخشب',c:['#4d4944','#292724','#817568']},
-  {n:'عسلي',c:['#bd925d','#87613a','#e0b77e']},{n:'رمادي بيج',c:['#aaa092','#766e63','#d0c5b4']}
+  {n:'بيج فاتح',c:['#e7dfd2','#bdb2a2','#f5f1e9']},{n:'أبيض مطفي',c:['#f2f0eb','#d8d5ce','#fffdfa']},
+  {n:'أسود مطفي',c:['#393835','#242321','#65625c']},{n:'أبيض وأسود',c:['#f1eee8','#373633','#c9c4ba']},
+  {n:'جريج هادئ',c:['#bcb4a8','#898277','#ded8ce']},{n:'بيج رمادي',c:['#d5ccbf','#a69d91','#eee8de']},
+  {n:'فحمي وأوف وايت',c:['#4b4945','#292826','#e8e2d8']},{n:'خشب طبيعي فاتح',c:['#c6b092','#8f7a60','#e6dac7']},
+  {n:'كونتراست أبيض وأسود',c:['#fffdf8','#252422','#aaa69e']},{n:'رمادي وأسود',c:['#a7a49e','#393835','#d9d6d0']}
  ];
  const room=()=>S.room||(S.room={W:400,L:300,H:270,p:{}}),unitColors=()=>Array.isArray(room().unitColors)&&room().unitColors.length===3?room().unitColors:['#a77b50','#735034','#d0a574'];
  window.hwSetColor=function(kind,key,value){
@@ -4734,7 +4814,7 @@ body .hw-room-wizard-actions button:focus-visible,body .hw-room-wizard-head butt
 .hw-room-colors-actions button{min-height:40px;padding:8px 14px;border:1px solid #ded4c4;border-radius:9px;background:#fff;color:#5c4c35;font:700 12px Tahoma,Arial;cursor:pointer}
 .hw-room-colors-actions .g2{background:#31583c;color:#fff;border-color:#31583c}
 @media(max-width:520px){.hw-room-colors-actions{display:grid;grid-template-columns:1fr 1fr;padding:10px}.hw-room-colors-actions button{min-width:0}}
-body .hw-room-wizard-actions .primary{border-color:#24452f;background:#31583c;color:#fff}
+body .hw-room-wizard-actions .primary{border-color:#403d38;background:#31583c;color:#fff}
 @media(max-width:560px){body .hw-room-wizard{padding:8px}body .hw-room-wizard-card{padding:12px;border-radius:14px}body .hw-wizard-shapes{grid-template-columns:repeat(2,minmax(0,1fr))}body .hw-wizard-options{grid-template-columns:minmax(0,1fr)}body .hw-room-wizard .hw-rflow-dims{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}body .hw-room-wizard .hw-rflow-dims input{padding:6px;font-size:12px}}
 </style>
 <script id="HW_ROOM_WIZARD_MODAL_V1">
@@ -4851,7 +4931,7 @@ body:has(>.hw-room-wizard) #shahin-preview-panel.open{
 </style>
 
 <style id="HW_HAMMIDI_NATURAL_UI_V1">
-:root{--bg:#f1f2ef!important;--cd:#fff!important;--tx:#343b36!important;--mu:#737d75!important;--nv:#303a34!important;--gd:#55745d!important;--bd:#dfe3dd!important;color-scheme:light}
+:root{--bg:#f1f2ef!important;--cd:#fff!important;--tx:#343b36!important;--mu:#737d75!important;--nv:#303a34!important;--gd:#292825!important;--bd:#dfe3dd!important;color-scheme:light}
 body{background:#f1f2ef!important;background-image:none!important;color:#343b36!important}
 header{background:#303a34!important;border-bottom:1px solid #53665a!important;box-shadow:0 2px 8px #00000012!important}
 header b{background:none!important;color:#f5f6f2!important;-webkit-text-fill-color:currentColor!important;letter-spacing:.4px!important}
@@ -4885,7 +4965,7 @@ th{background:#f0f3ef!important;color:#4a5a4d!important}
 .hw3d-ortho-head,.hw3d-ortho-view b{color:#405447!important}
 .hw3d-ortho-view{background:#f6f7f5!important;color:#39443c!important}
 .hw3d-ortho-view svg>rect:first-of-type{fill:#f9faf8!important;stroke:#dfe4dd!important}
-.hw3d-ortho-view [data-hw-model-part].selected{filter:drop-shadow(0 0 2px #55745d)!important}
+.hw3d-ortho-view [data-hw-model-part].selected{filter:drop-shadow(0 0 2px #292825)!important}
 .hw3d-real-controls button,.hw3d-real-toolbar>button{background:#fff!important;color:#46574a!important;border:1px solid #dfe3dd!important;box-shadow:none!important}
 .hw3d-real-controls button:focus-visible,.hw3d-real-toolbar>button:focus-visible{outline:2px solid #718b75!important;outline-offset:2px}
 </style>
