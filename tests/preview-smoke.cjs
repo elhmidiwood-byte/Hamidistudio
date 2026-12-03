@@ -887,7 +887,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       send('pointermove',41,cx-65,cy+20);send('pointermove',42,cx+65,cy+20);
       const pinchMove=window.hwRoom3dGestureAudit();
       send('pointerup',42,cx+65,cy+20);send('pointerup',41,cx-65,cy+20);
-      if(releaseDescriptor)Object.defineProperty(c,'releasePointerCapture',releaseDescriptor);else delete c.releasePointerCapture;
+      // Keep the guard for subsequent synthetic canvas gestures in this page.
       const twoFingerChanged=Math.abs(pinchStart.distance-pinchMove.distance)>.001||pinchStart.target.some((v,i)=>Math.abs(v-pinchMove.target[i])>.001);
       return {oneFingerChanged,twoFingerChanged,before,orbit,pinchStart,pinchMove,final:window.hwRoom3dGestureAudit()};
     });
