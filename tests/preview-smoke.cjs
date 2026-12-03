@@ -395,7 +395,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(!(myUnitsLibraryAudit.saved&&myUnitsLibraryAudit.visible&&myUnitsLibraryAudit.copiedDimensions&&myUnitsLibraryAudit.storedUnaffected&&myUnitsLibraryAudit.deleted))
       throw new Error('My Units save/reuse/isolation/delete regression failed: '+JSON.stringify(myUnitsLibraryAudit));
-    await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
+    await page.waitForSelector('#pv [data-room-scene]',{state:'visible',timeout:15000});
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
     if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish picker missing from design page');
     await page.evaluate(()=>{S.cat=CAT.length-1;sv();r()});await page.waitForTimeout(100);
