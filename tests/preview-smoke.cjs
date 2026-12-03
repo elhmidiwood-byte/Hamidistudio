@@ -47,9 +47,33 @@ assert.deepEqual(appManifest.icons, [
 ], 'Android and desktop installs must receive the refreshed white-and-black brand icon');
 assert(appSource.includes('rel="icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"') && appSource.includes('rel="shortcut icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"'), 'Browser favicon links must use the current versioned beige-and-black brand icon');
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-worker.js'), 'utf8');
-assert(serviceWorkerSource.includes('hamidi-studio-v27') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
-assert(appSource.includes('HW_PWA_UPDATE_V11') && appSource.includes('addEventListener(\'controllerchange\'') && appSource.includes('hadControllerAtStartup=!!navigator.serviceWorker.controller') && appSource.includes('window.location.reload()'), 'Existing PWA tabs must reload after updates without forcing a redundant first-install reload');
-assert(appManifest.start_url === './?app_version=24', 'Installed app start URL must be versioned to refresh its launch entry');
+assert(serviceWorkerSource.includes('hamidi-studio-v28') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
+assert(appSource.includes('HW_PWA_UPDATE_V12') && appSource.includes('addEventListener(\'controllerchange\'') && appSource.includes('hadControllerAtStartup=!!navigator.serviceWorker.controller') && appSource.includes('window.location.reload()'), 'Existing PWA tabs must reload after updates without forcing a redundant first-install reload');
+assert(appManifest.start_url === './?app_version=25', 'Installed app start URL must be versioned to refresh its launch entry');
+assert(appSource.includes('HW_NEUTRALIZE_REMAINING_GREEN_V1') && appSource.includes('.ok{color:#8a6a16!important}') && appSource.includes('background:#c9a227!important'), 'Workspace success and Shahin online accents must use the neutral palette instead of green');
+assert(appSource.includes('visibilitychange') && appSource.includes('addEventListener(\'focus\',checkForUpdate)'), 'PWA must recheck for updates when the app returns to the foreground');
+assert(appSource.includes("const knownType=!u.ty||u.ty==='free'||!!u.tree||!!TY[u.ty]||!!GX[u.ty];if(!knownType)return;"), 'Room placement must ignore corrupted or unsupported saved unit types rather than rendering invalid geometry');
+assert(appSource.includes("S.sel=Number.isInteger(+S.sel)&&+S.sel>=0&&+S.sel<S.u.length?Math.floor(+S.sel):0;"), 'Saved negative, non-integer or out-of-range unit selections must be normalized before rendering');
+assert(appSource.includes('if(!Number.isInteger(S.sel)||S.sel<0||S.sel>=S.u.length)S.sel=0;'), 'Legacy unit editor must recover safely from an invalid selection instead of reading ty from undefined');
+assert(appSource.includes('if(!Array.isArray(S.u)||!S.u.length){S.room=S.room||{};S.room.view=true;S.room.editing=false;S.room.editDraft=null;'), 'An empty project must return to the room workspace without constructing a phantom unit');
+assert(!["#15803d","#21b45b","#315b3e","#385b40","#41945b","#35513a","#426349","#36543b","#355b3d","#31553b","#354d3b","#23834b","#14532d","#174c38","#20bd68","#4d7556","#345b40","#31583c","#53665a","#49664f","#405447","#4a5a4d","#718b75","#46574a","#304d38","#ccebd5","#e3f0df","#eaf0e9","#f0f3ef","#e1e5df","#e0e4de","#dfe3dd","#dfe5dc"].some(color=>appSource.toLowerCase().includes(color)), 'The application UI must not retain the previous green palette, including status, room, cutlist and contact accents');
+assert(!appSource.includes('أخضر: متبقي قابل للاستغلال'), 'Cutlist legend must use the neutral palette wording');
+assert(!appSource.includes('أخضر باهت') && appSource.includes('<option value="sage">بيج حجري</option>'), 'Room color presets must not offer the retired green tint under a green label');
+const paletteTokens=appSource.match(/#[0-9a-fA-F]{6}\b|rgba?\([^)]*\)/g)||[];
+const nonWhatsAppGreenTokens=paletteTokens.filter(token=>{
+  if(token.toLowerCase()==='#25d366'||token.toLowerCase()==='#052e16')return false;
+  let rgb;
+  if(token[0]==='#'){rgb=[0,2,4].map(i=>parseInt(token.slice(i+1,i+3),16))}
+  else{const values=token.slice(token.indexOf('(')+1,-1).split(/[,/ ]+/).filter(Boolean).slice(0,3).map(Number);if(values.length!==3||values.some(v=>!Number.isFinite(v)))return false;rgb=values}
+  return rgb[1]>rgb[0]+8&&rgb[1]>rgb[2]+8&&rgb[1]>80;
+});
+assert.deepEqual(nonWhatsAppGreenTokens,[], 'No green-tinted interface colors may remain outside WhatsApp brand green');
+assert(appSource.includes("hsl(38,28%,'+(82-shade)+'%)") && !appSource.includes("hsl('+hue+',55%,78%)"), 'Cutting piece colors must use warm neutral shades rather than cycling through green hues');
+
+assert(!['#1c3325','#26352a','#14251b','#e6efdf','#d6e4d0','#294632','rgba(30,43,31,.2)','#263d2d','rgba(30,43,31,.25)','#1e3527','#eaf1e6','#dce8d6','#2e4933','#edf3e9','#b7c8ad','#263b30','#344238','#173d2e','#174b2a','rgba(36,69,47,.16)','#284b34','#cbd4c4','#27352a0d','#263c2c12','#3d4940','#68736b','#f5f6f3','#f2f3f0'].some(color=>appSource.toLowerCase().includes(color)), 'Shahin, room, install and furniture selection visuals must remain beige, black and white');
+assert(!['#66745f','#8da184','rgba(89,125,91,.12)','#24432e','#4b574e','#d5ded6','#f7f8f6','#f6f7f4','#30372e'].some(color=>appSource.toLowerCase().includes(color)), 'Shahin, navigation and room controls must not retain green-tinted neutral colors');
+assert(appSource.includes('.ft .lk a.w{background:#25d366;border-color:#25d366') && appSource.includes('background:#25d366;color:#fff') && appSource.includes('border:2px solid #25d366;animation:wp'), 'WhatsApp contact controls must retain their recognizable brand green');
+assert(!appSource.includes("S.u=S.u.filter(u=>u.ty!=='chair'&&u.ty!=='sofa')"), 'Loading the application must preserve legacy saved units rather than silently deleting them');
 assert(appSource.includes('data-room-svg-fallback') && appSource.includes('roomFallback.hidden=true'), 'Room preview must retain its SVG fallback when Three.js or WebGL is unavailable');
 assert(appSource.includes('controls.enablePan=true') && appSource.includes('THREE.TOUCH.DOLLY_PAN'), 'Room two-finger pan/zoom controls are missing');
 assert(appSource.includes('HW_ROOM_WORKSPACE_EXPANSION_V1') && appSource.includes('grid-column:1/-1') && appSource.includes('height:clamp(620px,78vh,960px)'), 'Desktop room workspace must expand across the available layout and use a larger viewport');
@@ -233,6 +257,17 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const startupBrandAudit=await page.evaluate(()=>{const splash=document.querySelector('#hw-startup-splash'),splashLogo=splash?.querySelector('img'),headerLogo=document.querySelector('#hl'),style=splash?getComputedStyle(splash):null;return {splashExists:!!splash,splashIconCurrent:!!splashLogo&&splashLogo.getAttribute('src')==='./pwa-icon.svg?v=23',logoLoaded:!!splashLogo&&splashLogo.complete&&splashLogo.naturalWidth>0,oldIconRemoved:!splashLogo?.getAttribute('src')?.endsWith('/icon.svg')&&splashLogo?.getAttribute('src')!=='./icon.svg',background:style?.backgroundImage||'',title:splash?.querySelector('strong')?.textContent||'',tagline:splash?.querySelector('span')?.textContent||'',appReady:document.body.classList.contains('hw-app-ready'),splashHidden:splash?.classList.contains('hw-startup-hidden')||false,documentTitle:document.title}});
     if(!startupBrandAudit.splashExists||!startupBrandAudit.splashIconCurrent||!startupBrandAudit.logoLoaded||!startupBrandAudit.oldIconRemoved||!startupBrandAudit.background.startsWith('radial-gradient')||startupBrandAudit.title!=='الحميدي وود'||startupBrandAudit.tagline!=='اختيارك المظبوط'||!startupBrandAudit.appReady||!startupBrandAudit.splashHidden||startupBrandAudit.documentTitle!=='Hammidi Studio')throw new Error('Startup brand consistency/readiness/visual treatment failed: '+JSON.stringify(startupBrandAudit));
     console.log('STARTUP_BRAND_AUDIT '+JSON.stringify(startupBrandAudit));
+    const legacyUnitPreservationAudit=await page.evaluate(()=>{
+      const savedUnits=S.u,savedSelection=S.sel;
+      try{
+        const legacy={ty:'chair',n:'وحدة قديمة محفوظة',w:60,h:80,d:45};
+        S.u=[legacy];S.sel=0;sv();
+        const persisted=JSON.parse(localStorage.getItem('hw5_preview')||'{}');
+        return {livePreserved:S.u.length===1&&S.u[0]===legacy,storedPreserved:Array.isArray(persisted.u)&&persisted.u.length===1&&persisted.u[0].ty==='chair'&&persisted.u[0].n===legacy.n};
+      }finally{S.u=savedUnits;S.sel=savedSelection;sv()}
+    });
+    if(!legacyUnitPreservationAudit.livePreserved||!legacyUnitPreservationAudit.storedPreserved)throw new Error('Legacy unit data must remain in memory and local storage when its old template is unsupported: '+JSON.stringify(legacyUnitPreservationAudit));
+    console.log('LEGACY_UNIT_DATA_PRESERVATION_OK '+JSON.stringify(legacyUnitPreservationAudit));
     const expandedLibraryAudit=await page.evaluate(()=>{
       const rows=CAT.flatMap(group=>group[1].map(name=>({category:group[0],name})));
       const missing=rows.filter(x=>!Object.prototype.hasOwnProperty.call(TPL,x.name)).map(x=>x.name);
@@ -246,6 +281,27 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(expandedLibraryAudit.libraryCardCount<100||expandedLibraryAudit.missing.length||expandedLibraryAudit.duplicateNames.length||expandedLibraryAudit.brokenPreviews.length||expandedLibraryAudit.models.some(x=>!x.valid)||!expandedLibraryAudit.neutralStyle)
       throw new Error('Expanded furniture catalog/neutral palette validation failed: '+JSON.stringify(expandedLibraryAudit));
     console.log('EXPANDED_LIBRARY_NEUTRAL_PALETTE_AUDIT '+JSON.stringify(expandedLibraryAudit));
+    const unitGeometryStressAudit=await page.evaluate(()=>{
+      const names=Object.keys(TPL),errors=[];let generatedPieces=0,modelParts=0;
+      for(let i=0;i<5000;i++){
+        const name=names[i%names.length];
+        try{
+          const u=nu(name,TPL[name]),model=hwGetDesignModel(u),parts=u.ty==='door'?gen0(u,i):gen(u,i);
+          if(!u||!Number.isFinite(+u.w)||+u.w<=0||!Number.isFinite(+u.h)||+u.h<=0||!Number.isFinite(+u.d)||+u.d<=0)errors.push({i,name,kind:'dimensions'});
+          if(!model||!Array.isArray(model.parts)||!model.parts.length)errors.push({i,name,kind:'model'});
+          else modelParts+=model.parts.length;
+          if(!Array.isArray(parts)||!parts.length)errors.push({i,name,kind:'cut-parts'});
+          else{
+            generatedPieces+=parts.length;
+            parts.forEach((p,j)=>{if(!Number.isFinite(+p.l)||+p.l<=0||!Number.isFinite(+p.w)||+p.w<=0||!Number.isFinite(+p.q)||+p.q<=0)errors.push({i,name,part:j,kind:'invalid-cut-dimensions'})});
+          }
+        }catch(e){errors.push({i,name,kind:'exception',message:String(e)})}
+        if(errors.length>=25)break;
+      }
+      return {cases:5000,templates:names.length,generatedPieces,modelParts,errorCount:errors.length,errors};
+    });
+    if(unitGeometryStressAudit.cases!==5000||unitGeometryStressAudit.errorCount)throw new Error('5,000-unit model/dimension/cut consistency stress test failed: '+JSON.stringify(unitGeometryStressAudit));
+    console.log('UNIT_GEOMETRY_5K_STRESS_OK '+JSON.stringify(unitGeometryStressAudit));
     const librarySearchAudit=await page.evaluate(()=>{
       const host=document.querySelector('#pv');if(!host||typeof rmFilterLibrary!=='function')return {available:false};
       const a=document.createElement('button'),b=document.createElement('button');a.className=b.className='hw-room-library-card';a.textContent='رف إضافي';b.textContent='وحدة ضلفتين';
@@ -1527,7 +1583,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         S.cutManual=[{width:111,height:50,qty:1}];
         const result=cutBuildResults()[0]?.result;if(!result)return {error:'No visual audit result'};
         const svg=sheetSvg(result.s[0],0,result);
-        return {pieceCount:result.s[0].pl.length,hasBoardDimensions:svg.includes(' سم — الصافي'),hasReusableOffcut:svg.includes('fill=\"#ccebd5\"'),hasSmallOffcut:svg.includes('fill=\"#ffe3ad\"'),hasPieceDimensions:svg.includes('111')&&svg.includes('50')};
+        const paletteSvg=sheetSvg({pl:result.s[0].pl,f:[{x:0,y:0,w:20,h:20},{x:20,y:20,w:5,h:5}]},0,result);
+        return {pieceCount:result.s[0].pl.length,hasBoardDimensions:svg.includes(' سم — الصافي'),hasReusableOffcut:paletteSvg.includes('fill=\"#eee5d6\"'),hasSmallOffcut:paletteSvg.includes('fill=\"#ffe3ad\"'),hasPieceDimensions:svg.includes('111')&&svg.includes('50')};
       }finally{S.cutMode=saved.mode;S.cutStrategy=saved.strategy;S.cutMat=saved.mat;S.p.kerf=saved.kerf;S.p.trim=saved.trim;S.p.first=saved.first;S.cutManual=saved.manual}
     });
     if(offcutVisualAudit.error||offcutVisualAudit.pieceCount!==1||!offcutVisualAudit.hasBoardDimensions||!offcutVisualAudit.hasReusableOffcut||!offcutVisualAudit.hasSmallOffcut||!offcutVisualAudit.hasPieceDimensions)
