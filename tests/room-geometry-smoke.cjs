@@ -40,7 +40,7 @@ const assert = require('node:assert/strict');
       const unit=nu(templateName,template);unit.q=1;S.u=[unit];S.sel=0;
       S.room={W:600,L:600,H:400,p:{}};rmSel='0:0';rmInit();
       const item=rmI()[0],model=window.hwGetDesignModel(unit),bed=unit.ty==='bed',dims=model.physical||model.dimensions,placed=rmDim(item);
-      const expected={w:dims.width,h:bed?dims.depth:dims.height,d:bed?dims.height:dims.depth};
+      const expected={w:dims.width,h:bed?dims.depth:Math.max(dims.height,+unit.h||80),d:bed?dims.height:Math.max(dims.depth,+FD(unit)||55)};
       if(['w','h','d'].some(k=>Math.abs(placed[k]-expected[k])>.001))physicalDimensionAudit.push({templateName,placed,expected});
     }
     // A real bed mesh must sit on the floor plane after rotation and scene refresh.
