@@ -805,13 +805,16 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         const tools=stage?.querySelector(':scope > .hw-room-preview-tools'),controls=scene?.querySelector('.hw-room-view-controls'),size=scene?.querySelector('.hw-room-size-label');
         const boxes={tools:rect(tools),controls:rect(controls),size:rect(size),stage:rect(stage),scene:rect(scene)};
         const buttons=[...(controls?.querySelectorAll('button')||[])].map((el,i)=>({index:i,...rect(el)}));
+        const toolButtons=[...(tools?.querySelectorAll('button')||[])].map(el=>rect(el));
+        const toolContentWidth=toolButtons.reduce((sum,b)=>sum+(b?.width||0),0);
         const buttonOverlaps=[];
         for(let i=0;i<buttons.length;i++)for(let j=i+1;j<buttons.length;j++)if(overlap(buttons[i],buttons[j]))buttonOverlaps.push([i,j]);
         return {width:innerWidth,documentWidth:document.documentElement.scrollWidth,boxes,buttons,buttonOverlaps,
           toolsControlsOverlap:overlap(boxes.tools,boxes.controls),toolsSizeOverlap:overlap(boxes.tools,boxes.size),
           controlsSizeOverlap:overlap(boxes.controls,boxes.size),
           controlsWithinScene:!!boxes.controls&&!!boxes.scene&&boxes.controls.left>=boxes.scene.left-1&&boxes.controls.right<=boxes.scene.right+1,
-          toolsWithinStage:!!boxes.tools&&!!boxes.stage&&boxes.tools.left>=boxes.stage.left-1&&boxes.tools.right<=boxes.stage.right+1};
+          toolsWithinStage:!!boxes.tools&&!!boxes.stage&&boxes.tools.left>=boxes.stage.left-1&&boxes.tools.right<=boxes.stage.right+1,
+          toolbarCompact:!!boxes.tools&&toolButtons.length>0&&boxes.tools.width<=toolContentWidth+20};
       });
       mobileOverlayAudits.push(audit);
     }
@@ -820,7 +823,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     for(const audit of mobileOverlayAudits){
       if(!audit.boxes.tools||!audit.boxes.controls||!audit.boxes.size||audit.documentWidth>audit.width+2||
          audit.toolsControlsOverlap||audit.toolsSizeOverlap||audit.controlsSizeOverlap||
-         audit.buttonOverlaps.length||!audit.controlsWithinScene||!audit.toolsWithinStage)
+         audit.buttonOverlaps.length||!audit.controlsWithinScene||!audit.toolsWithinStage||!audit.toolbarCompact)
         throw new Error('Mobile room preview controls must stay separated, fully visible and non-overlapping at every phone width: '+JSON.stringify(audit));
     }
     console.log('MOBILE_ROOM_PREVIEW_OVERLAY_AUDIT '+JSON.stringify(mobileOverlayAudits));
