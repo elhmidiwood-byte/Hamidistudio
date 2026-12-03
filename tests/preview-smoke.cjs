@@ -2473,7 +2473,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       for(let y=rect.top+8;y<rect.bottom-8&&!target;y+=5){
         for(let x=rect.left+8;x<rect.right-8&&!target;x+=5){
           const hits=window.hwRoom3dPointerAudit?.(x,y)||[];
-          const hit=hits.find(h=>shelfParts.some(p=>p.key===h.key&&p.id===h.partId));
+          const firstShelf=hits.find(h=>['shelf','shelf-edge'].includes(h.kind));
+          const hit=firstShelf&&shelfParts.some(p=>p.key===firstShelf.key&&p.id===firstShelf.partId)?firstShelf:null;
           if(hit)target={x,y,hit};
         }
       }
