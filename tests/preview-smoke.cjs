@@ -1387,13 +1387,15 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('[data-hw-add="shelf"]').evaluate(el=>el.click());
     const shelfHeightInput=page.locator('[data-hw-shelf-height]');
     if(!(await shelfHeightInput.count()))throw new Error('Shelf tool must expose a height input before selecting its compartment');
-    await shelfHeightInput.fill('5');
-    const zoneHit=page.locator('.hw3d-real-stage [data-hw-cell][data-hw-zone]').first(),zoneBox=await zoneHit.boundingBox();
-    if(!zoneBox)throw new Error('No selectable cabinet zone was rendered for the shelf tool');
+    const zoneHit=page.locator('.hw3d-real-stage [data-hw-cell][data-hw-zone]').first(),zoneBox=await zoneHit.boundingBox(),zoneId=await zoneHit.getAttribute('data-hw-zone');
+    if(!zoneBox||!zoneId)throw new Error('No selectable cabinet zone was rendered for the shelf tool');
+    const shelfRise=await page.evaluate(id=>{const model=window.hwGetDesignModel(U()),zone=model.geometry.zones.find(z=>z.id===id);return zone?Math.max(1,Math.min(5,Math.floor((zone.h-model.geometry.t)*2)/2)):null},zoneId);
+    if(!shelfRise)throw new Error('Selected compartment has no usable shelf height: '+zoneId);
+    await shelfHeightInput.fill(String(shelfRise));
     await page.mouse.click(zoneBox.x+zoneBox.width/2,zoneBox.y+zoneBox.height/2);
     await page.waitForTimeout(100);
     const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,heightFromBottom:U().hw3dAdds?.at(-1)?.heightFromBottom,shelfInput:document.querySelector('[data-hw-shelf-height]')?.value,status:document.querySelector('[data-hw-add-status]')?.textContent,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
-    if(addState.type!=='shelf'||addState.previews!==3)throw new Error('Shelf placement or the three live previews failed: '+JSON.stringify(addState));
+    if(addState.type!=='shelf'||Math.abs(addState.heightFromBottom-shelfRise)>.001||addState.previews!==3)throw new Error('Shelf placement must preserve the chosen valid compartment height and all three live previews: '+JSON.stringify({...addState,expectedHeight:shelfRise}));
 
     await page.evaluate(()=>{S.room=S.room||{};S.room.view=true;S.room.uiStep='room';sv();r()});
     await page.waitForTimeout(120);
