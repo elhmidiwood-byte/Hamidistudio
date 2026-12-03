@@ -596,12 +596,12 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const a=stage?.getBoundingClientRect(),b=panel?.getBoundingClientRect(),unit=panel?.querySelector('.hw-design-unit-picker')?.getBoundingClientRect(),settings=panel?.querySelector('.hw-design-room-settings')?.getBoundingClientRect();
       return {stageFound:!!stage,panelFound:!!panel,stageTop:a?.top,panelBottom:b?.bottom,controlsAboveStage:!!a&&!!b&&a.top>=b.bottom-5,
         unitCard:!!unit,roomSettingsRemoved:!settings,noFullSettings:!panel?.querySelector('.hw-room-opening-menu,.hw-room-finish-presets,.hw-room-dim-menu'),panelDirection:panel?getComputedStyle(panel).direction:null,roomList:!!panel?.querySelector('.hw-room-unit-list'),
-        noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:!!panel?.querySelector('.hw-rm-add-trigger')&&[...(panel?.querySelectorAll('button')||[])].some(x=>x.textContent.includes('إضافة وحدة'))};
+        noDuplicateLibrary:!panel?.querySelector('.hw-room-library-grid'),addButton:!!stage?.querySelector('.hw-room-add-unit-top')};
     });
     if(!roomStudioAudit.stageFound||!roomStudioAudit.panelFound||!roomStudioAudit.controlsAboveStage||!roomStudioAudit.unitCard||!roomStudioAudit.roomSettingsRemoved||!roomStudioAudit.noFullSettings||roomStudioAudit.panelDirection!=='rtl'||!roomStudioAudit.roomList||!roomStudioAudit.noDuplicateLibrary||!roomStudioAudit.addButton)
       throw new Error('Room studio must show one compact unit list and one add action; all room settings belong on the Settings/Archive page: '+JSON.stringify(roomStudioAudit));
     // Exercise the sequential wizard: add → category → shape → dimensions → preview.
-    await page.locator('.hw-room-panel .hw-rm-add-trigger').click();
+    await page.locator('.hw3d-real-stage .hw-room-add-unit-top').click();
     if(await page.locator('.hw-wizard-category').count()<1)throw new Error('Add unit must open a dedicated category step.');
     await page.locator('.hw-wizard-category').first().click();
     if(!(await page.locator('.hw-wizard-shape').count()))throw new Error('Choosing a category must replace the chooser with its shapes.');
@@ -1332,7 +1332,6 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='التصميم'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='التصميم'){if(!(await page.locator('#m .hw3d-real-stage svg').count()))throw new Error('3D preview missing from units')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='التصميم');if(!el)throw new Error('Design tab missing');el.click()});
     await page.waitForTimeout(250);
-    await page.locator('#m .hw-room-unit-preview').click();
     await page.waitForTimeout(120);
     await page.locator('#uf').evaluate(el=>{el.open=true});
     const handleSelect=page.locator('#uf label').filter({hasText:'نوع المقابض'}).locator('select');
@@ -2042,7 +2041,6 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await desktopPage.evaluate(()=>document.body.classList.add('hw-app-ready'));
     await desktopPage.waitForSelector('#m',{timeout:15000});
     await desktopPage.evaluate(()=>{S.u=[nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين'])];S.sel=0;S.room=S.room||{};S.room.view=true;sv();r()});
-    await desktopPage.locator('#m .hw-room-unit-preview').click();
     await desktopPage.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
     const responsiveAudits=[];
     for(const viewport of [{width:768,height:1024},{width:1440,height:900}]){
