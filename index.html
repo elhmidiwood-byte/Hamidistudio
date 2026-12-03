@@ -1070,8 +1070,12 @@ function rmOpeningBlocks(wall,x,z,w,h,R){
  const length=(wall==='back'||wall==='front')?R.W:R.L;
  return (Array.isArray(R.openings)?R.openings:[]).some(o=>{
   if(!o||o.wall!==wall)return false;
-  const ow=Math.max(.3,+o.width||90),oh=Math.max(.5,+o.height||(o.type==='window'?110:210)),bottom=o.type==='window'?Math.max(0,+o.sill||90):0;
-  const along=Math.max(0,Math.min(length-ow,+o.along||0)),local=(wall==='front'||wall==='left')?length-along-ow:along;
+  const type=o.type==='window'?'window':'door';
+  const ow=Math.max(30,Math.min(length,Number.isFinite(+o.width)?+o.width:90));
+  const oh=Math.max(50,Math.min(R.H,Number.isFinite(+o.height)?+o.height:(type==='window'?110:210)));
+  const bottom=type==='window'?Math.max(0,Math.min(R.H-oh,Number.isFinite(+o.sill)?+o.sill:90)):0;
+  const along=Math.max(0,Math.min(length-ow,Number.isFinite(+o.along)?+o.along:0));
+  const local=(wall==='front'||wall==='left')?length-along-ow:along;
   return x<local+ow-.001&&x+w>local+.001&&z<bottom+oh-.001&&z+h>bottom+.001;
  });
 }
