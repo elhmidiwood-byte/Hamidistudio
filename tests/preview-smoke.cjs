@@ -8,7 +8,7 @@ assert(appSource.includes('id="HW_NEUTRAL_DESIGN_SYSTEM_V2"'), 'The application 
 assert(appSource.includes('--nv:#292825') && appSource.includes('--gd:#ded6ca') && appSource.includes('nav button.on{background:#ded6ca!important;color:#292825!important}'), 'The app navigation and brand tokens must use black with a beige active state, not green or bright gold');
 assert(appSource.includes('.hw-room-preview-tools .hw-room-add-unit-top,.hw-room-panel .hw-rflow-btn,.hw-room-panel-v3 .hw-rflow-btn.primary'), 'Room primary controls must use the same neutral black styling');
 assert(appSource.includes("n:'بيج رملي'") && appSource.includes("n:'أبيض وأسود'") && appSource.includes("n:'كونتراست أبيض وأسود'"), 'Room and furniture palettes must include beige, white and black combinations');
-assert(appSource.includes("'وحدة مخزن مطبخ طويلة'") && appSource.includes("'سرير دورين'") && appSource.includes("'وحدة تلفزيون حائط كاملة'") && appSource.includes("'كاونتر استقبال بواجهة'"), 'The expanded catalog must cover additional kitchen, bedroom, living-room and retail furniture forms');
+assert(appSource.includes("'وحدة مخزن مطبخ طويلة'") && appSource.includes("'سرير مفرد بظهرية مرتفعة'") && appSource.includes("'وحدة تلفزيون حائط كاملة'") && appSource.includes("'كاونتر استقبال بواجهة'"), 'The expanded catalog must cover additional kitchen, bedroom, living-room and retail furniture forms');
 assert(appSource.includes('.hw-room-library-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))!important') && appSource.includes('.hw-room-library-card svg{width:100%!important;height:112px!important'), 'Furniture library cards must use a clearer, responsive visual catalog layout');
 assert(appSource.includes('<html lang="ar" dir="rtl" data-theme="light">'), 'Hammidi Studio must keep its approved light interface even when the device uses dark mode');
 assert(!appSource.includes('new THREE.EdgesGeometry(geo)'), 'Room furniture should not draw a wireframe outline around every board');
@@ -236,7 +236,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const duplicateNames=rows.map(x=>x.name).filter((name,i,all)=>all.indexOf(name)!==i);
       const previews=rows.map(x=>({name:x.name,svg:typeof qprev==='function'&&qprev(nu(x.name,TPL[x.name])).includes('<svg')}));
       const brokenPreviews=previews.filter(x=>!x.svg).map(x=>x.name);
-      const sample=['وحدة مخزن مطبخ طويلة','سرير دورين','وحدة تلفزيون حائط كاملة','كاونتر استقبال بواجهة','باب زجاج بإطار'];
+      const sample=['وحدة مخزن مطبخ طويلة','سرير مفرد بظهرية مرتفعة','وحدة تلفزيون حائط كاملة','كاونتر استقبال بواجهة','باب زجاج بإطار'];
       const models=sample.map(name=>{try{const m=hwGetDesignModel(nu(name,TPL[name]));return {name,parts:m?.parts?.length||0,valid:!!m&&m.parts.length>0}}catch(e){return {name,valid:false,error:String(e)}}});
       return {categoryCount:CAT.length,templateCount:Object.keys(TPL).length,libraryCardCount:rows.length,missing,duplicateNames,brokenPreviews,models,neutralStyle:!!document.getElementById('HW_NEUTRAL_DESIGN_SYSTEM_V2')};
     });
