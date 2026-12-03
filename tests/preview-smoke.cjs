@@ -59,7 +59,7 @@ assert(appSource.includes('if(!Array.isArray(S.u)||!S.u.length){S.room=S.room||{
 assert(!["#15803d","#21b45b","#315b3e","#385b40","#41945b","#35513a","#426349","#36543b","#355b3d","#31553b","#354d3b","#23834b","#14532d","#174c38","#20bd68","#4d7556","#345b40","#31583c","#53665a","#49664f","#405447","#4a5a4d","#718b75","#46574a","#304d38","#ccebd5","#e3f0df","#eaf0e9","#f0f3ef","#e1e5df","#e0e4de","#dfe3dd","#dfe5dc"].some(color=>appSource.toLowerCase().includes(color)), 'The application UI must not retain the previous green palette, including status, room, cutlist and contact accents');
 assert(!appSource.includes('أخضر: متبقي قابل للاستغلال'), 'Cutlist legend must use the neutral palette wording');
 assert(!appSource.includes('أخضر باهت') && appSource.includes('<option value="sage">بيج حجري</option>'), 'Room color presets must not offer the retired green tint under a green label');
-const paletteTokens=appSource.match(/#[0-9a-fA-F]{6}\\b|rgba?\\([^)]*\\)/g)||[];
+const paletteTokens=appSource.match(/#[0-9a-fA-F]{6}\b|rgba?\([^)]*\)/g)||[];
 const nonWhatsAppGreenTokens=paletteTokens.filter(token=>{
   if(token.toLowerCase()==='#25d366'||token.toLowerCase()==='#052e16')return false;
   let rgb;
