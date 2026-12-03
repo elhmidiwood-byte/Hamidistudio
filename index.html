@@ -548,6 +548,42 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .hw3d-edit-panel button,.hw3d-additions button{background:#fffefa!important;border-color:#d7d0c5!important;color:#302e29!important}
 @media(max-width:600px){.hw-room-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.hw-room-library-card svg{height:96px!important}}
 </style>
+
+<style id="HW_MOBILE_ROOM_OVERLAY_LAYOUT_V1">
+/* Keep the add-unit action, camera controls and room dimensions in separate mobile zones. */
+@media(max-width:799px){
+ #pv .hw3d-real-stage{position:relative!important}
+ #pv .hw-room-preview-tools{
+  top:8px!important;left:8px!important;right:auto!important;
+  width:max-content!important;max-width:calc(100% - 16px)!important;
+  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+ }
+ #pv .hw-room-preview-tools .hw-room-add-unit-top{
+  max-width:100%!important;white-space:nowrap!important;
+ }
+ #pv .hw-room-view-controls{
+  top:48px!important;right:8px!important;left:auto!important;
+  width:max-content!important;max-width:calc(100% - 16px)!important;
+  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+  gap:4px!important;padding:4px!important;box-sizing:border-box!important;
+ }
+ #pv .hw-room-view-controls button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 32px!important;width:32px!important;min-width:32px!important;
+  height:32px!important;min-height:32px!important;padding:0!important;
+  box-sizing:border-box!important;white-space:nowrap!important;line-height:1!important;
+  font-size:18px!important;
+ }
+ #pv .hw-room-view-controls button:nth-child(4){
+  flex:0 0 76px!important;width:76px!important;min-width:76px!important;
+  padding:0 5px!important;font-size:10px!important;
+ }
+ #pv .hw-room-size-label{
+  top:auto!important;bottom:10px!important;left:10px!important;right:auto!important;
+  max-width:calc(100% - 20px)!important;white-space:nowrap!important;
+ }
+}
+</style>
 </head><body>
 <div id="hw-startup-splash" role="status" aria-live="polite"><img src="./pwa-icon.svg?v=23" alt="شعار الحميدي وود"><div id="hw-startup-message"><strong>الحميدي وود</strong><span>اختيارك المظبوط</span></div></div>
 <script>
