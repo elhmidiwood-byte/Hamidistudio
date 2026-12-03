@@ -3404,7 +3404,7 @@ function mount(root){
     const vertical=part.kind==='door',hw=vertical?.014:Math.min(w*.22,.09),hh=vertical?Math.min(h*.2,.09):.014;
     const handle=new THREE.Mesh(new THREE.BoxGeometry(hw,hh,.018),handleMat);
     const geometryDepth=item.geometryDepth||item.d,hx=part.x+part.width*(vertical?.84:.5),hy=part.y+part.height*(vertical?.52:.72),hz=geometryDepth/2-(part.z+.008)-(item.centerZ||0);
-    handle.position.set((hx-(item.centerX||0))/100,hy/100,hz/100);handle.userData.key=item.key;g.add(handle);
+    handle.position.set((hx-(item.centerX||0))/100,hy/100,hz/100);handle.userData={key:item.key,partId:part.id,kind:'handle'};g.add(handle);
    }
   });
   setPlacement(g,item,state);scene.add(g);groups.set(item.key,g);return g;
@@ -3464,9 +3464,11 @@ function mount(root){
   return {key,withinRoom,alongOffset,floorOffset,bounds:{min:{x:box.min.x,y:box.min.y,z:box.min.z},max:{x:box.max.x,y:box.max.y,z:box.max.z}},roomBounds,minY:box.min.y,maxY:box.max.y,requestedY:item.floor?0:(Number(item.y)||0)/100,wall:item.wall,floor:!!item.floor,wallClearance,floorDepth:item.floor?Math.max(0,state.L/100-((Number(item.y)||0)/100+floorD/100)):null,overflow:Math.max(0,-start,end-limit),screenCenter:toScreen(center),wallDropPoints,canvasRect:rect.toJSON()};
  });
  window.hwRoom3dTextureAudit=()=>{
-  let textureMapCount=0,loadedTextureCount=0;
+  let textureMapCount=0,loadedTextureCount=0,doorMeshCount=0,handleMeshCount=0;
   groups.forEach(g=>g.traverse(o=>{
    if(!o.isMesh)return;
+   if(String(o.userData?.partId||'').startsWith('door'))doorMeshCount++;
+   if(o.userData?.kind==='handle')handleMeshCount++;
    const materials=Array.isArray(o.material)?o.material:[o.material];
    materials.forEach(m=>{
     const image=m?.map?.image;
@@ -3475,7 +3477,7 @@ function mount(root){
     if(image&&image.complete&&Number(image.naturalWidth)>0)loadedTextureCount++;
    });
   }));
-  return {finishKey:state.finish?.key||null,finishTextureAvailable:!!state.finish?.texture,textureMapCount,loadedTextureCount};
+  return {finishKey:state.finish?.key||null,finishTextureAvailable:!!state.finish?.texture,textureMapCount,loadedTextureCount,doorMeshCount,handleMeshCount};
  };
  window.hwRoom3dPointerAudit=(screenX,screenY)=>{
   const rect=renderer.domElement.getBoundingClientRect();
