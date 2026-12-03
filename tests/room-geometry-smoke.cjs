@@ -33,6 +33,36 @@ const assert = require('node:assert/strict');
       const audit=window.hwRoom3dAudit?.().find(x=>x.key==='0:0');
       wallPhysicalAudit.push(audit?{wall,actualWall:audit.wall,withinRoom:audit.withinRoom,minY:audit.minY,wallClearance:audit.wallClearance,alongOffset:audit.alongOffset}:{wall,error:'missing rendered unit'});
     }
+    // Sweep a 3x3 grid on every wall at three vertical levels; every
+    // accepted position must render at the requested coordinate without
+    // floating, wall penetration, or room-boundary escape.
+    const placementGridAudit=[];
+    for(const wall of ['back','front','left','right']){
+      const alongValues=[60,250,440],heightValues=[0,80,190];
+      for(const along of alongValues)for(const height of heightValues){
+        const unit=nu(name,TPL[name]);unit.w=100;unit.h=210;unit.d=60;unit.q=1;
+        S.u=[unit];S.sel=0;S.room={W:600,L:600,H:400,p:{}};rmSel='0:0';rmInit();
+        const allowed=rmCanPlace('0:0',wall,along,height,0);
+        if(!allowed){placementGridAudit.push({wall,along,height,allowed:false});continue;}
+        window.hwRoom3dMove('0:0',wall,along,height,0);
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const audit=window.hwRoom3dAudit?.().find(x=>x.key==='0:0');
+        placementGridAudit.push(audit?{wall,along,height,allowed:true,actualWall:audit.wall,withinRoom:audit.withinRoom,minY:audit.minY,wallClearance:audit.wallClearance,alongOffset:audit.alongOffset}:{wall,along,height,allowed:true,error:'missing rendered unit'});
+      }
+    }
+    // Sweep a floor grid for a bed at all quarter-turn rotations. The
+    // rendered footprint must stay inside the room and rest on y=0.
+    const floorGridAudit=[];
+    const bedGridEntry=Object.entries(TPL).find(([,template])=>template?.ty==='bed');
+    if(bedGridEntry){
+      for(const x of [60,250,440])for(const z of [60,250,440])for(const rot of [0,90,180,270]){
+        const bed=nu(bedGridEntry[0],bedGridEntry[1]);bed.q=1;S.u=[bed];S.sel=0;
+        S.room={W:600,L:600,H:400,p:{'0:0':{wall:'floor',x,z,rot}}};rmSel='0:0';rmInit();S.room.view=true;
+        window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,30));
+        const audit=window.hwRoom3dAudit?.().find(x=>x.key==='0:0');
+        floorGridAudit.push(audit?{x,z,rot,floor:audit.floor,withinRoom:audit.withinRoom,minY:audit.minY,floorOffset:audit.floorOffset}:{x,z,rot,error:'missing rendered bed'});
+      }
+    }
     // Placement, collision and rendering must use the same canonical dimensions as the design model.
     const physicalDimensionAudit=[];
     for(const [templateName,template] of Object.entries(TPL)){
@@ -59,7 +89,7 @@ const assert = require('node:assert/strict');
     S.u=[oversized];S.sel=0;S.room={W:150,L:150,H:220,p:{},openings:[{type:'door',wall:'back',width:90,height:210,along:0}]};
     const oldAlert=window.alert;window.alert=()=>{};rmAutoBtn();window.alert=oldAlert;
     const placement=S.room.p['0:0'];
-    return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,doorOpeningCount,geometryAudit,wallPhysicalAudit,physicalDimensionAudit,floorGeometryAudit,
+    return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,doorOpeningCount,geometryAudit,wallPhysicalAudit,placementGridAudit,floorGridAudit,physicalDimensionAudit,floorGeometryAudit,
       autoUnplaced:!!placement?.overlap,autoCanPlace:placement&&!placement.overlap?rmCanPlace('0:0',placement.wall,placement.x,placement.z,0):false};
   });
   assert.equal(result.doorOpening,false,'Door opening must reject wall-mounted units');
@@ -73,6 +103,10 @@ const assert = require('node:assert/strict');
   assert.ok(result.geometryAudit.every(x=>Math.abs(x.minY)<.0001),'Wall units must start at the requested floor height');
   assert.ok(result.geometryAudit.every(x=>Math.abs(x.wallClearance-.002)<.0002),'Wall units must retain 2 mm clearance from the wall');
   assert.ok(result.wallPhysicalAudit.length===4&&result.wallPhysicalAudit.every(x=>x.actualWall===x.wall&&x.withinRoom&&Math.abs(x.minY)<.0001&&Math.abs(x.wallClearance-.002)<.0002&&Math.abs(x.alongOffset)<.0002),'Rendered furniture must sit on the floor, stay at its requested position, and keep a 2 mm wall gap on all four walls: '+JSON.stringify(result.wallPhysicalAudit));
+  assert.equal(result.placementGridAudit.length,36,'All 36 wall-grid placements must be exercised');
+  assert.ok(result.placementGridAudit.every(x=>x.allowed&&x.actualWall===x.wall&&x.withinRoom&&Math.abs(x.minY)<.0001&&Math.abs(x.wallClearance-.002)<.0002&&Math.abs(x.alongOffset)<.0002),'Every wall-grid position must render on the selected wall, remain in bounds, touch the floor, and keep the 2 mm wall gap: '+JSON.stringify(result.placementGridAudit));
+  assert.equal(result.floorGridAudit.length,36,'All 36 floor-grid/rotation placements must be exercised');
+  assert.ok(result.floorGridAudit.every(x=>x.floor&&x.withinRoom&&Math.abs(x.minY)<.0001&&Math.abs(x.floorOffset?.x||0)<.0002&&Math.abs(x.floorOffset?.z||0)<.0002),'Every floor-grid position and quarter-turn rotation must remain inside the room and touch the floor: '+JSON.stringify(result.floorGridAudit));
   assert.deepEqual(result.physicalDimensionAudit,[],'Room placement dimensions must match the canonical design model for every furniture template');
   assert.ok(result.floorGeometryAudit.length&&result.floorGeometryAudit.every(x=>x.floor&&x.withinRoom&&Math.abs(x.minY)<.0001&&Math.abs(x.floorOffset?.x||0)<.0002&&Math.abs(x.floorOffset?.z||0)<.0002),'A rendered bed must physically touch the floor and match its requested footprint after rotation: '+JSON.stringify(result.floorGeometryAudit));
   assert.equal(result.autoUnplaced,true,'Oversized unit must be explicitly marked unplaced');
