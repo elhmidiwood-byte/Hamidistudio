@@ -505,6 +505,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const cancelAudit=await page.evaluate(()=>{
       const canvas=document.querySelector('#pv [data-room-canvas] canvas');
       const r=canvas.getBoundingClientRect(),x=r.left+r.width*.13,y=r.top+r.height*.18;
+      // Synthetic events do not create a trusted active pointer; safely ignore
+      // only the browser's NotFoundError when OrbitControls releases capture.
+      const release=canvas.releasePointerCapture.bind(canvas);
+      canvas.releasePointerCapture=id=>{try{if(canvas.hasPointerCapture(id))release(id)}catch(error){if(error?.name!=='NotFoundError')throw error}};
       const send=(type)=>canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:91,pointerType:'touch',isPrimary:true,button:0,clientX:x,clientY:y}));
       send('pointerdown');send('pointercancel');
       const a=window.hwRoom3dGestureAudit?.();
@@ -873,7 +877,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       // native pointer capture. OrbitControls nevertheless releases capture on
       // pointerup; guard that browser API in this synthetic-gesture harness while
       // leaving the app's own pointer/touch cleanup listeners fully active.
-      const safeRelease=id=>{if(c.hasPointerCapture(id))Element.prototype.releasePointerCapture.call(c,id)};
+      const safeRelease=id=>{try{if(c.hasPointerCapture(id))Element.prototype.releasePointerCapture.call(c,id)}catch(error){if(error?.name!=='NotFoundError')throw error}};
       c.releasePointerCapture=safeRelease;
       const send=(type,id,x,y)=>c.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',isPrimary:id===1,clientX:x,clientY:y,button:0}));
       const before=window.hwRoom3dGestureAudit();
