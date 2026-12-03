@@ -2611,8 +2611,8 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   const polygons=visibleFaces.map(f=>{
    const pts=f.pts.map(p=>sx(p.x)+','+sy(p.y)).join(' ');
    const front=f.front;
-   const faceFill=front?'url(#'+grainId+')':f.color;
-   return '<g data-hw-part="'+esc(f.id)+'" data-hw-label="'+esc(f.label)+'" class="hw-part '+(selected===f.id?'selected':'')+'" data-hw-face="'+f.face+'" style="cursor:pointer"><polygon points="'+pts+'" fill="'+faceFill+'" fill-opacity="1" stroke="none" stroke-width="0"/></g>';
+   const faceFill=front?'url(#'+grainId+')':f.color,edge=f.kind==='shelf'?'#493421':'#59432f';
+   return '<g data-hw-part="'+esc(f.id)+'" data-hw-label="'+esc(f.label)+'" class="hw-part '+(selected===f.id?'selected':'')+'" data-hw-face="'+f.face+'" style="cursor:pointer"><polygon points="'+pts+'" fill="'+faceFill+'" fill-opacity="1" stroke="'+edge+'" stroke-opacity=".34" stroke-width=".7" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g>';
   }).join('');
   /* واجهة الضلف: فواصل واضحة، برواز خفيف ومقابض ظاهرة بدل اندماج الضلفة مع جسم الوحدة */
   const doorBoards=boards.filter(b=>b.kind==='door'||b.kind==='glass'||/^door\\d+$/.test(b.id));
