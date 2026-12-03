@@ -59,7 +59,7 @@ const assert = require('node:assert/strict');
     S.u=[oversized];S.sel=0;S.room={W:150,L:150,H:220,p:{},openings:[{type:'door',wall:'back',width:90,height:210,along:0}]};
     const oldAlert=window.alert;window.alert=()=>{};rmAutoBtn();window.alert=oldAlert;
     const placement=S.room.p['0:0'];
-    return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,doorOpeningCount,geometryAudit,wallPhysicalAudit,
+    return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,doorOpeningCount,geometryAudit,wallPhysicalAudit,physicalDimensionAudit,floorGeometryAudit,
       autoUnplaced:!!placement?.overlap,autoCanPlace:placement&&!placement.overlap?rmCanPlace('0:0',placement.wall,placement.x,placement.z,0):false};
   });
   assert.equal(result.doorOpening,false,'Door opening must reject wall-mounted units');
