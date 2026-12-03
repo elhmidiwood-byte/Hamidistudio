@@ -31,7 +31,7 @@ const assert = require('node:assert/strict');
       window.hwRoom3dMove('0:0',wall,100,0);
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       const audit=window.hwRoom3dAudit?.().find(x=>x.key==='0:0');
-      wallPhysicalAudit.push(audit?{wall,actualWall:audit.wall,withinRoom:audit.withinRoom,minY:audit.minY,wallClearance:audit.wallClearance}:{wall,error:'missing rendered unit'});
+      wallPhysicalAudit.push(audit?{wall,actualWall:audit.wall,withinRoom:audit.withinRoom,minY:audit.minY,wallClearance:audit.wallClearance,alongOffset:audit.alongOffset}:{wall,error:'missing rendered unit'});
     }
     // Placement, collision and rendering must use the same canonical dimensions as the design model.
     const physicalDimensionAudit=[];
@@ -72,9 +72,9 @@ const assert = require('node:assert/strict');
   assert.ok(result.geometryAudit.every(x=>x.withinRoom),'Actual rendered meshes must remain inside all room bounds: '+JSON.stringify(result.geometryAudit));
   assert.ok(result.geometryAudit.every(x=>Math.abs(x.minY)<.0001),'Wall units must start at the requested floor height');
   assert.ok(result.geometryAudit.every(x=>Math.abs(x.wallClearance-.002)<.0002),'Wall units must retain 2 mm clearance from the wall');
-  assert.ok(result.wallPhysicalAudit.length===4&&result.wallPhysicalAudit.every(x=>x.actualWall===x.wall&&x.withinRoom&&Math.abs(x.minY)<.0001&&Math.abs(x.wallClearance-.002)<.0002),'Rendered furniture must sit on the floor and keep a consistent 2 mm wall gap on all four walls: '+JSON.stringify(result.wallPhysicalAudit));
+  assert.ok(result.wallPhysicalAudit.length===4&&result.wallPhysicalAudit.every(x=>x.actualWall===x.wall&&x.withinRoom&&Math.abs(x.minY)<.0001&&Math.abs(x.wallClearance-.002)<.0002&&Math.abs(x.alongOffset)<.0002),'Rendered furniture must sit on the floor, stay at its requested position, and keep a 2 mm wall gap on all four walls: '+JSON.stringify(result.wallPhysicalAudit));
   assert.deepEqual(result.physicalDimensionAudit,[],'Room placement dimensions must match the canonical design model for every furniture template');
-  assert.ok(result.floorGeometryAudit.length&&result.floorGeometryAudit.every(x=>x.floor&&x.withinRoom&&Math.abs(x.minY)<.0001),'A rendered bed must physically touch the floor without floating or leaving the room: '+JSON.stringify(result.floorGeometryAudit));
+  assert.ok(result.floorGeometryAudit.length&&result.floorGeometryAudit.every(x=>x.floor&&x.withinRoom&&Math.abs(x.minY)<.0001&&Math.abs(x.floorOffset?.x||0)<.0002&&Math.abs(x.floorOffset?.z||0)<.0002),'A rendered bed must physically touch the floor and match its requested footprint after rotation: '+JSON.stringify(result.floorGeometryAudit));
   assert.equal(result.autoUnplaced,true,'Oversized unit must be explicitly marked unplaced');
   assert.equal(result.autoCanPlace,false,'Auto placement must never store an invalid position');
   assert.deepEqual(errors,[],'Browser runtime must not report uncaught errors');
