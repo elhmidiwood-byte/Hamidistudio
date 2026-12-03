@@ -579,7 +579,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       if(!state||!canvas)return {error:'room canvas/state unavailable'};
       const shelfParts=[];
       for(const item of state.items||[]){
-        const m=String(item.key).match(/^(\d+):/),owneru[Number(m[1])]:null;
+        const m=String(item.key).match(/^(\d+):/),owner=m?S.u[Number(m[1])]:null;
         if(!owner)continue;
         const model=window.hwGetDesignModel?.(owner);
         for(const part of model?.parts||[])if(part.kind==='shelf'||String(part.label||'').startsWith('رف'))shelfParts.push({key:item.key,id:part.id,label:part.label});
