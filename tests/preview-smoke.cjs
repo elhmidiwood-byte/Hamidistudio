@@ -10,6 +10,7 @@ assert(appSource.includes('.hw-room-preview-tools .hw-room-add-unit-top,.hw-room
 assert(appSource.includes("n:'بيج رملي'") && appSource.includes("n:'أبيض وأسود'") && appSource.includes("n:'كونتراست أبيض وأسود'"), 'Room and furniture palettes must include beige, white and black combinations');
 assert(appSource.includes("'وحدة مخزن مطبخ طويلة'") && appSource.includes("'سرير مفرد بظهرية مرتفعة'") && appSource.includes("'وحدة تلفزيون حائط كاملة'") && appSource.includes("'كاونتر استقبال بواجهة'"), 'The expanded catalog must cover additional kitchen, bedroom, living-room and retail furniture forms');
 assert(appSource.includes('.hw-room-library-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))!important') && appSource.includes('.hw-room-library-card svg{width:100%!important;height:112px!important'), 'Furniture library cards must use a clearer, responsive visual catalog layout');
+assert(appSource.includes('function rmFilterLibrary(query)') && appSource.includes('class="hw-library-search"') && appSource.includes('aria-label="ابحث في مكتبة الوحدات"'), 'The expanded furniture catalog must provide accessible live search in add and edit flows');
 assert(appSource.includes('<html lang="ar" dir="rtl" data-theme="light">'), 'Hammidi Studio must keep its approved light interface even when the device uses dark mode');
 assert(!appSource.includes('new THREE.EdgesGeometry(geo)'), 'Room furniture should not draw a wireframe outline around every board');
 assert(appSource.includes('function rmStep(delta){') && appSource.includes('const d=rmDim(it),floor=d.floor,rot=+p.rot||0,limit='), 'Room placement step controls must preserve the selected unit rotation without an undefined variable');
@@ -243,6 +244,14 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(expandedLibraryAudit.libraryCardCount<100||expandedLibraryAudit.missing.length||expandedLibraryAudit.duplicateNames.length||expandedLibraryAudit.brokenPreviews.length||expandedLibraryAudit.models.some(x=>!x.valid)||!expandedLibraryAudit.neutralStyle)
       throw new Error('Expanded furniture catalog/neutral palette validation failed: '+JSON.stringify(expandedLibraryAudit));
     console.log('EXPANDED_LIBRARY_NEUTRAL_PALETTE_AUDIT '+JSON.stringify(expandedLibraryAudit));
+    const librarySearchAudit=await page.evaluate(()=>{
+      const host=document.querySelector('#pv');if(!host||typeof rmFilterLibrary!=='function')return {available:false};
+      const a=document.createElement('button'),b=document.createElement('button');a.className=b.className='hw-room-library-card';a.textContent='رف إضافي';b.textContent='وحدة ضلفتين';
+      host.append(a,b);try{rmFilterLibrary('رف');return {available:true,visible:[a,b].filter(x=>!x.hidden).map(x=>x.textContent),hidden:[a,b].filter(x=>x.hidden).map(x=>x.textContent)}}finally{a.remove();b.remove();rmFilterLibrary('')}
+    });
+    if(!librarySearchAudit.available||librarySearchAudit.visible.length!==1||librarySearchAudit.visible[0]!=='رف إضافي')
+      throw new Error('Furniture library live search must filter matching shape cards: '+JSON.stringify(librarySearchAudit));
+    console.log('FURNITURE_LIBRARY_SEARCH_AUDIT '+JSON.stringify(librarySearchAudit));
     await page.evaluate(()=>hwUnitsShowNew());
     await page.waitForSelector('#hwUnitsNewModal [role="dialog"]');
     const newProjectModalAudit=await page.evaluate(()=>{
