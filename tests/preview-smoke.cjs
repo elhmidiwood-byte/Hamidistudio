@@ -2328,6 +2328,12 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       rmSel='0:0';sv();r();
     });
     await page.waitForSelector('#pv .hw3d-real-stage .hw-room-add-unit-top');
+    // Shahin is intentionally opened by earlier AI regressions; close its overlay
+    // before testing pointer interaction with the room toolbar underneath.
+    if(await page.locator('#shahin-preview-panel').evaluate(el=>el.classList.contains('open'))){
+      await page.locator('#shahin-preview-panel .sh-close').evaluate(el=>el.click());
+      await page.waitForFunction(()=>!document.querySelector('#shahin-preview-panel')?.classList.contains('open'));
+    }
     const visibleAddCount=await page.locator('#pv .hw-room-preview-tools .hw-room-add-unit-top').count();
     if(visibleAddCount!==1)throw new Error('Exactly one Add Unit button must appear above the room: '+visibleAddCount);
     await page.locator('#pv .hw-room-preview-tools .hw-room-add-unit-top').click();
