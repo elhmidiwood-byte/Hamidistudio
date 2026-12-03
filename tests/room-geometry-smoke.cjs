@@ -108,6 +108,8 @@ const assert = require('node:assert/strict');
   assert.equal(result.clearWall,true,'A non-overlapping unit on another wall must remain placeable');
   assert.equal(result.doorOpeningCount,1,'Room door opening must remain part of the room geometry');
   assert.ok(Object.values(result.openingAudit).every(v=>v.aboveSill===false&&v.throughWindow===true&&v.atSillZero===true),'Furniture collision checks must match window holes on all four walls, including a zero-height sill: '+JSON.stringify(result.openingAudit));
+  assert.ok(result.openingAudit&&Object.keys(result.openingAudit).length===4,'Window collision audit must cover all four walls');
+
   assert.ok(result.geometryAudit.length,'Three.js room geometry must be rendered and auditable');
   assert.ok(result.geometryAudit.every(x=>x.withinRoom),'Actual rendered meshes must remain inside all room bounds: '+JSON.stringify(result.geometryAudit));
   assert.ok(result.geometryAudit.every(x=>Math.abs(x.minY)<.0001),'Wall units must start at the requested floor height');
