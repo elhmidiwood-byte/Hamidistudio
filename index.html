@@ -4676,7 +4676,7 @@ body .hw-room-wizard-actions .primary{border-color:#24452f;background:#31583c;co
  window.hwRoomWizardBack=function(){const R=S.room||{};if(R.wizardStep==='draft'){R.wizardStep='shapes';R.uiStep='shapes'}else{R.wizardStep='category';R.uiStep='category'}sv();render()};
  window.hwRoomWizardClose=function(){const R=S.room||{};R.wizardStep=null;R.uiStep='room';R.draft=null;document.querySelectorAll('body>.hw-room-wizard').forEach(el=>el.remove());sv();r()};
  const oldOpen=window.rmOpenLibrary;
- window.rmOpenLibrary=function(){S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.view=true;S.room.uiStep='category';S.room.wizardStep='category';S.room.draft=null;sv();render()};
+ window.rmOpenLibrary=function(){try{window.__shahinToggle?.(false)}catch(e){}S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.view=true;S.room.uiStep='category';S.room.wizardStep='category';S.room.draft=null;sv();render()};
  const oldCategory=window.rmChooseCategory,oldShape=window.rmChooseShape;
  window.rmChooseCategory=window.hwRoomWizardCategory;
  window.rmChooseShape=window.hwRoomWizardShape;
