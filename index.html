@@ -1069,10 +1069,11 @@ function rmBoxesOverlap(a,b,gap=2){
 function rmNormalizeOpening(o,R){
  if(!o||!['back','front','left','right'].includes(o.wall))return null;
  const length=(o.wall==='back'||o.wall==='front')?R.W:R.L,type=o.type==='window'?'window':'door';
- const width=Math.max(30,Math.min(Math.max(30,length-5),Number.isFinite(+o.width)?+o.width:90));
- const height=Math.max(50,Math.min(R.H,Number.isFinite(+o.height)?+o.height:(type==='window'?110:210)));
- const sill=Number.isFinite(+o.sill)?+o.sill:90,bottom=type==='window'?Math.max(0,Math.min(R.H-height,sill)):0;
- const along=Math.max(0,Math.min(length-width,Number.isFinite(+o.along)?+o.along:0));
+ const numeric=(value,fallback)=>value!==null&&value!==''&&Number.isFinite(+value)?+value:fallback;
+ const width=Math.max(30,Math.min(Math.max(30,length-5),numeric(o.width,90)));
+ const height=Math.max(50,Math.min(R.H,numeric(o.height,type==='window'?110:210)));
+ const sill=numeric(o.sill,90),bottom=type==='window'?Math.max(0,Math.min(R.H-height,sill)):0;
+ const along=Math.max(0,Math.min(length-width,numeric(o.along,0)));
  const local=(o.wall==='front'||o.wall==='left')?length-along-width:along;
  return {...o,width,height,bottom,top:bottom+height,along,local};
 }
