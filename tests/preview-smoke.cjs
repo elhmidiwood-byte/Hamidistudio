@@ -424,9 +424,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(await page.locator('#m .shg').count())throw new Error('Legacy unit editor must not render a duplicate catalog');
     await page.waitForTimeout(100);
     if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker disappeared on a catalog design');
-    const doorCount=()=>page.locator('#pv [data-hw-part^="door"]').count();
-    const overlaysBefore=await page.locator('#pv .hw-door-overlay').count();
-    if(overlaysBefore===0) throw new Error('3D door outlines and handles are missing');
+    const roomMeshAudit=()=>page.evaluate(()=>window.hwRoom3dTextureAudit?.()||null);
+    const doorCount=async()=>Number((await roomMeshAudit())?.doorMeshCount||0);
+    const overlaysBefore=await roomMeshAudit();
+    if(!overlaysBefore||overlaysBefore.doorMeshCount===0||overlaysBefore.handleMeshCount===0)throw new Error('Room 3D scene must render actual door and handle meshes: '+JSON.stringify(overlaysBefore));
     // Handle selection must preserve its string value, update the actual 3D model,
     // and charge the correct per-piece price for the selected type only.
     const handlePricingRegressionResult=await page.evaluate(()=>{
@@ -453,7 +454,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!handlePricingRegressionResult.normalModel.includes('normal')||!handlePricingRegressionResult.builtinModel.includes('builtin')||handlePricingRegressionResult.selected!=='none')
       throw new Error('Handle selection did not propagate to 3D parts: '+JSON.stringify(handlePricingRegressionResult));
     const doorsBefore=await doorCount();
-    await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
+    await page.locator('[data-room-control="toggle-doors"]').click();
     const doorsHidden=await doorCount();
     await page.evaluate(()=>rmOpenLibrary());await page.waitForTimeout(80);
     /* Close the still-open Shahin helper before interacting with the wizard; its panel legitimately overlays the page. */
@@ -477,33 +478,19 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>{rmBackToRoom();S.room.view=false;sv();r()});await page.waitForTimeout(100);
     if(await page.locator('body>.hw-room-wizard').count()!==0) throw new Error('Room wizard remained mounted after returning to the room preview');
     if(await page.evaluate(()=>S.room?.wizardStep??null)!==null) throw new Error('Room wizard state was not cleared by rmBackToRoom');
-    await page.locator('[data-hw-door-toggle]').evaluate(el=>el.click());
+    await page.locator('[data-room-control="toggle-doors"]').click();
     const doorsAfter=await doorCount();
     if(doorsBefore===0||doorsHidden!==0||doorsAfter===0) throw new Error('Door visibility toggle failed: '+JSON.stringify({doorsBefore,doorsHidden,doorsAfter,thumbnailState}));
-    if(await page.locator('#pv .hw-door-overlay').count()===0) throw new Error('Door overlay did not return after enabling doors');
-    const partsToggle=page.locator('[data-hw-parts-toggle]');
-    if(!(await partsToggle.count())) throw new Error('Parts toolbar is missing');
-    if(await page.locator('.hw3d-real-parts-panel button:visible').count()) throw new Error('Parts toolbar should start collapsed');
-    await partsToggle.evaluate(el=>el.click());
-    if(!(await page.locator('.hw3d-real-parts-panel button:visible').count())) throw new Error('Parts toolbar did not expand');
-    await partsToggle.evaluate(el=>el.click());
-    if(await page.locator('.hw3d-real-parts-panel button:visible').count()) throw new Error('Parts toolbar did not collapse');
-    const stage=page.locator('.hw3d-real-stage');
-    const before=await page.locator('.hw3d-angle').innerText();
-    await stage.evaluate(el=>{
-      const r=el.getBoundingClientRect(),x=r.left+r.width*.45,y=r.top+r.height*.5;
-      const send=(type,clientX,clientY)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:7,pointerType:'touch',isPrimary:true,clientX,clientY}));
-      send('pointerdown',x,y);send('pointermove',x+95,y+12);send('pointerup',x+95,y+12);
-    });
-    await page.waitForTimeout(250);
-    const after=await page.locator('.hw3d-angle').innerText();
-    if(before===after) throw new Error('3D rotation did not update angle label');
-    if(/NaN|undefined/.test(after)) throw new Error('3D angle became invalid after drag: '+after);
-    // Room mode must live in the same preview and retain the unit preview.
-    await page.locator('[data-hw-room-toggle]').click();
-    if(await page.locator('.hw-room-svg').count()!==1) throw new Error('3D room view did not replace the preview stage');
-    try{await page.waitForSelector('[data-room-canvas] canvas',{timeout:15000})}catch(e){throw new Error('3D room canvas did not mount. Browser errors: '+JSON.stringify(errors)+'; module state: '+JSON.stringify(await page.evaluate(()=>({THREE:typeof THREE,scene:!!document.querySelector('[data-room-canvas] canvas'),fallback:document.querySelector('[data-room-svg-fallback]')?.hidden}))))}
-    await page.waitForFunction(()=>{const fallback=document.querySelector('[data-room-svg-fallback]');return !!fallback&&fallback.hidden},{timeout:5000});
+    if(await doorCount()===0)throw new Error('Door meshes did not return after enabling doors: '+JSON.stringify(await roomMeshAudit()));
+    const cameraBefore=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.distance||0);
+    await page.locator('[data-room-control="zoom-in"]').click();
+    await page.waitForTimeout(100);
+    const cameraAfter=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.distance||0);
+    if(!(cameraBefore>0&&cameraAfter<cameraBefore))throw new Error('Room zoom-in control did not move the 3D camera closer: '+JSON.stringify({cameraBefore,cameraAfter}));
+    await page.locator('[data-room-control="home"]').click();
+    if(await page.locator('#pv [data-room-scene]').count()!==1)throw new Error('Unified design workspace must retain one room scene');
+    try{await page.waitForSelector('#pv [data-room-canvas] canvas',{timeout:15000})}catch(e){throw new Error('3D room canvas did not mount. Browser errors: '+JSON.stringify(errors)+'; module state: '+JSON.stringify(await page.evaluate(()=>({THREE:typeof THREE,scene:!!document.querySelector('#pv [data-room-canvas] canvas'),fallback:document.querySelector('#pv [data-room-svg-fallback]')?.hidden}))))}
+    await page.waitForFunction(()=>{const fallback=document.querySelector('#pv [data-room-svg-fallback]');return !!fallback&&fallback.hidden},{timeout:5000});
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).click();
     try{await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'),{timeout:8000})}catch(e){const debug=await page.evaluate(()=>({tab:S?.tab,mainText:document.querySelector('#m')?.innerText?.slice(0,1200),mainHtml:document.querySelector('#m')?.innerHTML?.slice(0,1800),archiveFallback:localStorage.getItem('hw_project_archive_v1'),archiveDb:!!window.indexedDB,room:!!S?.room}));throw new Error('Settings page did not render: '+JSON.stringify({debug,browserErrors:errors.slice(-12)}))}
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الأرضية"]').selectOption('grey');
@@ -548,7 +535,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(fallbackAudit.fallbackCount!==1||fallbackAudit.fallbacks.some(x=>x.visible))throw new Error('SVG fallback must be retained but hidden after the interactive 3D canvas mounts: '+JSON.stringify(fallbackAudit));
     const roomHead=await page.locator('.hw3d-real-head').innerText();
     if(!roomHead.includes('معاينة الغرفة ثلاثية الأبعاد')||roomHead.includes('المطبخ'))throw new Error('Room preview heading must be generic for all room types: '+roomHead);
-    if(await page.locator('[data-hw-room-toggle]').count()!==1)throw new Error('Room mode must retain one navigation control to return to the unit preview');
+    if(await page.locator('[data-room-control="home"]').count()!==1)throw new Error('Unified room preview must retain one camera reset control');
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).click();
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
     const roomDimInputs=page.locator('#m .hw-room-dimensions input[type="number"]');
