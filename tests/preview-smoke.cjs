@@ -2285,12 +2285,21 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForSelector('#pv .hw3d-real-stage .hw-room-preview-tools');
 
     // Regression: preview toolbar, room/unit palettes, and archive settings.
-    const toolbarAudit=await page.evaluate(()=>({
-      add:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-add-unit-top')].length,
-      colors:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-open-colors')].length,
-      unitPreview:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-unit-preview')].length
-    }));
-    if(toolbarAudit.add!==1||toolbarAudit.colors!==0||toolbarAudit.unitPreview!==1)throw new Error('Preview toolbar must contain one Add Unit and one Unit Preview control, without color shortcuts: '+JSON.stringify(toolbarAudit));
+    const toolbarAudit=await page.evaluate(()=>{
+      const stage=document.querySelector('#pv .hw3d-real-stage'),panel=document.querySelector('#pv .hw-room-panel'),list=panel?.querySelector('.hw-room-unit-list');
+      return {
+        add:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-add-unit-top')].length,
+        colors:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-open-colors')].length,
+        unitPreview:[...document.querySelectorAll('#pv .hw3d-real-stage > .hw-room-preview-tools .hw-room-unit-preview')].length,
+        otherAdd:[...document.querySelectorAll('#pv .hw-room-panel .hw-rm-add-main,#pv .hw-design-topbar .hw-room-add-unit-top,#pv .hw-design-topbar .b')].filter(x=>/إضافة وحدة|تفاصيل التصنيع/.test(x.textContent)).length,
+        unitList:!!list,
+        roomBeforeUnitList:!!stage&&!!panel&&!!(stage.compareDocumentPosition(panel)&Node.DOCUMENT_POSITION_FOLLOWING),
+        unitRows:list?.querySelectorAll('.hw-room-unit-row').length??0,
+        desktopStack:getComputedStyle(document.querySelector('#pv .hw3d-real')).gridTemplateColumns
+      };
+    });
+    if(toolbarAudit.add!==1||toolbarAudit.colors!==0||toolbarAudit.unitPreview!==0||toolbarAudit.otherAdd!==0||!toolbarAudit.unitList||!toolbarAudit.roomBeforeUnitList)
+      throw new Error('Room workspace must have one Add Unit button above the room, with the unit list directly below the full-width room and no duplicate large buttons: '+JSON.stringify(toolbarAudit));
     await page.locator('#nv button').filter({hasText:'الإعدادات'}).evaluate(el=>el.click());
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('إعدادات التصميم والغرفة'));
     await page.locator('#m button').filter({hasText:'ألوان الوحدات'}).click();
