@@ -2322,12 +2322,19 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Settings and archive must share one page while prices remain separate: '+archiveAudit.slice(0,700));
     console.log('DESIGN_TOOLBAR_COLORS_ARCHIVE_REGRESSION '+JSON.stringify({toolbarAudit,unitColorAudit:{saved:unitColorAudit.saved,rendered:unitColorAudit.rendered},settingsArchiveUnified:true,pricesSeparated:true}));
 
-    // Regression: the sequential unit picker must remain centered and scrollable on mobile.
+    // Regression: the one Add Unit control above the room opens the mobile picker;
+    // selecting a unit name selects it and its pencil opens the edit flow.
     await page.setViewportSize({width:390,height:844});
     await page.evaluate(()=>{
-      S.tab='u';S.room=S.room||{W:400,L:300,H:270,p:{}};
-      S.room.view=true;S.room.uiStep='category';S.room.wizardStep='category';sv();r();window.hwRoomWizardRender?.();
+      const name=CAT[0][1][0],unit=nu(name,TPL[name]);unit.w=90;unit.h=180;unit.d=55;unit.q=1;
+      S.u=[unit];S.sel=0;S.tab='u';
+      S.room={W:400,L:300,H:270,p:{},openings:[],hwOpeningsInitialized:true,view:true,uiStep:'room',wizardStep:null};
+      rmSel='0:0';sv();r();
     });
+    await page.waitForSelector('#pv .hw3d-real-stage .hw-room-add-unit-top');
+    const visibleAddCount=await page.locator('#pv .hw-room-preview-tools .hw-room-add-unit-top').count();
+    if(visibleAddCount!==1)throw new Error('Exactly one Add Unit button must appear above the room: '+visibleAddCount);
+    await page.locator('#pv .hw-room-preview-tools .hw-room-add-unit-top').click();
     await page.waitForSelector('.hw-room-wizard');
     const wizardMobile=await page.locator('.hw-room-wizard').evaluate(el=>{
       const c=getComputedStyle(el),r=el.getBoundingClientRect(),card=el.querySelector('.hw-room-wizard-card'),cc=getComputedStyle(card),cr=card.getBoundingClientRect();
@@ -2342,7 +2349,12 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Mobile unit picker did not advance from categories to shapes');
     await page.locator('.hw-room-wizard').evaluate(el=>el.click());
     await page.waitForFunction(()=>!document.querySelector('.hw-room-wizard')&&S.room?.wizardStep==null);
-    console.log('ROOM_UNIT_WIZARD_MOBILE_LAYOUT '+JSON.stringify({...wizardMobile,categoryToShapes:true,backdropCloseAfterInteraction:true}));
+    await page.locator('#pv .hw-room-unit-row [data-rm-select]').first().click();
+    const selectedUnit=await page.evaluate(()=>({selected:rmSel,expected:'0:0',name:S.u[0]?.n}));
+    if(selectedUnit.selected!==selectedUnit.expected)throw new Error('Selecting the unit name must select that room unit: '+JSON.stringify(selectedUnit));
+    await page.locator('#pv .hw-room-unit-row .hw-rflow-pen').first().click();
+    await page.waitForFunction(()=>S.room?.uiStep==='edit'&&!!document.querySelector('#pv .hw-room-panel .hw-rflow-dims'));
+    console.log('ROOM_UNIT_WIZARD_MOBILE_LAYOUT '+JSON.stringify({...wizardMobile,categoryToShapes:true,backdropCloseAfterInteraction:true,oneAddButton:true,unitNameSelects:true,editPencilOpensEditor:true}));
 
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,rotationChanged:before!==after,sideQuantityAfterRemoval:sideQty,finishPaletteAllTabs:true,previewOnlyOnUnits:true,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
