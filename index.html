@@ -3407,17 +3407,17 @@ function mount(root){
   const handleMat=mat('#514438',.42),shelfEdgeMat=mat('#52351f',.58),glassMat=new THREE.MeshStandardMaterial({color:'#b8d9e6',roughness:.22,metalness:.04,transparent:true,opacity:.82});
   (item.parts||[]).forEach(part=>{
    const w=part.width/100,h=part.height/100,d=part.depth/100;if(w<=0||h<=0||d<=0)return;
-   const isGlass=part.kind==='glass',faceMat=isGlass?glassMat:makeFrontMat(part);
+   const isGlass=part.kind==='glass',faceMat=isGlass?glassMat:makeFrontMat(part);if(part.kind==='door'&&(item.parts||[]).some(p=>p.kind==='shelf')){faceMat.transparent=true;faceMat.opacity=.42;faceMat.depthWrite=false;}
    const geo=new THREE.BoxGeometry(w,h,d);
    const mesh=new THREE.Mesh(geo,[sideMat,sideMat,topMat,sideMat,faceMat,sideMat]);
    const geometryDepth=item.geometryDepth||item.d;
    mesh.position.set((part.x+part.width/2-(item.centerX||0))/100,(part.y+part.height/2)/100,(geometryDepth/2-(part.z+part.depth/2)-(item.centerZ||0))/100);
-   mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={key:item.key,partId:part.id};if(window.__hwRoomSelectedPart?.key===item.key&&window.__hwRoomSelectedPart?.partId===part.id&&faceMat?.emissive){faceMat.emissive.set('#d49a2f');faceMat.emissiveIntensity=.28}g.add(mesh);
+   mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={key:item.key,partId:part.id,kind:part.kind||''};if(window.__hwRoomSelectedPart?.key===item.key&&window.__hwRoomSelectedPart?.partId===part.id&&faceMat?.emissive){faceMat.emissive.set('#d49a2f');faceMat.emissiveIntensity=.28}g.add(mesh);
    // Give horizontal shelves a clearly readable finished front edge in the perspective room view.
    if(part.kind==='shelf'){
     const edgeDepth=.018,edge=new THREE.Mesh(new THREE.BoxGeometry(w,Math.max(.006,h),edgeDepth),shelfEdgeMat);
     edge.position.set(mesh.position.x,mesh.position.y,mesh.position.z+d/2+edgeDepth/2);
-    edge.castShadow=true;edge.receiveShadow=true;edge.userData={key:item.key,partId:part.id,kind:'shelf-edge'};g.add(edge);
+    edge.castShadow=true;edge.receiveShadow=true;edge.userData={key:item.key,partId:part.id,kind:'shelf'};g.add(edge);
    }
    const mode=part.handle||'normal';
    if((part.kind==='door'||part.kind==='drawer')&&mode!=='none'){
@@ -3506,7 +3506,7 @@ function mount(root){
   pointer.set((screenX-rect.left)/Math.max(1,rect.width)*2-1,-((screenY-rect.top)/Math.max(1,rect.height))*2+1);
   raycaster.setFromCamera(pointer,camera);const objects=[];
   groups.forEach(g=>g.traverse(o=>{if(o.isMesh||o.isLineSegments)objects.push(o)}));
-  return raycaster.intersectObjects(objects,false).slice(0,6).map(h=>({key:h.object.userData.key,partId:h.object.userData.partId,distance:h.distance,point:h.point.toArray()}));
+  return raycaster.intersectObjects(objects,false).slice(0,24).map(h=>({key:h.object.userData.key,partId:h.object.userData.partId,distance:h.distance,point:h.point.toArray()}));
  };
  const updateRay=e=>{
   camera.updateMatrixWorld(true);
@@ -3522,7 +3522,7 @@ function mount(root){
  const pickUnit=e=>{
   const hits=pick(e).filter(h=>h.object.userData.key);
   const selected=window.hwRoom3dState?.()?.selected;
-  return hits[0]||null;
+  return hits.find(h=>h.object.userData.kind==='shelf')||hits[0]||null;
  };
  const wallPlaneFor=(name,st=state)=>{
   const specs={
