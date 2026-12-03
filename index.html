@@ -3300,11 +3300,12 @@ window.__shahinGetAppContext=appContext;window.__shahinWidgetReady=true;
 <script id="HW_PWA_UPDATE_V11">
 (()=>{
  if(!('serviceWorker' in navigator))return;
+ const hadControllerAtStartup=!!navigator.serviceWorker.controller;
  let reloadingForControllerChange=false;
- // An activated worker controls existing tabs but does not replace their loaded HTML.
- // Reload once when control changes so the new app shell is actually displayed.
+ // Existing tabs need one reload to display the newly activated app shell.
+ // First-time installs already loaded the current shell, so avoid a needless reload.
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
-  if(reloadingForControllerChange)return;
+  if(!hadControllerAtStartup||reloadingForControllerChange)return;
   reloadingForControllerChange=true;
   window.location.reload();
  });
