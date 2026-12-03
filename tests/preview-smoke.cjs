@@ -910,6 +910,15 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const cameraLimits=roomTouchAudit.final;
     if(!(cameraLimits.minDistance>0&&cameraLimits.minDistance<cameraLimits.maxDistance&&cameraLimits.minDistance<2.0))
       throw new Error('Room camera cannot approach furniture closely enough for detail inspection: '+JSON.stringify(cameraLimits));
+    // A manually selected camera angle must survive a room preview rebuild.
+    await page.evaluate(()=>window.hwRoom3dControl?.('side'));
+    await page.waitForTimeout(180);
+    const cameraBeforeRefresh=await page.evaluate(()=>window.hwRoom3dGestureAudit?.().camera||[]);
+    await page.evaluate(()=>window.hwRoom3dRefresh?.());
+    await page.waitForTimeout(650);
+    const cameraAfterRefresh=await page.evaluate(()=>window.hwRoom3dGestureAudit?.().camera||[]);
+    if(cameraBeforeRefresh.length!==cameraAfterRefresh.length||cameraBeforeRefresh.some((v,i)=>Math.abs(v-cameraAfterRefresh[i])>.02))
+      throw new Error('Manual room camera angle must persist when the 3D preview refreshes: '+JSON.stringify({cameraBeforeRefresh,cameraAfterRefresh}));
     await page.evaluate(()=>window.hwRoom3dControl?.('home'));
     await page.waitForTimeout(450);
     const dragAfterCamera=await page.evaluate(()=>{
