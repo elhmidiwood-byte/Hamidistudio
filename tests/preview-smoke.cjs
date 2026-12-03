@@ -428,7 +428,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const roomMeshAudit=()=>page.evaluate(()=>window.hwRoom3dTextureAudit?.()||null);
     const doorCount=async()=>Number((await roomMeshAudit())?.doorMeshCount||0);
     const overlaysBefore=await roomMeshAudit();
-    if(!overlaysBefore||overlaysBefore.doorMeshCount===0||overlaysBefore.handleMeshCount===0)throw new Error('Room 3D scene must render actual door and handle meshes: '+JSON.stringify(overlaysBefore));
+    if(!overlaysBefore||overlaysBefore.doorMeshCount===0||overlaysBefore.handleMeshCount===0||overlaysBefore.boardOutlineCount===0||overlaysBefore.baseboardCount===0||overlaysBefore.grainMappedSurfaceCount===0)throw new Error('Room 3D scene must render door/handle meshes, board edge detail, multi-surface wood grain and architectural baseboards: '+JSON.stringify(overlaysBefore));
     const shelfEdgeAudit=await page.evaluate(async()=>{
       const saved=JSON.parse(JSON.stringify(S));
       try{
@@ -1385,12 +1385,21 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(glassState.kind!=='glass'||!glassState.glass)throw new Error('Glass action did not convert the clicked door: '+JSON.stringify(glassState));
 
     await page.locator('[data-hw-add="shelf"]').evaluate(el=>el.click());
-    const zoneHit=page.locator('.hw3d-real-stage [data-hw-cell][data-hw-zone]').first(),zoneBox=await zoneHit.boundingBox();
-    if(!zoneBox)throw new Error('No selectable cabinet zone was rendered for the shelf tool');
-    await page.mouse.click(zoneBox.x+zoneBox.width/2,zoneBox.y+zoneBox.height/2);
+    const shelfHeightInput=page.locator('[data-hw-shelf-height]');
+    if(!(await shelfHeightInput.count()))throw new Error('Shelf tool must expose a height input before selecting its compartment');
+    const zoneHit=page.locator('.hw3d-real-stage [data-hw-cell][data-hw-zone]').first();
+    await zoneHit.scrollIntoViewIfNeeded();
+    const zoneBox=await zoneHit.boundingBox(),zoneId=await zoneHit.getAttribute('data-hw-zone');
+    if(!zoneBox||!zoneId)throw new Error('No selectable cabinet zone was rendered for the shelf tool');
+    const shelfRise=await page.evaluate(id=>{const model=window.hwGetDesignModel(U()),zone=model.geometry.zones.find(z=>z.id===id);return zone?Math.max(1,Math.min(5,Math.floor((zone.h-model.geometry.t)*2)/2)):null},zoneId);
+    if(!shelfRise)throw new Error('Selected compartment has no usable shelf height: '+zoneId);
+    await shelfHeightInput.fill(String(shelfRise));
+    const zonePoint=await zoneHit.evaluate(node=>{const r=node.getBoundingClientRect(),left=Math.max(0,r.left),right=Math.min(innerWidth,r.right),top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);for(let iy=1;iy<=41;iy++)for(let ix=1;ix<=41;ix++){const x=left+(right-left)*ix/42,y=top+(bottom-top)*iy/42,hit=document.elementFromPoint(x,y)?.closest?.('[data-hw-cell][data-hw-zone]');if(hit===node)return{x,y}}return null});
+    if(!zonePoint)throw new Error('Selected compartment has no visible clickable interior point: '+JSON.stringify({rect:zoneBox,pointerEvents:await zoneHit.evaluate(el=>getComputedStyle(el).pointerEvents),points:await zoneHit.getAttribute('points')}));
+    await page.mouse.click(zonePoint.x,zonePoint.y);
     await page.waitForTimeout(100);
-    const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
-    if(addState.type!=='shelf'||addState.previews!==3)throw new Error('Shelf placement or the three live previews failed: '+JSON.stringify(addState));
+    const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,heightFromBottom:U().hw3dAdds?.at(-1)?.heightFromBottom,shelfInput:document.querySelector('[data-hw-shelf-height]')?.value,status:document.querySelector('[data-hw-add-status]')?.textContent,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
+    if(addState.type!=='shelf'||Math.abs(addState.heightFromBottom-shelfRise)>.001||addState.previews!==3)throw new Error('Shelf placement must preserve the chosen valid compartment height and all three live previews: '+JSON.stringify({...addState,expectedHeight:shelfRise}));
 
     await page.evaluate(()=>{S.room=S.room||{};S.room.view=true;S.room.uiStep='room';sv();r()});
     await page.waitForTimeout(120);
@@ -2440,12 +2449,16 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     // Use a deterministic wardrobe fixture with three shelves for direct 3D picking.
     await page.evaluate(()=>{
       const unit=nu('دولاب 3 ضلف',TPL['دولاب 3 ضلف']);
+      const initialModel=window.hwGetDesignModel?.(unit),initialZone=initialModel?.zones?.[0];
+      if(!initialZone)throw new Error('shelf fixture has no interior compartment');
+      unit.hw3dAdds=[{id:'995',zone:initialZone.id,type:'shelf',heightFromBottom:Math.min(20,initialZone.h-initialModel.geometry.t)}];
       S.u=[unit];S.sel=0;S.tab='u';
       S.room={W:400,L:300,H:270,p:{},openings:[],hwOpeningsInitialized:true,view:true,uiStep:'room'};
       rmInit();sv();r();requestAnimationFrame(()=>window.hwRoom3dMount?.(document.querySelector('#pv [data-room-scene]')));
     });
     await page.waitForFunction(()=>!!document.querySelector('#pv [data-room-canvas] canvas'),{timeout:15000});
     // Room 3D shelf selection must reach the existing parametric dimension editor.
+    await page.locator('#pv [data-room-canvas] canvas').scrollIntoViewIfNeeded();
     const roomShelfTarget=await page.evaluate(()=>{
       const state=window.hwRoom3dState?.(),canvas=document.querySelector('#pv [data-room-canvas] canvas');
       if(!state||!canvas)return {error:'room canvas/state unavailable'};
@@ -2454,27 +2467,33 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         const m=String(item.key).match(/^(\d+):/),owner=m?S.u[Number(m[1])]:null;
         if(!owner)continue;
         const model=window.hwGetDesignModel?.(owner);
-        for(const part of model?.parts||[])if(part.kind==='shelf'||String(part.label||'').startsWith('رف'))shelfParts.push({key:item.key,id:part.id,label:part.label});
+        for(const part of model?.parts||[])if(part.id==='hwadd-995')shelfParts.push({key:item.key,id:part.id,label:part.label});
       }
       if(!shelfParts.length)return {error:'no shelf parts in current room unit',items:state.items?.map(x=>x.key)};
-      const rect=canvas.getBoundingClientRect();let target=null;
-      for(let y=rect.top+8;y<rect.bottom-8&&!target;y+=5){
-        for(let x=rect.left+8;x<rect.right-8&&!target;x+=5){
+      const rect=canvas.getBoundingClientRect(),left=Math.max(8,rect.left),right=Math.min(innerWidth-8,rect.right),top=Math.max(8,rect.top),bottom=Math.min(innerHeight-8,rect.bottom);let target=null;
+      for(let y=top;y<bottom&&!target;y+=5){
+        for(let x=left;x<right&&!target;x+=5){
           const hits=window.hwRoom3dPointerAudit?.(x,y)||[];
-          const hit=hits.find(h=>shelfParts.some(p=>p.key===h.key&&p.id===h.partId));
+          const firstShelf=hits.find(h=>['shelf','shelf-edge'].includes(h.kind));
+          const hit=firstShelf&&shelfParts.some(p=>p.key===firstShelf.key&&p.id===firstShelf.partId)?firstShelf:null;
           if(hit)target={x,y,hit};
         }
       }
-      return target?{...target,shelfParts,button:document.querySelector('#pv .hw-room-add-unit-top')?{height:document.querySelector('#pv .hw-room-add-unit-top').getBoundingClientRect().height}:null}: {error:'no visible shelf surface could be picked',shelfParts,rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height}};
+      return target?{...target,shelfParts,button:document.querySelector('#pv .hw-room-add-unit-top')?{height:document.querySelector('#pv .hw-room-add-unit-top').getBoundingClientRect().height,width:document.querySelector('#pv .hw-room-add-unit-top').getBoundingClientRect().width,count:document.querySelectorAll('#pv .hw-room-add-unit-top').length}:null}: {error:'no visible shelf surface could be picked',shelfParts,rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height}};
     });
     if(roomShelfTarget.error)throw new Error('Room shelf selection target failed: '+JSON.stringify(roomShelfTarget));
-    if(roomShelfTarget.button&&roomShelfTarget.button.height>38)throw new Error('Add Unit button grew beyond the compact room toolbar size: '+JSON.stringify(roomShelfTarget.button));
+    if(roomShelfTarget.button&&(roomShelfTarget.button.height>34||roomShelfTarget.button.width>150||roomShelfTarget.button.count!==1))throw new Error('Add Unit control must remain a single compact button: '+JSON.stringify(roomShelfTarget.button));
     await page.mouse.click(roomShelfTarget.x,roomShelfTarget.y);
-    await page.waitForFunction(({key,partId})=>window.__hwRoomSelectedPart?.key===key&&window.__hwRoomSelectedPart?.partId===partId&&!!document.querySelector('#pv .hw3d-edit-panel'),roomShelfTarget.hit);
-    const roomShelfSelectionAudit=await page.evaluate(()=>({selected:window.__hwRoomSelectedPart,editor:!!document.querySelector('#pv .hw3d-edit-panel'),fields:[...document.querySelectorAll('#pv .hw3d-edit-panel [data-hw-dim]')].map(x=>x.dataset.hwDim)}));
-    if(!roomShelfSelectionAudit.editor||!['width','height','depth'].every(k=>roomShelfSelectionAudit.fields.includes(k)))
+    await page.waitForTimeout(250);
+    const roomShelfSelectionAudit=await page.evaluate(()=>({selected:window.__hwRoomSelectedPart,editor:!!document.querySelector('#pv .hw3d-edit-panel'),fields:[...document.querySelectorAll('#pv .hw3d-edit-panel [data-hw-dim]')].map(x=>x.dataset.hwDim),shelfHeightField:!!document.querySelector('#pv .hw3d-edit-panel [data-hw-shelf-height]'),gesture:window.hwRoom3dDragDebug,canvas:document.querySelector('#pv [data-room-canvas] canvas')?.getBoundingClientRect().toJSON?.()}));
+    if(roomShelfSelectionAudit.selected?.key!==roomShelfTarget.hit.key||roomShelfSelectionAudit.selected?.partId!==roomShelfTarget.hit.partId||!roomShelfSelectionAudit.editor)throw new Error('3D room shelf click did not reach the parametric editor: '+JSON.stringify({target:roomShelfTarget,afterClick:roomShelfSelectionAudit}));
+    if(!roomShelfSelectionAudit.editor||!['width','height','depth'].every(k=>roomShelfSelectionAudit.fields.includes(k))||!roomShelfSelectionAudit.shelfHeightField)
       throw new Error('Selecting a shelf in the 3D room must expose its width, height and depth editor: '+JSON.stringify(roomShelfSelectionAudit));
-    console.log('ROOM_3D_SHELF_SELECTION_AUDIT '+JSON.stringify({selected:roomShelfSelectionAudit.selected,fields:roomShelfSelectionAudit.fields,button:roomShelfTarget.button}));    if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
+    console.log('ROOM_3D_SHELF_SELECTION_AUDIT '+JSON.stringify({selected:roomShelfSelectionAudit.selected,fields:roomShelfSelectionAudit.fields,button:roomShelfTarget.button}));
+    const shelfHeightPlacementAudit=await page.evaluate(()=>{const unit=S.u[0],model=window.hwGetDesignModel?.(unit),zone=model?.zones?.[0];if(!unit||!model||!zone)return {error:'standard unit compartment unavailable'};const rise=Math.min(35,Math.max(1,zone.h-model.geometry.t));unit.hw3dAdds=[{id:'height-audit',zone:zone.id,type:'shelf',heightFromBottom:rise}];const updated=window.hwGetDesignModel(unit),shelf=updated.parts.find(p=>p.id==='hwadd-height-audit');return {zone:zone.id,zoneBottom:zone.y,heightFromBottom:rise,actualY:shelf?.y,expectedY:zone.y+rise,partFound:!!shelf};});
+    if(shelfHeightPlacementAudit.error||!shelfHeightPlacementAudit.partFound||Math.abs(shelfHeightPlacementAudit.actualY-shelfHeightPlacementAudit.expectedY)>.001)throw new Error('Custom shelf height must be measured from the selected compartment base: '+JSON.stringify(shelfHeightPlacementAudit));
+    console.log('ROOM_SHELF_HEIGHT_PLACEMENT_AUDIT '+JSON.stringify(shelfHeightPlacementAudit));
+    if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,automaticCuttingRefresh:true,finishPaletteAllTabs:true,previewOnlyOnUnits:true,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
     await browser.close();
