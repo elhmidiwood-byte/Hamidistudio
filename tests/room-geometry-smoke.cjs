@@ -20,6 +20,15 @@ const assert = require('node:assert/strict');
     const cornerCollision=rmCanPlace('1:0','back',50,0,0);
     const clearWall=rmCanPlace('1:0','right',120,0,0);
     const doorOpeningCount=(S.room.openings||[]).length;
+    // Window checks must use the exact normalized opening footprint used by the 3D wall mesh.
+    const openingAudit={};
+    for(const wall of ['back','front','left','right']){
+      const length=(wall==='back'||wall==='front')?600:500;
+      const along=80,width=120,local=(wall==='front'||wall==='left')?length-along-width:along;
+      const R={W:600,L:500,H:300,openings:[{type:'window',wall,width,height:110,along,sill:90}]};
+      openingAudit[wall]={aboveSill:rmOpeningBlocks(wall,local,0,80,80,R),throughWindow:rmOpeningBlocks(wall,local,80,80,80,R),atSillZero:rmOpeningBlocks(wall,local,0,80,80,{...R,openings:[{...R.openings[0],sill:0}]})};
+    }
+
     // Keep one valid cabinet to audit actual Three.js geometry.
     S.u=[a];S.sel=0;S.room={W:300,L:250,H:260,p:{'0:0':{wall:'back',x:100,z:0}}};
     rmSel='0:0';rmInit();S.room.view=true;window.hwRoom3dRefresh();
@@ -89,7 +98,7 @@ const assert = require('node:assert/strict');
     S.u=[oversized];S.sel=0;S.room={W:150,L:150,H:220,p:{},openings:[{type:'door',wall:'back',width:90,height:210,along:0}]};
     const oldAlert=window.alert;window.alert=()=>{};rmAutoBtn();window.alert=oldAlert;
     const placement=S.room.p['0:0'];
-    return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,doorOpeningCount,geometryAudit,wallPhysicalAudit,placementGridAudit,floorGridAudit,physicalDimensionAudit,floorGeometryAudit,
+    return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,doorOpeningCount,openingAudit,geometryAudit,wallPhysicalAudit,placementGridAudit,floorGridAudit,physicalDimensionAudit,floorGeometryAudit,
       autoUnplaced:!!placement?.overlap,autoCanPlace:placement&&!placement.overlap?rmCanPlace('0:0',placement.wall,placement.x,placement.z,0):false};
   });
   assert.equal(result.doorOpening,false,'Door opening must reject wall-mounted units');
@@ -98,6 +107,7 @@ const assert = require('node:assert/strict');
   assert.equal(result.cornerCollision,false,'Perpendicular wall units must not collide at the corner');
   assert.equal(result.clearWall,true,'A non-overlapping unit on another wall must remain placeable');
   assert.equal(result.doorOpeningCount,1,'Room door opening must remain part of the room geometry');
+  assert.ok(Object.values(result.openingAudit).every(v=>v.aboveSill===false&&v.throughWindow===true&&v.atSillZero===true),'Furniture collision checks must match window holes on all four walls, including a zero-height sill: '+JSON.stringify(result.openingAudit));
   assert.ok(result.geometryAudit.length,'Three.js room geometry must be rendered and auditable');
   assert.ok(result.geometryAudit.every(x=>x.withinRoom),'Actual rendered meshes must remain inside all room bounds: '+JSON.stringify(result.geometryAudit));
   assert.ok(result.geometryAudit.every(x=>Math.abs(x.minY)<.0001),'Wall units must start at the requested floor height');
