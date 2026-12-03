@@ -1131,12 +1131,8 @@ function rmInit(){
  if(Array.isArray(R.openings))R.openings.forEach(o=>{
   if(!o||typeof o!=='object')return;
   const wall=['back','right','front','left'].includes(o.wall)?o.wall:'back';
-  const type=o.type==='window'?'window':'door';
-  const length=(wall==='back'||wall==='front')?R.W:R.L;
-  const width=Math.max(30,Math.min(length,Number.isFinite(+o.width)?+o.width:90));
-  const height=Math.max(50,Math.min(R.H,Number.isFinite(+o.height)?+o.height:(type==='window'?110:210)));
-  const along=Math.max(0,Math.min(length-width,Number.isFinite(+o.along)?+o.along:0));
-  const sill=type==='window'?Math.max(0,Math.min(R.H-height,Number.isFinite(+o.sill)?+o.sill:90)):0;
+  const normalized=rmNormalizeOpening({...o,wall},R);if(!normalized)return;
+  const {type,width,height,along}=normalized,sill=type==='window'?normalized.bottom:0;
   if(o.wall!==wall||o.type!==type||o.width!==width||o.height!==height||o.along!==along||o.sill!==sill)changed=true;
   Object.assign(o,{wall,type,width,height,along,sill});
  });
