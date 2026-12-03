@@ -1394,7 +1394,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const shelfRise=await page.evaluate(id=>{const model=window.hwGetDesignModel(U()),zone=model.geometry.zones.find(z=>z.id===id);return zone?Math.max(1,Math.min(5,Math.floor((zone.h-model.geometry.t)*2)/2)):null},zoneId);
     if(!shelfRise)throw new Error('Selected compartment has no usable shelf height: '+zoneId);
     await shelfHeightInput.fill(String(shelfRise));
-    const zonePoint=await zoneHit.evaluate(node=>{const r=node.getBoundingClientRect(),left=Math.max(0,r.left),right=Math.min(innerWidth,r.right),top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);for(let y=top+1;y<bottom-1;y+=2)for(let x=left+1;x<right-1;x+=2){const hit=document.elementFromPoint(x,y)?.closest?.('[data-hw-cell][data-hw-zone]');if(hit===node)return{x,y}}return null});
+    const zonePoint=await zoneHit.evaluate(node=>{const r=node.getBoundingClientRect(),left=Math.max(0,r.left),right=Math.min(innerWidth,r.right),top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);for(let iy=1;iy<=41;iy++)for(let ix=1;ix<=41;ix++){const x=left+(right-left)*ix/42,y=top+(bottom-top)*iy/42,hit=document.elementFromPoint(x,y)?.closest?.('[data-hw-cell][data-hw-zone]');if(hit===node)return{x,y}}return null});
     if(!zonePoint)throw new Error('Selected compartment has no visible clickable interior point: '+JSON.stringify({rect:zoneBox,pointerEvents:await zoneHit.evaluate(el=>getComputedStyle(el).pointerEvents),points:await zoneHit.getAttribute('points')}));
     await page.mouse.click(zonePoint.x,zonePoint.y);
     await page.waitForTimeout(100);
