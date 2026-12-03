@@ -3640,7 +3640,7 @@ function mount(root){
  const finishUnitDrag=(e,cancelled=false)=>{
   flushUnitDragMove(e);
   window.hwRoom3dDragDebug.finish={id:e.pointerId,cancelled,mode:touchMode,candidate:!!dragCandidate,dragging:!!dragging,validMove:!!dragging?.validMove};
-  if(dragCandidate&&e.pointerId===dragCandidate.pointerId){const picked=dragCandidate;dragCandidate=null;if(picked.partId){const m=String(picked.key).match(/^(\\d+):/),owner=m?S.u[Number(m[1])]:null;window.__hwRoomSelectedPart={key:picked.key,partId:picked.partId};if(owner)window.hwSelectDesignPart?.(owner,picked.partId);r()}return}
+  if(dragCandidate&&e.pointerId===dragCandidate.pointerId){const picked=dragCandidate;dragCandidate=null;if(picked.partId){const m=String(picked.key).match(/^(\d+):/)=m?S.u[Number(m[1])]:null;window.__hwRoomSelectedPart={key:picked.key,partId:picked.partId};if(owner)window.hwSelectDesignPart?.(owner,picked.partId);r()}return}
   if(!dragging||e.pointerId!==dragging.pointerId)return;
   const d=dragging;dragging=null;setDragFeedback(d.g,null);
   window.hwRoom3dDragDebug.lastFinish={cancelled,validMove:d.validMove,key:d.key,wall:dragWall,x:dragAlong,y:dragHeight};
