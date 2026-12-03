@@ -18,7 +18,7 @@ assert(appSource.includes('window.hwRoomShowEditCategories=function') && appSour
 assert(!appSource.includes('window.rmSetRoomColor=function'), 'Room color changes must not leave an unused setter in the design workspace');
 assert(appSource.includes('wallClearance') && appSource.includes('faceQ'), 'Wall placement must anchor transformed bounds to the wall plane without rotating through it');
 assert(!appSource.includes('stroke="#e7d4b3"') && !appSource.includes('stroke="#d9e8ed"') && !appSource.includes('stroke="#f5e7ce"'), 'Preview and library must not render the unwanted pale/white door lines');
-assert(appSource.includes('stroke="none" stroke-width="0"') && appSource.includes('shape-rendering:crispEdges'), 'Furniture faces must render without board-outline strokes or antialias seams');
+assert(appSource.includes('stroke-opacity=".34"') && appSource.includes("edge=f.kind==='shelf'" ) && appSource.includes('shape-rendering:crispEdges'), '3D furniture must show subtle dark board edges and clearer shelf fronts without pale/white outlines');
 assert(appSource.includes('alongSign(dragWall)*alongSign(hit.wall)'), 'Dragging between walls must preserve the grabbed point and avoid snapping the unit center to the pointer');
 assert(!appSource.includes('stroke="#ffffff" stroke-opacity=".42"'), 'Door thumbnails must not draw the unwanted white glass highlight');
 assert(appSource.includes('id="hw-startup-splash"') && appSource.includes('<strong>الحميدي وود</strong>') && appSource.includes('<span>اختيارك المظبوط</span>'), 'Startup splash branding/copy is incomplete');
