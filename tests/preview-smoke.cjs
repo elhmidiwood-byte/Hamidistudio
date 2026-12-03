@@ -910,8 +910,20 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const cameraLimits=roomTouchAudit.final;
     if(!(cameraLimits.minDistance>0&&cameraLimits.minDistance<cameraLimits.maxDistance&&cameraLimits.minDistance<2.0))
       throw new Error('Room camera cannot approach furniture closely enough for detail inspection: '+JSON.stringify(cameraLimits));
-    // A manually selected camera angle must survive a room preview rebuild.
-    await page.evaluate(()=>window.hwRoom3dControl?.('side'));
+    // A genuinely user-driven orbit must survive a room preview rebuild.
+    const manualOrbitPoint=await page.evaluate(()=>{
+      const c=document.querySelector('[data-room-canvas] canvas'),r=c?.getBoundingClientRect();if(!r)return null;
+      for(const fx of [.12,.2,.8,.9,.5])for(const fy of [.12,.2,.8,.9,.5]){
+        const x=r.left+r.width*fx,y=r.top+r.height*fy;
+        if(!(window.hwRoom3dPointerAudit?.(x,y)||[]).length)return {x,y};
+      }
+      return null;
+    });
+    if(!manualOrbitPoint)throw new Error('Could not find an empty canvas point to test manual camera orbit');
+    await page.mouse.move(manualOrbitPoint.x,manualOrbitPoint.y);
+    await page.mouse.down();
+    await page.mouse.move(manualOrbitPoint.x+83,manualOrbitPoint.y+37,{steps:6});
+    await page.mouse.up();
     await page.waitForTimeout(180);
     const cameraBeforeRefresh=await page.evaluate(()=>window.hwRoom3dGestureAudit?.().camera||[]);
     await page.evaluate(()=>window.hwRoom3dRefresh?.());
