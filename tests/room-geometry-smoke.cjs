@@ -50,7 +50,7 @@ const assert = require('node:assert/strict');
       window.hwRoom3dMove('0:0',wall,100,0);
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       const audit=window.hwRoom3dAudit?.().find(x=>x.key==='0:0');
-      wallPhysicalAudit.push(audit?{wall,actualWall:audit.wall,withinRoom:audit.withinRoom,minY:audit.minY,requestedY:audit.requestedY,wallClearance:audit.wallClearance,alongOffset:audit.alongOffset}:{wall,error:'missing rendered unit'});
+      wallPhysicalAudit.push(audit?{wall,actualWall:audit.wall,withinRoom:audit.withinRoom,minY:audit.minY,requestedY:audit.requestedY,wallClearance:audit.wallClearance,alongOffset:audit.alongOffset,sideBaseY:audit.sideBaseY||[]}:{wall,error:'missing rendered unit'});
     }
     // Sweep a 3x3 grid on every wall at three vertical levels; every
     // accepted position must render at the requested coordinate without
@@ -125,7 +125,7 @@ const assert = require('node:assert/strict');
   assert.ok(result.geometryAudit.every(x=>x.withinRoom),'Actual rendered meshes must remain inside all room bounds: '+JSON.stringify(result.geometryAudit));
   assert.ok(result.geometryAudit.every(x=>Math.abs(x.minY)<.0001),'Wall units must start at the requested floor height');
   assert.ok(result.geometryAudit.every(x=>Math.abs(x.wallClearance-.002)<.0002),'Wall units must retain 2 mm clearance from the wall');
-  assert.ok(result.wallPhysicalAudit.length===4&&result.wallPhysicalAudit.every(x=>x.actualWall===x.wall&&x.withinRoom&&Math.abs(x.minY)<.0001&&Math.abs(x.wallClearance-.002)<.0002&&Math.abs(x.alongOffset)<.0002),'Rendered furniture must sit on the floor, stay at its requested position, and keep a 2 mm wall gap on all four walls: '+JSON.stringify(result.wallPhysicalAudit));
+  assert.ok(result.wallPhysicalAudit.length===4&&result.wallPhysicalAudit.every(x=>x.actualWall===x.wall&&x.withinRoom&&Math.abs(x.minY)<.0001&&Math.abs(x.wallClearance-.002)<.0002&&Math.abs(x.alongOffset)<.0002&&x.sideBaseY.length>=2&&Math.max(...x.sideBaseY.map(v=>v.minY))-Math.min(...x.sideBaseY.map(v=>v.minY))<.0001),'Rendered furniture must sit on the floor, both side panels must share one level base, stay at their requested position, and keep a 2 mm wall gap on all four walls: '+JSON.stringify(result.wallPhysicalAudit));
   assert.equal(result.placementGridAudit.length,36,'All 36 wall-grid placements must be exercised');
   assert.ok(result.placementGridAudit.every(x=>x.allowed&&x.actualWall===x.wall&&x.withinRoom&&Math.abs(x.minY-(x.requestedY||0))<.0001&&Math.abs(x.wallClearance-.002)<.0002&&Math.abs(x.alongOffset)<.0002),'Every wall-grid position must render on the selected wall at its requested height, remain in bounds, and keep the 2 mm wall gap: '+JSON.stringify(result.placementGridAudit));
   assert.equal(result.floorGridAudit.length,36,'All 36 floor-grid/rotation placements must be exercised');
