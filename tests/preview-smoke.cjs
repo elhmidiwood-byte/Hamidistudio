@@ -869,6 +869,13 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       let cx=rect.left+rect.width*.12,cy=rect.top+rect.height*.12,found=false;
       for(const fx of [.12,.2,.8,.9,.5])for(const fy of [.12,.2,.8,.9,.5]){const x=rect.left+rect.width*fx,y=rect.top+rect.height*fy;if(!(window.hwRoom3dPointerAudit?.(x,y)||[]).length){cx=x;cy=y;found=true;break}if(found)break}
       if(!found)return {error:'no empty room canvas point available for orbit gesture'};
+      // Synthetic PointerEvents are not trusted browser pointers and cannot own
+      // native pointer capture. OrbitControls nevertheless releases capture on
+      // pointerup; guard that browser API in this synthetic-gesture harness while
+      // leaving the app's own pointer/touch cleanup listeners fully active.
+      const releaseDescriptor=Object.getOwnPropertyDescriptor(c,'releasePointerCapture');
+      const safeRelease=id=>{if(c.hasPointerCapture(id))Element.prototype.releasePointerCapture.call(c,id)};
+      c.releasePointerCapture=safeRelease;
       const send=(type,id,x,y)=>c.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',isPrimary:id===1,clientX:x,clientY:y,button:0}));
       const before=window.hwRoom3dGestureAudit();
       send('pointerdown',31,cx,cy);send('pointermove',31,cx+65,cy+28);send('pointerup',31,cx+65,cy+28);
@@ -880,6 +887,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       send('pointermove',41,cx-65,cy+20);send('pointermove',42,cx+65,cy+20);
       const pinchMove=window.hwRoom3dGestureAudit();
       send('pointerup',42,cx+65,cy+20);send('pointerup',41,cx-65,cy+20);
+      if(releaseDescriptor)Object.defineProperty(c,'releasePointerCapture',releaseDescriptor);else delete c.releasePointerCapture;
       const twoFingerChanged=Math.abs(pinchStart.distance-pinchMove.distance)>.001||pinchStart.target.some((v,i)=>Math.abs(v-pinchMove.target[i])>.001);
       return {oneFingerChanged,twoFingerChanged,before,orbit,pinchStart,pinchMove,final:window.hwRoom3dGestureAudit()};
     });
