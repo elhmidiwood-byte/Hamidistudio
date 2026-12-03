@@ -2470,14 +2470,12 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         for(const part of model?.parts||[])if(part.id==='hwadd-995')shelfParts.push({key:item.key,id:part.id,label:part.label});
       }
       if(!shelfParts.length)return {error:'no shelf parts in current room unit',items:state.items?.map(x=>x.key)};
-      const rect=canvas.getBoundingClientRect(),left=Math.max(8,rect.left),right=Math.min(innerWidth-8,rect.right),top=Math.max(8,rect.top),bottom=Math.min(innerHeight-8,rect.bottom);let target=null;
-      for(let y=top;y<bottom&&!target;y+=5){
-        for(let x=left;x<right&&!target;x+=5){
-          const hits=window.hwRoom3dPointerAudit?.(x,y)||[];
-          const firstShelf=hits.find(h=>['shelf','shelf-edge'].includes(h.kind));
-          const hit=firstShelf&&shelfParts.some(p=>p.key===firstShelf.key&&p.id===firstShelf.partId)?firstShelf:null;
-          if(hit)target={x,y,hit};
-        }
+      const rect=canvas.getBoundingClientRect();let target=null;
+      for(const part of shelfParts){
+        const point=window.hwRoom3dPartScreenAudit?.(part.key,part.id);if(!point)continue;
+        const hits=window.hwRoom3dPointerAudit?.(point.x,point.y)||[];
+        const firstShelf=hits.find(h=>['shelf','shelf-edge'].includes(h.kind));
+        if(firstShelf&&firstShelf.key===part.key&&firstShelf.partId===part.id){target={...point,hit:firstShelf};break}
       }
       return target?{...target,shelfParts,button:document.querySelector('#pv .hw-room-add-unit-top')?{height:document.querySelector('#pv .hw-room-add-unit-top').getBoundingClientRect().height,width:document.querySelector('#pv .hw-room-add-unit-top').getBoundingClientRect().width,count:document.querySelectorAll('#pv .hw-room-add-unit-top').length}:null}: {error:'no visible shelf surface could be picked',shelfParts,rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height}};
     });
