@@ -1181,6 +1181,15 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(!freeShelfPlacementAudit.applied||freeShelfPlacementAudit.leaves.length!==2||freeShelfPlacementAudit.shelfParts!==1||freeShelfPlacementAudit.parts.length<2)
       throw new Error('Adding a shelf inside an existing open bay did not preserve the original shelf and create the new shelf: '+JSON.stringify(freeShelfPlacementAudit));
+    // A free-design shelf added from the room tool is measured upward from the selected compartment base.
+    const freeShelfFromBaseAudit=await page.evaluate(()=>{
+      const u=U();u.ty='free';u.w=100;u.h=200;u.d=50;u.tree={k:'c',c:'open',n:1};frS='';sv();r();
+      const F=frLay(u),leaf=F.lv[0],d=frDD(leaf,F.t),rise=25,topGap=F.H-F.t-(d.y+d.h);
+      frSh(0,topGap+d.h-rise);
+      const model=window.hwGetDesignModel(u),shelf=model.parts.find(p=>p.kind==='shelf');
+      return {rise,baseY:d.y,expectedY:d.y+rise,actualY:shelf?.y,ok:!!shelf&&Math.abs(shelf.y-(d.y+rise))<.01};
+    });
+    if(!freeShelfFromBaseAudit.ok)throw new Error('Free-design shelf height must be measured from the selected compartment base: '+JSON.stringify(freeShelfFromBaseAudit));
     // Individually positioned free-design shelves must agree across editor, 3D model, cut list and costing.
     const freeShelfHeightAudit=await page.evaluate(()=>{
       const u=U();u.ty='free';u.w=100;u.h=200;u.d=50;u.tree={k:'c',c:'open',n:2,shelfHeights:[40,110]};u.doors=0;u.drawers=0;S.tab='u';frS='';sv();r();
