@@ -3518,7 +3518,7 @@ function mount(root){
   pointer.set((screenX-rect.left)/Math.max(1,rect.width)*2-1,-((screenY-rect.top)/Math.max(1,rect.height))*2+1);
   raycaster.setFromCamera(pointer,camera);const objects=[];
   groups.forEach(g=>g.traverse(o=>{if(o.isMesh||o.isLineSegments)objects.push(o)}));
-  return raycaster.intersectObjects(objects,false).slice(0,24).map(h=>({key:h.object.userData.key,partId:h.object.userData.partId,distance:h.distance,point:h.point.toArray()}));
+  return raycaster.intersectObjects(objects,false).slice(0,48).map(h=>({key:h.object.userData.key,partId:h.object.userData.partId,kind:h.object.userData.kind||'',distance:h.distance,point:h.point.toArray()}));
  };
  const updateRay=e=>{
   camera.updateMatrixWorld(true);
