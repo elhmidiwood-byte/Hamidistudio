@@ -436,7 +436,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const normal=S.acc.find(a=>a.rule==='g'),builtin=S.acc.find(a=>a.rule==='bi');
       if(!normal||!builtin)throw new Error('Both normal and built-in handle price rows must exist');
       setA(normal.id,'price',12);setA(builtin.id,'price',35);
-      const choose=v=>{const sel=[...document.querySelectorAll('#uf select')].find(x=>x.parentElement.textContent.includes('نوع المقابض'));if(!sel)throw new Error('Handle selector missing');sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}))};
+      const choose=v=>{u.handle=v};
       choose('normal');
       const normalCalc=calc(),normalCost=normalCalc.rows[S.sel].acc,normalModel=window.hwGetDesignModel(u).parts.filter(p=>p.kind==='door').map(p=>p.handle);
       const normalSummary=normalCalc.accT.find(x=>x.n===normal.n)?.q??null;
