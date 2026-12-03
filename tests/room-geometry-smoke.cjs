@@ -20,6 +20,20 @@ const assert = require('node:assert/strict');
     const cornerCollision=rmCanPlace('1:0','back',50,0,0);
     const clearWall=rmCanPlace('1:0','right',120,0,0);
     const doorOpeningCount=(S.room.openings||[]).length;
+    // Door openings must reject furniture overlap consistently on all four walls.
+    const doorWallAudit={};
+    for(const wall of ['back','front','left','right']){
+      const length=(wall==='back'||wall==='front')?300:250;
+      const along=30,width=90,local=(wall==='front'||wall==='left')?length-along-width:along;
+      const farLocal=local>length/2?10:length-110;
+      const doorRoom={W:300,L:250,H:260,p:{},openings:[{type:'door',wall,width,height:210,along}]};
+      S.u=[a];S.sel=0;S.room=doorRoom;rmInit();
+      const normalized=window.hwNormalizeRoomOpening?.(doorRoom.openings[0],doorRoom);
+      const blocksDoor=rmCanPlace('0:0',wall,local,0,0);
+      const allowsClearWall=rmCanPlace('0:0',wall,farLocal,0,0);
+      doorWallAudit[wall]={blocksDoor,allowsClearWall,normalized,local,farLocal};
+    }
+
     // Window checks must use the exact normalized opening footprint used by the 3D wall mesh.
     const openingAudit={};
     for(const wall of ['back','front','left','right']){
@@ -117,6 +131,7 @@ const assert = require('node:assert/strict');
   assert.equal(result.cornerCollision,false,'Perpendicular wall units must not collide at the corner');
   assert.equal(result.clearWall,true,'A non-overlapping unit on another wall must remain placeable');
   assert.equal(result.doorOpeningCount,1,'Room door opening must remain part of the room geometry');
+  assert.ok(result.doorWallAudit&&Object.keys(result.doorWallAudit).length===4&&Object.values(result.doorWallAudit).every(v=>v.blocksDoor===false&&v.allowsClearWall===true&&v.normalized?.type==='door'),'Door openings must block overlapping furniture and allow clear wall placement on all four walls: '+JSON.stringify(result.doorWallAudit));
   assert.ok(Object.values(result.openingAudit).every(v=>v.aboveSill===false&&v.throughWindow===true&&v.atSillZero===true&&v.canPlaceAboveSill===true&&v.canPlaceThroughWindow===false&&v.canPlaceAtZeroSill===false),'Furniture placement must reject window overlap and allow clear wall space on all four walls, including zero-height sills: '+JSON.stringify(result.openingAudit));
   assert.ok(Object.values(result.openingAudit).every(v=>v.normalized&&v.normalized.width===120&&v.normalized.height===110&&v.zeroSillBottom===0&&v.nullSillBottom===90),'3D wall openings and collision checks must share the same dimensions, including explicit zero sill and null defaults: '+JSON.stringify(result.openingAudit));
   assert.ok(result.openingAudit&&Object.keys(result.openingAudit).length===4,'Window collision audit must cover all four walls');
