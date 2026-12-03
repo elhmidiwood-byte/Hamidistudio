@@ -3498,7 +3498,7 @@ function mount(root){
    if(o.userData?.kind==='board-outline')boardOutlineCount++;
    if(o.userData?.kind==='baseboard')baseboardCount++;
    if(!o.isMesh)return;
-   const materials=Array.isArray(o.material)?o.material:[o.material];if(materials[0]?.map||materials[2]?.map)grainMappedSurfaceCount++;
+   const surfaceMaterials=Array.isArray(o.material)?o.material:[o.material];if(surfaceMaterials[0]?.map||surfaceMaterials[2]?.map)grainMappedSurfaceCount++;
    if(String(o.userData?.partId||'').startsWith('door'))doorMeshCount++;
    if(o.userData?.kind==='handle')handleMeshCount++;
    if(o.userData?.kind==='shelf-edge')shelfEdgeMeshCount++;
@@ -3510,6 +3510,7 @@ function mount(root){
     if(image&&image.complete&&Number(image.naturalWidth)>0)loadedTextureCount++;
    });
   }));
+  wallObjects.forEach(g=>g.traverse(o=>{if(o.userData?.kind==='baseboard')baseboardCount++}));
   return {finishKey:state.finish?.key||null,finishTextureAvailable:!!state.finish?.texture,textureMapCount,loadedTextureCount,doorMeshCount,handleMeshCount,shelfEdgeMeshCount,boardOutlineCount,baseboardCount,grainMappedSurfaceCount};
  };
  window.hwRoom3dPointerAudit=(screenX,screenY)=>{
