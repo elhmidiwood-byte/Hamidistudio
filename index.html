@@ -1908,17 +1908,18 @@ function hwArchiveWait(task,label){
  });
 }
 async function hwArchiveAll(){
+ const fallback=hwArchiveFallbackRead();
  try{
   const db=await hwArchiveWait(hwArchiveOpenDB(),'انتهت مهلة فتح قاعدة الأرشيف');
   const rows=await hwArchiveWait(new Promise((resolve,reject)=>{const tx=db.transaction('projects','readonly'),q=tx.objectStore('projects').getAll();q.onsuccess=()=>resolve(q.result||[]);q.onerror=()=>reject(q.error);tx.onabort=()=>reject(tx.error||new Error('تعذرت قراءة الأرشيف'))}),'انتهت مهلة قراءة الأرشيف');
-  const known=new Set(rows.map(x=>x.id)),legacy=hwArchiveFallbackRead().filter(x=>x&&x.id&&x.state&&!known.has(x.id));
+  const known=new Set(rows.map(x=>x.id)),legacy=fallback.filter(x=>x&&x.id&&x.state&&!known.has(x.id));
   if(legacy.length){
    await hwArchiveWait(new Promise((resolve,reject)=>{const tx=db.transaction('projects','readwrite'),store=tx.objectStore('projects');legacy.forEach(x=>store.put(x));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('تعذر ترحيل الأرشيف القديم'))}),'انتهت مهلة ترحيل الأرشيف القديم');
    try{localStorage.removeItem('hw_project_archive_v1')}catch(e){}
    rows.push(...legacy);
   }
   return rows;
- }catch(e){hwArchiveDbPromise=null;return hwArchiveFallbackRead()}
+ }catch(e){hwArchiveDbPromise=null;return fallback}
 }
 async function hwArchivePut(project){
  try{const db=await hwArchiveWait(hwArchiveOpenDB(),'انتهت مهلة فتح قاعدة الأرشيف');await hwArchiveWait(new Promise((resolve,reject)=>{const tx=db.transaction('projects','readwrite');tx.objectStore('projects').put(project);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('تعذر الحفظ'))}),'انتهت مهلة حفظ المشروع')}
