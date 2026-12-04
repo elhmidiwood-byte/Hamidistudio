@@ -374,6 +374,53 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(emptyLegacyRecoveryAudit.units!==0||!emptyLegacyRecoveryAudit.view||!emptyLegacyRecoveryAudit.room||!emptyLegacyRecoveryAudit.topbar||emptyLegacyRecoveryAudit.error)
       throw new Error('Empty project with legacy details-view state must recover to the design room workspace: '+JSON.stringify(emptyLegacyRecoveryAudit));
     console.log('EMPTY_DESIGN_LEGACY_RECOVERY_AUDIT '+JSON.stringify(emptyLegacyRecoveryAudit));
+    // Archived/imported projects can be hydrated after startup with sparse or malformed unit entries.
+    const malformedRecoveryAudit=await page.evaluate(()=>{
+      const original={u:S.u,sel:S.sel,room:S.room,tab:S.tab};
+      const first=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);
+      const last=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);
+      first.w=91;last.w=107;S.u=[first,null,{},undefined,last];S.sel=4;S.tab='u';
+      S.room={W:400,L:300,H:270,view:false,uiStep:'room',p:{'0:0':{wall:'back',x:10,z:0},'4:0':{wall:'back',x:150,z:0}},editKey:'4:0'};
+      r();
+      const result={count:S.u.length,selected:S.sel,selectedIsLast:U()===last,selectedWidth:U()?.w,placementKeys:Object.keys(S.room.p||{}).sort(),editKey:S.room.editKey};
+      S.u=original.u;S.sel=original.sel;S.room=original.room;S.tab=original.tab;sv();r();
+      return result;
+    });
+    if(malformedRecoveryAudit.count!==2||malformedRecoveryAudit.selected!==1||!malformedRecoveryAudit.selectedIsLast||malformedRecoveryAudit.selectedWidth!==107||JSON.stringify(malformedRecoveryAudit.placementKeys)!==JSON.stringify(['0:0','1:0'])||malformedRecoveryAudit.editKey!=='1:0')
+      throw new Error('Malformed saved unit entries must be removed without losing valid units or their room placements: '+JSON.stringify(malformedRecoveryAudit));
+    console.log('MALFORMED_SAVED_UNIT_RECOVERY_AUDIT '+JSON.stringify(malformedRecoveryAudit));
+
+    // Repeat the recovery against many different sparse/malformed saved arrays.
+    const repairStressAudit=await page.evaluate(()=>{
+      const original={u:S.u,sel:S.sel,room:S.room};let validTotal=0,placementTotal=0;
+      for(let i=0;i<5000;i++){
+        const units=[],valid=[],oldToNew=new Map(),count=i%17;
+        for(let j=0;j<count;j++){
+          const kind=(i*17+j*13)%5;
+          if(kind===0)units.push(null);
+          else if(kind===1)units.push(undefined);
+          else if(kind===2)units.push({});
+          else{const unit={n:'unit-'+i+'-'+j,w:30+j,h:40+j,d:50+j};oldToNew.set(j,valid.length);valid.push(unit);units.push(unit)}
+        }
+        const oldIndices=[...oldToNew.keys()],selectedOld=oldIndices.length?oldIndices[i%oldIndices.length]:0,placements={};
+        oldIndices.forEach(j=>placements[j+':0']={wall:'back',x:j,z:0});
+        S.u=units;S.sel=selectedOld;S.room={p:placements,editKey:oldToNew.has(selectedOld)?selectedOld+':0':null};
+        hwRepairSavedUnitArray();
+        const expectedKeys=oldIndices.map(j=>oldToNew.get(j)+':0').sort(),actualKeys=Object.keys(S.room.p||{}).sort(),selectedNew=oldToNew.get(selectedOld);
+        if(S.u.length!==valid.length)throw new Error('Unit count mismatch at case '+i);
+        if(S.sel!==(selectedNew??0))throw new Error('Selected index mismatch at case '+i);
+        if(selectedNew!==undefined&&U()!==valid[selectedNew])throw new Error('Selected unit identity mismatch at case '+i);
+        if(actualKeys.join('|')!==expectedKeys.join('|'))throw new Error('Room placement keys mismatch at case '+i);
+        if(selectedNew!==undefined&&S.room.editKey!==selectedNew+':0')throw new Error('Edit key mismatch at case '+i);
+        if(selectedNew===undefined&&S.room.editKey!==null)throw new Error('Invalid edit key survived at case '+i);
+        validTotal+=valid.length;placementTotal+=actualKeys.length;
+      }
+      S.u=original.u;S.sel=original.sel;S.room=original.room;
+      return {cases:5000,validUnits:validTotal,placements:placementTotal};
+    });
+    if(repairStressAudit.cases!==5000)throw new Error('5,000-case saved-unit recovery audit did not complete: '+JSON.stringify(repairStressAudit));
+    console.log('SAVED_UNIT_RECOVERY_5000_CASE_AUDIT '+JSON.stringify(repairStressAudit));
+
     // Reload after simulating the persisted legacy state so later wizard tests start from a clean page lifecycle.
     await page.reload({waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&!!document.querySelector('#pv [data-room-scene]')&&!!document.querySelector('.hw-design-topbar'),null,{timeout:15000});
