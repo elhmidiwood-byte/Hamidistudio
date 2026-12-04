@@ -615,18 +615,20 @@ let showDoors=true;
 var S={mats:[{id:1,n:'كونتر ميلامين',t:18,L:244,W:122,price:1500,k:'b'},{id:2,n:'فايبر ميلامين',t:18,L:244,W:122,price:1500,k:'b'},{id:3,n:'فايبر PVC لامع',t:18,L:244,W:122,price:1500,k:'b'},{id:4,n:'HPL',t:18,L:244,W:122,price:1500,k:'b'},{id:5,n:'MDF',t:18,L:244,W:122,price:1500,k:'b'},{id:6,n:'خشب طبيعي',t:18,L:244,W:122,price:1500,k:'b'},{id:8,n:'خشب زان',t:18,L:244,W:122,price:1500,k:'b'},{id:9,n:'خشب موسكي',t:18,L:244,W:122,price:1500,k:'b'},{id:10,n:'MDF للدهان (دوكو)',t:18,L:244,W:122,price:1500,k:'b'},{id:11,n:'كونتر سادة حور',t:18,L:244,W:122,price:1500,k:'b',pt:1},{id:12,n:'فايبر سادة حور',t:18,L:244,W:122,price:1500,k:'b',pt:1},{id:7,n:'لوح ظهر',t:5,L:244,W:122,price:500,k:'k'}],acc:[{id:1,n:'مفصلة (فراشة)',price:0,rule:'h'},{id:2,n:'مقبض',price:0,rule:'g'},{id:3,n:'مجرى درج (زوج)',price:0,rule:'s'},{id:4,n:'رجل',price:0,rule:'m'},{id:6,n:'مرتبة (سرير)',price:0,rule:'m'},{id:5,n:'مسامير ووصلات',price:0,rule:'u'}],p:{...DEF},u:[],sel:0,tab:'u',plan:0,cust:0,cl:'',clPhone:'',qn:'1',vd:15};
 try{const s=JSON.parse(localStorage.getItem('hw5_preview')||'null');if(s)S={...S,...s,p:{...DEF,...s.p}}}catch(e){}
 if(!S.room||typeof S.room!=='object')S.room={W:400,L:300,H:270,p:{},view:true,uiStep:'room'};
-/* Recover malformed legacy unit arrays without discarding valid saved units. */
-(function hwRepairSavedUnitArray(){
+/* Repair malformed saved units whenever a project is hydrated, rendered, or calculated. */
+function hwRepairSavedUnitArray(){
  const old=Array.isArray(S.u)?S.u:[];
  const valid=[],indexMap=new Map();
  old.forEach((unit,oldIndex)=>{
-  if(unit&&typeof unit==='object'&&!Array.isArray(unit)){
+  if(unit&&typeof unit==='object'&&!Array.isArray(unit)&&Object.keys(unit).length>0){
    indexMap.set(oldIndex,valid.length);
    valid.push(unit);
   }
  });
- if(valid.length!==old.length||!Array.isArray(S.u)){
-  const placements=S.room&&S.room.p&&typeof S.room.p==='object'?S.room.p:{};
+ let changed=valid.length!==old.length||!Array.isArray(S.u);
+ if(changed){
+  const room=S.room&&typeof S.room==='object'&&!Array.isArray(S.room)?S.room:(S.room={});
+  const placements=room.p&&typeof room.p==='object'&&!Array.isArray(room.p)?room.p:{};
   const repaired={};
   Object.entries(placements).forEach(([key,value])=>{
    const match=String(key).match(/^(\d+):(\d+)$/);
@@ -634,15 +636,27 @@ if(!S.room||typeof S.room!=='object')S.room={W:400,L:300,H:270,p:{},view:true,ui
    const nextIndex=indexMap.get(Number(match[1]));
    if(nextIndex!==undefined)repaired[nextIndex+':'+match[2]]=value;
   });
-  if(S.room){S.room.p=repaired;
-   const edit=String(S.room.editKey||'').match(/^(\d+):(\d+)$/);
-   if(edit){const nextIndex=indexMap.get(Number(edit[1]));S.room.editKey=nextIndex===undefined?null:nextIndex+':'+edit[2]}
+  room.p=repaired;
+  const edit=String(room.editKey||'').match(/^(\d+):(\d+)$/);
+  if(edit){
+   const nextIndex=indexMap.get(Number(edit[1]));
+   room.editKey=nextIndex===undefined?null:nextIndex+':'+edit[2];
   }
   const selected=indexMap.get(Number(S.sel));
   S.sel=selected===undefined?0:selected;
   S.u=valid;
  }
-})();
+ if(!Array.isArray(S.u)){S.u=[];changed=true}
+ if(!Number.isInteger(Number(S.sel))||Number(S.sel)<0||Number(S.sel)>=S.u.length){
+  if(Number(S.sel)!==0)changed=true;
+  S.sel=0;
+ }
+ if(S.room&&typeof S.room==='object'&&!Array.isArray(S.room)&&(!S.room.p||typeof S.room.p!=='object'||Array.isArray(S.room.p))){
+  S.room.p={};changed=true;
+ }
+ return changed;
+}
+hwRepairSavedUnitArray();
 if(!Array.isArray(S.u))S.u=[];
 if(!Number.isInteger(Number(S.sel))||Number(S.sel)<0||Number(S.sel)>=S.u.length)S.sel=0;
 showDoors=S.hwShowDoors!==false;
