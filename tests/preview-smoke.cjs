@@ -672,20 +672,27 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(doorsBefore===0||doorsHidden!==0||doorsAfter===0) throw new Error('Door visibility toggle failed: '+JSON.stringify({doorsBefore,doorsHidden,doorsAfter,thumbnailState}));
     if(await doorCount()===0)throw new Error('Door meshes did not return after enabling doors: '+JSON.stringify(await roomMeshAudit()));
 
+    /* Door visibility rerenders the room scene and collapses its toolbar; reopen it before testing camera controls. */
+    const cameraScene=page.locator('#pv [data-room-scene]:visible').first();
+    await cameraScene.waitFor({state:'visible'});
+    const cameraControls=cameraScene.locator('.hw-room-view-controls');
+    if(!(await cameraControls.isVisible())) await cameraScene.locator('[data-room-tools-toggle]').click();
+    await cameraControls.waitFor({state:'visible'});
     const zoomHitAudit=await page.evaluate(()=>{
-      const zoom=document.querySelector('[data-room-control="zoom-in"]'),tools=document.querySelector('#pv .hw-room-preview-tools'),back=tools?.querySelector('.hw-room-back-preview'),controls=document.querySelector('#pv .hw-room-view-controls'),scene=document.querySelector('#pv [data-room-scene]');
-      if(!zoom)return {error:'zoom control missing'};
-      const z=zoom.getBoundingClientRect(),tr=tools?.getBoundingClientRect(),br=back?.getBoundingClientRect(),hit=document.elementFromPoint(z.left+z.width/2,z.top+z.height/2);
+      const scene=[...document.querySelectorAll('#pv [data-room-scene]')].find(el=>el.getClientRects().length);
+      const zoom=scene?.querySelector('[data-room-control="zoom-in"]'),stage=scene?.parentElement?.querySelector('.hw-room-preview-tools'),back=stage?.querySelector('.hw-room-back-preview'),controls=scene?.querySelector('.hw-room-view-controls');
+      if(!zoom)return {error:'zoom control missing in visible room scene'};
+      const z=zoom.getBoundingClientRect(),tr=stage?.getBoundingClientRect(),br=back?.getBoundingClientRect(),hit=document.elementFromPoint(z.left+z.width/2,z.top+z.height/2);
       return {zoom:{left:z.left,right:z.right,top:z.top,bottom:z.bottom},toolbar:tr?{left:tr.left,right:tr.right,top:tr.top,bottom:tr.bottom,width:tr.width}:null,
         backButton:br?{left:br.left,right:br.right,top:br.top,bottom:br.bottom}:null,
         hit:hit?.outerHTML?.slice(0,180)||null,hitIsZoom:hit===zoom||zoom.contains(hit),
-        toolbarMargin:getComputedStyle(back||tools).marginInlineStart,toolbarWidth:getComputedStyle(tools).width,
+        toolbarMargin:getComputedStyle(back||stage).marginInlineStart,toolbarWidth:getComputedStyle(stage).width,
         controlsTop:getComputedStyle(controls).top,sceneRect:scene?.getBoundingClientRect().toJSON?.()||null};
     });
     console.log('ROOM_PREVIEW_OVERLAY_HIT_AUDIT '+JSON.stringify(zoomHitAudit));
     if(zoomHitAudit.error||!zoomHitAudit.hitIsZoom)throw new Error('Camera zoom control must receive taps instead of the preview toolbar: '+JSON.stringify(zoomHitAudit));
     const cameraBefore=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.distance||0);
-    await page.locator('[data-room-control="zoom-in"]').click();
+    await cameraScene.locator('[data-room-control="zoom-in"]').click();
     await page.waitForTimeout(100);
     const cameraAfter=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.distance||0);
     if(!(cameraBefore>0&&cameraAfter<cameraBefore))throw new Error('Room zoom-in control did not move the 3D camera closer: '+JSON.stringify({cameraBefore,cameraAfter}));
