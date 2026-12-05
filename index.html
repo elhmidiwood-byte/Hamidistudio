@@ -3776,7 +3776,7 @@ function mount(root){
   return {key,withinRoom,sideBaseY,alongOffset,floorOffset,bounds:{min:{x:box.min.x,y:box.min.y,z:box.min.z},max:{x:box.max.x,y:box.max.y,z:box.max.z}},roomBounds,minY:box.min.y,maxY:box.max.y,requestedY:item.floor?0:(Number(item.y)||0)/100,wall:item.wall,floor:!!item.floor,wallClearance,floorDepth:item.floor?Math.max(0,state.L/100-((Number(item.y)||0)/100+floorD/100)):null,overflow:Math.max(0,-start,end-limit),screenCenter:toScreen(center),wallDropPoints,canvasRect:rect.toJSON()};
  });
  window.hwRoom3dTextureAudit=()=>{
-  let textureMapCount=0,loadedTextureCount=0,doorMeshCount=0,handleMeshCount=0,shelfEdgeMeshCount=0,boardOutlineCount=0,baseboardCount=0,grainMappedSurfaceCount=0;
+  let textureMapCount=0,loadedTextureCount=0,doorMeshCount=0,handleMeshCount=0,shelfEdgeMeshCount=0,boardOutlineCount=0,baseboardCount=0,grainMappedSurfaceCount=0,applianceDetailCount=0,sinkBasinCount=0,sinkFaucetCount=0,sinkDrainCount=0;
   groups.forEach(g=>g.traverse(o=>{
    if(o.userData?.kind==='board-outline')boardOutlineCount++;
    if(o.userData?.kind==='baseboard')baseboardCount++;
@@ -3785,6 +3785,10 @@ function mount(root){
    if(String(o.userData?.partId||'').startsWith('door'))doorMeshCount++;
    if(o.userData?.kind==='handle')handleMeshCount++;
    if(o.userData?.kind==='shelf-edge')shelfEdgeMeshCount++;
+   if(o.userData?.kind==='appliance-detail')applianceDetailCount++;
+   if(o.userData?.kind==='sink-basin')sinkBasinCount++;
+   if(o.userData?.kind==='sink-faucet')sinkFaucetCount++;
+   if(o.userData?.kind==='sink-drain')sinkDrainCount++;
    const materials=Array.isArray(o.material)?o.material:[o.material];
    materials.forEach(m=>{
     const image=m?.map?.image;
@@ -3794,7 +3798,7 @@ function mount(root){
    });
   }));
   wallObjects.forEach(g=>g.traverse(o=>{if(o.userData?.kind==='baseboard')baseboardCount++}));
-  return {finishKey:state.finish?.key||null,finishTextureAvailable:!!state.finish?.texture,textureMapCount,loadedTextureCount,doorMeshCount,handleMeshCount,shelfEdgeMeshCount,boardOutlineCount,baseboardCount,grainMappedSurfaceCount};
+  return {finishKey:state.finish?.key||null,finishTextureAvailable:!!state.finish?.texture,textureMapCount,loadedTextureCount,doorMeshCount,handleMeshCount,shelfEdgeMeshCount,boardOutlineCount,baseboardCount,grainMappedSurfaceCount,applianceDetailCount,sinkBasinCount,sinkFaucetCount,sinkDrainCount};
  };
  window.hwRoom3dPointerAudit=(screenX,screenY)=>{
   const rect=renderer.domElement.getBoundingClientRect();
