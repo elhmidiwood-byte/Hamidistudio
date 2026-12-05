@@ -2630,9 +2630,12 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
  });
  r();
  window.hwSyncFinishPalette=()=>{
-  // التشطيب يُدار من الإعدادات؛ لا نكرر لوحة اختيار اللون داخل مساحة المعاينة.
   const existing=document.getElementById('hw-global-finish');
+  const settings=S.tab==='s',host=settings?document.getElementById('m'):null;
+  if(!settings||!host){if(existing)existing.remove();return}
+  if(existing&&existing.parentElement===host)return;
   if(existing)existing.remove();
+  host.insertAdjacentHTML('afterbegin',palette());
  };
  window.hwSyncFinishPalette();
 })();
