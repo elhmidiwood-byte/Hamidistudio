@@ -68,11 +68,11 @@ const assert = require('node:assert/strict');
     const doorCollisionAudit=window.hwRoom3dCanPlace('0:0','right',45,0,0)===false;
     S.room.openings=[];
     S.u.push(nu('دولاب ضلفتين',TPL['دولاب ضلفتين']));
-    S.room.p={'0:0':{wall:'back',x:5,z:0},'1:0':{wall:'back',x:67,z:0}};
+    const gapBase=5+scanItem.layoutW;S.room.p={'0:0':{wall:'back',x:5,z:0},'1:0':{wall:'back',x:gapBase+2,z:0}};
     rmInit();
     const unitCollisionAudit={
-      oneCmGapRejected:window.hwRoom3dCanPlace('1:0','back',66,0,0)===false,
-      exactTwoCmGapAllowed:window.hwRoom3dCanPlace('1:0','back',67,0,0)===true
+      oneCmGapRejected:window.hwRoom3dCanPlace('1:0','back',gapBase+1,0,0)===false,
+      exactTwoCmGapAllowed:window.hwRoom3dCanPlace('1:0','back',gapBase+2,0,0)===true
     };
     S.u=[savedUnit];S.sel=0;S.room.p={'0:0':savedPlacement};S.room.openings=[];S.room.view=savedView;rmInit();
     window.hwRoom3dMove('0:0',savedPlacement.wall,savedPlacement.x,savedPlacement.z,savedPlacement.rot||0);
