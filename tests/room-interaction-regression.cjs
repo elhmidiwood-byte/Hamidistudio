@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
   await page.waitForFunction(()=>typeof window.hwRoom3dMove==='function'&&typeof window.hwRoomWizardShape==='function',{timeout:20000});
-  const audit=await page.evaluate(()=>{
+  const audit=await page.evaluate(async()=>{
     S.tab='u';S.u=[];S.sel=0;
     S.room={W:500,L:400,H:300,p:{},openings:[],hwOpeningsInitialized:true,view:true};
     const missing=CAT.flatMap(([category,names])=>names.filter(name=>!TPL[name]).map(name=>({category,name})));
@@ -27,6 +27,7 @@ const assert = require('node:assert/strict');
     window.hwRoom3dMove('0:0','back',47.35,12.65,0);
     const placement={x:S.room.p['0:0'].x,z:S.room.p['0:0'].z};
     window.rmEditUnit('0:0');
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     const panel=document.querySelector('#pv .hw-room-panel');
     const editHasDoorMaterial=!!panel&&panel.textContent.includes('خامة الضلف ووشوش الأدراج');
     window.hwRoomEditOption('fm',0);
