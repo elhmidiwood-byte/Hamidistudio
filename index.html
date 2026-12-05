@@ -4741,9 +4741,10 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   finishNode=wrap.firstElementChild;return finishNode;
  };
  window.hwSyncFinishPalette=()=>{
-  const settings=S.tab==='s',host=settings?$('#m'):null;
-  if(settings&&host){const node=ensureFinishNode();if(node.parentElement!==host){node.remove();host.insertBefore(node,host.firstChild)}node.style.display='block'}
-  else if(finishNode){finishNode.remove();finishNode.style.display='none'}
+  const settings=S.tab==='s';
+  const mount=()=>{const host=settings?$('#m'):null;if(settings&&host){const node=ensureFinishNode();if(node.parentElement!==host){node.remove();host.insertBefore(node,host.firstChild)}node.style.display='block'}else if(finishNode){finishNode.remove();finishNode.style.display='none'}};
+  mount();
+  if(settings)requestAnimationFrame(mount);
  };
  window.hwSyncFinishPalette();
 })();
