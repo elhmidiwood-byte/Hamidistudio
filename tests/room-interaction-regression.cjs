@@ -122,10 +122,23 @@ const assert = require('node:assert/strict');
     S.tab='s';window.hwSyncFinishPalette();const finishInSettings=!!document.querySelector('#m #hw-global-finish');
     S.tab='u';S.u=[nu('وحدة حوض',TPL['وحدة حوض']),nu('وحدة فرن بلت إن',TPL['وحدة فرن بلت إن'])];S.sel=0;S.room={W:500,L:400,H:300,p:{},openings:[],hwOpeningsInitialized:true,view:true};rmInit();window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,900));
     const roomVisualAudit=window.hwRoom3dTextureAudit?.()||{};
+    // Verify the rendered 3D bounds are anchored to the exact wall centimetre after face-plane rotation.
+    S.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];S.sel=0;S.room={W:500,L:400,H:300,p:{'0:0':{wall:'back',x:100,z:50,rot:0}},openings:[],hwOpeningsInitialized:true,view:true};rmSel='0:0';rmInit();window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,900));
+    const wallMounting3dAudit=[];
+    for(const wall of ['back','front','left','right']){
+      for(const rotation of [0,90,180,270]){
+        window.hwRoom3dMove('0:0',wall,100,50,rotation);
+        await new Promise(resolve=>setTimeout(resolve,120));
+        const actual=window.hwRoom3dAudit?.().find(x=>x.key==='0:0');
+        wallMounting3dAudit.push({wall,rotation,withinRoom:actual?.withinRoom,wallClearance:actual?.wallClearance,alongOffset:actual?.alongOffset,minY:actual?.minY,requestedY:actual?.requestedY});
+      }
+    }
     const blackHeader=getComputedStyle(document.querySelector('header')).backgroundColor;
     const blackNav=getComputedStyle(document.querySelector('nav')).backgroundColor;
-    return {wallGridAudit,rotationBoundsAudit,windowCollisionAudit,doorCollisionAudit,unitCollisionAudit,missing,allCount:allNames.length,addedShapes:['جزيرة مطبخ','مكتب حرف L','دولاب مرايا 3 ضلف','وحدة تلفزيون معلقة عريضة','كاونتر كاشير بأدراج'].every(n=>!!TPL[n]&&allNames.includes(n)),draftDoorMaterial,bodyMaterial:body.id,doorMaterial:door.id,cutMaterial,placement,editHasDoorMaterial,resetToSameBody,sinkCatalogPreview,sinkDraft,sinkCutLogic,sinkVisual,applianceDraft,oversizedWarnings,oversizedDepthWarnings,invalidApplianceTemplates,duplicateCatalogNames,requiredApplianceTypes,availableApplianceTypes,oversizedAddBlocked,oversizedSinkAddBlocked,applianceMesh,applianceVisual,applianceDoorParts,pdfButtonAvailable,pdfHasRoomPlan,pdfHasUnitViews,pdfExportAvailable,compactPdf,roomToolbar,windowCollisionBlocked,finishHiddenFromDesign,finishInSettings,roomVisualAudit,blackHeader,blackNav};
+    return {wallMounting3dAudit,wallGridAudit,rotationBoundsAudit,windowCollisionAudit,doorCollisionAudit,unitCollisionAudit,missing,allCount:allNames.length,addedShapes:['جزيرة مطبخ','مكتب حرف L','دولاب مرايا 3 ضلف','وحدة تلفزيون معلقة عريضة','كاونتر كاشير بأدراج'].every(n=>!!TPL[n]&&allNames.includes(n)),draftDoorMaterial,bodyMaterial:body.id,doorMaterial:door.id,cutMaterial,placement,editHasDoorMaterial,resetToSameBody,sinkCatalogPreview,sinkDraft,sinkCutLogic,sinkVisual,applianceDraft,oversizedWarnings,oversizedDepthWarnings,invalidApplianceTemplates,duplicateCatalogNames,requiredApplianceTypes,availableApplianceTypes,oversizedAddBlocked,oversizedSinkAddBlocked,applianceMesh,applianceVisual,applianceDoorParts,pdfButtonAvailable,pdfHasRoomPlan,pdfHasUnitViews,pdfExportAvailable,compactPdf,roomToolbar,windowCollisionBlocked,finishHiddenFromDesign,finishInSettings,roomVisualAudit,blackHeader,blackNav};
   });
+  assert.equal(audit.wallMounting3dAudit.length,16,'Rendered wall mounting must be checked on four walls at four face rotations');
+  assert.ok(audit.wallMounting3dAudit.every(x=>x.withinRoom===true&&Math.abs(x.wallClearance-.002)<.0005&&Math.abs(x.alongOffset)<.0005&&Math.abs(x.minY-x.requestedY)<.0005),'Every rotated 3D cabinet must stay inside the room, sit 2 mm from its wall, and retain exact centimetre/height anchors: '+JSON.stringify(audit.wallMounting3dAudit));
   assert.equal(audit.wallGridAudit.tested,1804,'Every centimetre across all four room walls must be checked');
   assert.deepEqual(audit.wallGridAudit.moveMismatches,[],'Every valid centimetre must be accepted and committed without rounding or snapping');
   assert.ok(audit.wallGridAudit.accepted>0&&audit.wallGridAudit.rejected>0,'Wall scan must cover both legal and illegal boundary positions');
