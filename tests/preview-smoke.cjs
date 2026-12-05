@@ -553,15 +553,17 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     }
     const swatchVisible=await page.locator('[data-hw-finish="5085"] .hw-f-chip').evaluate(el=>{const bg=getComputedStyle(el).backgroundImage;return !!bg&&bg!=='none'});
     if(!swatchVisible) throw new Error('Catalog wood finish swatch has no visible texture');
+    // The room renderer is intentionally mounted only in the design workspace.
+    // Finish selection happens in Settings, so return to Design before auditing its live 3D materials.
+    await page.evaluate(()=>{S.tab='u';S.cat=0;sv();r()});
+    await page.waitForSelector('#pv [data-room-scene]',{state:'visible',timeout:15000});
     await page.waitForFunction(()=>{
       const audit=window.hwRoom3dTextureAudit?.();
       return !!audit?.finishTextureAvailable&&audit.textureMapCount>0&&audit.loadedTextureCount>0;
-    },null,{timeout:10000}).catch(async()=>{
+    },null,{timeout:15000}).catch(async()=>{
       const audit=await page.evaluate(()=>window.hwRoom3dTextureAudit?.()||null);
-      throw new Error('3D room material texture was not applied or loaded: '+JSON.stringify(audit));
+      throw new Error('3D room material texture was not applied or loaded after returning to Design: '+JSON.stringify(audit));
     });
-    // Return to the design workspace before auditing the live 3D room renderer.
-    await page.evaluate(()=>{S.tab='u';S.cat=0;sv();r()});await page.waitForTimeout(80);
     if(await page.locator('#m .shg').count())throw new Error('Legacy unit editor must not render a duplicate catalog');
     await page.waitForTimeout(100);
     if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker disappeared on a catalog design');
