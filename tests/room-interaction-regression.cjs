@@ -1,0 +1,48 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+
+(async()=>{
+  const browser=await chromium.launch({headless:true});
+  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
+  await page.waitForFunction(()=>typeof window.hwRoom3dMove==='function'&&typeof window.hwRoomWizardShape==='function',{timeout:20000});
+  const audit=await page.evaluate(()=>{
+    S.tab='u';S.u=[];S.sel=0;
+    S.room={W:500,L:400,H:300,p:{},openings:[],hwOpeningsInitialized:true,view:true};
+    const missing=CAT.flatMap(([category,names])=>names.filter(name=>!TPL[name]).map(name=>({category,name})));
+    const allNames=CAT.flatMap(([,names])=>names);
+    const body=S.mats.find(m=>m.k==='b'),door=S.mats.find(m=>m.k==='b'&&m.id!==body?.id);
+    if(!body||!door)throw new Error('At least two body-grade materials are required for the door-material test');
+    window.hwRoomWizardShape('دولاب ضلفتين');
+    window.hwRoomWizardOption('bm',String(body.id));
+    window.hwRoomWizardOption('fm',String(door.id));
+    const draftDoorMaterial=S.room.draft.data.fm;
+    window.rmSaveDraft();
+    const unit=S.u[0],cutParts=gen(unit,0),doorPart=cutParts.find(p=>p.n==='ضلفة'),bodyPart=cutParts.find(p=>p.n==='جنب');
+    const cutMaterial={door:doorPart?.mid,body:bodyPart?.mid};
+    S.room.p={'0:0':{wall:'back',x:10,z:0}};
+    rmSel='0:0';rmInit();
+    window.hwRoom3dMove('0:0','back',47.35,12.65,0);
+    const placement={x:S.room.p['0:0'].x,z:S.room.p['0:0'].z};
+    window.rmEditUnit('0:0');
+    const panel=document.querySelector('#pv .hw-room-panel');
+    const editHasDoorMaterial=!!panel&&panel.textContent.includes('خامة الضلف ووشوش الأدراج');
+    window.hwRoomEditOption('fm',0);
+    const resetToSameBody=S.u[0].fm===0;
+    return {missing,allCount:allNames.length,addedShapes:['جزيرة مطبخ','مكتب حرف L','دولاب مرايا 3 ضلف','وحدة تلفزيون معلقة عريضة','كاونتر كاشير بأدراج'].every(n=>!!TPL[n]&&allNames.includes(n)),draftDoorMaterial,bodyMaterial:body.id,doorMaterial:door.id,cutMaterial,placement,editHasDoorMaterial,resetToSameBody};
+  });
+  assert.deepEqual(audit.missing,[],'Every visible library card must resolve to a real unit template');
+  assert.ok(audit.allCount>=110,'The room library should expose the expanded set of unit shapes');
+  assert.equal(audit.addedShapes,true,'New representative templates must be available in their category lists');
+  assert.equal(audit.draftDoorMaterial,audit.doorMaterial,'The add-unit wizard must persist a separate door material');
+  assert.equal(audit.cutMaterial.door,audit.doorMaterial,'The cutting model must use the selected door material');
+  assert.equal(audit.cutMaterial.body,audit.bodyMaterial,'The cabinet body must keep its independent body material');
+  assert.ok(Math.abs(audit.placement.x-47.35)<0.001&&Math.abs(audit.placement.z-12.65)<0.001,'Room drag commit must preserve 0.1 cm placement precision without snapping back to whole centimeters');
+  assert.equal(audit.editHasDoorMaterial,true,'The room unit edit panel must expose door/ drawer-front material');
+  assert.equal(audit.resetToSameBody,true,'Selecting same-as-body must clear the separate door material');
+  assert.deepEqual(errors,[],'Room interaction and material selection must not create browser runtime errors');
+  console.log('ROOM_INTERACTION_AND_DOOR_MATERIAL_TESTS_PASSED '+JSON.stringify(audit));
+  await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});
