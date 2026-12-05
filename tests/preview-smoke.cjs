@@ -662,7 +662,12 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>rmBackToRoom());await page.waitForTimeout(100);
     if(await page.locator('body>.hw-room-wizard').count()!==0) throw new Error('Room wizard remained mounted after returning to the room preview');
     if(await page.evaluate(()=>S.room?.wizardStep??null)!==null) throw new Error('Room wizard state was not cleared by rmBackToRoom');
-    await page.locator('#pv [data-room-scene]:visible [data-room-control="toggle-doors"]').first().click();
+    /* Returning from the library wizard remounts the room scene with its compact toolbar collapsed; reopen it before using the door control. */
+    const roomSceneAfterWizard=page.locator('#pv [data-room-scene]:visible').first();
+    await roomSceneAfterWizard.waitFor({state:'visible'});
+    await roomSceneAfterWizard.locator('[data-room-tools-toggle]').click();
+    await roomSceneAfterWizard.locator('.hw-room-view-controls').waitFor({state:'visible'});
+    await roomSceneAfterWizard.locator('[data-room-control="toggle-doors"]').click();
     const doorsAfter=await doorCount();
     if(doorsBefore===0||doorsHidden!==0||doorsAfter===0) throw new Error('Door visibility toggle failed: '+JSON.stringify({doorsBefore,doorsHidden,doorsAfter,thumbnailState}));
     if(await doorCount()===0)throw new Error('Door meshes did not return after enabling doors: '+JSON.stringify(await roomMeshAudit()));
