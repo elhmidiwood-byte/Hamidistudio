@@ -910,6 +910,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     for(const width of [320,360,390,430]){
       await page.setViewportSize({width,height:844});
       await page.waitForTimeout(100);
+      await page.locator('#pv [data-room-scene]:visible').evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));
+      await page.waitForTimeout(50);
       const audit=await page.evaluate(()=> {
         const rect=el=>{const r=el?.getBoundingClientRect();return r?{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}:null};
         const overlap=(a,b)=>!!a&&!!b&&Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.5;
