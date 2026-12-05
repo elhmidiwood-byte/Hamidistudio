@@ -532,10 +532,11 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('My Units save/reuse/isolation/delete regression failed: '+JSON.stringify(myUnitsLibraryAudit));
     await page.waitForSelector('#pv [data-room-scene]',{state:'visible',timeout:15000});
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
-    if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish picker missing from design page');
-    await page.evaluate(()=>{S.cat=CAT.length-1;sv();r()});await page.waitForTimeout(100);
-    if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker missing from free-design page');
-    const trigger=page.locator('.hw-f-trigger');
+    if(await page.locator('#pv #hw-global-finish').count()) throw new Error('Finish picker must not appear in the design workspace');
+    await page.evaluate(()=>{S.tab='s';sv();r()});
+    await page.waitForSelector('#m #hw-global-finish',{timeout:10000});
+    if(!(await page.locator('#m #hw-global-finish').count()))throw new Error('Finish picker must be available inside Settings');
+    const trigger=page.locator('#m .hw-f-trigger');
     if(await page.locator('.hw-f-tray .hw-f-btn:visible').count()) throw new Error('Finish swatches should be hidden until opening picker');
     await trigger.evaluate(el=>el.click());
     if(!(await page.locator('.hw-f-tray .hw-f-btn').count())) throw new Error('Finish picker did not open');
@@ -2694,7 +2695,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(shelfHeightPlacementAudit.error||!shelfHeightPlacementAudit.partFound||Math.abs(shelfHeightPlacementAudit.actualY-shelfHeightPlacementAudit.expectedY)>.001)throw new Error('Custom shelf height must be measured from the selected compartment base: '+JSON.stringify(shelfHeightPlacementAudit));
     console.log('ROOM_SHELF_HEIGHT_PLACEMENT_AUDIT '+JSON.stringify(shelfHeightPlacementAudit));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-    console.log(JSON.stringify({ok:true,finishSamples:6,automaticCuttingRefresh:true,finishPaletteAllTabs:true,previewOnlyOnUnits:true,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
+    console.log(JSON.stringify({ok:true,finishSamples:6,automaticCuttingRefresh:true,finishPaletteSettingsOnly:true,previewOnlyOnUnits:true,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
     await browser.close();
   }
