@@ -125,7 +125,7 @@ const assert = require('node:assert/strict');
     S.tab='u';S.u=[nu('وحدة حوض',TPL['وحدة حوض']),nu('وحدة فرن بلت إن',TPL['وحدة فرن بلت إن'])];S.sel=0;S.room={W:500,L:400,H:300,p:{},openings:[],hwOpeningsInitialized:true,view:true};rmInit();window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,900));
     const roomVisualAudit=window.hwRoom3dTextureAudit?.()||{};
     // Verify the rendered 3D bounds are anchored to the exact wall centimetre after face-plane rotation.
-    S.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];S.sel=0;S.room={W:500,L:400,H:300,p:{'0:0':{wall:'back',x:100,z:50,rot:0}},openings:[],hwOpeningsInitialized:true,view:true};rmSel='0:0';rmInit();window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,900));
+    S.tab='u';S.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];S.sel=0;S.room={W:500,L:400,H:300,p:{'0:0':{wall:'back',x:100,z:50,rot:0}},openings:[],hwOpeningsInitialized:true,view:true};rmSel='0:0';rmInit();r();await new Promise(resolve=>setTimeout(resolve,250));window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,900));
     const wallMounting3dAudit=[];
     for(const wall of ['back','front','left','right']){
       for(const rotation of [0,90,180,270]){
