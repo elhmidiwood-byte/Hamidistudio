@@ -560,7 +560,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       const audit=await page.evaluate(()=>window.hwRoom3dTextureAudit?.()||null);
       throw new Error('3D room material texture was not applied or loaded: '+JSON.stringify(audit));
     });
-    await page.evaluate(()=>{S.cat=0;sv();r()});await page.waitForTimeout(80);
+    // Return to the design workspace before auditing the live 3D room renderer.
+    await page.evaluate(()=>{S.tab='u';S.cat=0;sv();r()});await page.waitForTimeout(80);
     if(await page.locator('#m .shg').count())throw new Error('Legacy unit editor must not render a duplicate catalog');
     await page.waitForTimeout(100);
     if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker disappeared on a catalog design');
