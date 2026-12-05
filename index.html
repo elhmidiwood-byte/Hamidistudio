@@ -1391,7 +1391,7 @@ function rmRoomSvgMarkup(){
 /* Interactive perspective room renderer (Three.js). The original SVG remains the offline fallback. */
 function rm3dMarkup(){
  const R=S.room||{W:400,L:300,H:270};
- return '<div class="hw-room-svg" data-room-scene style="position:relative;height:clamp(420px,76vh,900px);min-height:420px;overflow:hidden;background:#eee9df"><div data-room-canvas style="position:absolute;inset:0"></div>'+rmRoomSvgMarkup()+'<div class="hw-room-size-label">'+R.W+' × '+R.L+' × '+R.H+' سم</div><div class="hw-room-view-controls" role="group" aria-label="التحكم في معاينة الغرفة"><button type="button" data-room-control="zoom-out" aria-label="تصغير المعاينة" title="تصغير">−</button><button type="button" data-room-control="zoom-in" aria-label="تكبير المعاينة" title="تكبير">+</button><button type="button" data-room-control="home" aria-label="إعادة ضبط زاوية وحجم المعاينة" title="إعادة ضبط">↺</button><button type="button" data-room-control="toggle-doors" aria-label="إظهار أو إخفاء الضلف لعرض الداخل" title="عرض الداخل">'+(showDoors?'عرض الداخل':'إظهار الضلف')+'</button><button type="button" data-room-control="fullscreen" aria-label="تكبير مساحة المعاينة" title="ملء الشاشة">⛶</button></div><span style="display:none">'+R.W+' × '+R.L+' × '+R.H+' سم</span></div>';
+ return '<div class="hw-room-svg" data-room-scene style="position:relative;height:clamp(420px,76vh,900px);min-height:420px;overflow:hidden;background:#eee9df"><div data-room-canvas style="position:absolute;inset:0"></div>'+rmRoomSvgMarkup()+'<div class="hw-room-size-label">'+R.W+' × '+R.L+' × '+R.H+' سم</div><button type="button" class="hw-room-tools-toggle" data-room-tools-toggle aria-expanded="false" aria-label="إظهار أدوات المعاينة" title="أدوات المعاينة">☷</button><div class="hw-room-view-controls" role="group" aria-label="أدوات المعاينة" hidden><button type="button" data-room-control="zoom-out" aria-label="تصغير المعاينة" title="تصغير">−</button><button type="button" data-room-control="zoom-in" aria-label="تكبير المعاينة" title="تكبير">+</button><button type="button" data-room-control="home" aria-label="إعادة ضبط زاوية وحجم المعاينة" title="إعادة ضبط">↺</button><button type="button" data-room-control="toggle-doors" aria-label="إظهار أو إخفاء الضلف لعرض الداخل" title="عرض الداخل">'+(showDoors?'عرض الداخل':'إظهار الضلف')+'</button><button type="button" data-room-control="fullscreen" aria-label="تكبير مساحة المعاينة" title="ملء الشاشة">⛶</button></div><span style="display:none">'+R.W+' × '+R.L+' × '+R.H+' سم</span></div>';
 }
 window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),finish=window.hwGetRoomFinishData?.()||{key:'5085',texture:null,colors:['#a77b50','#735034','#d0a574']};return {W:R.W,L:R.L,H:R.H,wallColor:R.wallColor||'#e9e3d7',floorColor:R.floorColor||'#d7cdbb',openings:(Array.isArray(R.openings)?R.openings:[]).map(o=>({...o})),selected:rmSel,finish:{...finish,colors:Array.isArray(R.unitColors)&&R.unitColors.length===3?R.unitColors:finish.colors},items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0},model=window.hwGetDesignModel?.(it.u),dims=model?.physical||model?.dimensions||{width:+it.u.w||60,height:+it.u.h||80,depth:+FD(it.u)||55};return {key:it.key,name:it.n,w:dims.width,h:dims.height,d:dims.depth,layoutH:rmLayoutDims(it,p.rot||0).h,centerX:dims.centerX||0,centerZ:dims.centerZ||0,geometryWidth:dims.geometryWidth||model?.dimensions?.width||dims.width,geometryDepth:dims.geometryDepth||model?.dimensions?.depth||dims.depth,parts:model?.parts||[],floor:it.u.ty==='bed',wall:p.wall||'back',x:+p.x||0,y:+p.z||0,rotation:+p.rot||0,projectId:it.u.hwKitchenLayout?.projectId||null}})}};
 window.hwRoom3dSelect=key=>{rmSel=key;const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()};
@@ -4605,6 +4605,38 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 </style>
 
 
+
+<style id="HW_ROOM_TOOLBAR_COLLAPSE_V2">
+#pv .hw-room-tools-toggle{position:absolute!important;z-index:30;top:12px;right:12px;width:42px;height:42px;border:1px solid #bda982;border-radius:12px;background:#292825;color:#fff;font-size:23px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px #0003;cursor:pointer;touch-action:manipulation}
+#pv .hw-room-view-controls[hidden]{display:none!important}
+#pv .hw-room-view-controls{position:absolute!important;z-index:29;top:60px!important;right:12px!important;left:auto!important;display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:7px!important;border:1px solid #cbb994;border-radius:13px;background:#fffdf8ed;box-shadow:0 5px 20px #0002;backdrop-filter:blur(8px)}
+#pv .hw-room-view-controls button{min-width:42px;min-height:40px;border:1px solid #d7c9b1;border-radius:9px;background:#fff;color:#423724;font:700 13px inherit;padding:6px 9px}
+#pv .hw-room-view-controls button[data-room-control="toggle-doors"]{min-width:110px}
+@media(max-width:799px){#pv .hw-room-tools-toggle{top:10px!important;right:10px!important;width:38px;height:38px}#pv .hw-room-view-controls{top:54px!important;right:10px!important;left:auto!important;flex-direction:column!important;gap:4px!important;padding:5px!important}#pv .hw-room-view-controls button{width:auto!important;min-width:38px!important;min-height:36px!important;flex:0 0 auto!important;font-size:16px!important}#pv .hw-room-view-controls button[data-room-control="toggle-doors"]{min-width:104px!important;font-size:11px!important}}
+#pv #hw-global-finish{display:none!important}
+</style>
+<script id="HW_ROOM_WORKSPACE_REFINEMENT_V2">
+(()=>{'use strict';
+ const $=s=>document.querySelector(s);
+ document.addEventListener('click',ev=>{
+  const toggle=ev.target.closest('[data-room-tools-toggle]');
+  if(!toggle)return;
+  const scene=toggle.closest('[data-room-scene]'),tools=scene?.querySelector('.hw-room-view-controls');
+  if(!tools)return;
+  const open=tools.hidden;tools.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
+  toggle.setAttribute('aria-label',open?'إخفاء أدوات المعاينة':'إظهار أدوات المعاينة');
+  toggle.textContent=open?'×':'☷';
+ },true);
+ const finishNode=document.getElementById('hw-global-finish');
+ window.hwSyncFinishPalette=()=>{
+  const settings=S.tab==='s',host=settings?$('#m'):null;
+  if(!finishNode)return;
+  if(settings&&host){if(finishNode.parentElement!==host){finishNode.remove();host.insertBefore(finishNode,host.firstChild)}finishNode.style.display='block'}
+  else{finishNode.remove();finishNode.style.display='none'}
+ };
+ window.hwSyncFinishPalette();
+})();
+</script>
 </body>
 
 </html>
