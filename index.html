@@ -666,7 +666,12 @@ const TPL={
 'وحدة أرضية ضلفتين':{w:80,h:72,d:58,doors:2,shelves:1,acc:300},
 'وحدة أرضية ضلفة':{w:45,h:72,d:58,doors:1,shelves:1,acc:200},
 'وحدة أرضية أدراج':{w:60,h:72,d:58,doors:0,shelves:0,drawers:3,dh:22,acc:300},
-'وحدة حوض':{w:100,h:72,d:58,doors:2,shelves:0,acc:200},
+'وحدة حوض':{w:100,h:72,d:58,doors:2,shelves:0,acc:200,sink:true,sinkW:50,sinkD:40},
+'وحدة حوض مزدوج':{w:120,h:72,d:58,doors:2,shelves:0,acc:260,sink:true,sinkW:80,sinkD:40},
+'وحدة فرن وميكروويف':{w:70,h:210,d:60,doors:1,shelves:2,acc:380,ap:'oven',apc:1,apy:85,aph:60,apw:60},
+'وحدة ثلاجة مدمجة':{w:75,h:210,d:65,doors:1,shelves:0,acc:300,ap:'fridge',apc:1,apy:0,aph:185,apw:70},
+'وحدة غسالة أطباق':{w:65,h:72,d:60,doors:0,shelves:0,acc:250,ap:'dish',apc:1,apy:0,aph:86,apw:60},
+'وحدة ميكروويف':{w:65,h:70,d:50,doors:0,shelves:1,acc:200,ap:'micro',apc:1,apy:110,aph:36,apw:55},
 'وحدة بوتاجاز':{w:60,h:72,d:58,doors:0,shelves:0,drawers:1,dh:22,acc:100},
 'وحدة علوية ضلفتين':{w:80,h:70,d:32,doors:2,shelves:1,acc:200},
 'وحدة علوية مفتوحة':{w:80,h:70,d:32,doors:0,shelves:2,acc:100},
@@ -800,7 +805,7 @@ Object.assign(TPL,{
  'ستاند عرض بقاعدة':{w:90,h:160,d:45,doors:0,divs:2,shelves:4,acc:240}
 });
 const CAT=[
- ['مطابخ',['وحدة أرضية ضلفتين','وحدة أرضية ضلفة','وحدة أرضية 3 ضلف','وحدة أرضية ضلفتين + درج','وحدة أرضية أدراج','وحدة أرضية درجين','وحدة حوض','وحدة بوتاجاز','وحدة علوية ضلفتين','وحدة علوية ضلفة','وحدة علوية 3 ضلف','وحدة علوية ضلف زجاج','وحدة علوية مفتوحة','وحدة فوق الثلاجة','دولاب مطبخ عالي','وحدة ركنية أرضية','وحدة ركنية علوية','وحدة غسالة أطباق','وحدة تخزين سحب','وحدة مطبخ طويلة مقسمة','جزيرة مطبخ','وحدة ركنية دوارة','وحدة سلة سحب','وحدة توابل ضيقة','وحدة ميكروويف علوية']],
+ ['مطابخ',['وحدة أرضية ضلفتين','وحدة أرضية ضلفة','وحدة أرضية 3 ضلف','وحدة أرضية ضلفتين + درج','وحدة أرضية أدراج','وحدة أرضية درجين','وحدة حوض','وحدة بوتاجاز','وحدة علوية ضلفتين','وحدة علوية ضلفة','وحدة علوية 3 ضلف','وحدة علوية ضلف زجاج','وحدة علوية مفتوحة','وحدة فوق الثلاجة','دولاب مطبخ عالي','وحدة ركنية أرضية','وحدة ركنية علوية','وحدة غسالة أطباق','وحدة تخزين سحب','وحدة مطبخ طويلة مقسمة','وحدة حوض مزدوج','وحدة فرن وميكروويف','وحدة ثلاجة مدمجة','وحدة غسالة أطباق','وحدة ميكروويف','جزيرة مطبخ','وحدة ركنية دوارة','وحدة سلة سحب','وحدة توابل ضيقة','وحدة ميكروويف علوية']],
  ['مكاتب',['مكتب موظف','مكتب مدير','مكتب بدرجين','مكتب بدون أدراج','مكتب بأرجل','مكتب أطفال','ترابيزة كمبيوتر','ترابيزة اجتماعات','دولاب ملفات','دولاب ملفات بضلف','دولاب ملفات 3 أدراج','مكتبة','مكتبة مفتوحة صغيرة','مكتبة بأدراج سفلية','مكتبة بضلف زجاج','وحدة جانبية (كريدنزا)','كونسول بدرجين','مكتب حرف L','وحدة طابعة','مكتبة ملفات مفتوحة']],
  ['أسرّة',['سرير مفرد','سرير 120','سرير 140 (راسية عالية)','سرير مزدوج (راسية عالية)','سرير مزدوج (راسية وقاعدة قدم)','سرير مزدوج (راسية قصيرة)','سرير 180 (كينج)','سرير بأدراج','سرير أطفال']],
  ['دواليب وتسريحات',['دولاب ضلفة','دولاب ضلفتين','دولاب 3 ضلف','دولاب 4 ضلف','دولاب 5 ضلف','دولاب 6 ضلف','دولاب سحاب','دولاب سحاب 3 ضلف','دولاب بأدراج سفلية','دولاب مفتوح (بدون ضلف)','دولاب أطفال','دولاب داخلي مفتوح','دولاب ضلفتين مع أدراج','دولاب ركني','وحدة أحذية مائلة','شيفونيرة','كومودينو','كومودينو 3 أدراج','كومودينو ضلفة ودرج','تسريحة بدون مراية','تسريحة بمراية','تسريحة بمراية طويلة','وحدة تلفزيون','جزامة (أحذية)','دولاب مرايا 3 ضلف','جزامة بمقعد','شيفونيرة 6 أدراج']],
@@ -4526,6 +4531,49 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 .hw3d-real:has(.hw-room-panel)>.hw-room-panel .hw3d-edit-panel button{grid-column:1/-1;min-height:36px;border:0;border-radius:8px;background:#292825;color:#fff;font-weight:700}
 @media(max-width:520px){.hw3d-real:has(.hw-room-panel)>.hw-room-panel .hw3d-edit-panel{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px}.hw3d-real:has(.hw-room-panel)>.hw-room-panel .hw3d-edit-panel input{font-size:12px}}
 </style>
+
+<script id="HW_ROOM_SINK_APPLIANCE_CAD_EXPORT_V1">
+(function(){
+ if(window.__HW_ROOM_SINK_APPLIANCE_CAD_EXPORT_V1)return;
+ window.__HW_ROOM_SINK_APPLIANCE_CAD_EXPORT_V1=true;
+ const sinkSvg=u=>{
+  const w=Math.max(10,+u.sinkW||50),d=Math.max(10,+u.sinkD||40),W=Math.max(20,+u.w||100),D=Math.max(20,+u.d||58);
+  const sx=Math.max(5,(W-w)/2),sy=Math.max(5,(D-d)/2);
+  return '<div class="hw-sink-top-preview"><b>منظر علوي لسطح الحوض</b><svg viewBox="0 0 '+W+' '+D+'" role="img" aria-label="رسم علوي للحوض"><rect x="1" y="1" width="'+(W-2)+'" height="'+(D-2)+'" rx="2" fill="#d9c7a4" stroke="#4b4030" stroke-width="1.4"/><rect x="'+sx+'" y="'+sy+'" width="'+w+'" height="'+d+'" rx="5" fill="#b8c4c8" stroke="#34434a" stroke-width="1.4"/><rect x="'+(W/2-2)+'" y="'+(sy+2)+'" width="4" height="4" rx="2" fill="#66777d"/><path d="M'+(W/2)+' '+(sy+6)+'v'+(d-12)+'" stroke="#87969b" stroke-width=".8" stroke-dasharray="2 2"/><text x="'+(W/2)+'" y="'+(D-2)+'" text-anchor="middle" font-size="3" fill="#18252b">'+w+' × '+d+' سم</text></svg></div>';
+ };
+ const setNum=(obj,k,v)=>{obj[k]=Number(v);if(!Number.isFinite(obj[k]))obj[k]=0;};
+ const oldShape=window.hwRoomWizardShape;
+ window.hwRoomWizardShape=function(name){oldShape?.(name);const d=S.room?.draft;if(!d?.data)return;const u=d.data;if(u.sink){u.sinkW=u.sinkW||50;u.sinkD=u.sinkD||40}if(u.ap&&APD[u.ap]){const a=APD[u.ap];u.apw=u.apw||a[1];u.aph=u.aph||a[2];u.apc=u.apc||1;u.apy=u.apy??a[3]}sv();window.hwRoomWizardRender?.()};
+ const oldOption=window.hwRoomWizardOption;
+ window.hwRoomWizardOption=function(k,v){const d=S.room?.draft;if(!d?.data){oldOption?.(k,v);return}if(['sinkW','sinkD','apw','aph','apy','apc'].includes(k))setNum(d.data,k,v);else if(k==='ap'){if(!v){['ap','apw','aph','apy','apc'].forEach(x=>delete d.data[x])}else{const a=APD[v];if(!a)return;Object.assign(d.data,{ap:v,apc:1,apy:a[3],aph:a[2],apw:a[1]})}}else oldOption?.(k,v);sv()};
+ const oldSave=window.rmSaveDraft;
+ window.rmSaveDraft=function(){const d=S.room?.draft,u=d?.data;if(!u)return;
+  const w=Number(d.w),h=Number(d.h),depth=Number(d.depth);
+  if(u.sink){const sw=Number(u.sinkW),sd=Number(u.sinkD);if(!Number.isFinite(sw)||!Number.isFinite(sd)||sw<20||sd<20||sw>w-8||sd>depth-8){alert('مقاس الحوض غير مناسب لسطح الوحدة. اترك 4 سم على الأقل من كل جانب، وراجع العرض والعمق.');return}}
+  if(u.ap){const check=apChk(u);if(check.length){alert('مقاس الجهاز غير مناسب للوحدة:\n• '+check.join('\n• ')+'\nعدّل مقاس الوحدة أو الجهاز قبل الإضافة.');return}}
+  oldSave?.();
+ };
+ const render=window.hwRoomWizardRender;
+ window.hwRoomWizardRender=function(){render?.();const d=S.room?.draft,u=d?.data,host=document.querySelector('.hw-room-wizard .hw-wizard-draft');if(!host||!u)return;
+  if(u.sink&&!host.querySelector('.hw-sink-fields')){const el=document.createElement('div');el.className='hw-sink-fields';el.innerHTML='<h4>مقاس الحوض (للوحدة دي فقط)</h4><div class="hw-wizard-options"><label>عرض الحوض سم<input type="number" min="20" step="0.5" value="'+(u.sinkW||50)+'" onchange="hwRoomWizardOption(\'sinkW\',this.value)"></label><label>عمق الحوض سم<input type="number" min="20" step="0.5" value="'+(u.sinkD||40)+'" onchange="hwRoomWizardOption(\'sinkD\',this.value)"></label></div>'+sinkSvg(u);host.appendChild(el)}
+  if(!host.querySelector('.hw-appliance-fields')&&CAT[S.cat]?.[0]==='مطابخ'){const el=document.createElement('div');el.className='hw-appliance-fields';const opts=Object.keys(APD).map(k=>'<option value="'+k+'" '+(u.ap===k?'selected':'')+'>'+APD[k][0]+'</option>').join('');el.innerHTML='<h4>جهاز مدمج (اختياري)</h4><label>نوع الجهاز<select onchange="hwRoomWizardOption(\'ap\',this.value)"><option value="">بدون جهاز</option>'+opts+'</select></label>';if(u.ap){el.innerHTML+='<div class="hw-wizard-options"><label>عرض الجهاز سم<input type="number" min="1" value="'+u.apw+'" onchange="hwRoomWizardOption(\'apw\',this.value)"></label><label>ارتفاع الجهاز سم<input type="number" min="1" value="'+u.aph+'" onchange="hwRoomWizardOption(\'aph\',this.value)"></label><label>ارتفاعه من الأرض سم<input type="number" min="0" value="'+u.apy+'" onchange="hwRoomWizardOption(\'apy\',this.value)"></label></div><p class="hw-appliance-note">سيتم منع اعتماد الوحدة إذا تجاوز الجهاز فتحة الوحدة أو عمقها.</p>'}host.appendChild(el)}
+ };
+ window.hwRoomPdfExport=function(){
+  const R=S.room||{},items=Array.isArray(S.u)?S.u:[],W=+R.W||400,L=+R.L||300,H=+R.H||270;
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const unitCards=items.map((u,i)=>{let svg='';try{svg=(window.hwUnifiedThumbnailRenderer||catalogPreview)(u)||'';const a=svg.indexOf('<svg'),b=svg.indexOf('</svg>',a);svg=a>=0&&b>a?svg.slice(a,b+6):''}catch(e){}
+   return '<section class="unit-page"><h2>'+esc(u.n||('وحدة '+(i+1)))+'</h2><p>المقاس: '+[u.w,u.h,u.d].map(v=>Number(v||0).toFixed(1)).join(' × ')+' سم</p><div class="views">'+(svg||'<p>تعذر إنشاء الواجهة</p>')+'</div><div class="dims">الواجهة الأمامية · العرض '+esc(u.w)+' سم · الارتفاع '+esc(u.h)+' سم · العمق '+esc(u.d)+' سم</div>'+(u.sink?'<p>الحوض: '+esc(u.sinkW)+' × '+esc(u.sinkD)+' سم</p>':'')+(u.ap?'<p>الجهاز: '+esc(APD[u.ap]?.[0]||u.ap)+' — '+esc(u.apw)+' × '+esc(u.aph)+' سم</p>':'')+'</section>'
+  }).join('');
+  const plan='<svg viewBox="0 0 '+W+' '+L+'" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="'+(W-2)+'" height="'+(L-2)+'" fill="none" stroke="#111" stroke-width="2"/>'+items.map((u,i)=>{const p=R.p?.[i+':0']||{},x=Math.max(0,Math.min(W-(+u.w||1),+p.x||0)),y=Math.max(0,Math.min(L-(+u.d||1),+p.z||0));return '<g><rect x="'+x+'" y="'+y+'" width="'+Math.min(W,+u.w||1)+'" height="'+Math.min(L,+u.d||1)+'" fill="#e9e1d2" stroke="#111" stroke-width="1.4"/><text x="'+(x+2)+'" y="'+(y+Math.min(12,(+u.d||1)/2))+'" font-size="8">'+esc(u.n||i+1)+'</text></g>'}).join('')+'</svg>';
+  const win=window.open('','_blank');if(!win){alert('اسمح بفتح نافذة الطباعة لإخراج ملف PDF.');return}
+  win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>مخطط الغرفة - Hammidi Studio</title><style>@page{size:A4;margin:14mm}body{font:14px Tahoma,Arial;color:#111}h1,h2{margin:0 0 10px}.cover,.unit-page{page-break-after:always}.plan{width:100%;max-height:230mm}.plan svg{width:100%;height:auto;max-height:210mm}.views svg{width:100%;height:auto;max-height:150mm}.dims{border-top:1px solid #999;padding:10px;margin-top:15px}.meta{display:flex;gap:20px;flex-wrap:wrap}.unit-page{break-after:page}.views{padding:20px;border:1px solid #aaa;margin:15px 0}small{color:#555}@media print{button{display:none}}</style><body><section class="cover"><h1>Hammidi Studio — مخطط الغرفة</h1><p>المشروع: '+esc(S.projectName||'بدون اسم')+'</p><div class="meta"><span>الغرفة: '+W+' × '+L+' × '+H+' سم</span><span>عدد الوحدات: '+items.length+'</span></div><h2>المسقط الأفقي للغرفة</h2><div class="plan">'+plan+'</div><p>الرسم تخطيطي بالأبعاد المسجلة، وليس اعتماداً إنشائياً أو ملف CAD قابل للتحرير.</p></section>'+unitCards+'</body></html>');
+  win.document.close();win.focus();setTimeout(()=>win.print(),500);
+ };
+ function injectSettingsButton(){if(S.tab!=='s')return;const m=document.getElementById('m');if(!m||m.querySelector('#hw-room-pdf-export'))return;const card=document.createElement('section');card.className='cd';card.innerHTML='<h3>تصدير مخطط الغرفة</h3><p class="mu">ملف PDF متعدد الصفحات: مسقط الغرفة، ورسومات واجهات الوحدات ومقاساتها، مع تفاصيل الحوض والأجهزة إن وجدت.</p><button id="hw-room-pdf-export" class="b g2" type="button" onclick="hwRoomPdfExport()">حفظ مخطط الغرفة PDF</button>';m.appendChild(card)}
+ const observer=new MutationObserver(injectSettingsButton);observer.observe(document.documentElement,{childList:true,subtree:true});injectSettingsButton();
+ const style=document.createElement('style');style.textContent='.hw-sink-fields,.hw-appliance-fields{margin-top:12px;padding:12px;border:1px solid #cbb98f;border-radius:10px;background:#faf7ef}.hw-sink-fields h4,.hw-appliance-fields h4{margin:0 0 8px;color:#171717}.hw-sink-top-preview svg{display:block;width:100%;max-width:340px;height:auto;margin:8px auto}.hw-appliance-note{color:#9b2c2c;font-weight:700}header,nav{background:#050505!important;background-image:none!important}nav button{background:#171717!important}nav button.on{background:#b8902f!important;color:#111!important}';document.head.appendChild(style);
+})();
+</script>
 </body>
 </html>
 
