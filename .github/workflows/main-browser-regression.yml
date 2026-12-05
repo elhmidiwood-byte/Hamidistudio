@@ -42,3 +42,5 @@ jobs:
         run: node tests/preview-smoke.cjs
       - name: Run room geometry regression
         run: node tests/room-geometry-smoke.cjs
+      - name: Run room interaction and door material regression
+        run: node tests/room-interaction-regression.cjs
