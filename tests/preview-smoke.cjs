@@ -5,6 +5,16 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 assert(appSource.includes('id="HW_NEUTRAL_DESIGN_SYSTEM_V2"'), 'The application must use the restrained beige/black/white design system instead of the green accent treatment');
+
+const compactRailStart = appSource.indexOf('<style id="HW_COMPACT_3D_TOOL_RAIL_V1">');
+const compactRailEnd = appSource.indexOf('</style>', compactRailStart);
+const compactRailCss = compactRailStart >= 0 && compactRailEnd > compactRailStart ? appSource.slice(compactRailStart, compactRailEnd) : '';
+assert(compactRailCss.includes('grid-template-columns:minmax(0,1fr) 44px') && compactRailCss.includes('grid-template-areas:"head head" "stage toolbar" "controls toolbar" "note note"'), 'Desktop 3D structural controls must stay in a narrow side rail beside the dominant preview');
+assert(compactRailCss.includes('@media(max-width:600px)') && compactRailCss.includes('grid-template-areas:"head" "stage" "controls" "toolbar" "note"'), 'Mobile 3D structural controls must move below the preview instead of overlapping it');
+assert(compactRailCss.includes('grid-template-columns:repeat(3,minmax(0,1fr))') && compactRailCss.includes('max-height:36vh'), 'Expanded mobile part controls must use compact, scrollable three-column buttons');
+assert(appSource.includes('data-hw-parts-toggle aria-label="إظهار أو إخفاء أدوات الأجزاء"') && appSource.includes("aria-expanded=\"'+partsOpen+'\""), 'The structural-tools toggle must remain accessible and expose its expanded state');
+assert(appSource.includes('class="hw3d-real-parts-panel"') && appSource.includes('(partsOpen?\'\':\'hidden\')'), 'Structural part controls must start collapsed and only occupy space when opened');
+
 assert(appSource.includes('--nv:#292825') && appSource.includes('--gd:#ded6ca') && appSource.includes('nav button.on{background:#ded6ca!important;color:#292825!important}'), 'The app navigation and brand tokens must use black with a beige active state, not green or bright gold');
 assert(appSource.includes('.hw-room-preview-tools .hw-room-add-unit-top,.hw-room-panel .hw-rflow-btn,.hw-room-panel-v3 .hw-rflow-btn.primary'), 'Room primary controls must use the same neutral black styling');
 assert(appSource.includes("n:'بيج رملي'") && appSource.includes("n:'أبيض وأسود'") && appSource.includes("n:'كونتراست أبيض وأسود'"), 'Room and furniture palettes must include beige, white and black combinations');
