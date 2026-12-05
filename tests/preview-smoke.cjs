@@ -626,16 +626,19 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!handlePricingRegressionResult.normalModel.includes('normal')||!handlePricingRegressionResult.builtinModel.includes('builtin')||handlePricingRegressionResult.selected!=='none')
       throw new Error('Handle selection did not propagate to 3D parts: '+JSON.stringify(handlePricingRegressionResult));
     const doorsBefore=await doorCount();
-    /* Camera/door controls are intentionally collapsed behind the compact toolbar toggle. */
-    const roomToolsToggle=page.locator('#pv [data-room-tools-toggle]');
-    const roomToolsState=()=>page.locator('#pv .hw-room-view-controls').evaluate(el=>({hidden:el.hidden,display:getComputedStyle(el).display,expanded:el.closest('[data-room-scene]')?.querySelector('[data-room-tools-toggle]')?.getAttribute('aria-expanded')}));
+    /* Scope controls to the currently visible room scene: the workspace can retain hidden preview markup during rerenders. */
+    const roomScene=page.locator('#pv [data-room-scene]:visible').first();
+    await roomScene.waitFor({state:'visible'});
+    const roomToolsToggle=roomScene.locator('[data-room-tools-toggle]');
+    const roomControls=roomScene.locator('.hw-room-view-controls');
+    const roomToolsState=()=>roomControls.evaluate(el=>({hidden:el.hidden,display:getComputedStyle(el).display,expanded:el.closest('[data-room-scene]')?.querySelector('[data-room-tools-toggle]')?.getAttribute('aria-expanded')}));
     const toolsBefore=await roomToolsState();
     await roomToolsToggle.click();
-    await page.waitForFunction(()=>{const el=document.querySelector('#pv .hw-room-view-controls');return !!el&&!el.hidden;});
+    await roomControls.waitFor({state:'visible'});
     const toolsAfter=await roomToolsState();
     if(toolsAfter.hidden||toolsAfter.display==='none'||toolsAfter.expanded!=='true')
-      throw new Error('Room preview toolbar did not open after tapping its main toggle: '+JSON.stringify({toolsBefore,toolsAfter}));
-    await page.locator('#pv [data-room-control="toggle-doors"]').click();
+      throw new Error('Room preview toolbar did not open in the visible room scene: '+JSON.stringify({toolsBefore,toolsAfter,sceneCount:await page.locator('#pv [data-room-scene]').count()}));
+    await roomScene.locator('[data-room-control="toggle-doors"]').click();
     const doorsHidden=await doorCount();
     await page.evaluate(()=>rmOpenLibrary());await page.waitForTimeout(80);
     /* Close the still-open Shahin helper before interacting with the wizard; its panel legitimately overlays the page. */
@@ -659,7 +662,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>rmBackToRoom());await page.waitForTimeout(100);
     if(await page.locator('body>.hw-room-wizard').count()!==0) throw new Error('Room wizard remained mounted after returning to the room preview');
     if(await page.evaluate(()=>S.room?.wizardStep??null)!==null) throw new Error('Room wizard state was not cleared by rmBackToRoom');
-    await page.locator('[data-room-control="toggle-doors"]').click();
+    await page.locator('#pv [data-room-scene]:visible [data-room-control="toggle-doors"]').first().click();
     const doorsAfter=await doorCount();
     if(doorsBefore===0||doorsHidden!==0||doorsAfter===0) throw new Error('Door visibility toggle failed: '+JSON.stringify({doorsBefore,doorsHidden,doorsAfter,thumbnailState}));
     if(await doorCount()===0)throw new Error('Door meshes did not return after enabling doors: '+JSON.stringify(await roomMeshAudit()));
