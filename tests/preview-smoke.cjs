@@ -257,6 +257,23 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const startupBrandAudit=await page.evaluate(()=>{const splash=document.querySelector('#hw-startup-splash'),splashLogo=splash?.querySelector('img'),headerLogo=document.querySelector('#hl'),style=splash?getComputedStyle(splash):null;return {splashExists:!!splash,splashIconCurrent:!!splashLogo&&splashLogo.getAttribute('src')==='./pwa-icon.svg?v=23',logoLoaded:!!splashLogo&&splashLogo.complete&&splashLogo.naturalWidth>0,oldIconRemoved:!splashLogo?.getAttribute('src')?.endsWith('/icon.svg')&&splashLogo?.getAttribute('src')!=='./icon.svg',background:style?.backgroundImage||'',title:splash?.querySelector('strong')?.textContent||'',tagline:splash?.querySelector('span')?.textContent||'',appReady:document.body.classList.contains('hw-app-ready'),splashHidden:splash?.classList.contains('hw-startup-hidden')||false,documentTitle:document.title}});
     if(!startupBrandAudit.splashExists||!startupBrandAudit.splashIconCurrent||!startupBrandAudit.logoLoaded||!startupBrandAudit.oldIconRemoved||!startupBrandAudit.background.startsWith('radial-gradient')||startupBrandAudit.title!=='الحميدي وود'||startupBrandAudit.tagline!=='اختيارك المظبوط'||!startupBrandAudit.appReady||!startupBrandAudit.splashHidden||startupBrandAudit.documentTitle!=='Hammidi Studio')throw new Error('Startup brand consistency/readiness/visual treatment failed: '+JSON.stringify(startupBrandAudit));
     console.log('STARTUP_BRAND_AUDIT '+JSON.stringify(startupBrandAudit));
+
+    const mobileBackAudit=await page.evaluate(()=>{
+      const oldTab=S.tab,oldRoom=JSON.stringify(S.room||null);
+      try{
+        const dialog=document.createElement('div');dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');
+        Object.assign(dialog.style,{position:'fixed',inset:'20px',zIndex:'99999',background:'#fff'});
+        dialog.addEventListener('keydown',e=>{if(e.key==='Escape')dialog.remove()});document.body.appendChild(dialog);
+        const dialogResult=window.__hwHandleBack(),dialogClosed=!dialog.isConnected;
+        S.tab='s';sv();r();const settingsResult=window.__hwHandleBack(),returnedToDesign=S.tab==='u';
+        const exitResult=window.__hwHandleBack();
+        return {dialogResult,dialogClosed,settingsResult,returnedToDesign,exitResult};
+      }finally{S.tab=oldTab;sv();r();}
+    });
+    if(mobileBackAudit.dialogResult!=='overlay'||!mobileBackAudit.dialogClosed||mobileBackAudit.settingsResult!=='page'||!mobileBackAudit.returnedToDesign||mobileBackAudit.exitResult!=='exit')
+      throw new Error('Android back navigation order is incorrect: '+JSON.stringify(mobileBackAudit));
+    console.log('ANDROID_BACK_NAVIGATION_AUDIT '+JSON.stringify(mobileBackAudit));
+
     const legacyUnitPreservationAudit=await page.evaluate(()=>{
       const savedUnits=S.u,savedSelection=S.sel;
       try{
@@ -566,7 +583,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(await page.locator('#m .shg').count())throw new Error('Legacy unit editor must not render a duplicate catalog');
     await page.waitForTimeout(100);
-    if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker disappeared on a catalog design');
+    if(await page.locator('#hw-global-finish').count())throw new Error('Finish picker must remain in Settings only, not the design workspace');
     const roomMeshAudit=()=>page.evaluate(()=>window.hwRoom3dTextureAudit?.()||null);
     const doorCount=async()=>Number((await roomMeshAudit())?.doorMeshCount||0);
     const overlaysBefore=await roomMeshAudit();
