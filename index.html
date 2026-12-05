@@ -4141,7 +4141,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   const R=S.room,d=R?.draft;if(!d||!TPL[d.name])return;
   const w=Number(d.w),h=Number(d.h),depth=Number(d.depth);
   if(![w,h,depth].every(v=>Number.isFinite(v)&&v>0)){alert('راجع المقاسات: لازم تكون أرقام أكبر من صفر.');return}
-  const u=nu(d.name,TPL[d.name]);u.w=w;u.h=h;u.d=depth;
+  const u=d.data&&typeof d.data==='object'?d.data:nu(d.name,TPL[d.name]);u.w=w;u.h=h;u.d=depth;
   S.u.push(u);S.sel=S.u.length-1;rmSel=S.sel+':0';
   R.draft=null;R.wizardStep=null;R.uiStep='room';R.view=true;
   document.querySelectorAll('body>.hw-room-wizard').forEach(el=>el.remove());
