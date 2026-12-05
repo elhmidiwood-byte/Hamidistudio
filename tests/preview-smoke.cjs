@@ -531,6 +531,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!(myUnitsLibraryAudit.saved&&myUnitsLibraryAudit.visible&&myUnitsLibraryAudit.copiedDimensions&&myUnitsLibraryAudit.storedUnaffected&&myUnitsLibraryAudit.deleted))
       throw new Error('My Units save/reuse/isolation/delete regression failed: '+JSON.stringify(myUnitsLibraryAudit));
     await page.waitForSelector('#pv [data-room-scene]',{state:'visible',timeout:15000});
+    const roomTools=page.locator('#pv [data-room-tools-toggle]');
+    if(await roomTools.count()!==1)throw new Error('Room preview must have one primary tools toggle');
+    await roomTools.click();if(await page.locator('#pv .hw-room-view-controls').isHidden())throw new Error('Room view controls did not open from the primary toolbar button');
+    await roomTools.click();if(!(await page.locator('#pv .hw-room-view-controls').isHidden()))throw new Error('Room view controls did not collapse from the primary toolbar button');
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
     if(await page.locator('#pv #hw-global-finish').count()) throw new Error('Finish picker must not appear in the design workspace');
     await page.evaluate(()=>{S.tab='s';sv();r()});
