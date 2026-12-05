@@ -4747,6 +4747,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   if(settings)requestAnimationFrame(mount);
  };
  window.hwSyncFinishPalette();
+ const mainHost=document.getElementById('m');if(mainHost&&typeof MutationObserver==='function'){const observer=new MutationObserver(()=>{if(S.tab==='s')window.hwSyncFinishPalette()});observer.observe(mainHost,{childList:true})}
 })();
 </script>
 </body>
