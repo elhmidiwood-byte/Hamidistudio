@@ -4674,12 +4674,18 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   toggle.setAttribute('aria-label',open?'إخفاء أدوات المعاينة':'إظهار أدوات المعاينة');
   toggle.textContent=open?'×':'☷';
  },true);
- const finishNode=document.getElementById('hw-global-finish');
+ let finishNode=document.getElementById('hw-global-finish');
+ const finishOptions=[['solid-light','سادة فاتح','solid1'],['solid-dark','سادة غامق','solid2'],['5085','بني خشابي','5085'],['W533','بلوط فاتح','w533'],['2710','بني رمادي','2710'],['2025','رمادي بني','2025'],['W477/1','رمادي فاتح','w477'],['W433','بيج فاتح','w433']];
+ const ensureFinishNode=()=>{
+  if(finishNode&&finishNode.isConnected)return finishNode;
+  const k=finishOptions.some(x=>x[0]===S.hwFinish)?S.hwFinish:'5085',selected=finishOptions.find(x=>x[0]===k)||finishOptions[2];
+  const wrap=document.createElement('div');wrap.innerHTML='<section id="hw-global-finish"><button type="button" class="hw-f-trigger" aria-expanded="false"><span class="hw-f-current"><i class="hw-f-chip hw-f-'+selected[2]+'"></i><b>اللون</b><span>اختيار التشطيب</span></span><span class="hw-f-chevron">⌄</span></button><div class="hw-f-tray" hidden>'+finishOptions.map(x=>'<button type="button" class="hw-f-btn" data-hw-finish="'+x[0]+'" aria-label="'+x[1]+'" title="'+x[1]+'" aria-pressed="'+(x[0]===k)+'"><span class="hw-f-chip hw-f-'+x[2]+'"></span><span>'+x[1]+'</span></button>').join('')+'</div></section>';
+  finishNode=wrap.firstElementChild;return finishNode;
+ };
  window.hwSyncFinishPalette=()=>{
   const settings=S.tab==='s',host=settings?$('#m'):null;
-  if(!finishNode)return;
-  if(settings&&host){if(finishNode.parentElement!==host){finishNode.remove();host.insertBefore(finishNode,host.firstChild)}finishNode.style.display='block'}
-  else{finishNode.remove();finishNode.style.display='none'}
+  if(settings&&host){const node=ensureFinishNode();if(node.parentElement!==host){node.remove();host.insertBefore(node,host.firstChild)}node.style.display='block'}
+  else if(finishNode){finishNode.remove();finishNode.style.display='none'}
  };
  window.hwSyncFinishPalette();
 })();
