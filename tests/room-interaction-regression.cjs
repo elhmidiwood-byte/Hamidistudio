@@ -29,6 +29,51 @@ const assert = require('node:assert/strict');
     rmSel='0:0';rmInit();
     window.hwRoom3dMove('0:0','back',47.35,12.65,0);
     const placement={x:S.room.p['0:0'].x,z:S.room.p['0:0'].z};
+    // Exhaustively exercise every whole-centimetre horizontal anchor on all four walls.
+    const savedUnit=S.u[0],savedPlacement={...S.room.p['0:0']},savedView=S.room.view;
+    S.room.openings=[];S.room.hwOpeningsInitialized=true;S.room.view=false;
+    const scanState=window.hwRoom3dState(),scanItem=scanState.items.find(x=>x.key==='0:0');
+    const wallGridAudit={tested:0,accepted:0,rejected:0,moveMismatches:[],walls:{}};
+    for(const wall of ['back','front','left','right']){
+      const length=(wall==='back'||wall==='front')?S.room.W:S.room.L;
+      const width=scanItem.layoutW,edge=Math.min(5,Math.max(0,(length-width)/2)),max=length-width-edge;
+      let accepted=0,rejected=0;
+      for(let cm=0;cm<=length;cm++){
+        const expected=cm>=edge-.001&&cm<=max+.001;
+        const actual=window.hwRoom3dCanPlace('0:0',wall,cm,0,0);
+        wallGridAudit.tested++;
+        if(actual)wallGridAudit.accepted++;else wallGridAudit.rejected++;
+        if(actual!==expected)wallGridAudit.moveMismatches.push({wall,cm,expected,actual});
+        if(expected){
+          accepted++;
+          window.hwRoom3dMove('0:0',wall,cm,0,0);
+          const p=S.room.p['0:0'];
+          if(p.wall!==wall||Math.abs(p.x-cm)>.0001)wallGridAudit.moveMismatches.push({wall,cm,committedWall:p.wall,committedX:p.x});
+        }else rejected++;
+      }
+      wallGridAudit.walls[wall]={length,width,edge,max,accepted,rejected};
+    }
+    const backLength=S.room.W,rotatedWidth=scanItem.layoutH,rotatedHeight=scanItem.layoutW,rotEdge=Math.min(5,Math.max(0,(backLength-rotatedWidth)/2)),rotMax=backLength-rotatedWidth-rotEdge,rotTop=S.room.H-rotatedHeight;
+    const rotationBoundsAudit={
+      quarterTurnFits:window.hwRoom3dCanPlace('0:0','back',rotMax,0,90),
+      quarterTurnOverrunRejected:!window.hwRoom3dCanPlace('0:0','back',rotMax+1,0,90),
+      quarterTurnTopFits:window.hwRoom3dCanPlace('0:0','back',40,rotTop,90),
+      quarterTurnTopOverrunRejected:!window.hwRoom3dCanPlace('0:0','back',40,rotTop+1,90)
+    };
+    S.room.openings=[{type:'window',wall:'back',width:120,height:110,along:100,sill:90}];
+    const windowCollisionAudit=window.hwRoom3dCanPlace('0:0','back',110,100,0)===false;
+    S.room.openings=[{type:'door',wall:'right',width:90,height:210,along:40,sill:0}];
+    const doorCollisionAudit=window.hwRoom3dCanPlace('0:0','right',45,0,0)===false;
+    S.room.openings=[];
+    S.u.push(nu('دولاب ضلفتين',TPL['دولاب ضلفتين']));
+    S.room.p={'0:0':{wall:'back',x:5,z:0},'1:0':{wall:'back',x:67,z:0}};
+    rmInit();
+    const unitCollisionAudit={
+      oneCmGapRejected:window.hwRoom3dCanPlace('1:0','back',66,0,0)===false,
+      exactTwoCmGapAllowed:window.hwRoom3dCanPlace('1:0','back',67,0,0)===true
+    };
+    S.u=[savedUnit];S.sel=0;S.room.p={'0:0':savedPlacement};S.room.openings=[];S.room.view=savedView;rmInit();
+    window.hwRoom3dMove('0:0',savedPlacement.wall,savedPlacement.x,savedPlacement.z,savedPlacement.rot||0);
     window.rmEditUnit('0:0');
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     const panel=document.querySelector('#pv .hw-room-panel');
@@ -79,8 +124,15 @@ const assert = require('node:assert/strict');
     const roomVisualAudit=window.hwRoom3dTextureAudit?.()||{};
     const blackHeader=getComputedStyle(document.querySelector('header')).backgroundColor;
     const blackNav=getComputedStyle(document.querySelector('nav')).backgroundColor;
-    return {missing,allCount:allNames.length,addedShapes:['جزيرة مطبخ','مكتب حرف L','دولاب مرايا 3 ضلف','وحدة تلفزيون معلقة عريضة','كاونتر كاشير بأدراج'].every(n=>!!TPL[n]&&allNames.includes(n)),draftDoorMaterial,bodyMaterial:body.id,doorMaterial:door.id,cutMaterial,placement,editHasDoorMaterial,resetToSameBody,sinkCatalogPreview,sinkDraft,sinkCutLogic,sinkVisual,applianceDraft,oversizedWarnings,oversizedDepthWarnings,invalidApplianceTemplates,duplicateCatalogNames,requiredApplianceTypes,availableApplianceTypes,oversizedAddBlocked,oversizedSinkAddBlocked,applianceMesh,applianceVisual,applianceDoorParts,pdfButtonAvailable,pdfHasRoomPlan,pdfHasUnitViews,pdfExportAvailable,compactPdf,roomToolbar,windowCollisionBlocked,finishHiddenFromDesign,finishInSettings,roomVisualAudit,blackHeader,blackNav};
+    return {wallGridAudit,rotationBoundsAudit,windowCollisionAudit,doorCollisionAudit,unitCollisionAudit,missing,allCount:allNames.length,addedShapes:['جزيرة مطبخ','مكتب حرف L','دولاب مرايا 3 ضلف','وحدة تلفزيون معلقة عريضة','كاونتر كاشير بأدراج'].every(n=>!!TPL[n]&&allNames.includes(n)),draftDoorMaterial,bodyMaterial:body.id,doorMaterial:door.id,cutMaterial,placement,editHasDoorMaterial,resetToSameBody,sinkCatalogPreview,sinkDraft,sinkCutLogic,sinkVisual,applianceDraft,oversizedWarnings,oversizedDepthWarnings,invalidApplianceTemplates,duplicateCatalogNames,requiredApplianceTypes,availableApplianceTypes,oversizedAddBlocked,oversizedSinkAddBlocked,applianceMesh,applianceVisual,applianceDoorParts,pdfButtonAvailable,pdfHasRoomPlan,pdfHasUnitViews,pdfExportAvailable,compactPdf,roomToolbar,windowCollisionBlocked,finishHiddenFromDesign,finishInSettings,roomVisualAudit,blackHeader,blackNav};
   });
+  assert.equal(audit.wallGridAudit.tested,1604,'Every centimetre across all four room walls must be checked');
+  assert.deepEqual(audit.wallGridAudit.moveMismatches,[],'Every valid centimetre must be accepted and committed without rounding or snapping');
+  assert.ok(audit.wallGridAudit.accepted>0&&audit.wallGridAudit.rejected>0,'Wall scan must cover both legal and illegal boundary positions');
+  assert.deepEqual(audit.rotationBoundsAudit,{quarterTurnFits:true,quarterTurnOverrunRejected:true,quarterTurnTopFits:true,quarterTurnTopOverrunRejected:true},'A 90-degree wall rotation must swap its real width/height and respect room edges');
+  assert.equal(audit.windowCollisionAudit,true,'Wall units must not intersect a window opening');
+  assert.equal(audit.doorCollisionAudit,true,'Wall units must not intersect a door opening');
+  assert.deepEqual(audit.unitCollisionAudit,{oneCmGapRejected:true,exactTwoCmGapAllowed:true},'Adjacent wall units must preserve the physical 2 cm clearance');
   assert.deepEqual(audit.missing,[],'Every visible library card must resolve to a real unit template');
   assert.deepEqual(audit.duplicateCatalogNames,[],'The visible room catalog must not list the same unit twice');
   for(const type of audit.requiredApplianceTypes)assert.ok(audit.availableApplianceTypes.includes(type),'The kitchen catalog must contain a ready-made template for '+type);
