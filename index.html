@@ -5119,6 +5119,7 @@ th{background:#eee5d6!important;color:#292825!important}
   return '<div class="hw-sink-top-preview"><b>منظر علوي لسطح الحوض</b><svg viewBox="0 0 '+W+' '+D+'" role="img" aria-label="رسم علوي للحوض"><rect x="1" y="1" width="'+(W-2)+'" height="'+(D-2)+'" rx="2" fill="#d9c7a4" stroke="#4b4030" stroke-width="1.4"/><rect x="'+sx+'" y="'+sy+'" width="'+w+'" height="'+d+'" rx="5" fill="#b8c4c8" stroke="#34434a" stroke-width="1.4"/><rect x="'+(W/2-2)+'" y="'+(sy+2)+'" width="4" height="4" rx="2" fill="#66777d"/><path d="M'+(W/2)+' '+(sy+6)+'v'+(d-12)+'" stroke="#87969b" stroke-width=".8" stroke-dasharray="2 2"/><text x="'+(W/2)+'" y="'+(D-2)+'" text-anchor="middle" font-size="3" fill="#18252b">'+w+' × '+d+' سم</text></svg></div>';
  };
  const setNum=(obj,k,v)=>{obj[k]=Number(v);if(!Number.isFinite(obj[k]))obj[k]=0;};
+ const oldCategory=window.hwRoomWizardCategory;window.hwRoomWizardCategory=function(i){oldCategory?.(i);window.hwRoomWizardRender?.()};
  const oldShape=window.hwRoomWizardShape;
  window.hwRoomWizardShape=function(name){oldShape?.(name);const d=S.room?.draft;if(!d?.data)return;const u=d.data;if(u.sink){u.sinkW=u.sinkW||50;u.sinkD=u.sinkD||40}if(u.ap&&APD[u.ap]){const a=APD[u.ap];u.apw=u.apw||a[1];u.apd=u.apd||a[4];u.aph=u.aph||a[2];u.apc=u.apc||1;u.apy=u.apy??a[3]}sv();window.hwRoomWizardRender?.()};
  const oldOption=window.hwRoomWizardOption;
