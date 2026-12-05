@@ -879,7 +879,8 @@ function gen(u,i){if(u&&typeof u==='object'){COUNT_FIELDS.forEach(k=>{const n=Nu
  const dv=Math.max(0,Math.round(+u.divs||0)),iw=u.w-2*t,pl=Math.max(0,+u.pl||0),hh=u.h-pl,fm=fmid(u),ap=apInfo(u),bw=(iw-dv*t)/(dv+1)-.2;
   P('جنب',bodyH,u.d,2,'b',1,0);
   const topQty=(ap&&ap.floor&&dv==0)?1:2,bodyBoard=MT(u.bm,'b'),usableBoardLength=bodyBoard.L-2*S.p.trim;
-  if(iw>usableBoardLength+1e-6&&dv>0){
+  if(u.sink){P('قاعدة',iw,u.d,1,'b',1,0);P('عارضة أمامية للحوض',iw,4,1,'b',1,0);P('عارضة خلفية للحوض',iw,4,1,'b',1,0)}
+  else if(iw>usableBoardLength+1e-6&&dv>0){
    const bayWidth=(iw-dv*t)/(dv+1);
    for(let bay=0;bay<=dv;bay++)P('سقف/قاعدة - خانة '+(bay+1),bayWidth,u.d,topQty,'b',1,0);
   }else P('سقف/قاعدة',iw,u.d,topQty,'b',1,0);
@@ -2661,13 +2662,12 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
    const slatDepth=Math.max(3,Math.min(8,D/Math.max(sl,1)*.58));
    for(let k=0;k<sl;k++){const z=rail+(k+1)*(Math.max(1,D-2*rail)/(sl+1))-slatDepth/2;add('bed-slat-'+k,'عرق مرتبة '+(k+1),-W/2+rail,sh*.48,z,W-2*rail,Math.max(2,rail),slatDepth,'bed-slat')}
    for(let k=0;k<dr;k++){const dhh=Math.max(8,Math.min(sh-2,(+u.dh||sh*.55))),slot=D/Math.max(dr,1),z=rail+k*slot+slot*.18;add('bed-drawer-'+k,'وش درج سرير '+(k+1),W/2-rail*.45,Math.max(1,(sh-dhh)/2),z,rail*.8,dhh,slot*.62,'drawer',u.handle||'normal')}
-   const appliance=apInfo(u);
-  if(appliance){const bayW=(W-2*t-Math.max(0,Math.round(+u.divs||0))*t)/(Math.max(0,Math.round(+u.divs||0))+1),bayX=-W/2+t+(appliance.c-1)*(bayW+t)+(bayW-appliance.w)/2;add('appliance','جهاز '+(APD[u.ap]?.[0]||'مدمج'),bayX,appliance.y,-Math.max(.12,t*.22),appliance.w,appliance.h,Math.min(appliance.d,Math.max(1,D-.5)),'appliance');}
   return {W,H,D,t,kt,bodyH,doorH,boards,rm,free,zones};
   }
   if(u.ty!=='door'){
    add('left','الجنب الأيسر',-W/2,0,0,t,bodyH,D);add('right','الجنب الأيمن',W/2-t,0,0,t,bodyH,D);
-   add('top','السقف',-W/2+t,bodyH-t,0,W-2*t,t,D);
+   if(u.sink){const railDepth=Math.min(4,Math.max(3,D*.07));add('sink-rail-front','عارضة أمامية لحمل الحوض',-W/2+t,bodyH-t,0,W-2*t,t,railDepth,'panel');add('sink-rail-back','عارضة خلفية لحمل الحوض',-W/2+t,bodyH-t,D-railDepth,W-2*t,t,railDepth,'panel')}
+   else add('top','السقف',-W/2+t,bodyH-t,0,W-2*t,t,D);
    add('bottom','القاعدة',-W/2+t,0,0,W-2*t,t,D);
    if(u.back)add('back','الضهر',-W/2+t,0,D-kt,W-2*t,bodyH,kt);
   }
@@ -2713,7 +2713,9 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
    if(u.ty!=='door'&&showDoors){const n=Math.max(0,Math.round(+u.doors||0)-(appliance?1:0)),doorW=clearW/Math.max(n,1),gap=Math.max(.9,Math.min(1.6,W*.008));if(!+u.sd)for(let i=0;i<n;i++)add('door'+i,'ضلفة '+(i+1),-W/2+t+i*doorW+gap/2,t+dr*dh,-t*.55,doorW-gap,Math.max(doorH-gap,t),t,u.dg&&u.dg[i]?'glass':'door',u.handle||'normal');else if(n)add('sliding','ضلف سحاب',-W/2+t,t+dr*dh,-t*.55,clearW,Math.max(doorH-gap,t),t,'door',u.handle||'normal')}
    for(let i=0;i<dr;i++)add('drawer'+i,'وش درج '+(i+1),-W/2+t,t+i*dh,-t*.6,clearW,dh-t*.5,t,'drawer',u.handle||'normal');
   }
-  if(!free){(Array.isArray(u.hw3dAdds)?u.hw3dAdds:[]).forEach(a=>{const z=zones.find(v=>v.id===a.zone);if(!z)return;const id='hwadd-'+a.id,dep=Math.max(t,1),depth=Math.max(1,D-kt);if(a.type==='shelf'){const shelfRise=Number.isFinite(Number(a.heightFromBottom))?Math.max(1,Math.min(z.h-t,Number(a.heightFromBottom))):Math.max(1,z.h-t);add(id,'رف مضاف',z.x,z.y+shelfRise,0,z.w,t,depth,'shelf')}else if(a.type==='divider')add(id,'قائم / سواس مضاف',z.x+(z.w-t)/2,z.y,0,t,z.h,depth,'separator');else if(a.type==='drawer'){const dhh=Math.max(8,Math.min(z.h-0.4,+a.height||z.h-0.4)),dw=Math.max(8,Math.min(z.w-0.4,+a.width||z.w-0.4)),dx=z.x+(z.w-dw)/2,dy=z.y+(z.h-dhh)/2,dd=Math.max(1,Math.min(D-1.5,+a.depth||D-1.5));add(id,'درج مضاف',dx,dy,-t*.6,dw,dhh,dd,'drawer',a.handle||u.handle||'normal')}else if(a.type==='door'||a.type==='glass')add(id,a.type==='glass'?'ضلفة زجاج مضافة':'ضلفة مضافة',z.x,z.y,-t*.55,z.w,z.h,t,a.type==='glass'?'glass':'door',a.handle||u.handle||'normal');else if(a.type==='door2'){const gap=Math.max(.8,Math.min(1.4,z.w*.01)),half=(z.w-gap)/2;add(id+'-a','ضلفة مضافة 1',z.x,z.y,-t*.55,half,z.h,t,(a.glassLeaves||[]).includes(0)?'glass':'door',a.handle||u.handle||'normal');add(id+'-b','ضلفة مضافة 2',z.x+half+gap,z.y,-t*.55,half,z.h,t,(a.glassLeaves||[]).includes(1)?'glass':'door',a.handle||u.handle||'normal')}else if(a.type==='braceTop'||a.type==='braceSide'){const n=Math.max(1,Math.min(8,Math.round(+a.count||2))),strip=Math.max(5,Math.min(25,+a.strip||15));if(a.type==='braceTop'){const span=Math.max(1,D-2*kt-strip),step=n>1?span/(n-1):span/2;for(let k=0;k<n;k++)add(id+'-'+k,'شدادة سقف '+(k+1),-W/2+t,bodyH-t,kt+(n>1?k*step:span/2),W-2*t,t,strip,'panel')}else{const span=Math.max(1,bodyH-2*t-strip),step=n>1?span/(n-1):span/2;for(let side=0;side<2;side++)for(let k=0;k<n;k++)add(id+'-'+side+'-'+k,'شدادة جنب '+(side?'يمين ':'يسار ')+(k+1),side?W/2-t:-W/2,t+(n>1?k*step:span/2),kt,t,strip,D-2*kt,'panel')}}})}return {W,H,D,t,kt,bodyH,doorH,boards,rm,free,zones};
+  if(!free){(Array.isArray(u.hw3dAdds)?u.hw3dAdds:[]).forEach(a=>{const z=zones.find(v=>v.id===a.zone);if(!z)return;const id='hwadd-'+a.id,dep=Math.max(t,1),depth=Math.max(1,D-kt);if(a.type==='shelf'){const shelfRise=Number.isFinite(Number(a.heightFromBottom))?Math.max(1,Math.min(z.h-t,Number(a.heightFromBottom))):Math.max(1,z.h-t);add(id,'رف مضاف',z.x,z.y+shelfRise,0,z.w,t,depth,'shelf')}else if(a.type==='divider')add(id,'قائم / سواس مضاف',z.x+(z.w-t)/2,z.y,0,t,z.h,depth,'separator');else if(a.type==='drawer'){const dhh=Math.max(8,Math.min(z.h-0.4,+a.height||z.h-0.4)),dw=Math.max(8,Math.min(z.w-0.4,+a.width||z.w-0.4)),dx=z.x+(z.w-dw)/2,dy=z.y+(z.h-dhh)/2,dd=Math.max(1,Math.min(D-1.5,+a.depth||D-1.5));add(id,'درج مضاف',dx,dy,-t*.6,dw,dhh,dd,'drawer',a.handle||u.handle||'normal')}else if(a.type==='door'||a.type==='glass')add(id,a.type==='glass'?'ضلفة زجاج مضافة':'ضلفة مضافة',z.x,z.y,-t*.55,z.w,z.h,t,a.type==='glass'?'glass':'door',a.handle||u.handle||'normal');else if(a.type==='door2'){const gap=Math.max(.8,Math.min(1.4,z.w*.01)),half=(z.w-gap)/2;add(id+'-a','ضلفة مضافة 1',z.x,z.y,-t*.55,half,z.h,t,(a.glassLeaves||[]).includes(0)?'glass':'door',a.handle||u.handle||'normal');add(id+'-b','ضلفة مضافة 2',z.x+half+gap,z.y,-t*.55,half,z.h,t,(a.glassLeaves||[]).includes(1)?'glass':'door',a.handle||u.handle||'normal')}else if(a.type==='braceTop'||a.type==='braceSide'){const n=Math.max(1,Math.min(8,Math.round(+a.count||2))),strip=Math.max(5,Math.min(25,+a.strip||15));if(a.type==='braceTop'){const span=Math.max(1,D-2*kt-strip),step=n>1?span/(n-1):span/2;for(let k=0;k<n;k++)add(id+'-'+k,'شدادة سقف '+(k+1),-W/2+t,bodyH-t,kt+(n>1?k*step:span/2),W-2*t,t,strip,'panel')}else{const span=Math.max(1,bodyH-2*t-strip),step=n>1?span/(n-1):span/2;for(let side=0;side<2;side++)for(let k=0;k<n;k++)add(id+'-'+side+'-'+k,'شدادة جنب '+(side?'يمين ':'يسار ')+(k+1),side?W/2-t:-W/2,t+(n>1?k*step:span/2),kt,t,strip,D-2*kt,'panel')}}})}const applianceModel=apInfo(u);
+  if(applianceModel&&!free){const dvModel=Math.max(0,Math.round(+u.divs||0)),bayWModel=(W-2*t-dvModel*t)/(dvModel+1),bayXModel=-W/2+t+(applianceModel.c-1)*(bayWModel+t)+(bayWModel-applianceModel.w)/2;add('appliance','جهاز '+(APD[u.ap]?.[0]||'مدمج'),bayXModel,applianceModel.y,-Math.max(.12,t*.22),applianceModel.w,applianceModel.h,Math.min(applianceModel.d,Math.max(1,D-.5)),'appliance');}
+  return {W,H,D,t,kt,bodyH,doorH,boards,rm,free,zones};
  };
  // Canonical design model shared by the 3D renderer, editor and cutting reconciliation.
  const designModel=u=>{
@@ -5154,7 +5156,7 @@ th{background:#eee5d6!important;color:#292825!important}
  const oldSave=window.rmSaveDraft;
  window.rmSaveDraft=function(){const d=S.room?.draft,u=d?.data;if(!u)return;
   const w=Number(d.w),h=Number(d.h),depth=Number(d.depth);
-  if(u.sink){const sw=Number(u.sinkW),sd=Number(u.sinkD);if(!Number.isFinite(sw)||!Number.isFinite(sd)||sw<20||sd<20||sw>w-8||sd>depth-8){alert('مقاس الحوض غير مناسب لسطح الوحدة. اترك 4 سم على الأقل من كل جانب، وراجع العرض والعمق.');return}}
+  if(u.sink){const sw=Number(u.sinkW),sd=Number(u.sinkD);if(!Number.isFinite(sw)||!Number.isFinite(sd)||sw<20||sd<20||sw>w-10||sd>depth-10){alert('مقاس الحوض غير مناسب لسطح الوحدة. اترك 5 سم على الأقل من كل جانب، وراجع العرض والعمق.');return}}
   if(u.ap){const check=apChk(u);if(check.length){alert('مقاس الجهاز غير مناسب للوحدة:\n• '+check.join('\n• ')+'\nعدّل مقاس الوحدة أو الجهاز قبل الإضافة.');return}}
   oldSave?.();
  };
