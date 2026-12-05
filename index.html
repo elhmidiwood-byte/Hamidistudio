@@ -5423,13 +5423,30 @@ th{background:#eee5d6!important;color:#292825!important}
  }
  function handleBack(){
   if(closeTopOverlay())return 'overlay';
-  if(window.S&&S.tab!=='u'&&typeof window.hwNavigateTab==='function'){
-   window.hwNavigateTab('u');
-   return 'page';
+  if(window.S&&typeof window.hwNavigateTab==='function'){
+   const previous=tabHistory.pop();
+   if(previous&&previous!==S.tab){
+    navigatingBack=true;
+    try{window.hwNavigateTab(previous)}finally{navigatingBack=false}
+    return 'page';
+   }
+   if(S.tab!=='u'){
+    navigatingBack=true;
+    try{window.hwNavigateTab('u')}finally{navigatingBack=false}
+    return 'page';
+   }
   }
   return 'exit';
  }
  window.__hwHandleBack=handleBack;
+ let tabHistory=[],navigatingBack=false;
+ const navigateTab=window.hwNavigateTab;
+ if(typeof navigateTab==='function'){
+  window.hwNavigateTab=function(tab){
+   if(!navigatingBack&&window.S&&S.tab!==tab)tabHistory.push(S.tab);
+   return navigateTab.call(this,tab);
+  };
+ }
  function install(){
   if(!history.state||history.state[ROOT]!==true)history.pushState({...(history.state||{}),[ROOT]:true},'',location.href);
   window.addEventListener('popstate',function(){
