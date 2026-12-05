@@ -135,10 +135,17 @@ const assert = require('node:assert/strict');
         wallMounting3dAudit.push({wall,rotation,withinRoom:actual?.withinRoom,wallClearance:actual?.wallClearance,alongOffset:actual?.alongOffset,minY:actual?.minY,requestedY:actual?.requestedY});
       }
     }
+    const backStartTab=S.tab;
+    window.hwNavigateTab('s');window.hwNavigateTab('c');
+    const backFirst=window.__hwHandleBack(),backFirstTab=S.tab;
+    const backSecond=window.__hwHandleBack(),backSecondTab=S.tab;
+    window.hwNavigateTab(backStartTab);
+    const androidBackHistoryAudit={backFirst,backFirstTab,backSecond,backSecondTab};
     const blackHeader=getComputedStyle(document.querySelector('header')).backgroundColor;
     const blackNav=getComputedStyle(document.querySelector('nav')).backgroundColor;
-    return {wallMounting3dAudit,wallGridAudit,rotationBoundsAudit,rotationMoveAudit,rotationExpected:{x:rotMax,z:rotTop},windowCollisionAudit,doorCollisionAudit,unitCollisionAudit,missing,allCount:allNames.length,addedShapes:['جزيرة مطبخ','مكتب حرف L','دولاب مرايا 3 ضلف','وحدة تلفزيون معلقة عريضة','كاونتر كاشير بأدراج'].every(n=>!!TPL[n]&&allNames.includes(n)),draftDoorMaterial,bodyMaterial:body.id,doorMaterial:door.id,cutMaterial,placement,editHasDoorMaterial,resetToSameBody,sinkCatalogPreview,sinkDraft,sinkCutLogic,sinkVisual,applianceDraft,oversizedWarnings,oversizedDepthWarnings,invalidApplianceTemplates,duplicateCatalogNames,requiredApplianceTypes,availableApplianceTypes,oversizedAddBlocked,oversizedSinkAddBlocked,applianceMesh,applianceVisual,applianceDoorParts,pdfButtonAvailable,pdfHasRoomPlan,pdfHasUnitViews,pdfExportAvailable,compactPdf,roomToolbar,windowCollisionBlocked,finishHiddenFromDesign,finishInSettings,roomVisualAudit,blackHeader,blackNav};
+    return {androidBackHistoryAudit,wallMounting3dAudit,wallGridAudit,rotationBoundsAudit,rotationMoveAudit,rotationExpected:{x:rotMax,z:rotTop},windowCollisionAudit,doorCollisionAudit,unitCollisionAudit,missing,allCount:allNames.length,addedShapes:['جزيرة مطبخ','مكتب حرف L','دولاب مرايا 3 ضلف','وحدة تلفزيون معلقة عريضة','كاونتر كاشير بأدراج'].every(n=>!!TPL[n]&&allNames.includes(n)),draftDoorMaterial,bodyMaterial:body.id,doorMaterial:door.id,cutMaterial,placement,editHasDoorMaterial,resetToSameBody,sinkCatalogPreview,sinkDraft,sinkCutLogic,sinkVisual,applianceDraft,oversizedWarnings,oversizedDepthWarnings,invalidApplianceTemplates,duplicateCatalogNames,requiredApplianceTypes,availableApplianceTypes,oversizedAddBlocked,oversizedSinkAddBlocked,applianceMesh,applianceVisual,applianceDoorParts,pdfButtonAvailable,pdfHasRoomPlan,pdfHasUnitViews,pdfExportAvailable,compactPdf,roomToolbar,windowCollisionBlocked,finishHiddenFromDesign,finishInSettings,roomVisualAudit,blackHeader,blackNav};
   });
+  assert.deepEqual(audit.androidBackHistoryAudit,{backFirst:'page',backFirstTab:'s',backSecond:'page',backSecondTab:'u'},'Android back must return through the actual previous workspace tabs rather than always jumping to design');
   assert.equal(audit.wallMounting3dAudit.length,16,'Rendered wall mounting must be checked on four walls at four face rotations');
   assert.ok(audit.wallMounting3dAudit.every(x=>x.withinRoom===true&&Math.abs(x.wallClearance-.002)<.0005&&Math.abs(x.alongOffset)<.0005&&Math.abs(x.minY-x.requestedY)<.0005),'Every rotated 3D cabinet must stay inside the room, sit 2 mm from its wall, and retain exact centimetre/height anchors: '+JSON.stringify(audit.wallMounting3dAudit));
   assert.equal(audit.wallGridAudit.tested,1804,'Every centimetre across all four room walls must be checked');
