@@ -5120,7 +5120,7 @@ th{background:#eee5d6!important;color:#292825!important}
  };
  const setNum=(obj,k,v)=>{obj[k]=Number(v);if(!Number.isFinite(obj[k]))obj[k]=0;};
  const oldShape=window.hwRoomWizardShape;
- window.hwRoomWizardShape=function(name){oldShape?.(name);const d=S.room?.draft;if(!d?.data)return;const u=d.data;if(u.sink){u.sinkW=u.sinkW||50;u.sinkD=u.sinkD||40}if(u.ap&&APD[u.ap]){const a=APD[u.ap];u.apw=u.apw||a[1];u.aph=u.aph||a[2];u.apc=u.apc||1;u.apy=u.apy??a[3]}sv();window.hwRoomWizardRender?.()};
+ window.hwRoomWizardShape=function(name){oldShape?.(name);const d=S.room?.draft;if(!d?.data)return;const u=d.data;if(u.sink){u.sinkW=u.sinkW||50;u.sinkD=u.sinkD||40}if(u.ap&&APD[u.ap]){const a=APD[u.ap];u.apw=u.apw||a[1];u.apd=u.apd||a[4];u.aph=u.aph||a[2];u.apc=u.apc||1;u.apy=u.apy??a[3]}sv();window.hwRoomWizardRender?.()};
  const oldOption=window.hwRoomWizardOption;
  window.hwRoomWizardOption=function(k,v){const d=S.room?.draft;if(!d?.data){oldOption?.(k,v);return}if(['sinkW','sinkD','apw','aph','apy','apd','apc'].includes(k))setNum(d.data,k,v);else if(k==='ap'){if(!v){['ap','apw','aph','apy','apd','apc'].forEach(x=>delete d.data[x])}else{const a=APD[v];if(!a)return;Object.assign(d.data,{ap:v,apc:1,apy:a[3],aph:a[2],apw:a[1],apd:a[4]})}}else oldOption?.(k,v);sv();window.hwRoomWizardRender?.()};
  const oldSave=window.rmSaveDraft;
