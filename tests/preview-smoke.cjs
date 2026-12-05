@@ -725,7 +725,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(!cancelAudit||cancelAudit.activeTouches!==0||!cancelAudit.controlsEnabled||cancelAudit.touchMode)
       throw new Error('Cancelled touch must release pointers and restore room controls: '+JSON.stringify(cancelAudit));
-    await page.locator('[data-room-control="home"]').click();
+    const homeControl=cameraScene.locator('[data-room-control="home"]');
+    if(!await homeControl.isVisible())await cameraScene.locator('[data-room-tools-toggle]').click();
+    await homeControl.click();
     if(await page.locator('#pv [data-room-scene]').count()!==1)throw new Error('Unified design workspace must retain one room scene');
     try{await page.waitForSelector('#pv [data-room-canvas] canvas',{timeout:15000})}catch(e){throw new Error('3D room canvas did not mount. Browser errors: '+JSON.stringify(errors)+'; module state: '+JSON.stringify(await page.evaluate(()=>({THREE:typeof THREE,scene:!!document.querySelector('#pv [data-room-canvas] canvas'),fallback:document.querySelector('#pv [data-room-svg-fallback]')?.hidden}))))}
     await page.waitForFunction(()=>{const fallback=document.querySelector('#pv [data-room-svg-fallback]');return !!fallback&&fallback.hidden},{timeout:5000});
