@@ -779,15 +779,33 @@ Object.assign(TPL,{
  'وحدة تلفزيون بأرفف جانبية':{w:220,h:180,d:35,doors:2,divs:2,shelves:5,acc:500},
  'كونسول بدرجين':{ty:'table',w:110,h:82,d:35,shelves:0,drawers:2,acc:180},
  'كاونتر عرض بأرفف':{w:140,h:110,d:55,doors:2,divs:1,shelves:3,acc:350},
- 'فاترينة عرض ببابين زجاج':{w:90,h:180,d:40,doors:2,dg:[1,1],shelves:4,acc:350}
+ 'فاترينة عرض ببابين زجاج':{w:90,h:180,d:40,doors:2,dg:[1,1],shelves:4,acc:350},
+ 'جزيرة مطبخ':{w:180,h:90,d:90,doors:4,divs:2,shelves:2,drawers:2,dh:20,acc:600},
+ 'وحدة ركنية دوارة':{w:100,h:72,d:100,doors:1,shelves:2,acc:400},
+ 'وحدة سلة سحب':{w:45,h:72,d:58,doors:1,shelves:0,acc:250},
+ 'وحدة توابل ضيقة':{w:20,h:72,d:58,doors:1,shelves:3,acc:180},
+ 'وحدة ميكروويف علوية':{w:60,h:70,d:35,doors:1,shelves:1,acc:200},
+ 'مكتب حرف L':{ty:'desk',w:180,h:75,d:70,drawers:3,doors:0,shelves:0,acc:450},
+ 'وحدة طابعة':{w:70,h:75,d:55,doors:1,shelves:2,drawers:1,dh:18,acc:220},
+ 'مكتبة ملفات مفتوحة':{w:90,h:180,d:35,doors:0,shelves:6,divs:2,acc:240},
+ 'دولاب مرايا 3 ضلف':{w:150,h:220,d:60,doors:3,divs:1,shelves:4,acc:480},
+ 'جزامة بمقعد':{w:100,h:48,d:38,doors:2,shelves:1,acc:260},
+ 'شيفونيرة 6 أدراج':{w:90,h:120,d:45,doors:0,shelves:0,drawers:6,dh:18,acc:360},
+ 'وحدة تلفزيون معلقة عريضة':{w:220,h:45,d:40,doors:3,shelves:1,drawers:2,dh:18,acc:420},
+ 'بوفيه 4 ضلف':{w:180,h:85,d:45,doors:4,divs:2,shelves:2,drawers:2,dh:16,acc:480},
+ 'ترابيزة جانبية بدرج':{ty:'table',w:55,h:55,d:45,drawers:1,dh:16,doors:0,shelves:0,acc:120},
+ 'مكتبة جدارية مقسمة':{w:200,h:220,d:32,doors:2,divs:3,shelves:7,acc:520},
+ 'كاونتر كاشير بأدراج':{w:160,h:105,d:65,doors:1,divs:1,shelves:1,drawers:3,dh:18,acc:480},
+ 'رف عرض متدرج':{w:120,h:180,d:40,doors:0,divs:3,shelves:5,acc:280},
+ 'ستاند عرض بقاعدة':{w:90,h:160,d:45,doors:0,divs:2,shelves:4,acc:240}
 });
 const CAT=[
- ['مطابخ',['وحدة أرضية ضلفتين','وحدة أرضية ضلفة','وحدة أرضية 3 ضلف','وحدة أرضية ضلفتين + درج','وحدة أرضية أدراج','وحدة أرضية درجين','وحدة حوض','وحدة بوتاجاز','وحدة علوية ضلفتين','وحدة علوية ضلفة','وحدة علوية 3 ضلف','وحدة علوية ضلف زجاج','وحدة علوية مفتوحة','وحدة فوق الثلاجة','دولاب مطبخ عالي','وحدة ركنية أرضية','وحدة ركنية علوية','وحدة غسالة أطباق','وحدة تخزين سحب','وحدة مطبخ طويلة مقسمة']],
- ['مكاتب',['مكتب موظف','مكتب مدير','مكتب بدرجين','مكتب بدون أدراج','مكتب بأرجل','مكتب أطفال','ترابيزة كمبيوتر','ترابيزة اجتماعات','دولاب ملفات','دولاب ملفات بضلف','دولاب ملفات 3 أدراج','مكتبة','مكتبة مفتوحة صغيرة','مكتبة بأدراج سفلية','مكتبة بضلف زجاج','وحدة جانبية (كريدنزا)','كونسول بدرجين']],
+ ['مطابخ',['وحدة أرضية ضلفتين','وحدة أرضية ضلفة','وحدة أرضية 3 ضلف','وحدة أرضية ضلفتين + درج','وحدة أرضية أدراج','وحدة أرضية درجين','وحدة حوض','وحدة بوتاجاز','وحدة علوية ضلفتين','وحدة علوية ضلفة','وحدة علوية 3 ضلف','وحدة علوية ضلف زجاج','وحدة علوية مفتوحة','وحدة فوق الثلاجة','دولاب مطبخ عالي','وحدة ركنية أرضية','وحدة ركنية علوية','وحدة غسالة أطباق','وحدة تخزين سحب','وحدة مطبخ طويلة مقسمة','جزيرة مطبخ','وحدة ركنية دوارة','وحدة سلة سحب','وحدة توابل ضيقة','وحدة ميكروويف علوية']],
+ ['مكاتب',['مكتب موظف','مكتب مدير','مكتب بدرجين','مكتب بدون أدراج','مكتب بأرجل','مكتب أطفال','ترابيزة كمبيوتر','ترابيزة اجتماعات','دولاب ملفات','دولاب ملفات بضلف','دولاب ملفات 3 أدراج','مكتبة','مكتبة مفتوحة صغيرة','مكتبة بأدراج سفلية','مكتبة بضلف زجاج','وحدة جانبية (كريدنزا)','كونسول بدرجين','مكتب حرف L','وحدة طابعة','مكتبة ملفات مفتوحة']],
  ['أسرّة',['سرير مفرد','سرير 120','سرير 140 (راسية عالية)','سرير مزدوج (راسية عالية)','سرير مزدوج (راسية وقاعدة قدم)','سرير مزدوج (راسية قصيرة)','سرير 180 (كينج)','سرير بأدراج','سرير أطفال']],
- ['دواليب وتسريحات',['دولاب ضلفة','دولاب ضلفتين','دولاب 3 ضلف','دولاب 4 ضلف','دولاب 5 ضلف','دولاب 6 ضلف','دولاب سحاب','دولاب سحاب 3 ضلف','دولاب بأدراج سفلية','دولاب مفتوح (بدون ضلف)','دولاب أطفال','دولاب داخلي مفتوح','دولاب ضلفتين مع أدراج','دولاب ركني','وحدة أحذية مائلة','شيفونيرة','كومودينو','كومودينو 3 أدراج','كومودينو ضلفة ودرج','تسريحة بدون مراية','تسريحة بمراية','تسريحة بمراية طويلة','وحدة تلفزيون','جزامة (أحذية)']],
- ['معيشة وسفرة',['وحدة تلفزيون بأدراج','وحدة تلفزيون مفتوحة','يونيت تلفزيون كبير','بوفيه','بوفيه بأدراج','نيش ضلف زجاج','نيش بأدراج سفلية','مكتبة جدارية مفتوحة','مكتبة بضلف سفلية','وحدة تلفزيون معلقة','وحدة تلفزيون بأرفف جانبية','كونسول مدخل','ترابيزة سفرة 4 كراسي','ترابيزة سفرة 6 كراسي','ترابيزة سفرة 8 كراسي','ترابيزة قهوة','ترابيزة جانبية']],
- ['محلات وعرض',['وحدة عرض 7 أرفف','وحدة عرض 6 أرفف + درج سفلي','ستاند عرض مفتوح','وحدة عرض زجاج (فاترينة)','كاونتر كاشير','كاونتر استقبال','كاونتر عرض بأرفف','فاترينة عرض ببابين زجاج','وحدة تخزين بضلف','ترابيزة عرض']],
+ ['دواليب وتسريحات',['دولاب ضلفة','دولاب ضلفتين','دولاب 3 ضلف','دولاب 4 ضلف','دولاب 5 ضلف','دولاب 6 ضلف','دولاب سحاب','دولاب سحاب 3 ضلف','دولاب بأدراج سفلية','دولاب مفتوح (بدون ضلف)','دولاب أطفال','دولاب داخلي مفتوح','دولاب ضلفتين مع أدراج','دولاب ركني','وحدة أحذية مائلة','شيفونيرة','كومودينو','كومودينو 3 أدراج','كومودينو ضلفة ودرج','تسريحة بدون مراية','تسريحة بمراية','تسريحة بمراية طويلة','وحدة تلفزيون','جزامة (أحذية)','دولاب مرايا 3 ضلف','جزامة بمقعد','شيفونيرة 6 أدراج']],
+ ['معيشة وسفرة',['وحدة تلفزيون بأدراج','وحدة تلفزيون مفتوحة','يونيت تلفزيون كبير','بوفيه','بوفيه بأدراج','نيش ضلف زجاج','نيش بأدراج سفلية','مكتبة جدارية مفتوحة','مكتبة بضلف سفلية','وحدة تلفزيون معلقة','وحدة تلفزيون بأرفف جانبية','كونسول مدخل','ترابيزة سفرة 4 كراسي','ترابيزة سفرة 6 كراسي','ترابيزة سفرة 8 كراسي','ترابيزة قهوة','ترابيزة جانبية','وحدة تلفزيون معلقة عريضة','بوفيه 4 ضلف','ترابيزة جانبية بدرج','مكتبة جدارية مقسمة']],
+ ['محلات وعرض',['وحدة عرض 7 أرفف','وحدة عرض 6 أرفف + درج سفلي','ستاند عرض مفتوح','وحدة عرض زجاج (فاترينة)','كاونتر كاشير','كاونتر استقبال','كاونتر عرض بأرفف','فاترينة عرض ببابين زجاج','وحدة تخزين بضلف','ترابيزة عرض','كاونتر كاشير بأدراج','رف عرض متدرج','ستاند عرض بقاعدة']],
  ['أبواب',['باب موسكي (هيكل)','باب موسكي (مصمت)','باب مجلد HPL 8 مم','باب مجلد MDF 8 مم']]];
 /* تنظيف المكتبة بعد اكتمال تعريف جميع القوالب في نهاية تعريفات TPL. */
 /* Empty projects stay empty; never silently recreate a unit after the user deletes all. */
@@ -3802,7 +3820,7 @@ function mount(root){
   const d=dragging;dragging=null;setDragFeedback(d.g,null);
   window.hwRoom3dDragDebug.lastFinish={cancelled,validMove:d.validMove,key:d.key,wall:dragWall,x:dragAlong,y:dragHeight};
   if(cancelled||!d.validMove)setPlacement(d.g,d.original,window.hwRoom3dState?.()||state);
-  else{const final=d.g.userData;window.hwRoom3dDragHistory.push({phase:'finish',key:d.key,wall:final.wall,x:final.x,y:final.y,valid:d.validMove,queuedMoves:window.hwRoom3dDragDebug.queuedMoves||0,frameUpdates:window.hwRoom3dDragDebug.frameUpdates||0,flushUpdates:window.hwRoom3dDragDebug.flushUpdates||0});window.hwRoom3dMove?.(d.key,final.wall,Math.round(final.x),Math.round(final.y),final.rotation)}
+  else{const final=d.g.userData;window.hwRoom3dDragHistory.push({phase:'finish',key:d.key,wall:final.wall,x:final.x,y:final.y,valid:d.validMove,queuedMoves:window.hwRoom3dDragDebug.queuedMoves||0,frameUpdates:window.hwRoom3dDragDebug.frameUpdates||0,flushUpdates:window.hwRoom3dDragDebug.flushUpdates||0});window.hwRoom3dMove?.(d.key,final.wall,Math.round(final.x*10)/10,Math.round(final.y*10)/10,final.rotation)}
  };
  const setOrbitFromPoint=(p)=>{touchOrbitLast={...p}};
  const beginPinch=()=>{
@@ -4907,8 +4925,8 @@ body .hw-room-wizard-actions .primary{border-color:#403d38;background:#292825;co
   }else if(step==='shapes'){
    body='<p class="hw-room-wizard-note">اختار شكل الوحدة المناسب من قسم '+esc(CAT[ci][0])+'.</p><div class="hw-wizard-shapes">'+CAT[ci][1].map(n=>'<button type="button" class="hw-wizard-shape hw-room-library-card" data-n="'+esc(n)+'" onclick="hwRoomWizardShape(this.dataset.n)">'+qprev(nu(n,TPL[n]))+'<span>'+esc(n)+'</span></button>').join('')+'</div>';
   }else{
-   const bm=matOptions('b',u.bm),km=matOptions('k',u.km);
-   body='<div class="hw-wizard-draft"><p class="hw-room-wizard-note">راجع المقاسات والخامات قبل اعتماد الوحدة. كل المقاسات بالسنتيمتر.</p><div class="hw-rflow-preview">'+qprev(u)+'</div><div class="hw-rflow-dims"><label>العرض (سم)<input type="number" min="1" step="0.1" value="'+(d.w||u.w||60)+'" oninput="S.room.draft.w=this.value"></label><label>الارتفاع (سم)<input type="number" min="1" step="0.1" value="'+(d.h||u.h||80)+'" oninput="S.room.draft.h=this.value"></label><label>العمق (سم)<input type="number" min="1" step="0.1" value="'+(d.depth||u.d||55)+'" oninput="S.room.draft.depth=this.value"></label></div><div class="hw-wizard-options"><label class="hw-wizard-option">خامة جسم الوحدة<select aria-label="خامة الجسم" onchange="hwRoomWizardOption(\'bm\',this.value)">'+bm+'</select></label><label class="hw-wizard-option">خامة الظهر<select onchange="hwRoomWizardOption(\'km\',this.value)">'+km+'</select></label><label class="hw-wizard-option">نوع المقابض<select onchange="hwRoomWizardOption(\'handle\',this.value)"><option value="normal" '+((u.handle||'normal')==='normal'?'selected':'')+'>عادي</option><option value="builtin" '+(u.handle==='builtin'?'selected':'')+'>مقبض مدمج</option><option value="none" '+(u.handle==='none'?'selected':'')+'>بدون مقابض</option></select></label><label class="hw-wizard-option">نظام الضلف<select onchange="hwRoomWizardOption(\'sd\',this.value)"><option value="0" '+(!+u.sd?'selected':'')+'>مفصلي</option><option value="1" '+(+u.sd?'selected':'')+'>سحاب</option></select></label></div></div>';
+   const bm=matOptions('b',u.bm),km=matOptions('k',u.km),fm='<option value="0" '+(!+u.fm?'selected':'')+'>نفس خامة الجسم</option>'+matOptions('b',u.fm);
+   body='<div class="hw-wizard-draft"><p class="hw-room-wizard-note">راجع المقاسات والخامات قبل اعتماد الوحدة. كل المقاسات بالسنتيمتر.</p><div class="hw-rflow-preview">'+qprev(u)+'</div><div class="hw-rflow-dims"><label>العرض (سم)<input type="number" min="1" step="0.1" value="'+(d.w||u.w||60)+'" oninput="S.room.draft.w=this.value"></label><label>الارتفاع (سم)<input type="number" min="1" step="0.1" value="'+(d.h||u.h||80)+'" oninput="S.room.draft.h=this.value"></label><label>العمق (سم)<input type="number" min="1" step="0.1" value="'+(d.depth||u.d||55)+'" oninput="S.room.draft.depth=this.value"></label></div><div class="hw-wizard-options"><label class="hw-wizard-option">خامة جسم الوحدة<select aria-label="خامة الجسم" onchange="hwRoomWizardOption(\'bm\',this.value)">'+bm+'</select></label><label class="hw-wizard-option">خامة الضلف ووشوش الأدراج<select aria-label="خامة الضلف" onchange="hwRoomWizardOption(\'fm\',this.value)">'+fm+'</select></label><label class="hw-wizard-option">خامة الظهر<select onchange="hwRoomWizardOption(\'km\',this.value)">'+km+'</select></label><label class="hw-wizard-option">نوع المقابض<select onchange="hwRoomWizardOption(\'handle\',this.value)"><option value="normal" '+((u.handle||'normal')==='normal'?'selected':'')+'>عادي</option><option value="builtin" '+(u.handle==='builtin'?'selected':'')+'>مقبض مدمج</option><option value="none" '+(u.handle==='none'?'selected':'')+'>بدون مقابض</option></select></label><label class="hw-wizard-option">نظام الضلف<select onchange="hwRoomWizardOption(\'sd\',this.value)"><option value="0" '+(!+u.sd?'selected':'')+'>مفصلي</option><option value="1" '+(+u.sd?'selected':'')+'>سحاب</option></select></label></div></div>';
   }
   const title=step==='category'?'اختيار القسم':step==='shapes'?'اختيار شكل الوحدة':'مقاسات وخامات الوحدة';
   modal.innerHTML='<div class="hw-room-wizard-card"><div class="hw-room-wizard-head"><b>'+title+'</b><button type="button" aria-label="إغلاق القائمة" title="إغلاق القائمة" onclick="hwRoomWizardClose()">×</button></div>'+body+'<div class="hw-room-wizard-actions">'+(step!=='category'?'<button type="button" onclick="hwRoomWizardBack()">رجوع</button>':'')+(step==='draft'?'<button type="button" class="primary hw-rm-add-main" onclick="rmSaveDraft()">تأكيد وإضافة الوحدة</button>':'')+'<button type="button" class="hw-room-wizard-close" onclick="hwRoomWizardClose()">إغلاق القائمة</button></div></div>';
@@ -4918,7 +4936,7 @@ body .hw-room-wizard-actions .primary{border-color:#403d38;background:#292825;co
  window.hwRoomWizardRender=render;
  window.hwRoomWizardCategory=function(i){S.cat=Math.max(0,Math.min(CAT.length-1,+i||0));S.room.wizardStep='shapes';S.room.uiStep='shapes';sv();render()};
  window.hwRoomWizardShape=function(name){if(!TPL[name])return;const u=nu(name,TPL[name]);S.room.draft={name,data:u,w:+u.w||80,h:+u.h||72,depth:+u.d||55};S.room.wizardStep='draft';S.room.uiStep='draft';sv();render()};
- window.hwRoomWizardOption=function(key,value){const d=S.room?.draft;if(!d?.data)return;if(key==='bm'||key==='km')d.data[key]=Number(value)||value;else if(key==='sd')d.data.sd=Number(value)||0;else if(key==='handle')d.data.handle=value;sv()};
+ window.hwRoomWizardOption=function(key,value){const d=S.room?.draft;if(!d?.data)return;if(key==='bm'||key==='km')d.data[key]=Number(value)||value;else if(key==='fm')d.data.fm=Number(value)||0;else if(key==='sd')d.data.sd=Number(value)||0;else if(key==='handle')d.data.handle=value;sv()};
  window.hwRoomWizardBack=function(){const R=S.room||{};if(R.wizardStep==='draft'){R.wizardStep='shapes';R.uiStep='shapes'}else{R.wizardStep='category';R.uiStep='category'}sv();render()};
  window.hwRoomWizardClose=function(){const R=S.room||{};R.wizardStep=null;R.uiStep='room';R.draft=null;document.querySelectorAll('body>.hw-room-wizard').forEach(el=>el.remove());sv();r()};
  const oldOpen=window.rmOpenLibrary;
@@ -4939,13 +4957,13 @@ body .hw-room-wizard-actions .primary{border-color:#403d38;background:#292825;co
  if(typeof oldPanel==='function')window.rmPanelHTML=function(){
   let html=oldPanel.apply(this,arguments);
   if(S.room?.uiStep==='edit'){
-   const u=S.u[S.sel]||{},bm=matOptions('b',u.bm),km=matOptions('k',u.km);
-   const extras='<div class="hw-wizard-options"><label class="hw-wizard-option">خامة جسم الوحدة<select onchange="hwRoomEditOption(\'bm\',this.value)">'+bm+'</select></label><label class="hw-wizard-option">خامة الظهر<select onchange="hwRoomEditOption(\'km\',this.value)">'+km+'</select></label><label class="hw-wizard-option">نوع المقابض<select onchange="hwRoomEditOption(\'handle\',this.value)"><option value="normal" '+((u.handle||'normal')==='normal'?'selected':'')+'>عادي</option><option value="modern" '+(u.handle==='modern'?'selected':'')+'>مودرن</option><option value="hidden" '+(u.handle==='hidden'?'selected':'')+'>مخفي</option></select></label><label class="hw-wizard-option">نظام الضلف<select onchange="hwRoomEditOption(\'sd\',this.value)"><option value="0" '+(!+u.sd?'selected':'')+'>مفصلي</option><option value="1" '+(+u.sd?'selected':'')+'>سحاب</option></select></label></div><button type="button" class="hw-room-custom-layout-btn hw-rflow-btn" onclick="hwRoomOpenCustomLayout()">تقسيم داخلي مخصص</button>';
+   const u=S.u[S.sel]||{},bm=matOptions('b',u.bm),km=matOptions('k',u.km),fm='<option value="0" '+(!+u.fm?'selected':'')+'>نفس خامة الجسم</option>'+matOptions('b',u.fm);
+   const extras='<div class="hw-wizard-options"><label class="hw-wizard-option">خامة جسم الوحدة<select onchange="hwRoomEditOption(\'bm\',this.value)">'+bm+'</select></label><label class="hw-wizard-option">خامة الضلف ووشوش الأدراج<select onchange="hwRoomEditOption(\'fm\',this.value)">'+fm+'</select></label><label class="hw-wizard-option">خامة الظهر<select onchange="hwRoomEditOption(\'km\',this.value)">'+km+'</select></label><label class="hw-wizard-option">نوع المقابض<select onchange="hwRoomEditOption(\'handle\',this.value)"><option value="normal" '+((u.handle||'normal')==='normal'?'selected':'')+'>عادي</option><option value="modern" '+(u.handle==='modern'?'selected':'')+'>مودرن</option><option value="hidden" '+(u.handle==='hidden'?'selected':'')+'>مخفي</option></select></label><label class="hw-wizard-option">نظام الضلف<select onchange="hwRoomEditOption(\'sd\',this.value)"><option value="0" '+(!+u.sd?'selected':'')+'>مفصلي</option><option value="1" '+(+u.sd?'selected':'')+'>سحاب</option></select></label></div><button type="button" class="hw-room-custom-layout-btn hw-rflow-btn" onclick="hwRoomOpenCustomLayout()">تقسيم داخلي مخصص</button>';
    html=html.replace(/<div class="hw-room-panel[^"]*">/,'$&'+extras);
   }
   return html;
  };
- window.hwRoomEditOption=function(key,value){const u=S.u[S.sel];if(!u)return;u[key]=key==='sd'?Number(value):(['bm','km'].includes(key)?(Number(value)||value):value);sv();};
+ window.hwRoomEditOption=function(key,value){const u=S.u[S.sel];if(!u)return;u[key]=key==='sd'?Number(value):(['bm','km'].includes(key)?(Number(value)||value):key==='fm'?(Number(value)||0):value);sv();};
  window.hwRoomOpenCustomLayout=function(){
   const panel=document.querySelector('#pv .hw-room-panel'),u=S.u[S.sel];if(!panel||!u)return;
   if(!panel.querySelector('#frc')){frS='';panel.insertAdjacentHTML('beforeend',frCard(u));}
