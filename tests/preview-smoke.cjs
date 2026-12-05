@@ -627,8 +627,15 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Handle selection did not propagate to 3D parts: '+JSON.stringify(handlePricingRegressionResult));
     const doorsBefore=await doorCount();
     /* Camera/door controls are intentionally collapsed behind the compact toolbar toggle. */
-    await page.locator('[data-room-tools-toggle]').click();
-    await page.locator('[data-room-control="toggle-doors"]').click();
+    const roomToolsToggle=page.locator('#pv [data-room-tools-toggle]');
+    const roomToolsState=()=>page.locator('#pv .hw-room-view-controls').evaluate(el=>({hidden:el.hidden,display:getComputedStyle(el).display,expanded:el.closest('[data-room-scene]')?.querySelector('[data-room-tools-toggle]')?.getAttribute('aria-expanded')}));
+    const toolsBefore=await roomToolsState();
+    await roomToolsToggle.click();
+    await page.waitForFunction(()=>{const el=document.querySelector('#pv .hw-room-view-controls');return !!el&&!el.hidden;});
+    const toolsAfter=await roomToolsState();
+    if(toolsAfter.hidden||toolsAfter.display==='none'||toolsAfter.expanded!=='true')
+      throw new Error('Room preview toolbar did not open after tapping its main toggle: '+JSON.stringify({toolsBefore,toolsAfter}));
+    await page.locator('#pv [data-room-control="toggle-doors"]').click();
     const doorsHidden=await doorCount();
     await page.evaluate(()=>rmOpenLibrary());await page.waitForTimeout(80);
     /* Close the still-open Shahin helper before interacting with the wizard; its panel legitimately overlays the page. */
