@@ -1620,7 +1620,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('.hw3d-real-stage').scrollIntoViewIfNeeded();
     await page.waitForFunction(()=>!!window.hwUnit3dProjectPart?.('door0'),{timeout:10000});
     const visibleFace=await page.evaluate(()=>window.hwUnit3dProjectPart?.('door0')||null);
-    if(!visibleFace||visibleFace.x<0||visibleFace.x>innerWidth||visibleFace.y<0||visibleFace.y>innerHeight)throw new Error('No projected clickable 3D mesh is available inside the mobile viewport: '+JSON.stringify(visibleFace));
+    const viewport=page.viewportSize();if(!visibleFace||visibleFace.x<0||visibleFace.x>viewport.width||visibleFace.y<0||visibleFace.y>viewport.height)throw new Error('No projected clickable 3D mesh is available inside the mobile viewport: '+JSON.stringify(visibleFace));
     await page.mouse.click(visibleFace.x,visibleFace.y);
     await page.waitForTimeout(100);
     if(!(await page.locator('.hw3d-real-stage .hw-part.selected').count())||!(await page.locator('.hw3d-edit-panel').count()))throw new Error('Mouse click did not select a visible 3D part and open its dimension editor: '+JSON.stringify({visibleFace,selected:await page.locator('.hw3d-real-stage .hw-part.selected').count()}));
@@ -1628,7 +1628,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('[data-hw-add="glass"]').evaluate(el=>el.click());
     await page.waitForFunction(()=>!!window.hwUnit3dProjectPart?.('door0'),{timeout:10000});
     const doorPoint=await page.evaluate(()=>window.hwUnit3dProjectPart?.('door0')||null);
-    if(!doorPoint||doorPoint.x<0||doorPoint.x>innerWidth||doorPoint.y<0||doorPoint.y>innerHeight)throw new Error('Door mesh has no projected clickable point inside the mobile viewport: '+JSON.stringify(doorPoint));
+    const viewport=page.viewportSize();if(!doorPoint||doorPoint.x<0||doorPoint.x>viewport.width||doorPoint.y<0||doorPoint.y>viewport.height)throw new Error('Door mesh has no projected clickable point inside the mobile viewport: '+JSON.stringify(doorPoint));
     await page.mouse.click(doorPoint.x,doorPoint.y);
     await page.waitForTimeout(100);
     const glassState=await page.evaluate(()=>({kind:window.hwGetDesignModel(U()).parts.find(p=>p.id==='door0')?.kind,glass:!!U().dg?.[0]}));
