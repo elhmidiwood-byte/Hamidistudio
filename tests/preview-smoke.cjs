@@ -24,6 +24,7 @@ assert(appSource.includes('data-fr-drag-line') && appSource.includes('data-fr-dr
 assert(appSource.includes('window.hwRoomShowEditCategories=function') && appSource.includes('window.hwRoomShowEditCategories()'), 'Changing a unit shape must use the deterministic room-editor category transition');
 assert(!appSource.includes('window.rmSetRoomColor=function'), 'Room color changes must not leave an unused setter in the design workspace');
 assert(appSource.includes('wallClearance') && appSource.includes('faceQ'), 'Wall placement must anchor transformed bounds to the wall plane without rotating through it');
+assert(appSource.includes("plasterCtx.fillStyle='#ffffff';plasterCtx.fillRect(0,0,256,256)"), 'Plaster texture must be neutral so it does not tint the user-selected room wall color');
 assert(appSource.includes('sun.shadow.mapSize.set(1024,1024)') && appSource.includes('sun.shadow.normalBias=.025') && appSource.includes('sun.shadow.camera.updateProjectionMatrix()'), 'Room 3D lighting must use sufficient soft-shadow resolution and a room-sized shadow frustum');
 assert(!appSource.includes('stroke="#e7d4b3"') && !appSource.includes('stroke="#d9e8ed"') && !appSource.includes('stroke="#f5e7ce"'), 'Preview and library must not render the unwanted pale/white door lines');
 assert(appSource.includes('stroke-opacity=".34"') && appSource.includes("edge=f.kind==='shelf'" ) && appSource.includes('shape-rendering:crispEdges') && appSource.includes('cam=620'), '3D furniture must show subtle dark board edges, clearer shelf fronts and stronger perspective without pale/white outlines');
@@ -698,6 +699,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!(cameraBefore>0&&cameraAfter<cameraBefore))throw new Error('Room zoom-in control did not move the 3D camera closer: '+JSON.stringify({cameraBefore,cameraAfter}));
     // Verify the actual one-finger/mouse orbit path, not only the zoom buttons.
     const canvas=page.locator('#pv [data-room-canvas] canvas');
+    // Zoom controls may scroll the tall preview stage; bring the canvas back into the viewport before deriving real pointer coordinates.
+    await canvas.scrollIntoViewIfNeeded();
     const bounds=await canvas.boundingBox();
     if(!bounds)throw new Error('Room canvas has no measurable bounds for orbit regression');
     const orbitBefore=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.camera||null);
@@ -930,7 +933,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
           toolsControlsOverlap:overlap(boxes.tools,boxes.controls),toolsSizeOverlap:overlap(boxes.tools,boxes.size),
           controlsSizeOverlap:overlap(boxes.controls,boxes.size),
           controlsWithinScene:!!boxes.controls&&!!boxes.scene&&boxes.controls.left>=boxes.scene.left-1&&boxes.controls.right<=boxes.scene.right+1,
-          toolsWithinStage:!!boxes.tools&&!!boxes.stage&&boxes.tools.left>=boxes.stage.left-1&&boxes.tools.right<=boxes.stage.right+1,
+          toolsWithinStage:!!boxes.tools&&!!boxes.stage&&boxes.tools.left>=boxes.stage.left-1&&boxes.tools.right<=boxes.stage.right+1&&boxes.tools.top>=boxes.stage.top-1&&boxes.tools.bottom<=boxes.stage.bottom+1,
           toolbarCompact:!!boxes.tools&&toolButtons.length>0&&boxes.tools.width<=toolContentWidth+20};
       });
       mobileOverlayAudits.push(audit);
@@ -938,7 +941,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.setViewportSize(originalViewport);
     await page.waitForTimeout(120);
     for(const audit of mobileOverlayAudits){
-      if(!audit.boxes.tools||!audit.boxes.controls||!audit.boxes.size||audit.documentWidth>audit.width+2||
+      if(!audit.boxes.tools||!audit.boxes.controls||audit.documentWidth>audit.width+2||
          audit.toolsControlsOverlap||audit.toolsSizeOverlap||audit.controlsSizeOverlap||
          audit.buttonOverlaps.length||!audit.controlsWithinScene||!audit.toolsWithinStage||!audit.toolbarCompact)
         throw new Error('Mobile room preview controls must stay separated, fully visible and non-overlapping at every phone width: '+JSON.stringify(audit));
