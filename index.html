@@ -3126,7 +3126,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
  const repaint=()=>{sv();r()};
  let interiorMode=false,partitionCount=1,doorsBeforeInterior=true;
  const selectedUnit=()=>U();
- window.hwGetCurrentUnit3dData=()=>{const u=selectedUnit();if(!u)return null;const model=designModel(u);return {version:1,dimensions:model.dimensions,parts:model.parts,finishColors:mat(),sink:u.sink===true,sinkW:+u.sinkW||50,sinkD:+u.sinkD||40,appliance:u.ap||null,applianceWidth:+u.apw||0,applianceHeight:+u.aph||0,applianceDepth:+u.apd||0,selected: selectedOwner===u?selected:null,interior:interiorMode,showDoors:!!showDoors,angle,handle:u.handle||'normal'}};
+ window.hwGetCurrentUnit3dData=()=>{const u=selectedUnit();if(!u)return null;const model=designModel(u);return {version:1,dimensions:model.dimensions,parts:model.parts,finishColors:mat(),sink:u.sink===true,sinkW:+u.sinkW||50,sinkD:+u.sinkD||40,appliance:u.ap||null,applianceWidth:+u.apw||0,applianceHeight:+u.aph||0,applianceDepth:+u.apd||0,selected: selectedOwner===u?selected:null,interior:interiorMode,showDoors:!!showDoors,angle,zoom,handle:u.handle||'normal'}};
 
  const interiorSvg=u=>{
   const model=designModel(u),g=model.geometry,W=g.W,H=g.H,adds=Array.isArray(u.hw3dAdds)?u.hw3dAdds:[];
@@ -3348,7 +3348,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   const hemi=new THREE.HemisphereLight(0xffffff,0x79694f,2.1);scene.add(hemi);
   const key=new THREE.DirectionalLight(0xfff2db,3.1);key.position.set(maxSize*2,maxSize*3,-maxSize*2.3);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.near=.1;key.shadow.camera.far=maxSize*9;key.shadow.bias=-.00015;scene.add(key);
   const fill=new THREE.DirectionalLight(0xffffff,1.15);fill.position.set(-maxSize*2,maxSize*1.4,maxSize*2);scene.add(fill);
-  const camera=new THREE.PerspectiveCamera(38,width/height,.01,100);const target=new THREE.Vector3(0,H*.48,D*.5),azimuth=(65.5+(Number(data.angle)||-28))*Math.PI/180;camera.position.set(Math.sin(azimuth)*maxSize*2.72,maxSize*1.12,-Math.cos(azimuth)*maxSize*2.72);camera.lookAt(target);
+  const camera=new THREE.PerspectiveCamera(38,width/height,.01,100);const target=new THREE.Vector3(0,H*.48,D*.5),angleValue=Number(data.angle),zoomValue=Number(data.zoom),azimuth=(65.5+(Number.isFinite(angleValue)?angleValue:-28))*Math.PI/180,distance=maxSize*2.72/(Number.isFinite(zoomValue)?Math.max(.55,Math.min(1.8,zoomValue)):1);camera.position.set(Math.sin(azimuth)*distance,distance*(1.12/2.72),-Math.cos(azimuth)*distance);camera.lookAt(target);
   const controls=new OrbitControls(camera,renderer.domElement);controls.target.copy(target);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=maxSize*.75;controls.maxDistance=maxSize*5;controls.maxPolarAngle=Math.PI*.49;controls.update();
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let down=null;
   renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
