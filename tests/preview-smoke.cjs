@@ -932,7 +932,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
           toolsControlsOverlap:overlap(boxes.tools,boxes.controls),toolsSizeOverlap:overlap(boxes.tools,boxes.size),
           controlsSizeOverlap:overlap(boxes.controls,boxes.size),
           controlsWithinScene:!!boxes.controls&&!!boxes.scene&&boxes.controls.left>=boxes.scene.left-1&&boxes.controls.right<=boxes.scene.right+1,
-          toolsWithinStage:!!boxes.tools&&!!boxes.stage&&boxes.tools.left>=boxes.stage.left-1&&boxes.tools.right<=boxes.stage.right+1,
+          toolsWithinStage:!!boxes.tools&&!!boxes.stage&&boxes.tools.left>=boxes.stage.left-1&&boxes.tools.right<=boxes.stage.right+1&&boxes.tools.top>=boxes.stage.top-1&&boxes.tools.bottom<=boxes.stage.bottom+1,
           toolbarCompact:!!boxes.tools&&toolButtons.length>0&&boxes.tools.width<=toolContentWidth+20};
       });
       mobileOverlayAudits.push(audit);
