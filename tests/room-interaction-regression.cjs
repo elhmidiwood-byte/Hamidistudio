@@ -139,6 +139,44 @@ const assert = require('node:assert/strict');
     S.room.openings=[{type:'door',wall:'back',width:90,height:210,along:24,sill:0},{type:'window',wall:'front',width:120,height:110,along:60,sill:90}];
     rmInit();window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,300));
     const roomWallOpeningAudit=window.hwRoom3dWallAudit?.()||[];
+    // Dedicated unit interior: real 3D canvas, aligned compartment elevation, nested partitions and selectable sub-bays.
+    S.room.view=false;S.u=[nu('دولاب التقسيمة الداخلية',TPL['دولاب ضلفتين'])];S.sel=0;r();
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const true3dCanvas=!!document.querySelector('#pv [data-unit-canvas]');
+    const beforeDoorPressed=document.querySelector('#pv [data-hw-door-toggle]')?.getAttribute('aria-pressed')||'false';
+    document.querySelector('#pv [data-hw-interior-toggle]')?.click();
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const interiorModeAudit={isometric:!!document.querySelector('#pv .hw3d-interior-iso svg'),elevation:!!document.querySelector('#pv .hw3d-interior-svg')};
+    const interiorCells=[...document.querySelectorAll('#pv .hw3d-interior-svg [data-hw-zone]')];
+    const interiorCellCoordinates=interiorCells.map(el=>({x:+el.getAttribute('x'),y:+el.getAttribute('y'),w:+el.getAttribute('width'),h:+el.getAttribute('height')}));
+    const interiorCoordinatesAudit=interiorCellCoordinates.length>0&&interiorCellCoordinates.every(c=>Number.isFinite(c.x)&&c.x>=0&&c.x+c.w<=S.u[0].w+0.01&&c.y>=0&&c.y+c.h<=S.u[0].h+0.01);
+    const selectedInteriorZone=interiorCells[0]?.getAttribute('data-hw-zone')||null;
+    interiorCells[0]?.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));
+    const compartmentClickAudit=!!selectedInteriorZone&&window.hwGetSelectedDesignZone?.()===selectedInteriorZone;
+    document.querySelector('#pv [data-hw-interior-toggle]')?.click();
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const afterDoorPressed=document.querySelector('#pv [data-hw-door-toggle]')?.getAttribute('aria-pressed')||'false';
+    const exteriorDoorRestoreAudit=beforeDoorPressed===afterDoorPressed;
+    document.querySelector('#pv [data-hw-add-toggle]')?.click();
+    const toolRects=[...document.querySelectorAll('#pv .hw3d-add-tray [data-hw-add]')].map(el=>el.getBoundingClientRect());
+    const addToolSizingAudit=toolRects.length>=8&&Math.max(...toolRects.map(x=>x.width))-Math.min(...toolRects.map(x=>x.width))<1&&Math.min(...toolRects.map(x=>x.height))>=72;
+    const partitionUnit=S.u[0];partitionUnit.hw3dAdds=[
+      {id:'9001',zone:'zone-0-0',type:'divider',offsetIndex:0,dividerCount:1},
+      {id:'9002',zone:'zone-0-0-sub-0',type:'shelf',heightFromBottom:40},
+      {id:'9003',zone:'zone-0-0-sub-0-row-0',type:'divider',offsetIndex:0,dividerCount:1},
+      {id:'9004',zone:'zone-0-0-sub-0-row-0-sub-0',type:'shelf',heightFromBottom:22},
+      {id:'9005',zone:'zone-0-0-sub-0-row-0-sub-0-row-0',type:'door2'}
+    ];
+    const partitionModel=window.hwGetDesignModel(partitionUnit),partitionBoards=partitionModel.geometry.boards.map(x=>x.id),partitionZones=partitionModel.zones;
+    const doorTarget=partitionZones.find(x=>x.id==='zone-0-0-sub-0-row-0-sub-0-row-0');
+    const doorA=partitionModel.parts.find(x=>x.id==='hwadd-9005-a'),doorB=partitionModel.parts.find(x=>x.id==='hwadd-9005-b');
+    const nestedPartitionAudit={
+      divider:partitionBoards.includes('hwadd-9001'),shelf:partitionBoards.includes('hwadd-9002'),
+      grandchildDivider:partitionBoards.includes('hwadd-9003'),grandchildShelf:partitionBoards.includes('hwadd-9004'),
+      doubleDoors:!!doorA&&!!doorB,childBay:!!doorTarget,
+      doorsFitSelectedBay:!!doorTarget&&!!doorA&&!!doorB&&Math.abs(doorA.height-doorTarget.h)<0.01&&Math.abs(doorB.height-doorTarget.h)<0.01&&Math.abs(doorA.width+doorB.width-doorTarget.w)<1,
+      cutRows:gen(partitionUnit,0).filter(x=>x.hwPartId==='hwadd-9005-a'||x.hwPartId==='hwadd-9005-b').length
+    };
     // Verify the rendered 3D bounds are anchored to the exact wall centimetre after face-plane rotation.
     S.tab='u';S.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];S.sel=0;S.room={W:500,L:400,H:300,p:{'0:0':{wall:'back',x:100,z:50,rot:0}},openings:[],hwOpeningsInitialized:true,view:true};rmSel='0:0';rmInit();r();await new Promise(resolve=>setTimeout(resolve,250));window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,900));
     const wallMounting3dAudit=[];
@@ -168,10 +206,17 @@ const assert = require('node:assert/strict');
     const androidBackOverlayAudit={wizardOpened:!!wizardBeforeBack,overlayBackResult,wizardClosedByBack,pageBackAfterOverlay,pageAfterOverlayBack};
     const blackHeader=getComputedStyle(document.querySelector('header')).backgroundColor;
     const blackNav=getComputedStyle(document.querySelector('nav')).backgroundColor;
-    return {androidBackHistoryAudit,androidBackOverlayAudit,premiumKitchenCatalogAudit,premiumKitchenGeometryAudit,roomWallOpeningAudit,wallMounting3dAudit,wallGridAudit,rotationBoundsAudit,rotationMoveAudit,rotationTopMoveAudit,rotationExpected:{x:rotMax,z:rotTop},windowCollisionAudit,doorCollisionAudit,unitCollisionAudit,missing,allCount:allNames.length,addedShapes:['جزيرة مطبخ','مكتب حرف L','دولاب مرايا 3 ضلف','وحدة تلفزيون معلقة عريضة','كاونتر كاشير بأدراج'].every(n=>!!TPL[n]&&allNames.includes(n)),draftDoorMaterial,bodyMaterial:body.id,doorMaterial:door.id,cutMaterial,placement,editHasDoorMaterial,resetToSameBody,sinkCatalogPreview,sinkDraft,sinkCutLogic,sinkVisual,applianceDraft,oversizedWarnings,oversizedDepthWarnings,invalidApplianceTemplates,duplicateCatalogNames,requiredApplianceTypes,availableApplianceTypes,oversizedAddBlocked,oversizedSinkAddBlocked,applianceMesh,applianceVisual,applianceDoorParts,pdfButtonAvailable,pdfHasRoomPlan,pdfHasUnitViews,pdfExportAvailable,compactPdf,roomToolbar,windowCollisionBlocked,finishHiddenFromDesign,finishInSettings,roomVisualAudit,blackHeader,blackNav};
+    return {true3dCanvas,interiorModeAudit,interiorCoordinatesAudit,compartmentClickAudit,exteriorDoorRestoreAudit,addToolSizingAudit,nestedPartitionAudit,androidBackHistoryAudit,androidBackOverlayAudit,premiumKitchenCatalogAudit,premiumKitchenGeometryAudit,roomWallOpeningAudit,wallMounting3dAudit,wallGridAudit,rotationBoundsAudit,rotationMoveAudit,rotationTopMoveAudit,rotationExpected:{x:rotMax,z:rotTop},windowCollisionAudit,doorCollisionAudit,unitCollisionAudit,missing,allCount:allNames.length,addedShapes:['جزيرة مطبخ','مكتب حرف L','دولاب مرايا 3 ضلف','وحدة تلفزيون معلقة عريضة','كاونتر كاشير بأدراج'].every(n=>!!TPL[n]&&allNames.includes(n)),draftDoorMaterial,bodyMaterial:body.id,doorMaterial:door.id,cutMaterial,placement,editHasDoorMaterial,resetToSameBody,sinkCatalogPreview,sinkDraft,sinkCutLogic,sinkVisual,applianceDraft,oversizedWarnings,oversizedDepthWarnings,invalidApplianceTemplates,duplicateCatalogNames,requiredApplianceTypes,availableApplianceTypes,oversizedAddBlocked,oversizedSinkAddBlocked,applianceMesh,applianceVisual,applianceDoorParts,pdfButtonAvailable,pdfHasRoomPlan,pdfHasUnitViews,pdfExportAvailable,compactPdf,roomToolbar,windowCollisionBlocked,finishHiddenFromDesign,finishInSettings,roomVisualAudit,blackHeader,blackNav};
   });
   assert.deepEqual(audit.androidBackHistoryAudit,{backFirst:'page',backFirstTab:'s',backSecond:'page',backSecondTab:'u'},'Android back must return through the actual previous workspace tabs rather than always jumping to design');
   assert.deepEqual(audit.androidBackOverlayAudit,{wizardOpened:true,overlayBackResult:'overlay',wizardClosedByBack:true,pageBackAfterOverlay:'page',pageAfterOverlayBack:'s'},'Android back must close the real room shape wizard first, then return to the previous page without exiting the app');
+  assert.equal(audit.true3dCanvas,true,'Unit preview must mount its real 3D canvas');
+  assert.deepEqual(audit.interiorModeAudit,{isometric:true,elevation:true},'The interior view must show a 3D cutaway and a separate dimensioned front elevation');
+  assert.equal(audit.interiorCoordinatesAudit,true,'Interior compartment cells must align with the front elevation and remain inside the cabinet bounds');
+  assert.equal(audit.compartmentClickAudit,true,'Tapping an interior compartment must select that exact zone for additions');
+  assert.equal(audit.exteriorDoorRestoreAudit,true,'Leaving interior mode must restore the previous exterior door visibility');
+  assert.equal(audit.addToolSizingAudit,true,'All dropdown addition tools must have consistent widths and accessible heights');
+  assert.deepEqual(audit.nestedPartitionAudit,{divider:true,shelf:true,grandchildDivider:true,grandchildShelf:true,doubleDoors:true,childBay:true,doorsFitSelectedBay:true,cutRows:2},'Nested partitions must continue through grandchild bays; paired doors and cut rows must match the final bay dimensions');
   assert.equal(audit.wallMounting3dAudit.length,16,'Rendered wall mounting must be checked on four walls at four face rotations');
   assert.ok(audit.wallMounting3dAudit.every(x=>x.withinRoom===true&&Math.abs(x.wallClearance-.002)<.0005&&Math.abs(x.alongOffset)<.0005&&Math.abs(x.minY-x.requestedY)<.0005),'Every rotated 3D cabinet must stay inside the room, sit 2 mm from its wall, and retain exact centimetre/height anchors: '+JSON.stringify(audit.wallMounting3dAudit));
   assert.equal(audit.wallGridAudit.tested,1804,'Every centimetre across all four room walls must be checked');
