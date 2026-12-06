@@ -3184,7 +3184,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   if(!face&&stage){
    face=document.elementsFromPoint(ev.clientX,ev.clientY).map(el=>el.closest?.('.hw3d-real-stage .hw-part[data-hw-part]')).find(Boolean)||null;
   }
-  if(!stage||ev.target.closest?.('button,input,select,textarea,[contenteditable="true"]'))return;
+  if(!stage||ev.target.closest?.('[data-unit-canvas],button,input,select,textarea,[contenteditable="true"]'))return;
   ev.preventDefault();ev.stopImmediatePropagation();
   if(!face){
    selected=null;selectedOwner=null;selectedZone=null;
