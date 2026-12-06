@@ -1617,8 +1617,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>{const name='وحدة أرضية ضلفتين';S.u[S.sel]=nu(name,{...TPL[name]});S.cat=0;S.tab='u';sv();r()});
 
     await page.locator('[data-hw-home]').evaluate(el=>el.click());
-    await page.waitForFunction(()=>!!window.hwUnit3dProjectPart?.('left'),{timeout:10000});
-    const visibleFace=await page.evaluate(()=>window.hwUnit3dProjectPart?.('left')||null);
+    await page.waitForFunction(()=>!!window.hwUnit3dProjectPart?.('door0'),{timeout:10000});
+    const visibleFace=await page.evaluate(()=>window.hwUnit3dProjectPart?.('door0')||null);
     if(!visibleFace||visibleFace.x<0||visibleFace.x>innerWidth||visibleFace.y<0||visibleFace.y>innerHeight)throw new Error('No projected clickable 3D mesh is available inside the mobile viewport: '+JSON.stringify(visibleFace));
     await page.mouse.click(visibleFace.x,visibleFace.y);
     await page.waitForTimeout(100);
