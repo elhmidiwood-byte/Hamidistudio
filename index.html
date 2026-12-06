@@ -4927,7 +4927,7 @@ function mount(host){
   camera.position.set(target.x+Math.sin(theta)*dist*.92,target.y+dist*.58,target.z+Math.cos(theta)*dist*1.05);camera.lookAt(target);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.domElement.setAttribute('aria-label','مجسم ثلاثي الأبعاد حقيقي للوحدة');host.appendChild(renderer.domElement);
   scene.add(new THREE.HemisphereLight(0xffffff,0xa99a83,2.05));const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(-3,5,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);const fill=new THREE.DirectionalLight(0xffffff,.85);fill.position.set(4,2,-3);scene.add(fill);
-  const colors=state.finish?.colors||['#b18a5e','#735034','#d2b58a'],frontColor=colors[0]||'#b18a5e',sideColor=colors[1]||'#735034',topColor=colors[2]||'#d2b58a';
+  const colors=state.finish?.colors||['#b18a5e','#735034','#d2b58a'],frontColor=colors[0]||'#b18a5e',sideColor=colors[1]||'#735034',topColor=colors[2]||'#d2b58a',woodTexture=state.finish?.texture?new THREE.TextureLoader().load('data:image/jpeg;base64,'+state.finish.texture):null;
   const meshes=[],pickables=[],selected=state.selected;
   const mat=(color,rough=.76,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(w*2.5,d*2.5),mat('#d8d0c3',.94));floor.rotation.x=-Math.PI/2;floor.position.set(w/2,-.018,d/2);floor.receiveShadow=true;scene.add(floor);
@@ -4935,6 +4935,7 @@ function mount(host){
   boardList.forEach(p=>{
    const bw=Math.max(.004,p.width/100),bh=Math.max(.004,p.height/100),bd=Math.max(.004,p.depth/100),kind=p.kind||'panel',isSelected=p.id===selected;
    const front=mat(kind==='appliance'?'#aeb8be':kind==='glass'?'#b8d7e2':kind==='drawer'?'#b18a5e':frontColor,kind==='appliance'?.38:.76,kind==='appliance'?.18:0);
+   if(woodTexture&&kind!=='appliance'&&kind!=='glass'){const map=woodTexture.clone();map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.025,p.width/80),Math.max(.025,p.height/80));map.needsUpdate=true;front.map=map;front.color.set('#ffffff');front.needsUpdate=true}
    const side=mat(kind==='appliance'?'#69747a':sideColor,.82),top=mat(topColor,.84),back=mat(sideColor,.86);
    const materials=[side,side,top,back,front,back],mesh=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd),materials);
    mesh.position.set((p.x+p.width/2)/100,(p.y+p.height/2)/100,(p.z+p.depth/2)/100);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.partId=p.id;mesh.userData.partLabel=p.label;scene.add(mesh);meshes.push(mesh);pickables.push(mesh);
