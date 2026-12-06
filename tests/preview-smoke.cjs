@@ -257,6 +257,23 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const startupBrandAudit=await page.evaluate(()=>{const splash=document.querySelector('#hw-startup-splash'),splashLogo=splash?.querySelector('img'),headerLogo=document.querySelector('#hl'),style=splash?getComputedStyle(splash):null;return {splashExists:!!splash,splashIconCurrent:!!splashLogo&&splashLogo.getAttribute('src')==='./pwa-icon.svg?v=23',logoLoaded:!!splashLogo&&splashLogo.complete&&splashLogo.naturalWidth>0,oldIconRemoved:!splashLogo?.getAttribute('src')?.endsWith('/icon.svg')&&splashLogo?.getAttribute('src')!=='./icon.svg',background:style?.backgroundImage||'',title:splash?.querySelector('strong')?.textContent||'',tagline:splash?.querySelector('span')?.textContent||'',appReady:document.body.classList.contains('hw-app-ready'),splashHidden:splash?.classList.contains('hw-startup-hidden')||false,documentTitle:document.title}});
     if(!startupBrandAudit.splashExists||!startupBrandAudit.splashIconCurrent||!startupBrandAudit.logoLoaded||!startupBrandAudit.oldIconRemoved||!startupBrandAudit.background.startsWith('radial-gradient')||startupBrandAudit.title!=='الحميدي وود'||startupBrandAudit.tagline!=='اختيارك المظبوط'||!startupBrandAudit.appReady||!startupBrandAudit.splashHidden||startupBrandAudit.documentTitle!=='Hammidi Studio')throw new Error('Startup brand consistency/readiness/visual treatment failed: '+JSON.stringify(startupBrandAudit));
     console.log('STARTUP_BRAND_AUDIT '+JSON.stringify(startupBrandAudit));
+
+    const mobileBackAudit=await page.evaluate(()=>{
+      const oldTab=S.tab,oldRoom=JSON.stringify(S.room||null);
+      try{
+        const dialog=document.createElement('div');dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');
+        Object.assign(dialog.style,{position:'fixed',inset:'20px',zIndex:'99999',background:'#fff'});
+        dialog.addEventListener('keydown',e=>{if(e.key==='Escape')dialog.remove()});document.body.appendChild(dialog);
+        const dialogResult=window.__hwHandleBack(),dialogClosed=!dialog.isConnected;
+        S.tab='s';sv();r();const settingsResult=window.__hwHandleBack(),returnedToDesign=S.tab==='u';
+        const exitResult=window.__hwHandleBack();
+        return {dialogResult,dialogClosed,settingsResult,returnedToDesign,exitResult};
+      }finally{S.tab=oldTab;sv();r();}
+    });
+    if(mobileBackAudit.dialogResult!=='overlay'||!mobileBackAudit.dialogClosed||mobileBackAudit.settingsResult!=='page'||!mobileBackAudit.returnedToDesign||mobileBackAudit.exitResult!=='exit')
+      throw new Error('Android back navigation order is incorrect: '+JSON.stringify(mobileBackAudit));
+    console.log('ANDROID_BACK_NAVIGATION_AUDIT '+JSON.stringify(mobileBackAudit));
+
     const legacyUnitPreservationAudit=await page.evaluate(()=>{
       const savedUnits=S.u,savedSelection=S.sel;
       try{
@@ -531,11 +548,16 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!(myUnitsLibraryAudit.saved&&myUnitsLibraryAudit.visible&&myUnitsLibraryAudit.copiedDimensions&&myUnitsLibraryAudit.storedUnaffected&&myUnitsLibraryAudit.deleted))
       throw new Error('My Units save/reuse/isolation/delete regression failed: '+JSON.stringify(myUnitsLibraryAudit));
     await page.waitForSelector('#pv [data-room-scene]',{state:'visible',timeout:15000});
+    const roomTools=page.locator('#pv [data-room-tools-toggle]');
+    if(await roomTools.count()!==1)throw new Error('Room preview must have one primary tools toggle');
+    await roomTools.click();if(await page.locator('#pv .hw-room-view-controls').isHidden())throw new Error('Room view controls did not open from the primary toolbar button');
+    await roomTools.click();if(!(await page.locator('#pv .hw-room-view-controls').isHidden()))throw new Error('Room view controls did not collapse from the primary toolbar button');
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
-    if(!(await page.locator('#hw-global-finish').count())) throw new Error('Global finish picker missing from design page');
-    await page.evaluate(()=>{S.cat=CAT.length-1;sv();r()});await page.waitForTimeout(100);
-    if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker missing from free-design page');
-    const trigger=page.locator('.hw-f-trigger');
+    if(await page.locator('#pv #hw-global-finish').count()) throw new Error('Finish picker must not appear in the design workspace');
+    await page.evaluate(()=>{S.tab='s';sv();r()});
+    await page.waitForSelector('#m #hw-global-finish',{timeout:10000});
+    if(!(await page.locator('#m #hw-global-finish').count()))throw new Error('Finish picker must be available inside Settings');
+    const trigger=page.locator('#m .hw-f-trigger');
     if(await page.locator('.hw-f-tray .hw-f-btn:visible').count()) throw new Error('Finish swatches should be hidden until opening picker');
     await trigger.evaluate(el=>el.click());
     if(!(await page.locator('.hw-f-tray .hw-f-btn').count())) throw new Error('Finish picker did not open');
@@ -548,17 +570,20 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     }
     const swatchVisible=await page.locator('[data-hw-finish="5085"] .hw-f-chip').evaluate(el=>{const bg=getComputedStyle(el).backgroundImage;return !!bg&&bg!=='none'});
     if(!swatchVisible) throw new Error('Catalog wood finish swatch has no visible texture');
+    // The room renderer is intentionally mounted only in the design workspace.
+    // Finish selection happens in Settings, so return to Design before auditing its live 3D materials.
+    await page.evaluate(()=>{S.tab='u';S.cat=0;sv();r()});
+    await page.waitForSelector('#pv [data-room-scene]',{state:'visible',timeout:15000});
     await page.waitForFunction(()=>{
       const audit=window.hwRoom3dTextureAudit?.();
       return !!audit?.finishTextureAvailable&&audit.textureMapCount>0&&audit.loadedTextureCount>0;
-    },null,{timeout:10000}).catch(async()=>{
+    },null,{timeout:15000}).catch(async()=>{
       const audit=await page.evaluate(()=>window.hwRoom3dTextureAudit?.()||null);
-      throw new Error('3D room material texture was not applied or loaded: '+JSON.stringify(audit));
+      throw new Error('3D room material texture was not applied or loaded after returning to Design: '+JSON.stringify(audit));
     });
-    await page.evaluate(()=>{S.cat=0;sv();r()});await page.waitForTimeout(80);
     if(await page.locator('#m .shg').count())throw new Error('Legacy unit editor must not render a duplicate catalog');
     await page.waitForTimeout(100);
-    if(!(await page.locator('#hw-global-finish').count()))throw new Error('Finish picker disappeared on a catalog design');
+    if(await page.locator('#hw-global-finish').count())throw new Error('Finish picker must remain in Settings only, not the design workspace');
     const roomMeshAudit=()=>page.evaluate(()=>window.hwRoom3dTextureAudit?.()||null);
     const doorCount=async()=>Number((await roomMeshAudit())?.doorMeshCount||0);
     const overlaysBefore=await roomMeshAudit();
@@ -601,7 +626,19 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!handlePricingRegressionResult.normalModel.includes('normal')||!handlePricingRegressionResult.builtinModel.includes('builtin')||handlePricingRegressionResult.selected!=='none')
       throw new Error('Handle selection did not propagate to 3D parts: '+JSON.stringify(handlePricingRegressionResult));
     const doorsBefore=await doorCount();
-    await page.locator('[data-room-control="toggle-doors"]').click();
+    /* Scope controls to the currently visible room scene: the workspace can retain hidden preview markup during rerenders. */
+    const roomScene=page.locator('#pv [data-room-scene]:visible').first();
+    await roomScene.waitFor({state:'visible'});
+    const roomToolsToggle=roomScene.locator('[data-room-tools-toggle]');
+    const roomControls=roomScene.locator('.hw-room-view-controls');
+    const roomToolsState=()=>roomControls.evaluate(el=>({hidden:el.hidden,display:getComputedStyle(el).display,expanded:el.closest('[data-room-scene]')?.querySelector('[data-room-tools-toggle]')?.getAttribute('aria-expanded')}));
+    const toolsBefore=await roomToolsState();
+    await roomToolsToggle.click();
+    await roomControls.waitFor({state:'visible'});
+    const toolsAfter=await roomToolsState();
+    if(toolsAfter.hidden||toolsAfter.display==='none'||toolsAfter.expanded!=='true')
+      throw new Error('Room preview toolbar did not open in the visible room scene: '+JSON.stringify({toolsBefore,toolsAfter,sceneCount:await page.locator('#pv [data-room-scene]').count()}));
+    await roomScene.locator('[data-room-control="toggle-doors"]').click();
     const doorsHidden=await doorCount();
     await page.evaluate(()=>rmOpenLibrary());await page.waitForTimeout(80);
     /* Close the still-open Shahin helper before interacting with the wizard; its panel legitimately overlays the page. */
@@ -625,25 +662,37 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>rmBackToRoom());await page.waitForTimeout(100);
     if(await page.locator('body>.hw-room-wizard').count()!==0) throw new Error('Room wizard remained mounted after returning to the room preview');
     if(await page.evaluate(()=>S.room?.wizardStep??null)!==null) throw new Error('Room wizard state was not cleared by rmBackToRoom');
-    await page.locator('[data-room-control="toggle-doors"]').click();
+    /* Returning from the library wizard remounts the room scene with its compact toolbar collapsed; reopen it before using the door control. */
+    const roomSceneAfterWizard=page.locator('#pv [data-room-scene]:visible').first();
+    await roomSceneAfterWizard.waitFor({state:'visible'});
+    await roomSceneAfterWizard.locator('[data-room-tools-toggle]').click();
+    await roomSceneAfterWizard.locator('.hw-room-view-controls').waitFor({state:'visible'});
+    await roomSceneAfterWizard.locator('[data-room-control="toggle-doors"]').click();
     const doorsAfter=await doorCount();
     if(doorsBefore===0||doorsHidden!==0||doorsAfter===0) throw new Error('Door visibility toggle failed: '+JSON.stringify({doorsBefore,doorsHidden,doorsAfter,thumbnailState}));
     if(await doorCount()===0)throw new Error('Door meshes did not return after enabling doors: '+JSON.stringify(await roomMeshAudit()));
 
+    /* Door visibility rerenders the room scene and collapses its toolbar; reopen it before testing camera controls. */
+    const cameraScene=page.locator('#pv [data-room-scene]:visible').first();
+    await cameraScene.waitFor({state:'visible'});
+    const cameraControls=cameraScene.locator('.hw-room-view-controls');
+    if(!(await cameraControls.isVisible())) await cameraScene.locator('[data-room-tools-toggle]').click();
+    await cameraControls.waitFor({state:'visible'});
     const zoomHitAudit=await page.evaluate(()=>{
-      const zoom=document.querySelector('[data-room-control="zoom-in"]'),tools=document.querySelector('#pv .hw-room-preview-tools'),back=tools?.querySelector('.hw-room-back-preview'),controls=document.querySelector('#pv .hw-room-view-controls'),scene=document.querySelector('#pv [data-room-scene]');
-      if(!zoom)return {error:'zoom control missing'};
-      const z=zoom.getBoundingClientRect(),tr=tools?.getBoundingClientRect(),br=back?.getBoundingClientRect(),hit=document.elementFromPoint(z.left+z.width/2,z.top+z.height/2);
+      const scene=[...document.querySelectorAll('#pv [data-room-scene]')].find(el=>el.getClientRects().length);
+      const zoom=scene?.querySelector('[data-room-control="zoom-in"]'),stage=scene?.parentElement?.querySelector('.hw-room-preview-tools'),back=stage?.querySelector('.hw-room-back-preview'),controls=scene?.querySelector('.hw-room-view-controls');
+      if(!zoom)return {error:'zoom control missing in visible room scene'};
+      const z=zoom.getBoundingClientRect(),tr=stage?.getBoundingClientRect(),br=back?.getBoundingClientRect(),hit=document.elementFromPoint(z.left+z.width/2,z.top+z.height/2);
       return {zoom:{left:z.left,right:z.right,top:z.top,bottom:z.bottom},toolbar:tr?{left:tr.left,right:tr.right,top:tr.top,bottom:tr.bottom,width:tr.width}:null,
         backButton:br?{left:br.left,right:br.right,top:br.top,bottom:br.bottom}:null,
         hit:hit?.outerHTML?.slice(0,180)||null,hitIsZoom:hit===zoom||zoom.contains(hit),
-        toolbarMargin:getComputedStyle(back||tools).marginInlineStart,toolbarWidth:getComputedStyle(tools).width,
+        toolbarMargin:getComputedStyle(back||stage).marginInlineStart,toolbarWidth:getComputedStyle(stage).width,
         controlsTop:getComputedStyle(controls).top,sceneRect:scene?.getBoundingClientRect().toJSON?.()||null};
     });
     console.log('ROOM_PREVIEW_OVERLAY_HIT_AUDIT '+JSON.stringify(zoomHitAudit));
     if(zoomHitAudit.error||!zoomHitAudit.hitIsZoom)throw new Error('Camera zoom control must receive taps instead of the preview toolbar: '+JSON.stringify(zoomHitAudit));
     const cameraBefore=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.distance||0);
-    await page.locator('[data-room-control="zoom-in"]').click();
+    await cameraScene.locator('[data-room-control="zoom-in"]').click();
     await page.waitForTimeout(100);
     const cameraAfter=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.distance||0);
     if(!(cameraBefore>0&&cameraAfter<cameraBefore))throw new Error('Room zoom-in control did not move the 3D camera closer: '+JSON.stringify({cameraBefore,cameraAfter}));
@@ -676,7 +725,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(!cancelAudit||cancelAudit.activeTouches!==0||!cancelAudit.controlsEnabled||cancelAudit.touchMode)
       throw new Error('Cancelled touch must release pointers and restore room controls: '+JSON.stringify(cancelAudit));
-    await page.locator('[data-room-control="home"]').click();
+    const homeControl=cameraScene.locator('[data-room-control="home"]');
+    if(!await homeControl.isVisible())await cameraScene.locator('[data-room-tools-toggle]').click();
+    await homeControl.click();
     if(await page.locator('#pv [data-room-scene]').count()!==1)throw new Error('Unified design workspace must retain one room scene');
     try{await page.waitForSelector('#pv [data-room-canvas] canvas',{timeout:15000})}catch(e){throw new Error('3D room canvas did not mount. Browser errors: '+JSON.stringify(errors)+'; module state: '+JSON.stringify(await page.evaluate(()=>({THREE:typeof THREE,scene:!!document.querySelector('#pv [data-room-canvas] canvas'),fallback:document.querySelector('#pv [data-room-svg-fallback]')?.hidden}))))}
     await page.waitForFunction(()=>{const fallback=document.querySelector('#pv [data-room-svg-fallback]');return !!fallback&&fallback.hidden},{timeout:5000});
@@ -859,6 +910,11 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     for(const width of [320,360,390,430]){
       await page.setViewportSize({width,height:844});
       await page.waitForTimeout(100);
+      await page.locator('#pv [data-room-scene]:visible').evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));
+      await page.waitForTimeout(50);
+      const visibleRoomControls=page.locator('#pv [data-room-scene]:visible .hw-room-view-controls');
+      if(!await visibleRoomControls.isVisible())await page.locator('#pv [data-room-scene]:visible [data-room-tools-toggle]').click();
+      await visibleRoomControls.waitFor({state:'visible',timeout:3000});
       const audit=await page.evaluate(()=> {
         const rect=el=>{const r=el?.getBoundingClientRect();return r?{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}:null};
         const overlap=(a,b)=>!!a&&!!b&&Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.5;
@@ -1603,7 +1659,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>{S.room=S.room||{};S.room.view=true;S.room.uiStep='room';sv();r()});
     await page.waitForTimeout(120);
     const tabChecks=[['التقطيع','تقطيع'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الخامات والألواح'],['الإعدادات والأرشيف','إعدادات التصميم والغرفة'],['التصميم','معاينة الغرفة']];
-    for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));if(tab!=='التصميم'&&await page.locator('#hw-global-finish').count())throw new Error('Finish picker leaked into '+tab);if(tab==='التصميم'){if(!(await page.locator('#m [data-room-scene]').count()))throw new Error('Room preview missing from the unified design workspace')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
+    for(const [tab,expected] of tabChecks){await page.locator('#nv button').filter({hasText:tab}).evaluate(el=>el.click());await page.waitForTimeout(100);const txt=await page.locator('#m').innerText();if(!txt.includes(expected))throw new Error('Navigation did not render '+tab+': '+txt.slice(0,180));const finishCount=await page.locator('#hw-global-finish').count();if(tab==='الإعدادات والأرشيف'&&finishCount!==1)throw new Error('Finish picker missing from Settings');if(tab!=='التصميم'&&tab!=='الإعدادات والأرشيف'&&finishCount)throw new Error('Finish picker leaked into '+tab);if(tab==='التصميم'){if(!(await page.locator('#m [data-room-scene]').count()))throw new Error('Room preview missing from the unified design workspace')}else if(await page.locator('#m .hw3d-real-stage').count()||await page.locator('#hw-global-unit-preview').count())throw new Error('3D preview leaked into '+tab)}
     await page.locator('#nv button').evaluateAll(els=>{const el=els.find(x=>x.textContent.trim()==='التصميم');if(!el)throw new Error('Design tab missing');el.click()});
     await page.waitForTimeout(250);
     await page.waitForTimeout(120);
@@ -2694,7 +2750,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(shelfHeightPlacementAudit.error||!shelfHeightPlacementAudit.partFound||Math.abs(shelfHeightPlacementAudit.actualY-shelfHeightPlacementAudit.expectedY)>.001)throw new Error('Custom shelf height must be measured from the selected compartment base: '+JSON.stringify(shelfHeightPlacementAudit));
     console.log('ROOM_SHELF_HEIGHT_PLACEMENT_AUDIT '+JSON.stringify(shelfHeightPlacementAudit));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
-    console.log(JSON.stringify({ok:true,finishSamples:6,automaticCuttingRefresh:true,finishPaletteAllTabs:true,previewOnlyOnUnits:true,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
+    console.log(JSON.stringify({ok:true,finishSamples:6,automaticCuttingRefresh:true,finishPaletteSettingsOnly:true,previewOnlyOnUnits:true,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
     await browser.close();
   }
