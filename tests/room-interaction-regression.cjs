@@ -162,7 +162,7 @@ const assert = require('node:assert/strict');
     const toolTray=document.querySelector('#pv .hw3d-add-tray');
     if(toolTray?.hidden)document.querySelector('#pv [data-hw-add-toggle]')?.click();
     const toolRects=[...document.querySelectorAll('#pv .hw3d-add-tray [data-hw-add]')].map(el=>el.getBoundingClientRect());
-    const addToolSizingAudit=toolRects.length>=8&&Math.max(...toolRects.map(x=>x.width))-Math.min(...toolRects.map(x=>x.width))<1&&Math.min(...toolRects.map(x=>x.height))>=72;
+    const addToolSizingAudit={count:toolRects.length,widths:toolRects.map(x=>Math.round(x.width*10)/10),heights:toolRects.map(x=>Math.round(x.height*10)/10),pass:toolRects.length>=8&&Math.max(...toolRects.map(x=>x.width))-Math.min(...toolRects.map(x=>x.width))<1&&Math.min(...toolRects.map(x=>x.height))>=72};
     const partitionUnit=S.u[0];partitionUnit.hw3dAdds=[
       {id:'9001',zone:'zone-0-0',type:'divider',offsetIndex:0,dividerCount:1},
       {id:'9002',zone:'zone-0-0-sub-0',type:'shelf',heightFromBottom:40},
@@ -218,7 +218,7 @@ const assert = require('node:assert/strict');
   assert.equal(audit.interiorCoordinatesAudit,true,'Interior compartment cells must align with the front elevation and remain inside the cabinet bounds');
   assert.equal(audit.compartmentClickAudit,true,'Tapping an interior compartment must select that exact zone for additions');
   assert.equal(audit.exteriorDoorRestoreAudit,true,'Leaving interior mode must restore the previous exterior door visibility');
-  assert.equal(audit.addToolSizingAudit,true,'All dropdown addition tools must have consistent widths and accessible heights');
+  assert.equal(audit.addToolSizingAudit.pass,true,'All dropdown addition tools must have consistent widths and accessible heights: '+JSON.stringify(audit.addToolSizingAudit));
   assert.deepEqual(audit.nestedPartitionAudit,{divider:true,shelf:true,grandchildDivider:true,grandchildShelf:true,doubleDoors:true,childBay:true,doorsFitSelectedBay:true,cutRows:2},'Nested partitions must continue through grandchild bays; paired doors and cut rows must match the final bay dimensions');
   assert.equal(audit.wallMounting3dAudit.length,16,'Rendered wall mounting must be checked on four walls at four face rotations');
   assert.ok(audit.wallMounting3dAudit.every(x=>x.withinRoom===true&&Math.abs(x.wallClearance-.002)<.0005&&Math.abs(x.alongOffset)<.0005&&Math.abs(x.minY-x.requestedY)<.0005),'Every rotated 3D cabinet must stay inside the room, sit 2 mm from its wall, and retain exact centimetre/height anchors: '+JSON.stringify(audit.wallMounting3dAudit));
