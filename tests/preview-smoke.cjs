@@ -1393,7 +1393,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(orthographicDimensions.error||orthographicDimensions.expected.some((e,i)=>!orthographicDimensions[['front','side'][i]]||Math.abs(orthographicDimensions[['front','side'][i]][0]-e[0])>.01||Math.abs(orthographicDimensions[['front','side'][i]][1]-e[1])>.01))throw new Error('Lower front/side/top previews do not share the edited 3D part dimensions: '+JSON.stringify(orthographicDimensions));
     const persistedBefore=await page.evaluate(()=>({dims:JSON.stringify(U().hw3dDims||{}),parts:gen(U(),S.sel).map(x=>({id:x.hwPartId||'',n:x.n,l:x.l,w:x.w,q:x.q}))}));
     await page.reload({waitUntil:'networkidle'});
-    await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
+    await page.waitForFunction(()=>!!document.querySelector('#pv .hw3d-unit-canvas.hw-unit-3d-ready canvas')||!!document.querySelector('#pv .hw3d-svg-fallback svg'),{timeout:15000});
     const persistedAfter=await page.evaluate(()=>({dims:JSON.stringify(U().hw3dDims||{}),parts:gen(U(),S.sel).map(x=>({id:x.hwPartId||'',n:x.n,l:x.l,w:x.w,q:x.q}))}));
     if(persistedBefore.dims!==persistedAfter.dims||JSON.stringify(persistedBefore.parts)!==JSON.stringify(persistedAfter.parts))throw new Error('3D edits were not preserved consistently after refresh: '+JSON.stringify({persistedBefore,persistedAfter}));
 
@@ -1671,7 +1671,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForTimeout(250);
     await page.waitForTimeout(120);
     await page.locator('#m [data-hw-room-toggle]').click();
-    await page.waitForSelector('#m .hw3d-real-stage svg',{timeout:10000});
+    await page.waitForFunction(()=>!!document.querySelector('#m .hw3d-unit-canvas.hw-unit-3d-ready canvas')||!!document.querySelector('#m .hw3d-svg-fallback svg'),{timeout:10000});
     await page.locator('#uf').evaluate(el=>{el.open=true});
     const handleSelect=page.locator('#uf label').filter({hasText:'نوع المقابض'}).locator('select');
     if(!(await handleSelect.count())) throw new Error('Handle type selector missing from unit editor');
