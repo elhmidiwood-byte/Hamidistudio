@@ -3787,7 +3787,8 @@ function mount(root){
    const spout=new THREE.Mesh(new THREE.TorusGeometry(.045,.008,8,24,Math.PI),chrome);spout.rotation.z=Math.PI;spout.position.set(sx,topY+.13,-sd*.34);spout.userData={key:item.key,kind:'sink-faucet'};g.add(spout);
    const handle=new THREE.Mesh(new THREE.BoxGeometry(.012,.055,.012),chrome);handle.position.set(sx+sw*.19,topY+.035,-sd*.4);handle.userData={key:item.key,kind:'sink-faucet'};g.add(handle);
   }
-  /* Normalize every generated part to the physical bottom of the cabinet. Some templates intentionally model a raised plinth/base; without this shared offset the whole unit floats above the room floor. */\n  const bottomOffset=(Number.isFinite(+item.bottomY)?+item.bottomY:0)/100;if(bottomOffset)g.children.forEach(child=>{child.position.y-=bottomOffset});\n  setPlacement(g,item,state);scene.add(g);groups.set(item.key,g);return g;
+  /* Placement uses the transformed world-space bounds below to put the lowest physical point exactly on the floor or requested wall height. */
+  setPlacement(g,item,state);scene.add(g);groups.set(item.key,g);return g;
  };
  function setPlacement(g,item,s){
   const w=item.w/100,d=item.d/100,h=(item.layoutH||item.h)/100;
