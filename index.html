@@ -688,6 +688,33 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #pv [data-room-scene] .hw-room-size-label{display:none!important}
 @media(max-width:799px){#pv [data-room-scene] .hw-room-tools-toggle{top:auto!important;bottom:10px!important;right:10px!important}#pv [data-room-scene] .hw-room-view-controls{top:auto!important;bottom:58px!important;right:10px!important;left:10px!important;justify-content:flex-start!important;flex-direction:row!important;max-width:none!important}}
 </style>
+<style id="HW_ROOM_TOOLBAR_MOBILE_CONTAINMENT_V3">
+/* Final override: keep the compact control row fully inside the canvas on narrow phones. */
+#pv [data-room-scene] .hw-room-view-controls{
+ top:auto!important;bottom:52px!important;left:auto!important;right:8px!important;
+ width:max-content!important;max-width:calc(100% - 16px)!important;
+ box-sizing:border-box!important;display:flex!important;flex-direction:row!important;
+ flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;
+ gap:4px!important;padding:5px!important;overflow:hidden!important;
+}
+#pv [data-room-scene] .hw-room-view-controls[hidden]{display:none!important}
+#pv [data-room-scene] .hw-room-view-controls button{
+ flex:0 0 32px!important;width:32px!important;min-width:32px!important;
+ height:32px!important;min-height:32px!important;padding:0!important;
+ box-sizing:border-box!important;white-space:nowrap!important;line-height:1!important;
+}
+#pv [data-room-scene] .hw-room-view-controls button[data-room-control="toggle-doors"]{
+ flex:0 0 76px!important;width:76px!important;min-width:76px!important;
+ padding:0 3px!important;font-size:10px!important;
+}
+#pv [data-room-scene] .hw-room-tools-toggle{top:auto!important;bottom:8px!important;right:8px!important;left:auto!important}
+#pv [data-room-scene] .hw-room-size-label{display:none!important}
+@media(max-width:350px){
+ #pv [data-room-scene] .hw-room-view-controls{right:6px!important;bottom:50px!important;gap:3px!important;padding:4px!important}
+ #pv [data-room-scene] .hw-room-view-controls button{flex-basis:30px!important;width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important}
+ #pv [data-room-scene] .hw-room-view-controls button[data-room-control="toggle-doors"]{flex-basis:70px!important;width:70px!important;min-width:70px!important}
+}
+</style>
 </head><body>
 <div id="hw-startup-splash" role="status" aria-live="polite"><img src="./pwa-icon.svg?v=23" alt="شعار الحميدي وود"><div id="hw-startup-message"><strong>الحميدي وود</strong><span>اختيارك المظبوط</span></div></div>
 <script>
