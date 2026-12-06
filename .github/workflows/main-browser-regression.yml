@@ -6,6 +6,7 @@ on:
   pull_request:
     branches:
       - main
+      - fix/room-3d-floor-toolbar-polish-2026-12-06
   workflow_dispatch:
 permissions:
   contents: read
