@@ -3766,6 +3766,7 @@ function mount(root){
   });
  };
  updateCameraSideWall();
+ window.hwRoom3dWallAudit=()=>wallObjects.map(o=>({wall:o.userData.wallName,hasOpening:!!o.userData.hasOpening,visible:o.visible,ghosted:!!o.userData.surface?.material?.transparent&&o.userData.surface.material.opacity<1}));
  controls.addEventListener('change',()=>{
   updateCameraSideWall();
   window.__hwRoomCameraState={signature:cameraSignature,position:camera.position.toArray(),target:controls.target.toArray(),up:camera.up.toArray(),zoom:camera.zoom};
