@@ -142,11 +142,13 @@ const assert = require('node:assert/strict');
     // Dedicated unit interior: real 3D canvas, aligned compartment elevation, nested partitions and selectable sub-bays.
     S.room.view=false;S.u=[nu('دولاب التقسيمة الداخلية',TPL['دولاب ضلفتين'])];S.sel=0;r();
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    const true3dCanvas=!!document.querySelector('#pv [data-unit-canvas]');
+    await new Promise(resolve=>{const start=Date.now(),check=()=>{if(document.querySelector('#pv [data-hw-unit-canvas].hw-unit-3d-ready canvas')||Date.now()-start>8000)return resolve();setTimeout(check,50)};check()});
+    const true3dCanvas=!!document.querySelector('#pv [data-hw-unit-canvas].hw-unit-3d-ready canvas');
     const beforeDoorPressed=document.querySelector('#pv [data-hw-door-toggle]')?.getAttribute('aria-pressed')||'false';
     document.querySelector('#pv [data-hw-interior-toggle]')?.click();
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    const interiorModeAudit={isometric:!!document.querySelector('#pv .hw3d-interior-iso svg'),elevation:!!document.querySelector('#pv .hw3d-interior-svg')};
+    await new Promise(resolve=>{const start=Date.now(),check=()=>{if(document.querySelector('#pv .hw3d-interior-iso [data-hw-unit-canvas].hw-unit-3d-ready canvas')||Date.now()-start>8000)return resolve();setTimeout(check,50)};check()});
+    const interiorModeAudit={isometric:!!document.querySelector('#pv .hw3d-interior-iso [data-hw-unit-canvas].hw-unit-3d-ready canvas'),elevation:!!document.querySelector('#pv .hw3d-interior-svg')};
     const interiorCells=[...document.querySelectorAll('#pv .hw3d-interior-svg [data-hw-zone]')];
     const interiorCellCoordinates=interiorCells.map(el=>({x:+el.getAttribute('x'),y:+el.getAttribute('y'),w:+el.getAttribute('width'),h:+el.getAttribute('height')}));
     const interiorCoordinatesAudit=interiorCellCoordinates.length>0&&interiorCellCoordinates.every(c=>Number.isFinite(c.x)&&c.x>=0&&c.x+c.w<=S.u[0].w+0.01&&c.y>=0&&c.y+c.h<=S.u[0].h+0.01);
