@@ -721,6 +721,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  #pv [data-room-scene] .hw-room-view-controls button[data-room-control="toggle-doors"]{flex-basis:70px!important;width:70px!important;min-width:70px!important}
 }
 </style>
+<style id="HW_ROOM_PREMIUM_FINISH_V2">
+.hw-room-finish-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hw-room-finish-presets label{min-width:0;font-weight:600;color:#665844}
+.hw-room-finish-presets select{width:100%;min-height:42px;border:1px solid #d7c8ad;border-radius:10px;background:linear-gradient(180deg,#fffefa,#f5efe4);color:#352d23;font:500 13px 'Tajawal',Tahoma,sans-serif}
+.hw-room-finish-presets select:focus{outline:2px solid #b89a68;outline-offset:1px}
+@media(max-width:480px){.hw-room-finish-presets{grid-template-columns:1fr 1fr;gap:7px}.hw-room-finish-presets select{font-size:12px;padding:7px 5px}}
+</style>
 </head><body>
 <div id="hw-startup-splash" role="status" aria-live="polite"><img src="./pwa-icon.svg?v=23" alt="شعار الحميدي وود"><div id="hw-startup-message"><strong>الحميدي وود</strong><span>اختيارك المظبوط</span></div></div>
 <script>
@@ -947,8 +954,28 @@ Object.assign(TPL,{
  'رف عرض متدرج':{w:120,h:180,d:40,doors:0,divs:3,shelves:5,acc:280},
  'ستاند عرض بقاعدة':{w:90,h:160,d:45,doors:0,divs:2,shelves:4,acc:240}
 });
+Object.assign(TPL,{
+ 'وحدة أدراج مطبخ 3 أدراج':{w:80,h:72,d:58,doors:0,drawers:3,dh:22,shelves:0,acc:260},
+ 'وحدة أدراج مطبخ 4 أدراج':{w:60,h:72,d:58,doors:0,drawers:4,dh:17,shelves:0,acc:280},
+ 'وحدة فرن بلت إن 90 سم':{w:90,h:72,d:58,doors:0,drawers:1,dh:18,shelves:0,ap:'oven',acc:300},
+ 'وحدة ثلاجة بابين مدمجة':{w:90,h:220,d:68,doors:0,divs:1,shelves:0,ap:'fridge',acc:650},
+ 'وحدة غسالة ملابس مدمجة':{w:60,h:82,d:62,doors:0,shelves:0,ap:'wash',acc:220},
+ 'وحدة غسالة أطباق مدمجة':{w:60,h:82,d:62,doors:0,shelves:0,ap:'dish',acc:220},
+ 'وحدة ركنية ضلفة زاوية':{w:90,h:72,d:90,doors:1,divs:1,shelves:2,acc:360},
+ 'وحدة ركنية علوية مفتوحة':{w:70,h:70,d:70,doors:0,divs:1,shelves:2,acc:260},
+ 'وحدة ركنية سحّاب':{w:100,h:72,d:100,doors:1,sd:1,shelves:2,acc:480},
+ 'وحدة زجاج علوية بإطار':{w:80,h:70,d:35,doors:2,dg:[1,1],shelves:2,acc:330},
+ 'وحدة علوية بباب رفع':{w:80,h:70,d:35,doors:1,shelves:1,acc:280},
+ 'وحدة مخزن مؤن طويل':{w:60,h:220,d:58,doors:2,divs:1,shelves:6,acc:620},
+ 'وحدة تخزين عمودية سحب':{w:30,h:220,d:58,doors:1,drawers:0,shelves:5,acc:420},
+ 'وحدة حوض 80 سم':{w:80,h:72,d:58,doors:2,shelves:0,sink:true,sinkW:55,sinkD:42,acc:420},
+ 'وحدة حوض مزدوج 120 سم':{w:120,h:72,d:58,doors:3,shelves:0,sink:true,sinkW:100,sinkD:42,acc:650},
+ 'جزيرة مطبخ بأرفف مفتوحة':{w:180,h:90,d:90,doors:2,divs:1,shelves:3,drawers:2,dh:18,acc:650},
+ 'جزيرة مطبخ ببار':{w:200,h:92,d:100,doors:3,divs:2,shelves:2,drawers:3,dh:18,acc:850},
+ 'وحدة شفاط مدمج':{w:80,h:70,d:35,doors:0,shelves:0,acc:240}
+});
 const CAT=[
- ['مطابخ',['وحدة أرضية ضلفتين','وحدة أرضية ضلفة','وحدة أرضية 3 ضلف','وحدة أرضية ضلفتين + درج','وحدة أرضية أدراج','وحدة أرضية درجين','وحدة حوض','وحدة بوتاجاز','وحدة علوية ضلفتين','وحدة علوية ضلفة','وحدة علوية 3 ضلف','وحدة علوية ضلف زجاج','وحدة علوية مفتوحة','وحدة فوق الثلاجة','دولاب مطبخ عالي','وحدة ركنية أرضية','وحدة ركنية علوية','وحدة غسالة أطباق','وحدة تخزين سحب','وحدة مطبخ طويلة مقسمة','وحدة حوض مزدوج','وحدة ثلاجة مدمجة','وحدة ميكروويف','جزيرة مطبخ','وحدة ركنية دوارة','وحدة سلة سحب','وحدة توابل ضيقة','وحدة ميكروويف علوية']],
+ ['مطابخ',['وحدة أرضية ضلفتين','وحدة أرضية ضلفة','وحدة أرضية 3 ضلف','وحدة أرضية ضلفتين + درج','وحدة أرضية أدراج','وحدة أرضية درجين','وحدة حوض','وحدة بوتاجاز','وحدة علوية ضلفتين','وحدة علوية ضلفة','وحدة علوية 3 ضلف','وحدة علوية ضلف زجاج','وحدة علوية مفتوحة','وحدة فوق الثلاجة','دولاب مطبخ عالي','وحدة ركنية أرضية','وحدة ركنية علوية','وحدة غسالة أطباق','وحدة تخزين سحب','وحدة مطبخ طويلة مقسمة','وحدة حوض مزدوج','وحدة ثلاجة مدمجة','وحدة ميكروويف','جزيرة مطبخ','وحدة ركنية دوارة','وحدة سلة سحب','وحدة توابل ضيقة','وحدة ميكروويف علوية','وحدة أدراج مطبخ 3 أدراج','وحدة أدراج مطبخ 4 أدراج','وحدة فرن بلت إن 90 سم','وحدة ثلاجة بابين مدمجة','وحدة غسالة ملابس مدمجة','وحدة غسالة أطباق مدمجة','وحدة ركنية ضلفة زاوية','وحدة ركنية علوية مفتوحة','وحدة ركنية سحّاب','وحدة زجاج علوية بإطار','وحدة علوية بباب رفع','وحدة مخزن مؤن طويل','وحدة تخزين عمودية سحب','وحدة حوض 80 سم','وحدة حوض مزدوج 120 سم','جزيرة مطبخ بأرفف مفتوحة','جزيرة مطبخ ببار','وحدة شفاط مدمج']],
  ['مكاتب',['مكتب موظف','مكتب مدير','مكتب بدرجين','مكتب بدون أدراج','مكتب بأرجل','مكتب أطفال','ترابيزة كمبيوتر','ترابيزة اجتماعات','دولاب ملفات','دولاب ملفات بضلف','دولاب ملفات 3 أدراج','مكتبة','مكتبة مفتوحة صغيرة','مكتبة بأدراج سفلية','مكتبة بضلف زجاج','وحدة جانبية (كريدنزا)','كونسول بدرجين','مكتب حرف L','وحدة طابعة','مكتبة ملفات مفتوحة']],
  ['أسرّة',['سرير مفرد','سرير 120','سرير 140 (راسية عالية)','سرير مزدوج (راسية عالية)','سرير مزدوج (راسية وقاعدة قدم)','سرير مزدوج (راسية قصيرة)','سرير 180 (كينج)','سرير بأدراج','سرير أطفال']],
  ['دواليب وتسريحات',['دولاب ضلفة','دولاب ضلفتين','دولاب 3 ضلف','دولاب 4 ضلف','دولاب 5 ضلف','دولاب 6 ضلف','دولاب سحاب','دولاب سحاب 3 ضلف','دولاب بأدراج سفلية','دولاب مفتوح (بدون ضلف)','دولاب أطفال','دولاب داخلي مفتوح','دولاب ضلفتين مع أدراج','دولاب ركني','وحدة أحذية مائلة','شيفونيرة','كومودينو','كومودينو 3 أدراج','كومودينو ضلفة ودرج','تسريحة بدون مراية','تسريحة بمراية','تسريحة بمراية طويلة','وحدة تلفزيون','جزامة (أحذية)','دولاب مرايا 3 ضلف','جزامة بمقعد','شيفونيرة 6 أدراج']],
@@ -3715,7 +3742,7 @@ function mount(root){
   const shape=new THREE.Shape();shape.moveTo(0,0);shape.lineTo(length,0);shape.lineTo(length,roomH);shape.lineTo(0,roomH);shape.closePath();
   const valid=(Array.isArray(state.openings)?state.openings:[]).map(o=>window.hwNormalizeRoomOpening?.(o,{W:state.W,L:state.L,H:state.H})).filter(o=>o&&o.wall===name).map(o=>({...o,width:o.width/100,height:o.height/100,bottom:o.bottom/100,top:o.top/100,along:o.local/100}));
   valid.forEach(o=>{const hole=new THREE.Path();hole.moveTo(o.along,o.bottom);hole.lineTo(o.along,o.top);hole.lineTo(o.along+o.width,o.top);hole.lineTo(o.along+o.width,o.bottom);hole.closePath();shape.holes.push(hole)});
-  const group=new THREE.Group(),geometry=new THREE.ExtrudeGeometry(shape,{depth:.035,bevelEnabled:false,curveSegments:1}),panel=new THREE.Mesh(geometry,m);panel.position.z=-.035;panel.receiveShadow=true;panel.castShadow=true;group.add(panel);
+  const group=new THREE.Group(),geometry=new THREE.ExtrudeGeometry(shape,{depth:.035,bevelEnabled:false,curveSegments:1}),panel=new THREE.Mesh(geometry,m);panel.position.z=-.035;panel.receiveShadow=true;panel.castShadow=true;group.add(panel);group.userData.wallName=name;group.userData.hasOpening=valid.length>0;group.userData.surface=panel;group.userData.baseMaterial=m;group.userData.ghostMaterial=m.clone();group.userData.ghostMaterial.transparent=true;group.userData.ghostMaterial.opacity=.2;group.userData.ghostMaterial.depthWrite=false;
   const addBox=(w,h,d,x,y,z,material)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.005,w),Math.max(.005,h),Math.max(.005,d)),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh};
   /* Architectural trim makes the cutaway room read as a finished interior, not four bare planes. */
   const baseboard=addBox(length,.075,.028,length/2,.0375,.028,frameMat);baseboard.userData.kind='baseboard';
@@ -3732,7 +3759,11 @@ function mount(root){
   const dx=camera.position.x-state.W/200,dz=camera.position.z-state.L/200;
   const hideX=dx>=0?3:2; // right / left wall nearest the camera
   const hideZ=dz>=0?1:0; // front / back wall nearest the camera
-  wallObjects.forEach((o,i)=>{o.visible=i!==hideX&&i!==hideZ});
+  wallObjects.forEach((o,i)=>{
+   const cutaway=i===hideX||i===hideZ,keepOpening=cutaway&&o.userData.hasOpening;
+   o.visible=!cutaway||keepOpening;
+   if(o.userData.surface)o.userData.surface.material=keepOpening?o.userData.ghostMaterial:o.userData.baseMaterial;
+  });
  };
  updateCameraSideWall();
  controls.addEventListener('change',()=>{
@@ -5052,12 +5083,15 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   const R=ensureRoom();
   return '<div class="cd" style="margin-top:12px"><h4>تشطيبات الغرفة</h4><div class="hw-room-finish-presets">'+
    '<label>نموذج الأرضية<select aria-label="نموذج الأرضية" onchange="hwRoomFinishPreset(\'floor\',this.value)"><option value="default">افتراضي</option><option value="grey">سيراميك رمادي</option><option value="sand">بيج رملي</option><option value="marble">رخام فاتح</option><option value="wood">باركيه خشبي</option></select></label>'+
-   '<label>نموذج الحوائط<select aria-label="نموذج الحوائط" onchange="hwRoomFinishPreset(\'wall\',this.value)"><option value="default">افتراضي</option><option value="sand">بيج رملي</option><option value="grey">رمادي هادئ</option><option value="white">أبيض دافئ</option><option value="sage">بيج حجري</option></select></label></div></div>';
+   '<label>نموذج الحوائط<select aria-label="نموذج الحوائط" onchange="hwRoomFinishPreset(\'wall\',this.value)"><option value="default">افتراضي</option><option value="sand">بيج رملي</option><option value="grey">رمادي هادئ</option><option value="white">أبيض دافئ</option><option value="sage">بيج حجري</option><option value="limestone">حجر جيري فاتح</option><option value="taupe">تاوب فاخر</option><option value="microcement">ميكروسمنت دافئ</option></select></label>'+
+   '<label>ستايل ألوان الوحدات<select aria-label="ستايل ألوان الوحدات" onchange="hwRoomFinishPreset(\'units\',this.value)"><option value="classic">خشب كلاسيك</option><option value="ivory">أوف وايت راقي</option><option value="greige">جريج وخشب طبيعي</option><option value="graphite">جرافيت وخشب فاتح</option><option value="walnut">جوز داكن</option><option value="sandstone">رملي حجري</option></select></label></div></div>';
  };
  window.hwRoomFinishPreset=function(target,value){
-  const R=ensureRoom(),sets={floor:{default:'#eee9df',grey:'#bfc3c3',sand:'#d9cbb7',marble:'#e8e4dc',wood:'#a9825b'},wall:{default:'#f4f0e8',sand:'#d9cbb7',grey:'#c9ccca',white:'#f4f1e9',sage:'#ded3c0'}};
+  const R=ensureRoom(),sets={floor:{default:'#eee9df',grey:'#bfc3c3',sand:'#d9cbb7',marble:'#e8e4dc',wood:'#a9825b'},wall:{default:'#f4f0e8',sand:'#d9cbb7',grey:'#c9ccca',white:'#f4f1e9',sage:'#ded3c0',limestone:'#e6dfd2',taupe:'#c9bca9',microcement:'#d8d2c8'},units:{classic:['#a77b50','#735034','#d0a574'],ivory:['#eee8dc','#b7a78d','#f8f5ee'],greige:['#b8aa98','#765f49','#d9cbb7'],graphite:['#34383b','#202326','#b7a58a'],walnut:['#674832','#3d2b20','#9b7650'],sandstone:['#c5b49c','#8a7760','#e1d5c3']}};
   if(!sets[target]||!sets[target][value])return;
-  R[target==='floor'?'floorColor':'wallColor']=sets[target][value];sv();
+  if(target==='units')R.unitColors=[...sets.units[value]];
+  else R[target==='floor'?'floorColor':'wallColor']=sets[target][value];
+  sv();
   try{window.hwRoom3dRefresh?.()}catch(e){console.warn('Room finish refresh deferred',e)}
  };
  window.hwRoomOpeningEditorHTML=function(){
