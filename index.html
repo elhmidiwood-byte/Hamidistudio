@@ -3766,8 +3766,9 @@ function mount(root){
     for(let n=0;n<3;n++)knob(cx+w*.36,cy+h*.2-n*h*.19,.006);
    }
   }
-  if(item.sink){
-   const sw=Math.min(item.sinkW/100,Math.max(.1,item.w/100-.08)),sd=Math.min(item.sinkD/100,Math.max(.1,item.d/100-.08)),sx=0,sz=0,topY=(item.layoutH||item.h)/100+.006;
+  const hasSink=item.sink===true||/حوض/.test(String(item.name||''));
+  if(hasSink){
+   const sw=Math.min((Number(item.sinkW)||50)/100,Math.max(.1,item.w/100-.08)),sd=Math.min((Number(item.sinkD)||40)/100,Math.max(.1,item.d/100-.08)),sx=0,sz=0,topY=(item.layoutH||item.h)/100+.006;
    const steel=new THREE.MeshStandardMaterial({color:'#aebdc3',metalness:.72,roughness:.24}),inner=new THREE.MeshStandardMaterial({color:'#74878f',metalness:.62,roughness:.28}),chrome=mat('#c8d1d5',.18),dark=mat('#43545b',.3);
    const basin=new THREE.Mesh(new THREE.BoxGeometry(sw,.012,sd),steel);basin.position.set(sx,topY,sz);basin.userData={key:item.key,kind:'sink-basin'};g.add(basin);
    const bowl=new THREE.Mesh(new THREE.BoxGeometry(sw*.88,.018,sd*.82),inner);bowl.position.set(sx,topY-.012,sz);bowl.userData={key:item.key,kind:'sink-basin'};g.add(bowl);
