@@ -220,6 +220,7 @@ const assert = require('node:assert/strict');
   assert.equal(audit.finishInSettings,true,'The finish palette must be available inside Settings');
   assert.ok(audit.roomWallOpeningAudit.some(x=>x.wall==='front'&&x.hasOpening&&x.visible&&x.ghosted),'A camera-facing wall with a window must remain visible as a translucent cutaway instead of hiding the opening');
   assert.ok(audit.roomWallOpeningAudit.some(x=>x.wall==='back'&&x.hasOpening&&x.visible),'A wall containing the room door must remain visible in the cutaway');
+  assert.equal(audit.roomWallOpeningAudit.length,4,'The 3D room must retain all four explicitly identified wall surfaces');
   assert.ok(audit.roomVisualAudit.sinkBasinCount>0&&audit.roomVisualAudit.sinkFaucetCount>0&&audit.roomVisualAudit.sinkDrainCount>0,'The room 3D scene must render a physical sink basin, drain and faucet');
   assert.ok(audit.roomVisualAudit.applianceDetailCount>=5,'The room 3D scene must render recognizable appliance front details, not a blank cabinet-colored box');
   assert.equal(audit.blackHeader,'rgb(5, 5, 5)','The main header must be pure black, not green-tinted');
