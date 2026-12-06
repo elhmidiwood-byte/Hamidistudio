@@ -128,7 +128,7 @@ const assert = require('node:assert/strict');
     const windowCollisionBlocked=window.hwRoom3dCanPlace('0:0','front',320,100,0)===false;
     S.tab='u';window.hwSyncFinishPalette();const finishHiddenFromDesign=!document.querySelector('#pv #hw-global-finish');
     S.tab='s';window.hwSyncFinishPalette();const finishInSettings=!!document.querySelector('#m #hw-global-finish');
-    S.tab='u';S.u=[nu('وحدة حوض',TPL['وحدة حوض']),nu('وحدة فرن بلت إن',TPL['وحدة فرن بلت إن'])];S.sel=0;S.room={W:500,L:400,H:300,p:{},openings:[],hwOpeningsInitialized:true,view:true};rmInit();window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,900));
+    S.tab='u';S.u=[nu('وحدة حوض',TPL['وحدة حوض']),nu('وحدة فرن بلت إن',TPL['وحدة فرن بلت إن'])];S.sel=0;S.room={W:500,L:400,H:300,p:{},openings:[],hwOpeningsInitialized:true,view:true};r();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,900));
     const roomVisualAudit=window.hwRoom3dTextureAudit?.()||{};
     // Verify the rendered 3D bounds are anchored to the exact wall centimetre after face-plane rotation.
     S.tab='u';S.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];S.sel=0;S.room={W:500,L:400,H:300,p:{'0:0':{wall:'back',x:100,z:50,rot:0}},openings:[],hwOpeningsInitialized:true,view:true};rmSel='0:0';rmInit();r();await new Promise(resolve=>setTimeout(resolve,250));window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,900));
