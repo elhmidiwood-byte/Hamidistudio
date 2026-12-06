@@ -1617,39 +1617,28 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>{const name='وحدة أرضية ضلفتين';S.u[S.sel]=nu(name,{...TPL[name]});S.cat=0;S.tab='u';sv();r()});
 
     await page.locator('[data-hw-home]').evaluate(el=>el.click());
-    const visibleFace=await page.locator('.hw3d-real-stage .hw-part[data-hw-part] polygon').evaluateAll(nodes=>{
-      const w=window.innerWidth,h=window.innerHeight;
-      const visible=nodes.map(node=>{const r=node.getBoundingClientRect(),left=Math.max(0,r.left),right=Math.min(w,r.right),top=Math.max(0,r.top),bottom=Math.min(h,r.bottom);return {x:(left+right)/2,y:(top+bottom)/2,visibleWidth:right-left,visibleHeight:bottom-top,area:(right-left)*(bottom-top)}}).filter(r=>r.visibleWidth>8&&r.visibleHeight>8).sort((a,b)=>b.area-a.area);
-      if(!visible.length)return null;
-      return {x:visible[0].x,y:visible[0].y};
-    });
-    if(!visibleFace)throw new Error('No visible clickable 3D face is available inside the mobile viewport');
+    await page.waitForFunction(()=>!!window.hwUnit3dProjectPart?.('left'),{timeout:10000});
+    const visibleFace=await page.evaluate(()=>window.hwUnit3dProjectPart?.('left')||null);
+    if(!visibleFace||visibleFace.x<0||visibleFace.x>innerWidth||visibleFace.y<0||visibleFace.y>innerHeight)throw new Error('No projected clickable 3D mesh is available inside the mobile viewport: '+JSON.stringify(visibleFace));
     await page.mouse.click(visibleFace.x,visibleFace.y);
     await page.waitForTimeout(100);
     if(!(await page.locator('.hw3d-real-stage .hw-part.selected').count())||!(await page.locator('.hw3d-edit-panel').count()))throw new Error('Mouse click did not select a visible 3D part and open its dimension editor: '+JSON.stringify({visibleFace,selected:await page.locator('.hw3d-real-stage .hw-part.selected').count()}));
 
     await page.locator('[data-hw-add="glass"]').evaluate(el=>el.click());
-    const doorFace=page.locator('.hw3d-real-stage .hw-part[data-hw-part="door0"] polygon').first();
-    if(!(await doorFace.count()))throw new Error('Existing door was hidden before selecting glass mode');
-    const doorPoint=await doorFace.evaluate(node=>{
-      const r=node.getBoundingClientRect(),left=Math.max(0,r.left),right=Math.min(innerWidth,r.right),top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);
-      for(let iy=1;iy<=7;iy++)for(let ix=1;ix<=7;ix++){
-        const x=left+(right-left)*ix/8,y=top+(bottom-top)*iy/8;
-        const hit=document.elementsFromPoint(x,y).map(el=>el.closest?.('.hw3d-real-stage .hw-part[data-hw-part]')).find(Boolean);
-        if(hit?.dataset.hwPart==='door0')return {x,y};
-      }
-      return null;
-    });
-    if(!doorPoint)throw new Error('Door face has no unobstructed clickable point inside the mobile viewport');
+    await page.waitForFunction(()=>!!window.hwUnit3dProjectPart?.('door0'),{timeout:10000});
+    const doorPoint=await page.evaluate(()=>window.hwUnit3dProjectPart?.('door0')||null);
+    if(!doorPoint||doorPoint.x<0||doorPoint.x>innerWidth||doorPoint.y<0||doorPoint.y>innerHeight)throw new Error('Door mesh has no projected clickable point inside the mobile viewport: '+JSON.stringify(doorPoint));
     await page.mouse.click(doorPoint.x,doorPoint.y);
     await page.waitForTimeout(100);
     const glassState=await page.evaluate(()=>({kind:window.hwGetDesignModel(U()).parts.find(p=>p.id==='door0')?.kind,glass:!!U().dg?.[0]}));
     if(glassState.kind!=='glass'||!glassState.glass)throw new Error('Glass action did not convert the clicked door: '+JSON.stringify(glassState));
 
+    await page.locator('[data-hw-interior-toggle]').evaluate(el=>el.click());
+    await page.waitForSelector('#pv .hw3d-interior-svg [data-hw-zone]',{state:'visible',timeout:10000});
     await page.locator('[data-hw-add="shelf"]').evaluate(el=>el.click());
     const shelfHeightInput=page.locator('[data-hw-shelf-height]');
     if(!(await shelfHeightInput.count()))throw new Error('Shelf tool must expose a height input before selecting its compartment');
-    const zoneHit=page.locator('.hw3d-real-stage [data-hw-cell][data-hw-zone]').first();
+    const zoneHit=page.locator('#pv .hw3d-interior-svg [data-hw-zone]').first();
     await zoneHit.scrollIntoViewIfNeeded();
     const zoneBox=await zoneHit.boundingBox(),zoneId=await zoneHit.getAttribute('data-hw-zone');
     if(!zoneBox||!zoneId)throw new Error('No selectable cabinet zone was rendered for the shelf tool');
@@ -1663,6 +1652,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,heightFromBottom:U().hw3dAdds?.at(-1)?.heightFromBottom,shelfInput:document.querySelector('[data-hw-shelf-height]')?.value,status:document.querySelector('[data-hw-add-status]')?.textContent,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
     if(addState.type!=='shelf'||Math.abs(addState.heightFromBottom-shelfRise)>.001||addState.previews!==3)throw new Error('Shelf placement must preserve the chosen valid compartment height and all three live previews: '+JSON.stringify({...addState,expectedHeight:shelfRise}));
 
+    await page.locator('[data-hw-interior-toggle]').evaluate(el=>el.click());
     await page.evaluate(()=>{S.room=S.room||{};S.room.view=true;S.room.uiStep='room';sv();r()});
     await page.waitForTimeout(120);
     const tabChecks=[['التقطيع','تقطيع'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الخامات والألواح'],['الإعدادات والأرشيف','إعدادات التصميم والغرفة'],['التصميم','معاينة الغرفة']];
