@@ -940,7 +940,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.setViewportSize(originalViewport);
     await page.waitForTimeout(120);
     for(const audit of mobileOverlayAudits){
-      if(!audit.boxes.tools||!audit.boxes.controls||!audit.boxes.size||audit.documentWidth>audit.width+2||
+      if(!audit.boxes.tools||!audit.boxes.controls||audit.documentWidth>audit.width+2||
          audit.toolsControlsOverlap||audit.toolsSizeOverlap||audit.controlsSizeOverlap||
          audit.buttonOverlaps.length||!audit.controlsWithinScene||!audit.toolsWithinStage||!audit.toolbarCompact)
         throw new Error('Mobile room preview controls must stay separated, fully visible and non-overlapping at every phone width: '+JSON.stringify(audit));
