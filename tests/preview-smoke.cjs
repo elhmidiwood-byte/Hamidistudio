@@ -698,6 +698,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!(cameraBefore>0&&cameraAfter<cameraBefore))throw new Error('Room zoom-in control did not move the 3D camera closer: '+JSON.stringify({cameraBefore,cameraAfter}));
     // Verify the actual one-finger/mouse orbit path, not only the zoom buttons.
     const canvas=page.locator('#pv [data-room-canvas] canvas');
+    // Zoom controls may scroll the tall preview stage; bring the canvas back into the viewport before deriving real pointer coordinates.
+    await canvas.scrollIntoViewIfNeeded();
     const bounds=await canvas.boundingBox();
     if(!bounds)throw new Error('Room canvas has no measurable bounds for orbit regression');
     const orbitBefore=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.camera||null);
