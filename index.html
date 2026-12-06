@@ -3765,6 +3765,7 @@ function mount(root){
   wallObjects.forEach((o,i)=>{
    const cutaway=i===hideX||i===hideZ,keepOpening=cutaway&&o.userData.hasOpening;
    o.visible=!cutaway||keepOpening;
+   o.userData.cutawayGhosted=keepOpening;
    if(o.userData.surface)o.userData.surface.material=keepOpening?o.userData.ghostMaterial:o.userData.baseMaterial;
   });
  };
@@ -3940,7 +3941,7 @@ function mount(root){
    ...[.2,.4,.6,.8].map(f=>({wall:'front',point:new THREE.Vector3(state.W/100*f,y,state.L/100)})),
    ...[.2,.4,.6,.8].map(f=>({wall:'left',point:new THREE.Vector3(0,y,state.L/100*f)})),
    ...[.2,.4,.6,.8].map(f=>({wall:'right',point:new THREE.Vector3(state.W/100,y,state.L/100*f)}))
-  ].filter(x=>wallObjects[['back','front','left','right'].indexOf(x.wall)]?.visible).map(x=>({wall:x.wall,...toScreen(x.point)})).filter(x=>x.visible);
+  ].filter(x=>{const wall=wallObjects[['back','front','left','right'].indexOf(x.wall)];return wall?.visible&&!wall.userData.cutawayGhosted}).map(x=>({wall:x.wall,...toScreen(x.point)})).filter(x=>x.visible);
   const wallClearance=item.wall==='back'?box.min.z:item.wall==='front'?state.L/100-box.max.z:item.wall==='left'?box.min.x:item.wall==='right'?state.W/100-box.max.x:null;
   const actualAlong=item.wall==='left'||item.wall==='right'?box.min.z:box.min.x,alongOffset=item.floor?null:actualAlong-(Number(item.x)||0)/100;
   const floorOffset=item.floor?{x:box.min.x-(Number(item.x)||0)/100,z:box.min.z-(Number(item.y)||0)/100}:null;
@@ -4006,10 +4007,10 @@ function mount(root){
   };
   const q=specs[name];return q?{...q,plane:new THREE.Plane(q.normal,q.constant)}:null;
  };
- const visibleWallHit=st=>{
+ const visibleWallHit=(st,includeGhost=false)=>{
   const candidates=[];
   for(const name of ['back','front','left','right']){
-   const wall=wallPlaneFor(name,st);if(!wall||!wallObjects[wall.index]?.visible)continue;
+   const wall=wallPlaneFor(name,st);if(!wall||!wallObjects[wall.index]?.visible||(!includeGhost&&wallObjects[wall.index]?.userData.cutawayGhosted))continue;
    const pt=new THREE.Vector3();if(!raycaster.ray.intersectPlane(wall.plane,pt))continue;
    const along=wall.along==='x'?pt.x:pt.z,limit=wall.along==='x'?st.W/100:st.L/100;
    if(along<-.02||along>limit+.02||pt.y<-.02||pt.y>st.H/100+.02)continue;
@@ -4209,10 +4210,21 @@ function mount(root){
  window.hwRoom3dWallHitAudit=(x,y)=>{
   updateRay({clientX:x,clientY:y});const st=window.hwRoom3dState?.()||state;
   const hits=['back','front','left','right'].map(name=>{const w=wallPlaneFor(name),pt=new THREE.Vector3(),visible=!!wallObjects[w.index]?.visible,ok=!!raycaster.ray.intersectPlane(w.plane,pt),along=w.along==='x'?pt.x:pt.z,limit=w.along==='x'?st.W/100:st.L/100;return{name,visible,ok,point:ok?pt.toArray():null,inside:ok&&along>=-.02&&along<=limit+.02&&pt.y>=-.02&&pt.y<=st.H/100+.02,distance:ok?raycaster.ray.origin.distanceTo(pt):null}});
-  let h=visibleWallHit(st),fallback=false;
+  const objects=[];groups.forEach(g=>g.traverse(o=>{if(o.isMesh||o.isLineSegments)objects.push(o)}));
+  const objectHit=raycaster.intersectObjects(objects,false).find(v=>v.object.userData.key),objectItem=st.items?.find(v=>v.key===objectHit?.object.userData.key);
+  let h=null,fallback=false;
+  // A picked cabinet on a translucent cutaway wall belongs to that wall even
+  // though normal drop-target raycasts pass through the ghost surface.
+  if(objectItem&&!objectItem.floor){
+   const wall=wallPlaneFor(objectItem.wall,st),pt=new THREE.Vector3();
+   if(wall&&wallObjects[wall.index]?.userData.cutawayGhosted&&raycaster.ray.intersectPlane(wall.plane,pt)){
+    const distance=pt.clone().sub(raycaster.ray.origin).dot(raycaster.ray.direction),along=wall.along==='x'?pt.x:pt.z,limit=wall.along==='x'?st.W/100:st.L/100;
+    if(Number.isFinite(distance)&&distance>=0&&along>=-.02&&along<=limit+.02&&pt.y>=-.02&&pt.y<=st.H/100+.02){h={wall:objectItem.wall,along:wall.along,pt,distance};fallback=true}
+   }
+  }
+  if(!h)h=visibleWallHit(st);
   if(!h){
-   const objects=[];groups.forEach(g=>g.traverse(o=>{if(o.isMesh||o.isLineSegments)objects.push(o)}));
-   const objectHit=raycaster.intersectObjects(objects,false).find(v=>v.object.userData.key),key=objectHit?.object.userData.key||st.selected,item=st.items?.find(v=>v.key===key);
+   const key=objectHit?.object.userData.key||st.selected,item=st.items?.find(v=>v.key===key);
    if(item&&!item.floor){const wall=wallPlaneFor(item.wall,st),pt=new THREE.Vector3();let resolved=!!(wall&&raycaster.ray.intersectPlane(wall.plane,pt)),distance=resolved?pt.clone().sub(raycaster.ray.origin).dot(raycaster.ray.direction):objectHit?.distance,along=wall?(wall.along==='x'?pt.x:pt.z):NaN,limit=wall?(wall.along==='x'?st.W/100:st.L/100):0,inside=resolved&&Number.isFinite(distance)&&distance>=0&&along>=-.02&&along<=limit+.02&&pt.y>=-.02&&pt.y<=st.H/100+.02;if(!inside&&wall&&objectHit?.point){wall.plane.projectPoint(objectHit.point,pt);pt.y=THREE.MathUtils.clamp(pt.y,0,st.H/100);if(wall.along==='x')pt.x=THREE.MathUtils.clamp(pt.x,0,limit);else pt.z=THREE.MathUtils.clamp(pt.z,0,limit);distance=objectHit.distance;resolved=true;fallback=true}if(resolved){along=wall.along==='x'?pt.x:pt.z;if(Number.isFinite(distance)&&distance>=0&&along>=-.02&&along<=limit+.02&&pt.y>=-.02&&pt.y<=st.H/100+.02){h={wall:item.wall,along:wall.along,pt,distance};fallback=true}}}
   }
   return {chosen:h?{wall:h.wall,along:h.along,point:h.pt.toArray(),distance:h.distance,fallback}:null,hits,camera:camera.position.toArray(),target:controls.target.toArray()};
