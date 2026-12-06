@@ -740,6 +740,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الحوائط"]').selectOption('sand');
     const finishPresetAudit=await page.evaluate(()=>({floor:S.room.floorColor,wall:S.room.wallColor}));
     if(finishPresetAudit.floor!=='#bfc3c3'||finishPresetAudit.wall!=='#d9cbb7')throw new Error('Room finish presets did not update the saved room materials: '+JSON.stringify(finishPresetAudit));
+    await page.locator('.hw-room-finish-presets select[aria-label="نموذج الحوائط"]').selectOption('microcement');
+    await page.locator('.hw-room-finish-presets select[aria-label="ستايل ألوان الوحدات"]').selectOption('graphite');
+    const premiumFinishAudit=await page.evaluate(()=>({wall:S.room.wallColor,unitColors:S.room.unitColors}));
+    if(premiumFinishAudit.wall!=='#d8d2c8'||JSON.stringify(premiumFinishAudit.unitColors)!==JSON.stringify(['#34383b','#202326','#b7a58a']))throw new Error('Premium wall and cabinet palettes did not persist: '+JSON.stringify(premiumFinishAudit));
     // Room openings and finishes intentionally live in Settings, not in the room design workspace.
     await page.waitForFunction(()=>document.querySelector('.hw-room-opening-menu'));
     if(await page.locator('.hw-room-opening-menu').count()!==1)throw new Error('Room designer is missing the door/window editor');
