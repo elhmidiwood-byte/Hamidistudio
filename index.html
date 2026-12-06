@@ -4915,7 +4915,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 <script type="module" id="HW_TRUE_3D_UNIT_ENGINE">
 import * as THREE from 'three';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-const mounted=new WeakMap();
+const mounted=new Map();
 function mount(host){
  if(!host||mounted.has(host))return;
  const fallback=host.parentElement?.querySelector('[data-unit-svg-fallback]');
@@ -4967,7 +4967,7 @@ function mount(host){
   if(fallback)fallback.hidden=true;
  }catch(err){console.warn('3D unit renderer unavailable; using vector fallback',err);if(fallback){fallback.hidden=false;host.hidden=true}}
 }
-const observer=new MutationObserver(()=>document.querySelectorAll('[data-unit-canvas]').forEach(mount));observer.observe(document.documentElement,{childList:true,subtree:true});document.querySelectorAll('[data-unit-canvas]').forEach(mount);
+const observer=new MutationObserver(()=>{for(const [host,ctx] of mounted){if(!document.documentElement.contains(host)){ctx.stop();mounted.delete(host)}}document.querySelectorAll('[data-unit-canvas]').forEach(mount)});observer.observe(document.documentElement,{childList:true,subtree:true});document.querySelectorAll('[data-unit-canvas]').forEach(mount);
 </script></body>
 
 </html>
