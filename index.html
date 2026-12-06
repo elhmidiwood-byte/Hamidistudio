@@ -4943,8 +4943,28 @@ function mount(host){
     const handle=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.009,bw*.035),Math.max(.012,bh*.08),.012),mat('#4c4a46',.32,.72));handle.position.set(mesh.position.x+(p.x<0?bw*.42:-bw*.42),mesh.position.y,mesh.position.z+bd/2+.009);handle.castShadow=true;scene.add(handle);
    }
    if(kind==='appliance'){
-    const glass=new THREE.Mesh(new THREE.BoxGeometry(bw*.82,bh*.58,.008),mat('#20272c',.28,.12));glass.position.set(mesh.position.x,mesh.position.y,mesh.position.z+bd/2+.006);scene.add(glass);
-    for(let k=0;k<3;k++){const knob=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.008,16),mat('#d6dadd',.3,.7));knob.rotation.x=Math.PI/2;knob.position.set(mesh.position.x+bw*(-.25+k*.25),mesh.position.y+bh*.39,mesh.position.z+bd/2+.012);scene.add(knob)}
+    const type=u.ap||'oven',frontZ=mesh.position.z+bd/2+.007,glassMat=mat('#20272c',.24,.12),steelMat=mat('#d2d7d9',.3,.62);
+    const face=(ww,hh,yy,material=glassMat)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,.008),material);q.position.set(mesh.position.x,yy,frontZ);scene.add(q);return q};
+    const bar=(ww,yy,zz=frontZ+.009,hh=.012,material=steelMat)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,.012),material);q.position.set(mesh.position.x,yy,zz);scene.add(q)};
+    if(type==='fridge'){
+     bar(bw*.9,mesh.position.y+bh*.5,frontZ+.01,.006,mat('#59636a',.5));
+     for(const sideSign of [-1,1]){const handle=new THREE.Mesh(new THREE.BoxGeometry(.012,bh*.22,.018),steelMat);handle.position.set(mesh.position.x+bw*sideSign*.36,mesh.position.y,frontZ+.018);scene.add(handle)}
+     face(bw*.86,bh*.12,mesh.position.y+bh*.24,mat('#c5d0d3',.42,.25));
+    }else if(type==='wash'){
+     face(bw*.88,bh*.14,mesh.position.y+bh*.39,mat('#68747b',.32,.35));
+     const ring=new THREE.Mesh(new THREE.TorusGeometry(Math.min(bw,bh)*.24,.012,12,36),steelMat);ring.position.set(mesh.position.x,mesh.position.y-bh*.06,frontZ+.016);scene.add(ring);
+     const port=new THREE.Mesh(new THREE.CircleGeometry(Math.min(bw,bh)*.205,32),mat('#34434b',.22,.25));port.position.set(mesh.position.x,mesh.position.y-bh*.06,frontZ+.017);scene.add(port);
+    }else if(type==='dish'){
+     face(bw*.9,bh*.13,mesh.position.y+bh*.4,mat('#707c83',.3,.4));bar(bw*.72,mesh.position.y+bh*.28,frontZ+.012,.009);
+     for(let k=0;k<4;k++){const led=new THREE.Mesh(new THREE.SphereGeometry(.006,10,8),mat('#dce3e5',.25,.35));led.position.set(mesh.position.x-bw*.3+k*bw*.2,mesh.position.y+bh*.4,frontZ+.02);scene.add(led)}
+    }else if(type==='micro'){
+     face(bw*.72,bh*.58,mesh.position.y,glassMat);
+     for(let k=0;k<3;k++)for(let n=0;n<3;n++){const key=new THREE.Mesh(new THREE.BoxGeometry(.012,.012,.006),steelMat);key.position.set(mesh.position.x+bw*.39+n*.018,mesh.position.y+bh*.16-k*.045,frontZ+.02);scene.add(key)}
+    }else{
+     face(bw*.84,bh*.62,mesh.position.y,glassMat);
+     for(let k=0;k<3;k++){const knob=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.008,16),steelMat);knob.rotation.x=Math.PI/2;knob.position.set(mesh.position.x+bw*(-.25+k*.25),mesh.position.y+bh*.39,frontZ+.012);scene.add(knob)}
+     bar(bw*.72,mesh.position.y-bh*.38,frontZ+.014,.018,steelMat);
+    }
    }
   });
   if(u.sink){
