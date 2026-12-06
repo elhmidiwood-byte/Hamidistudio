@@ -3669,8 +3669,13 @@ function mount(root){
  const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-4,7,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-maxRoom*1.5;sun.shadow.camera.right=maxRoom*1.5;sun.shadow.camera.top=maxRoom*1.5;sun.shadow.camera.bottom=-maxRoom*.5;sun.shadow.camera.near=.1;sun.shadow.camera.far=maxRoom*5;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00012;sun.shadow.normalBias=.025;sun.shadow.radius=3;scene.add(sun);
  const mat=(color,rough=.82)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0});
  const tileCanvas=document.createElement('canvas');tileCanvas.width=tileCanvas.height=512;const tileCtx=tileCanvas.getContext('2d');tileCtx.fillStyle='#c9c0b3';tileCtx.fillRect(0,0,512,512);for(let ty=0;ty<4;ty++)for(let tx=0;tx<4;tx++){const x=tx*128,y=ty*128;tileCtx.fillStyle=state.floorColor||'#d7cdbb';tileCtx.fillRect(x+4,y+4,120,120);const glaze=tileCtx.createLinearGradient(x,y,x+128,y+128);glaze.addColorStop(0,'rgba(255,255,255,.24)');glaze.addColorStop(.55,'rgba(255,255,255,.04)');glaze.addColorStop(1,'rgba(70,58,43,.13)');tileCtx.fillStyle=glaze;tileCtx.fillRect(x+4,y+4,120,120);for(let n=0;n<22;n++){const px=x+12+((n*37+tx*17+ty*11)%104),py=y+12+((n*53+tx*13+ty*19)%104);tileCtx.fillStyle=n%2?'rgba(255,255,255,.055)':'rgba(75,65,54,.035)';tileCtx.fillRect(px,py,2+(n%3),1+(n%2));}}const tileMap=new THREE.CanvasTexture(tileCanvas);tileMap.colorSpace=THREE.SRGBColorSpace;tileMap.wrapS=THREE.RepeatWrapping;tileMap.wrapT=THREE.RepeatWrapping;tileMap.repeat.set(Math.max(.2,roomW/2.4),Math.max(.2,roomL/2.4));const floor=new THREE.Mesh(new THREE.PlaneGeometry(state.W/100,state.L/100),new THREE.MeshStandardMaterial({map:tileMap,roughness:.58,metalness:0}));floor.rotation.x=-Math.PI/2;floor.position.set(state.W/200,0,state.L/200);floor.receiveShadow=true;scene.add(floor);
- const wallMat=new THREE.MeshStandardMaterial({color:state.wallColor||'#e9e3d7',roughness:.92,side:THREE.DoubleSide});
- const wallMat2=new THREE.MeshStandardMaterial({color:state.wallColor||'#ded7c9',roughness:.92,side:THREE.DoubleSide});
+ // Fine plaster grain keeps large wall surfaces from looking like flat CAD planes.
+ const plasterCanvas=document.createElement('canvas');plasterCanvas.width=plasterCanvas.height=256;
+ const plasterCtx=plasterCanvas.getContext('2d');plasterCtx.fillStyle='#e9e3d7';plasterCtx.fillRect(0,0,256,256);
+ for(let n=0;n<1700;n++){const x=(n*73)%256,y=(n*137)%256,a=.018+(n%5)*.008;plasterCtx.fillStyle=n%2?'rgba(255,255,255,'+a+')':'rgba(90,78,62,'+a+')';plasterCtx.fillRect(x,y,1+(n%2),1+(n%2))}
+ const plasterMap=new THREE.CanvasTexture(plasterCanvas);plasterMap.colorSpace=THREE.SRGBColorSpace;plasterMap.wrapS=plasterMap.wrapT=THREE.RepeatWrapping;plasterMap.repeat.set(2,2);
+ const wallMat=new THREE.MeshStandardMaterial({color:state.wallColor||'#e9e3d7',map:plasterMap,roughness:.94,side:THREE.DoubleSide});
+ const wallMat2=new THREE.MeshStandardMaterial({color:state.wallColor||'#ded7c9',map:plasterMap,roughness:.94,side:THREE.DoubleSide});
  const wallObjects=[];
  const frameMat=mat('#eee5d7',.62),doorLeafMat=mat('#8b6747',.7),openingGlassMat=new THREE.MeshStandardMaterial({color:'#a9cfdf',roughness:.2,metalness:.08,transparent:true,opacity:.72});
  const wall=(name,length,m,position,yaw)=>{
@@ -3767,13 +3772,27 @@ function mount(root){
     const seamY=cy-h*.08;panel(cx,cy-h*.06,w*.92,h*.018,steel,.01);
     const handle=(x,y,len)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(.012,len,.014),steel);mesh.position.set(x,y,frontZ+.012);g.add(mesh)};
     handle(cx+w*.34,cy+h*.17,h*.25);handle(cx+w*.34,cy-h*.28,h*.22);
-   }else if(type==='dish'||type==='wash'){
-    panel(cx,cy-h*.03,w*.86,h*.72,dark,.012);panel(cx,cy-h*.03,w*.78,h*.61,glass,.014);
-    panel(cx,cy+h*.39,w*.88,h*.1,steel,.012);knob(cx-w*.34,cy+h*.39,.007);
+   }else if(type==='wash'){
+    // Front-loading washer: enamel fascia, recessed circular glass door and tactile controls.
+    panel(cx,cy-h*.03,w*.9,h*.82,steel,.012);
+    const radius=Math.min(w*.31,h*.255),doorY=cy-h*.08;
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(radius,.012,12,40),light);rim.position.set(cx,doorY,frontZ+.022);rim.userData={key:item.key,kind:'appliance-detail'};g.add(rim);
+    const porthole=new THREE.Mesh(new THREE.CircleGeometry(radius*.88,40),glass);porthole.position.set(cx,doorY,frontZ+.019);porthole.userData={key:item.key,kind:'appliance-detail'};g.add(porthole);
+    const innerRing=new THREE.Mesh(new THREE.TorusGeometry(radius*.66,.004,8,32),dark);innerRing.position.set(cx,doorY,frontZ+.024);innerRing.userData={key:item.key,kind:'appliance-detail'};g.add(innerRing);
+    panel(cx,cy+h*.39,w*.9,h*.12,light,.014);knob(cx-w*.28,cy+h*.39,.009);knob(cx+w*.28,cy+h*.39,.006);
+    panel(cx+w*.08,cy+h*.39,w*.18,.025,dark,.006);
+   }else if(type==='dish'){
+    panel(cx,cy-h*.03,w*.9,h*.78,steel,.012);
+    panel(cx,cy-h*.02,w*.82,h*.64,dark,.014);
+    panel(cx,cy+h*.39,w*.9,h*.11,light,.014);
+    panel(cx-w*.22,cy+h*.39,w*.28,.018,dark,.006);knob(cx+w*.31,cy+h*.39,.007);
+    const pull=new THREE.Mesh(new THREE.BoxGeometry(w*.24,.012,.018),steel);pull.position.set(cx,cy+h*.29,frontZ+.025);pull.userData={key:item.key,kind:'appliance-detail'};g.add(pull);
    }else{
+    // Built-in microwave: dark viewing window, perforated-looking control strip and handle.
     panel(cx-w*.06,cy-h*.02,w*.66,h*.7,dark,.012);panel(cx-w*.06,cy-h*.02,w*.58,h*.62,glass,.014);
     panel(cx+w*.36,cy-h*.02,w*.13,h*.7,steel,.012);
     for(let n=0;n<3;n++)knob(cx+w*.36,cy+h*.2-n*h*.19,.006);
+    const handle=new THREE.Mesh(new THREE.BoxGeometry(.008,h*.28,.012),light);handle.position.set(cx+w*.29,cy-h*.02,frontZ+.025);handle.userData={key:item.key,kind:'appliance-detail'};g.add(handle);
    }
   }
   const hasSink=item.sink===true||/حوض/.test(String(item.name||''));
