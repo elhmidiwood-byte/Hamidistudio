@@ -1388,7 +1388,7 @@ function rmInit(){
   const p=R.p[it.key];if(!p)return;
   const {w,h,floor}=dims(it),wall=floor?'floor':(walls.includes(p.wall)?p.wall:'back');
   p.wall=wall;
-  const allowedRot=floor?[0,90,180,270]:[0,180],rot=((Number(p.rot)||0)%360+360)%360;
+  const allowedRot=[0,90,180,270],rot=((Number(p.rot)||0)%360+360)%360;
   if(!allowedRot.includes(rot)){p.rot=0;changed=true}else if(p.rot!==rot){p.rot=rot;changed=true}
   const limit=floor?R.W:((wall==='back'||wall==='front')?R.W:R.L),edge=floor||it.u.hwKitchenLayout?.projectId?0:Math.min(5,Math.max(0,(limit-w)/2));
   p.x=Math.max(edge,Math.min(Math.max(edge,limit-w-edge),+p.x||0));p.z=rmClamp(p.z,(floor?R.L:R.H)-h);
