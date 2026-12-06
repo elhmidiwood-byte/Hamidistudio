@@ -3146,7 +3146,19 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
  window.hwSelectDesignPart=(u,id)=>{selected=id;selectedOwner=u;selectedZone=null;partsOpen=true;};
  window.hwGetSelectedDesignZone=()=>selectedZone;
  window.hwClearDesignPart=()=>{selected=null;selectedOwner=null;selectedZone=null;};
- window.addEventListener('hw-unit-part-selected',ev=>{const id=String(ev.detail?.id||'');if(!id)return;selected=id;selectedOwner=selectedUnit();selectedZone=null;partsOpen=true;r()});
+ window.addEventListener('hw-unit-part-selected',ev=>{
+  const id=String(ev.detail?.id||'');if(!id)return;const u=selectedUnit();
+  if(pendingAdd==='glass'){
+   let converted=false;
+   if(/^door\\d+$/.test(id)){const n=+id.slice(4);u.dg=u.dg||[];u.dg[n]=1;converted=true}
+   else if(/^hwadd-\\d+$/.test(id)){const a=(u.hw3dAdds||[]).find(x=>String(x.id)===id.slice(6));if(a&&a.type==='door'){a.type='glass';converted=true}}
+   else if(/^hwadd-\\d+-[ab]$/.test(id)){const m=/^hwadd-(\\d+)-([ab])$/.exec(id),a=(u.hw3dAdds||[]).find(x=>String(x.id)===m?.[1]);if(a&&a.type==='door2'){a.glassLeaves=Array.isArray(a.glassLeaves)?a.glassLeaves:[];const n=m[2]==='a'?0:1;if(!a.glassLeaves.includes(n))a.glassLeaves.push(n);converted=true}}
+   else if(/^free-\\d+-door$/.test(id)){const n=+(/^free-(\\d+)-door$/.exec(id)||[])[1],leaf=frLay(u).lv[n],node=leaf&&frGet(u,leaf.p);if(node&&node.k==='c'&&(node.c==='door'||node.c==='glass')){node.c='glass';converted=true}}
+   if(converted){pendingAdd=null;selected=id;selectedOwner=u;selectedZone=null;sv();r();return}
+   const msg=document.querySelector('.hw3d-additions [data-hw-add-status]');if(msg)msg.textContent='اختار ضلفة موجودة في المجسم لتحويلها لزجاج.';return;
+  }
+  selected=id;selectedOwner=u;selectedZone=null;partsOpen=true;r()
+ });
  Object.entries(TEX).forEach(([code,data])=>{const chip=document.querySelector('[data-hw-finish="'+code+'"] .hw-f-chip');if(chip){chip.style.backgroundImage='url(data:image/jpeg;base64,'+data+')';chip.style.backgroundSize='cover';chip.style.backgroundPosition='center'}});
 
  /* Room mode inside the existing preview; keep the original unit editor available. */
@@ -3343,7 +3355,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   renderer.domElement.addEventListener('click',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5){down=null;return}down=null;const rect=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(group.children,false).find(h=>h.object.userData.partId);if(hit)window.dispatchEvent(new CustomEvent('hw-unit-part-selected',{detail:{id:hit.object.userData.partId}}))});
   let alive=true,raf=0;const render=()=>{if(!alive)return;controls.update();renderer.render(scene,camera);raf=requestAnimationFrame(render)};
   const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)});resize.observe(host);render();
-  const record={renderer,scene,controls,resize,cancel:()=>{alive=false;cancelAnimationFrame(raf)}};mounted.set(host,record);host.classList.add('hw-unit-3d-ready');host.dataset.hwUnitReady='true';
+  const projectPart=id=>{const mesh=group.children.find(o=>o.userData?.partId===id);if(!mesh)return null;const v=mesh.position.clone().project(camera),rect=renderer.domElement.getBoundingClientRect();return{x:rect.left+(v.x+1)*rect.width/2,y:rect.top+(1-v.y)*rect.height/2}};const record={renderer,scene,controls,resize,projectPart,cancel:()=>{alive=false;cancelAnimationFrame(raf)}};mounted.set(host,record);window.hwUnit3dProjectPart=(id,scope='#pv')=>{const target=document.querySelector(scope+' [data-hw-unit-canvas]')||document.querySelector('[data-hw-unit-canvas]');return mounted.get(target)?.projectPart?.(id)||null};host.classList.add('hw-unit-3d-ready');host.dataset.hwUnitReady='true';
  }
  function scan(){document.querySelectorAll('[data-hw-unit-canvas]').forEach(build);for(const [host,record] of mounted)if(!host.isConnected)dispose(host,record)}
  const observer=new MutationObserver(scan);observer.observe(document.documentElement,{childList:true,subtree:true});scan();
