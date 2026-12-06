@@ -688,6 +688,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #pv [data-room-scene] .hw-room-size-label{display:none!important}
 @media(max-width:799px){#pv [data-room-scene] .hw-room-tools-toggle{top:auto!important;bottom:10px!important;right:10px!important}#pv [data-room-scene] .hw-room-view-controls{top:auto!important;bottom:58px!important;right:10px!important;left:10px!important;justify-content:flex-start!important;flex-direction:row!important;max-width:none!important}}
 </style>
+<style id="HW_ROOM_TOOLBAR_MOBILE_STAGE_ANCHOR_V4">
+/* Anchor the preview toolbar to the stage so it cannot drift above the canvas on phones. */
+#pv .hw3d-real:has(.hw-room-panel)>.hw3d-real-stage{position:relative!important}
+#pv .hw3d-real-stage>.hw-room-preview-tools{position:absolute!important;top:8px!important;right:8px!important;bottom:auto!important;left:auto!important;z-index:30!important;max-width:calc(100% - 16px)!important;box-sizing:border-box!important}
+#pv .hw3d-real-stage>.hw-room-preview-tools[hidden]{display:none!important}
+</style>
 <style id="HW_ROOM_TOOLBAR_MOBILE_CONTAINMENT_V3">
 /* Final override: keep the compact control row fully inside the canvas on narrow phones. */
 #pv [data-room-scene] .hw-room-view-controls{
