@@ -4917,7 +4917,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 const mounted=new Map();
 function mount(host){
- if(!host||mounted.has(host))return;
+ if(!host||mounted.has(host)||host.dataset.unitFailed==='1')return;
  const fallback=host.parentElement?.querySelector('[data-unit-svg-fallback]');
  try{
   const state=window.hwGetUnitPreviewState?.();if(!state?.model?.parts?.length)return;
@@ -4987,7 +4987,7 @@ function mount(host){
   let frame=0,alive=true;const draw=()=>{if(!alive)return;controls.update();renderer.render(scene,camera);frame=requestAnimationFrame(draw)};draw();
   mounted.set(host,{renderer,controls,ro,stop:()=>{alive=false;cancelAnimationFrame(frame);ro.disconnect();controls.dispose();renderer.dispose();scene.traverse(o=>{o.geometry?.dispose?.();const disposeMat=m=>{m.map?.dispose?.();m.dispose?.()};if(Array.isArray(o.material))o.material.forEach(disposeMat);else if(o.material)disposeMat(o.material)});woodTexture?.dispose?.()}});
   if(fallback)fallback.hidden=true;
- }catch(err){console.warn('3D unit renderer unavailable; using vector fallback',err);if(fallback){fallback.hidden=false;host.hidden=true}}
+ }catch(err){host.dataset.unitFailed='1';console.warn('3D unit renderer unavailable; using vector fallback',err);if(fallback){fallback.hidden=false;host.hidden=true}}
 }
 const observer=new MutationObserver(()=>{for(const [host,ctx] of mounted){if(!document.documentElement.contains(host)){ctx.stop();mounted.delete(host)}}document.querySelectorAll('[data-unit-canvas]').forEach(mount)});observer.observe(document.documentElement,{childList:true,subtree:true});document.querySelectorAll('[data-unit-canvas]').forEach(mount);
 </script></body>
