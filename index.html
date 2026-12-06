@@ -5416,7 +5416,7 @@ th{background:#eee5d6!important;color:#292825!important}
   document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
   window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
   if(top.isConnected&&visible(top)){
-   const close=top.querySelector('[data-hw-back-close],[aria-label*="إغلاق"],[aria-label*="close" i],button');
+   const close=top.querySelector('[data-hw-back-close],[aria-label*="إغلاق"],[aria-label*="close" i],[title*="إغلاق"],[title*="close" i]');
    if(close&&visible(close))close.click();
   }
   if(top.isConnected&&visible(top)&&top.hasAttribute('data-hw-back-close'))top.remove();
