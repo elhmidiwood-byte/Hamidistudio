@@ -159,7 +159,8 @@ const assert = require('node:assert/strict');
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     const afterDoorPressed=document.querySelector('#pv [data-hw-door-toggle]')?.getAttribute('aria-pressed')||'false';
     const exteriorDoorRestoreAudit=beforeDoorPressed===afterDoorPressed;
-    document.querySelector('#pv [data-hw-add-toggle]')?.click();
+    const toolTray=document.querySelector('#pv .hw3d-add-tray');
+    if(toolTray?.hidden)document.querySelector('#pv [data-hw-add-toggle]')?.click();
     const toolRects=[...document.querySelectorAll('#pv .hw3d-add-tray [data-hw-add]')].map(el=>el.getBoundingClientRect());
     const addToolSizingAudit=toolRects.length>=8&&Math.max(...toolRects.map(x=>x.width))-Math.min(...toolRects.map(x=>x.width))<1&&Math.min(...toolRects.map(x=>x.height))>=72;
     const partitionUnit=S.u[0];partitionUnit.hw3dAdds=[
