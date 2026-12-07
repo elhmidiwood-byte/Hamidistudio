@@ -12,10 +12,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Delete the retired production Worker
+      - name: Remove Workers Builds triggers and delete the retired production Worker
         shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_BUILDS_API_TOKEN: ${{ secrets.CLOUDFLARE_BUILDS_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
@@ -23,6 +24,59 @@ jobs:
             echo "::error::Cloudflare credentials are missing; the retired Worker could not be deleted."
             exit 1
           fi
+
+          scripts=$(curl --silent --show-error --fail --max-time 30 \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts")
+          tag=$(echo "${scripts}" | jq -r '.result[]? | select(.id == "hammidi-shahin") | .tag' | head -n 1)
+
+          if [[ -n "${tag}" && "${tag}" != "null" ]]; then
+            trigger_json=""
+            trigger_token=""
+            for token in "${CLOUDFLARE_BUILDS_API_TOKEN}" "${CLOUDFLARE_API_TOKEN}"; do
+              [[ -z "${token}" ]] && continue
+              code=$(curl --silent --show-error --max-time 30 \
+                -o /tmp/shahin-triggers.json -w '%{http_code}' \
+                -H "Authorization: Bearer ${token}" \
+                "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/builds/workers/${tag}/triggers")
+              if [[ "${code}" == "200" ]] && jq -e '.success == true' /tmp/shahin-triggers.json >/dev/null; then
+                trigger_json=$(cat /tmp/shahin-triggers.json)
+                trigger_token="${token}"
+                break
+              fi
+            done
+            if [[ -z "${trigger_json}" ]]; then
+              echo "::error::Could not read Workers Builds triggers; refusing to leave an auto-deploy path active."
+              exit 1
+            fi
+
+            mapfile -t trigger_ids < <(echo "${trigger_json}" | jq -r '.result[]?.trigger_uuid')
+            for trigger_id in "${trigger_ids[@]}"; do
+              [[ -z "${trigger_id}" ]] && continue
+              deleted=false
+              for token in "${trigger_token}" "${CLOUDFLARE_API_TOKEN}" "${CLOUDFLARE_BUILDS_API_TOKEN}"; do
+                [[ -z "${token}" ]] && continue
+                code=$(curl --silent --show-error --max-time 30 \
+                  -o /tmp/shahin-trigger-delete.json -w '%{http_code}' \
+                  -X DELETE \
+                  -H "Authorization: Bearer ${token}" \
+                  "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/builds/triggers/${trigger_id}")
+                if [[ "${code}" == "200" ]] && jq -e '.success == true' /tmp/shahin-trigger-delete.json >/dev/null; then
+                  deleted=true
+                  break
+                fi
+              done
+              if [[ "${deleted}" != "true" ]]; then
+                cat /tmp/shahin-trigger-delete.json | jq .
+                echo "::error::Could not delete Workers Builds trigger ${trigger_id}."
+                exit 1
+              fi
+              echo "Deleted Workers Builds trigger ${trigger_id}."
+            done
+          else
+            echo "No deployed Shahin Worker tag was found; skipping trigger cleanup."
+          fi
+
           status=$(curl --silent --show-error --max-time 30 \
             -o /tmp/cloudflare-delete-worker.json -w '%{http_code}' \
             -X DELETE \
