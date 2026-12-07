@@ -53,6 +53,50 @@ const assert = require('node:assert/strict');
       openingAudit[wall]={aboveSill:rmOpeningBlocks(wall,local,0,80,80,R),throughWindow:rmOpeningBlocks(wall,local,80,80,80,R),atSillZero:rmOpeningBlocks(wall,local,0,80,80,{...R,openings:[{...R.openings[0],sill:0}]}),canPlaceAboveSill,canPlaceThroughWindow,canPlaceAtZeroSill,normalized,zeroSillBottom:zeroSill?.bottom,nullSillBottom:nullSill?.bottom};
     }
 
+    // Exhaustively test every 1 cm position on all four walls and on the floor.
+    // Room coordinates are centimetres; use a controlled 20x20x10 cm model.
+    const originalGetDesignModel=window.hwGetDesignModel;
+    window.hwGetDesignModel=unit=>({physical:{width:20,height:unit?.ty==='bed'?10:20,depth:unit?.ty==='bed'?20:10}});
+    const oneCmWallSweep={tested:0,invalid:[],wallCounts:{}};
+    const sweepUnit=nu(name,TPL[name]);sweepUnit.w=20;sweepUnit.h=20;sweepUnit.d=10;sweepUnit.q=1;
+    for(const wall of ['back','front','left','right']){
+      S.u=[sweepUnit];S.sel=0;S.room={W:120,L:100,H:200,p:{},openings:[],hwOpeningsInitialized:true};rmSel='0:0';rmInit();
+      const maxAlong=(wall==='back'||wall==='front')?100:80,maxHeight=180;
+      let accepted=0;
+      for(let along=0;along<=maxAlong;along++)for(let height=0;height<=maxHeight;height++){
+        const allowed=rmCanPlace('0:0',wall,along,height,0);oneCmWallSweep.tested++;
+        if(allowed)accepted++;else if(oneCmWallSweep.invalid.length<20)oneCmWallSweep.invalid.push({wall,along,height});
+      }
+      oneCmWallSweep.wallCounts[wall]={accepted,expected:(maxAlong+1)*(maxHeight+1)};
+    }
+    const bedEntryForSweep=Object.entries(TPL).find(([,template])=>template?.ty==='bed');
+    const oneCmFloorSweep={tested:0,accepted:0,invalid:[]};
+    if(bedEntryForSweep){
+      const bed=nu(bedEntryForSweep[0],bedEntryForSweep[1]);bed.q=1;S.u=[bed];S.sel=0;
+      S.room={W:120,L:100,H:200,p:{},openings:[],hwOpeningsInitialized:true};rmSel='0:0';rmInit();
+      for(let x=0;x<=100;x++)for(let z=0;z<=80;z++){
+        const allowed=rmCanPlace('0:0','floor',x,z,0);oneCmFloorSweep.tested++;
+        if(allowed)oneCmFloorSweep.accepted++;else if(oneCmFloorSweep.invalid.length<20)oneCmFloorSweep.invalid.push({x,z});
+      }
+    }
+    // A 1 mm gap (0.1 cm) from door/window edges is accepted; 0.9 mm is rejected.
+    const openingClearance1mm={};
+    for(const type of ['door','window'])for(const wall of ['back','front','left','right']){
+      const opening={type,wall,width:type==='door'?80:100,height:type==='door'?210:100,along:100,sill:type==='window'?90:0};
+      const room={W:300,L:250,H:260,p:{},openings:[opening],hwOpeningsInitialized:true};
+      S.u=[sweepUnit];S.sel=0;S.room=room;rmSel='0:0';rmInit();
+      const normalized=window.hwNormalizeRoomOpening?.(room.openings[0],room);
+      const local=normalized?.local??100,y=type==='window'?100:0;
+      const leftAt1mm=local-20-.1,leftAt09mm=local-20-.09;
+      const rightAt1mm=local+normalized.width+.1,rightAt09mm=local+normalized.width+.09;
+      openingClearance1mm[type+':'+wall]={
+        leftExact1mm:rmCanPlace('0:0',wall,leftAt1mm,y,0),
+        leftInside1mm:rmCanPlace('0:0',wall,leftAt09mm,y,0),
+        rightExact1mm:rmCanPlace('0:0',wall,rightAt1mm,y,0),
+        rightInside1mm:rmCanPlace('0:0',wall,rightAt09mm,y,0)
+      };
+    }
+    window.hwGetDesignModel=originalGetDesignModel;
     // Keep one valid cabinet to audit actual Three.js geometry.
     S.u=[a];S.sel=0;S.room={W:300,L:250,H:260,p:{'0:0':{wall:'back',x:100,z:0}}};
     rmSel='0:0';rmInit();S.room.view=true;window.hwRoom3dRefresh();
@@ -122,7 +166,7 @@ const assert = require('node:assert/strict');
     S.u=[oversized];S.sel=0;S.room={W:150,L:150,H:220,p:{},openings:[{type:'door',wall:'back',width:90,height:210,along:0}]};
     const oldAlert=window.alert;window.alert=()=>{};rmAutoBtn();window.alert=oldAlert;
     const placement=S.room.p['0:0'];
-    return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,doorOpeningCount,doorWallAudit,openingAudit,geometryAudit,wallPhysicalAudit,placementGridAudit,floorGridAudit,physicalDimensionAudit,floorGeometryAudit,
+    return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,doorOpeningCount,doorWallAudit,openingAudit,oneCmWallSweep,oneCmFloorSweep,openingClearance1mm,geometryAudit,wallPhysicalAudit,placementGridAudit,floorGridAudit,physicalDimensionAudit,floorGeometryAudit,
       autoUnplaced:!!placement?.overlap,autoCanPlace:placement&&!placement.overlap?rmCanPlace('0:0',placement.wall,placement.x,placement.z,0):false};
   });
   assert.equal(result.doorOpening,false,'Door opening must reject wall-mounted units');
@@ -136,6 +180,11 @@ const assert = require('node:assert/strict');
   assert.ok(Object.values(result.openingAudit).every(v=>v.normalized&&v.normalized.width===120&&v.normalized.height===110&&v.zeroSillBottom===0&&v.nullSillBottom===90),'3D wall openings and collision checks must share the same dimensions, including explicit zero sill and null defaults: '+JSON.stringify(result.openingAudit));
   assert.ok(result.openingAudit&&Object.keys(result.openingAudit).length===4,'Window collision audit must cover all four walls');
 
+  assert.equal(result.oneCmWallSweep.tested,65884,'Every legal 1 cm position on all four walls must be tested');
+  assert.deepEqual(result.oneCmWallSweep.invalid,[],'Every legal 1 cm wall position, including floor/ceiling and wall edges, must be accepted: '+JSON.stringify(result.oneCmWallSweep));
+  assert.equal(result.oneCmFloorSweep.tested,8181,'Every legal 1 cm floor position must be tested');
+  assert.equal(result.oneCmFloorSweep.accepted,8181,'Every legal 1 cm floor position must be accepted: '+JSON.stringify(result.oneCmFloorSweep));
+  assert.ok(Object.values(result.openingClearance1mm).length===8&&Object.values(result.openingClearance1mm).every(v=>v.leftExact1mm&&v.rightExact1mm&&!v.leftInside1mm&&!v.rightInside1mm),'All four walls must accept exactly 1 mm clearance and reject less than 1 mm beside doors and windows: '+JSON.stringify(result.openingClearance1mm));
   assert.ok(result.geometryAudit.length,'Three.js room geometry must be rendered and auditable');
   assert.ok(result.geometryAudit.every(x=>x.withinRoom),'Actual rendered meshes must remain inside all room bounds: '+JSON.stringify(result.geometryAudit));
   assert.ok(result.geometryAudit.every(x=>Math.abs(x.minY)<.0001),'Wall units must start at the requested floor height');
