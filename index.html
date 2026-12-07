@@ -3264,7 +3264,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   if(rot){angle+=+rot.dataset.hwRotate;r();return}
   if(zm){zoom=Math.max(.55,Math.min(1.8,zoom+(+zm.dataset.hwZoom)*.12));r();return}
   if(home){angle=-28;zoom=1;selected=null;selectedOwner=null;r()}
- });
+ },true);
  let drag=null,pointers=new Map(),activeStage=null;
  const safeAngle=()=>{if(!Number.isFinite(angle))angle=-28;return angle};
  const safeZoom=()=>{if(!Number.isFinite(zoom))zoom=1;zoom=Math.max(.55,Math.min(1.8,zoom));return zoom};
