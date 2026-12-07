@@ -1647,7 +1647,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!shelfRise)throw new Error('Selected compartment has no usable shelf height: '+zoneId);
     await shelfHeightInput.fill(String(shelfRise));
     const zonePoint={x:zoneBox.x+zoneBox.width/2,y:zoneBox.y+zoneBox.height/2};
-    if(!zonePoint)throw new Error('Selected compartment has no visible clickable interior point: '+JSON.stringify({rect:zoneBox,pointerEvents:await zoneHit.evaluate(el=>getComputedStyle(el).pointerEvents),points:await zoneHit.getAttribute('points'),hitAudit:zoneHitAudit}));
+    if(zonePoint.x<0||zonePoint.y<0||zonePoint.x>viewport.width||zonePoint.y>viewport.height)throw new Error('Interior compartment center is outside the mobile viewport: '+JSON.stringify({rect:zoneBox,point:zonePoint,viewport}));
     await page.mouse.click(zonePoint.x,zonePoint.y);
     await page.waitForTimeout(100);
     const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,zone:U().hw3dAdds?.at(-1)?.zone,heightFromBottom:U().hw3dAdds?.at(-1)?.heightFromBottom,shelfInput:document.querySelector('[data-hw-shelf-height]')?.value,status:document.querySelector('[data-hw-add-status]')?.textContent,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
