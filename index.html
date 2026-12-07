@@ -1268,7 +1268,7 @@ function sheetSvg(sh,i,r){
  return s+(rot?'</g></svg>':'</svg>');
 }
 function cutSetMode(v){S.cutMode=v;S.cutCalculated=false;sv();r()}
-function cutSetStrategy(v){S.cutStrategy=v;S.cutCalculated=false;sv();r()}
+function cutSetStrategy(v){S.cutStrategy=v;S.cutStrategyUserSet=true;S.cutCalculated=false;sv();r()}
 function cutSetMat(v){S.cutMat=+v;S.cutCalculated=false;sv();r()}
 function cutSetRow(i,k,v){S.cutManual=S.cutManual||[];if(!S.cutManual[i])S.cutManual[i]={width:'',height:'',qty:1};S.cutManual[i][k]=v;S.cutCalculated=false;sv()}
 function cutAddRow(){S.cutManual=S.cutManual||[];S.cutManual.push({width:'',height:'',qty:1});S.cutCalculated=false;sv();r();const next=document.querySelector('#cut-controls tbody tr:last-child input');if(next)next.focus()}
@@ -1291,7 +1291,7 @@ function cutChangeLabel(delta){S.cutLabelScale=Math.max(.65,Math.min(2,(S.cutLab
 function cutToggleColors(){S.cutColorMode=S.cutColorMode===false?true:false;sv();r()}
 function cutViewTools(){const rot=!!S.cutViewRotate,scale=S.cutLabelScale||1,color=S.cutColorMode!==false;return `<div class="cut-view-tools np" role="toolbar" aria-label="أدوات عرض التقطيع"><button type="button" onclick="cutToggleBoard()" title="تدوير اتجاه عرض الألواح" aria-label="تدوير الألواح"><span class="cut-tool-icon">↻</span><small>${rot?'أفقي':'رأسي'}</small></button><div class="cut-tool-zoom"><button type="button" onclick="cutChangeLabel(-.15)" title="تصغير كتابة القطع" aria-label="تصغير الكتابة">−</button><b>حجم الكتابة</b><button type="button" onclick="cutChangeLabel(.15)" title="تكبير كتابة القطع" aria-label="تكبير الكتابة">+</button></div><button type="button" onclick="cutToggleColors()" title="تبديل الألوان والأبيض والأسود" aria-label="تبديل ألوان القطع"><span class="cut-tool-icon">${color?'🎨':'◐'}</span><small>${color?'ألوان':'رمادي'}</small></button></div><div class="mu" style="display:flex;gap:12px;flex-wrap:wrap;margin:7px 0"><span><i style="display:inline-block;width:11px;height:11px;background:#eee5d6;border:1px solid #b99a65;border-radius:2px"></i> بيج: متبقي قابل للاستغلال (10×10 سم فأكثر)</span><span><i style="display:inline-block;width:11px;height:11px;background:#ffe3ad;border:1px solid #bd8427;border-radius:2px"></i> برتقالي: باقي صغير</span><span>الأبعاد المكتوبة على اللوح هي المساحة الصافية بعد خصم هامش الحواف.</span></div>`}
 function tCut(){
- S.cutMode=S.cutMode||'auto';S.cutStrategy=S.cutStrategy||'grain';S.cutManual=S.cutManual||[{width:'',height:'',qty:1}];
+ S.cutMode=S.cutMode||'auto';if(!S.cutStrategyUserSet)S.cutStrategy='grain';else S.cutStrategy=S.cutStrategy||'grain';S.cutManual=S.cutManual||[{width:'',height:'',qty:1}];
  const mats=S.mats.filter(m=>m.k==='b'||m.k==='k'),manual=S.cutMode==='manual',chosen=MT(S.cutMat||mats[0]?.id,'b');
  if(!S.cutMat&&chosen)S.cutMat=chosen.id;
  let h=`<div class="cd np" id="cut-controls"><h3>إعداد التقطيع</h3><div class="g">
@@ -2316,7 +2316,7 @@ async function hwUnitsCreateNew(){
   if(book){base.mats=hwArchiveClone(book.mats);base.acc=hwArchiveClone(book.acc);base.p={...DEF,...book.p}}
   base.u=[];base.sel=0;base.tab='u';base.cust=0;
   base.cl=customer;base.clPhone=phone;base.qn='1';base.vd=15;base.projectName=name;base._archiveId='';
-  base.cutCalculated=false;base.cutOutput=[];base.cutManual=[{width:'',height:'',qty:1}];base.cutMode='auto';base.cutStrategy='grain';base.cutMat=base.mats?.find(x=>x.k==='b')?.id;
+  base.cutCalculated=false;base.cutOutput=[];base.cutManual=[{width:'',height:'',qty:1}];base.cutMode='auto';base.cutStrategy='grain';base.cutStrategyUserSet=false;base.cutMat=base.mats?.find(x=>x.k==='b')?.id;
   base.room={W:400,L:300,H:270,p:{},view:true,uiStep:'room'};delete base.cutResult;delete base.cutResults;
   S=base;hwArchiveCurrentId='';localStorage.removeItem('hw_archive_current_id');const archiveName=document.getElementById('hwArchiveName');if(archiveName)archiveName.value=name;sv();
   await hwArchiveSave(false);
