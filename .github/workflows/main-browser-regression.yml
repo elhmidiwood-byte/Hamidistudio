@@ -6,7 +6,7 @@ on:
   pull_request:
     branches:
       - main
-  workflow_dispatch
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -32,7 +32,7 @@ jobs:
           python3 - <<'PY'
           import re
           source = open('index.html', encoding='utf-8').read()
-          scripts = re.findall(r'<script\\b[^>]*>([\\s\\S]*?)</script\\s*>', source, re.I)
+          scripts = re.findall(r'<script\b[^>]*>([\s\S]*?)</script\s*>', source, re.I)
           if len(scripts) < 2:
               raise SystemExit('Main application script was not found')
           open('/tmp/hammidi-main.js', 'w', encoding='utf-8').write(scripts[1])
