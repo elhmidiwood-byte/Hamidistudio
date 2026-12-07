@@ -223,7 +223,7 @@ const assert = require('node:assert/strict');
     // A manufactured door must open its own editor and must never enter room placement.
     S.u=[];S.sel=0;S.room={W:500,L:400,H:300,p:{},openings:[],hwOpeningsInitialized:true,designWorkspaceSeen:true,view:true};
     window.rmChooseShape('باب موسكي (هيكل)');
-    const doorWorkbenchOpen=!S.room.view&&S.u.length===1&&S.u[0].ty==='door'&&rmI().length===0&&!!document.querySelector('#uf')&&!!document.querySelector('#pv')?.innerText.includes('الواجهة');
+    const doorWorkbenchOpen=!S.room.view&&S.u.length===1&&S.u[0].ty==='door'&&rmI().length===0&&!!document.querySelector('#uf')&&!!document.querySelector('#pv .hw3d-real-stage svg[data-hw-model-version]');
     const doorForm=document.querySelector('#uf');if(doorForm)doorForm.open=true;
     const doorHasIndependentTimbers=!!doorForm&&doorForm.textContent.includes('خامة الحلق والبرواز')&&doorForm.textContent.includes('خامة الضلفة الداخلية');
     const doorDefaultWidth=S.u[0]?.w;window.upd('w','20');
