@@ -100,13 +100,18 @@ const assert = require('node:assert/strict');
       [{edge:'left',x:40.05,z:100},{edge:'right',x:219.95,z:100},{edge:'below',x:150,z:10.05},{edge:'above',x:150,z:199.95}]
     );
     S.room={W:400,L:400,H:400,p:{'0:0':{wall:'back',x:0,z:0}},openings:[{type:'window',wall:'back',width:120,height:110,along:100,sill:90}],hwOpeningsInitialized:true};rmInit();
-    window.hwRoom3dMove('0:0','back',220.1,100,0);
-    windowOpeningEdgePrecisionAudit.committed=!!S.room.p['0:0']&&Math.abs(S.room.p['0:0'].x-220.1)<.0001&&Math.abs(S.room.p['0:0'].z-100)<.0001;
+    // Keep the unit below the sill while testing the 1 mm horizontal clearance.
+    window.hwRoom3dMove('0:0','back',220.1,0,0);
+    windowOpeningEdgePrecisionAudit.committed=!!S.room.p['0:0']&&Math.abs(S.room.p['0:0'].x-220.1)<.0001&&Math.abs(S.room.p['0:0'].z)<.0001;
     const doorOpeningEdgePrecisionAudit=auditOpeningEdges(
       {type:'door',wall:'right',width:90,height:210,along:100,sill:0},'right',
       [{edge:'left',x:39.9,z:0},{edge:'right',x:190.1,z:0},{edge:'top',x:150,z:210.1}],
       [{edge:'left',x:40.05,z:0},{edge:'right',x:189.95,z:0},{edge:'top',x:150,z:209.95}]
     );
+    // Exercise an actual move at the door's right edge, not just the predicate.
+    S.room={W:400,L:400,H:400,p:{'0:0':{wall:'right',x:0,z:0}},openings:[{type:'door',wall:'right',width:90,height:210,along:100,sill:0}],hwOpeningsInitialized:true};rmInit();
+    window.hwRoom3dMove('0:0','right',190.1,0,0);
+    doorOpeningEdgePrecisionAudit.committed=!!S.room.p['0:0']&&S.room.p['0:0'].wall==='right'&&Math.abs(S.room.p['0:0'].x-190.1)<.0001&&Math.abs(S.room.p['0:0'].z)<.0001;
     S.u=savedEdgeUnits;S.sel=savedEdgeSelection;S.room=savedEdgeRoom;rmInit();
     S.room.openings=[];
     S.u.push(nu('دولاب ضلفتين',TPL['دولاب ضلفتين']));
@@ -291,7 +296,8 @@ const assert = require('node:assert/strict');
     assert.ok(edgeAudit&&edgeAudit.clearances.length>0&&edgeAudit.clearances.every(x=>x.allowed),name+' edges must allow exact 1 mm clearances');
     assert.ok(edgeAudit.overlaps.length>0&&edgeAudit.overlaps.every(x=>x.rejected),name+' edges must reject 0.5 mm penetrations');
   }
-  assert.equal(audit.windowOpeningEdgePrecisionAudit.committed,true,'A real 1 mm window-edge placement must preserve exact decimal coordinates');
+  assert.equal(audit.windowOpeningEdgePrecisionAudit.committed,true,'A real 1 mm window-edge placement below the sill must preserve exact decimal coordinates');
+  assert.equal(audit.doorOpeningEdgePrecisionAudit.committed,true,'A real 1 mm door-edge placement must preserve exact decimal coordinates');
   assert.deepEqual(audit.unitCollisionAudit,{oneCmGapRejected:true,exactTwoCmGapAllowed:true},'Adjacent wall units must preserve the physical 2 cm clearance');
   assert.deepEqual(audit.missing,[],'Every visible library card must resolve to a real unit template');
   assert.deepEqual(audit.duplicateCatalogNames,[],'The visible room catalog must not list the same unit twice');
