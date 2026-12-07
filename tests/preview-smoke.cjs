@@ -1650,7 +1650,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(zonePoint.x<0||zonePoint.y<0||zonePoint.x>viewport.width||zonePoint.y>viewport.height)throw new Error('Interior compartment center is outside the mobile viewport: '+JSON.stringify({rect:zoneBox,point:zonePoint,viewport}));
     await page.mouse.click(zonePoint.x,zonePoint.y);
     await page.waitForTimeout(100);
-    const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,zone:U().hw3dAdds?.at(-1)?.zone,heightFromBottom:U().hw3dAdds?.at(-1)?.heightFromBottom,shelfInput:document.querySelector('[data-hw-shelf-height]')?.value,status:document.querySelector('[data-hw-add-status]')?.textContent,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
+    const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,zone:U().hw3dAdds?.at(-1)?.zone,heightFromBottom:U().hw3dAdds?.at(-1)?.heightFromBottom,shelfInput:document.querySelector('[data-hw-shelf-height]')?.value,status:document.querySelector('[data-hw-add-status]')?.textContent,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length,debug:window.__hwInteriorClickDebug||null}));
     if(addState.type!=='shelf'||addState.zone!==zoneId||Math.abs(addState.heightFromBottom-shelfRise)>.001||addState.previews!==3)throw new Error('Shelf placement must use the exact tapped child compartment, preserve its height and keep all three live previews: '+JSON.stringify({...addState,expectedHeight:shelfRise,expectedZone:zoneId}));
 
     await page.locator('[data-hw-interior-toggle]').evaluate(el=>el.click());
