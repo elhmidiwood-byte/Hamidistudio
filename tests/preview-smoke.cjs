@@ -2452,6 +2452,24 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       return requiredLength<=group.boardLength+1e-6&&requiredWidth<=group.boardWidth+1e-6;
     }).map(part=>({template:group.template,material:group.material,part:part.name,requiredLength:part.grainAlongL===false?part.width:part.length,requiredWidth:part.grainAlongL===false?part.length:part.width,boardLength:group.boardLength,boardWidth:group.boardWidth})));
     if(impossibleUnfit.length)throw new Error('Optimizer left grain-compatible parts unplaced: '+JSON.stringify(impossibleUnfit));
+    const slidingDoorAudit=await page.evaluate(()=>{
+      const cases=[],failures=[];
+      for(const [name,template] of Object.entries(TPL).filter(([,t])=>t?.sd)){
+        const u=nu(name,template),expected=Math.max(0,Math.round(+u.doors||0)),model=window.hwGetDesignModel(u);
+        const leaves=model.parts.filter(p=>/^sliding\\d+$/.test(p.id)),material=MT(+u.fm||u.bm,'b');
+        const cutCount=gen(u,0).filter(p=>p.n==='ضلفة سحاب').reduce((n,p)=>n+(+p.q||0),0);
+        const fits=leaves.every(p=>p.height<=material.L+1e-6&&p.width<=material.W+1e-6);
+        const removed={...u,hwRemoved:{sliding0:true}};
+        const remaining=gen(removed,0).filter(p=>p.n==='ضلفة سحاب').reduce((n,p)=>n+(+p.q||0),0);
+        if(leaves.length!==expected||cutCount!==expected||!fits||remaining!==Math.max(0,expected-1))
+          failures.push({name,expected,modelLeaves:leaves.length,cutCount,fits,remainingAfterRemovingOne:remaining});
+        cases.push({name,expected,modelLeaves:leaves.length,cutCount,fits,remainingAfterRemovingOne:remaining});
+      }
+      return {cases,failures};
+    });
+    if(!slidingDoorAudit.cases.length||slidingDoorAudit.failures.length)
+      throw new Error('Sliding door leaves must match the real door count, fit the board with grain preserved, and remove individually: '+JSON.stringify(slidingDoorAudit));
+    console.log('SLIDING_DOOR_LEAF_CUT_AUDIT '+JSON.stringify(slidingDoorAudit));
     const firstUnfitTemplate=allTemplateGrainAudit.summary.find(x=>x.unfit>0)?.name;
     if(firstUnfitTemplate){
       const warningAudit=await page.evaluate(name=>{const old={u:S.u,sel:S.sel,strategy:S.cutStrategy};try{S.u=[nu(name,TPL[name])];S.sel=0;S.cutStrategy='grain';const c=calc();return {hasUnfit:Object.values(c.A).some(x=>x.un.length>0),warned:c.warn.some(x=>x.includes('قطع أكبر من اللوح'))}}finally{S.u=old.u;S.sel=old.sel;S.cutStrategy=old.strategy}},firstUnfitTemplate);
