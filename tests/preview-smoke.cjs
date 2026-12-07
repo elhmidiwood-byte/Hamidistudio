@@ -24,6 +24,7 @@ assert(appSource.includes('data-fr-drag-line') && appSource.includes('data-fr-dr
 assert(appSource.includes('window.hwRoomShowEditCategories=function') && appSource.includes('window.hwRoomShowEditCategories()'), 'Changing a unit shape must use the deterministic room-editor category transition');
 assert(!appSource.includes('window.rmSetRoomColor=function'), 'Room color changes must not leave an unused setter in the design workspace');
 assert(appSource.includes('wallClearance') && appSource.includes('faceQ'), 'Wall placement must anchor transformed bounds to the wall plane without rotating through it');
+assert(appSource.includes("plasterCtx.fillStyle='#ffffff';plasterCtx.fillRect(0,0,256,256)"), 'Plaster texture must be neutral so it does not tint the user-selected room wall color');
 assert(appSource.includes('sun.shadow.mapSize.set(1024,1024)') && appSource.includes('sun.shadow.normalBias=.025') && appSource.includes('sun.shadow.camera.updateProjectionMatrix()'), 'Room 3D lighting must use sufficient soft-shadow resolution and a room-sized shadow frustum');
 assert(!appSource.includes('stroke="#e7d4b3"') && !appSource.includes('stroke="#d9e8ed"') && !appSource.includes('stroke="#f5e7ce"'), 'Preview and library must not render the unwanted pale/white door lines');
 assert(appSource.includes('stroke-opacity=".34"') && appSource.includes("edge=f.kind==='shelf'" ) && appSource.includes('shape-rendering:crispEdges') && appSource.includes('cam=620'), '3D furniture must show subtle dark board edges, clearer shelf fronts and stronger perspective without pale/white outlines');
@@ -698,6 +699,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!(cameraBefore>0&&cameraAfter<cameraBefore))throw new Error('Room zoom-in control did not move the 3D camera closer: '+JSON.stringify({cameraBefore,cameraAfter}));
     // Verify the actual one-finger/mouse orbit path, not only the zoom buttons.
     const canvas=page.locator('#pv [data-room-canvas] canvas');
+    // Zoom controls may scroll the tall preview stage; bring the canvas back into the viewport before deriving real pointer coordinates.
+    await canvas.scrollIntoViewIfNeeded();
     const bounds=await canvas.boundingBox();
     if(!bounds)throw new Error('Room canvas has no measurable bounds for orbit regression');
     const orbitBefore=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.camera||null);
@@ -737,6 +740,10 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('.hw-room-finish-presets select[aria-label="نموذج الحوائط"]').selectOption('sand');
     const finishPresetAudit=await page.evaluate(()=>({floor:S.room.floorColor,wall:S.room.wallColor}));
     if(finishPresetAudit.floor!=='#bfc3c3'||finishPresetAudit.wall!=='#d9cbb7')throw new Error('Room finish presets did not update the saved room materials: '+JSON.stringify(finishPresetAudit));
+    await page.locator('.hw-room-finish-presets select[aria-label="نموذج الحوائط"]').selectOption('microcement');
+    await page.locator('.hw-room-finish-presets select[aria-label="ستايل ألوان الوحدات"]').selectOption('graphite');
+    const premiumFinishAudit=await page.evaluate(()=>({wall:S.room.wallColor,unitColors:S.room.unitColors}));
+    if(premiumFinishAudit.wall!=='#d8d2c8'||JSON.stringify(premiumFinishAudit.unitColors)!==JSON.stringify(['#34383b','#202326','#b7a58a']))throw new Error('Premium wall and cabinet palettes did not persist: '+JSON.stringify(premiumFinishAudit));
     // Room openings and finishes intentionally live in Settings, not in the room design workspace.
     await page.waitForFunction(()=>document.querySelector('.hw-room-opening-menu'));
     if(await page.locator('.hw-room-opening-menu').count()!==1)throw new Error('Room designer is missing the door/window editor');
@@ -930,7 +937,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
           toolsControlsOverlap:overlap(boxes.tools,boxes.controls),toolsSizeOverlap:overlap(boxes.tools,boxes.size),
           controlsSizeOverlap:overlap(boxes.controls,boxes.size),
           controlsWithinScene:!!boxes.controls&&!!boxes.scene&&boxes.controls.left>=boxes.scene.left-1&&boxes.controls.right<=boxes.scene.right+1,
-          toolsWithinStage:!!boxes.tools&&!!boxes.stage&&boxes.tools.left>=boxes.stage.left-1&&boxes.tools.right<=boxes.stage.right+1,
+          toolsWithinStage:!!boxes.tools&&!!boxes.stage&&boxes.tools.left>=boxes.stage.left-1&&boxes.tools.right<=boxes.stage.right+1&&boxes.tools.top>=boxes.stage.top-1&&boxes.tools.bottom<=boxes.stage.bottom+1,
           toolbarCompact:!!boxes.tools&&toolButtons.length>0&&boxes.tools.width<=toolContentWidth+20};
       });
       mobileOverlayAudits.push(audit);
@@ -938,7 +945,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.setViewportSize(originalViewport);
     await page.waitForTimeout(120);
     for(const audit of mobileOverlayAudits){
-      if(!audit.boxes.tools||!audit.boxes.controls||!audit.boxes.size||audit.documentWidth>audit.width+2||
+      if(!audit.boxes.tools||!audit.boxes.controls||audit.documentWidth>audit.width+2||
          audit.toolsControlsOverlap||audit.toolsSizeOverlap||audit.controlsSizeOverlap||
          audit.buttonOverlaps.length||!audit.controlsWithinScene||!audit.toolsWithinStage||!audit.toolbarCompact)
         throw new Error('Mobile room preview controls must stay separated, fully visible and non-overlapping at every phone width: '+JSON.stringify(audit));
@@ -1386,7 +1393,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(orthographicDimensions.error||orthographicDimensions.expected.some((e,i)=>!orthographicDimensions[['front','side'][i]]||Math.abs(orthographicDimensions[['front','side'][i]][0]-e[0])>.01||Math.abs(orthographicDimensions[['front','side'][i]][1]-e[1])>.01))throw new Error('Lower front/side/top previews do not share the edited 3D part dimensions: '+JSON.stringify(orthographicDimensions));
     const persistedBefore=await page.evaluate(()=>({dims:JSON.stringify(U().hw3dDims||{}),parts:gen(U(),S.sel).map(x=>({id:x.hwPartId||'',n:x.n,l:x.l,w:x.w,q:x.q}))}));
     await page.reload({waitUntil:'networkidle'});
-    await page.waitForSelector('#pv .hw3d-real-stage svg',{timeout:15000});
+    await page.waitForFunction(()=>!!document.querySelector('#pv .hw3d-unit-canvas.hw-unit-3d-ready canvas')||!!document.querySelector('#pv .hw3d-svg-fallback svg'),{timeout:15000});
     const persistedAfter=await page.evaluate(()=>({dims:JSON.stringify(U().hw3dDims||{}),parts:gen(U(),S.sel).map(x=>({id:x.hwPartId||'',n:x.n,l:x.l,w:x.w,q:x.q}))}));
     if(persistedBefore.dims!==persistedAfter.dims||JSON.stringify(persistedBefore.parts)!==JSON.stringify(persistedAfter.parts))throw new Error('3D edits were not preserved consistently after refresh: '+JSON.stringify({persistedBefore,persistedAfter}));
 
@@ -1610,52 +1617,46 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.evaluate(()=>{const name='وحدة أرضية ضلفتين';S.u[S.sel]=nu(name,{...TPL[name]});S.cat=0;S.tab='u';sv();r()});
 
     await page.locator('[data-hw-home]').evaluate(el=>el.click());
-    const visibleFace=await page.locator('.hw3d-real-stage .hw-part[data-hw-part] polygon').evaluateAll(nodes=>{
-      const w=window.innerWidth,h=window.innerHeight;
-      const visible=nodes.map(node=>{const r=node.getBoundingClientRect(),left=Math.max(0,r.left),right=Math.min(w,r.right),top=Math.max(0,r.top),bottom=Math.min(h,r.bottom);return {x:(left+right)/2,y:(top+bottom)/2,visibleWidth:right-left,visibleHeight:bottom-top,area:(right-left)*(bottom-top)}}).filter(r=>r.visibleWidth>8&&r.visibleHeight>8).sort((a,b)=>b.area-a.area);
-      if(!visible.length)return null;
-      return {x:visible[0].x,y:visible[0].y};
-    });
-    if(!visibleFace)throw new Error('No visible clickable 3D face is available inside the mobile viewport');
+    await page.locator('.hw3d-real-stage').scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>!!window.hwUnit3dProjectPart?.('door0'),{timeout:10000});
+    const visibleFace=await page.evaluate(()=>window.hwUnit3dProjectPart?.('door0')||null);
+    const viewport=page.viewportSize();if(!visibleFace||visibleFace.x<0||visibleFace.x>viewport.width||visibleFace.y<0||visibleFace.y>viewport.height)throw new Error('No projected clickable 3D mesh is available inside the mobile viewport: '+JSON.stringify(visibleFace));
     await page.mouse.click(visibleFace.x,visibleFace.y);
     await page.waitForTimeout(100);
     if(!(await page.locator('.hw3d-real-stage .hw-part.selected').count())||!(await page.locator('.hw3d-edit-panel').count()))throw new Error('Mouse click did not select a visible 3D part and open its dimension editor: '+JSON.stringify({visibleFace,selected:await page.locator('.hw3d-real-stage .hw-part.selected').count()}));
 
     await page.locator('[data-hw-add="glass"]').evaluate(el=>el.click());
-    const doorFace=page.locator('.hw3d-real-stage .hw-part[data-hw-part="door0"] polygon').first();
-    if(!(await doorFace.count()))throw new Error('Existing door was hidden before selecting glass mode');
-    const doorPoint=await doorFace.evaluate(node=>{
-      const r=node.getBoundingClientRect(),left=Math.max(0,r.left),right=Math.min(innerWidth,r.right),top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);
-      for(let iy=1;iy<=7;iy++)for(let ix=1;ix<=7;ix++){
-        const x=left+(right-left)*ix/8,y=top+(bottom-top)*iy/8;
-        const hit=document.elementsFromPoint(x,y).map(el=>el.closest?.('.hw3d-real-stage .hw-part[data-hw-part]')).find(Boolean);
-        if(hit?.dataset.hwPart==='door0')return {x,y};
-      }
-      return null;
-    });
-    if(!doorPoint)throw new Error('Door face has no unobstructed clickable point inside the mobile viewport');
+    await page.waitForFunction(()=>!!window.hwUnit3dProjectPart?.('door0'),{timeout:10000});
+    const doorPoint=await page.evaluate(()=>window.hwUnit3dProjectPart?.('door0')||null);
+    if(!doorPoint||doorPoint.x<0||doorPoint.x>viewport.width||doorPoint.y<0||doorPoint.y>viewport.height)throw new Error('Door mesh has no projected clickable point inside the mobile viewport: '+JSON.stringify(doorPoint));
     await page.mouse.click(doorPoint.x,doorPoint.y);
     await page.waitForTimeout(100);
     const glassState=await page.evaluate(()=>({kind:window.hwGetDesignModel(U()).parts.find(p=>p.id==='door0')?.kind,glass:!!U().dg?.[0]}));
     if(glassState.kind!=='glass'||!glassState.glass)throw new Error('Glass action did not convert the clicked door: '+JSON.stringify(glassState));
 
+    await page.locator('[data-hw-interior-toggle]').evaluate(el=>el.click());
+    await page.waitForSelector('#pv .hw3d-interior-svg [data-hw-zone]',{state:'visible',timeout:10000});
     await page.locator('[data-hw-add="shelf"]').evaluate(el=>el.click());
     const shelfHeightInput=page.locator('[data-hw-shelf-height]');
     if(!(await shelfHeightInput.count()))throw new Error('Shelf tool must expose a height input before selecting its compartment');
-    const zoneHit=page.locator('.hw3d-real-stage [data-hw-cell][data-hw-zone]').first();
-    await zoneHit.scrollIntoViewIfNeeded();
-    const zoneBox=await zoneHit.boundingBox(),zoneId=await zoneHit.getAttribute('data-hw-zone');
-    if(!zoneBox||!zoneId)throw new Error('No selectable cabinet zone was rendered for the shelf tool');
+    const zoneHit=page.locator('#pv .hw3d-interior-svg [data-hw-cell][data-hw-zone]').first();
+    const zoneId=await zoneHit.getAttribute('data-hw-zone');
+    if(!zoneId)throw new Error('No selectable cabinet zone was rendered for the shelf tool');
     const shelfRise=await page.evaluate(id=>{const model=window.hwGetDesignModel(U()),zone=model.geometry.zones.find(z=>z.id===id);return zone?Math.max(1,Math.min(5,Math.floor((zone.h-model.geometry.t)*2)/2)):null},zoneId);
     if(!shelfRise)throw new Error('Selected compartment has no usable shelf height: '+zoneId);
     await shelfHeightInput.fill(String(shelfRise));
-    const zonePoint=await zoneHit.evaluate(node=>{const r=node.getBoundingClientRect(),left=Math.max(0,r.left),right=Math.min(innerWidth,r.right),top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);for(let iy=1;iy<=41;iy++)for(let ix=1;ix<=41;ix++){const x=left+(right-left)*ix/42,y=top+(bottom-top)*iy/42,hit=document.elementFromPoint(x,y)?.closest?.('[data-hw-cell][data-hw-zone]');if(hit===node)return{x,y}}return null});
-    if(!zonePoint)throw new Error('Selected compartment has no visible clickable interior point: '+JSON.stringify({rect:zoneBox,pointerEvents:await zoneHit.evaluate(el=>getComputedStyle(el).pointerEvents),points:await zoneHit.getAttribute('points')}));
+    /* Filling the height field can scroll the mobile viewport. Re-measure the actual cell after focus/scroll. */
+    await zoneHit.scrollIntoViewIfNeeded();
+    const zoneBox=await zoneHit.locator('rect').boundingBox();
+    if(!zoneBox)throw new Error('The selected cabinet compartment has no visible hit area after entering its shelf height');
+    const zonePoint={x:zoneBox.x+zoneBox.width/2,y:zoneBox.y+zoneBox.height/2};
+    if(zonePoint.x<0||zonePoint.y<0||zonePoint.x>viewport.width||zonePoint.y>viewport.height)throw new Error('Interior compartment center is outside the mobile viewport: '+JSON.stringify({rect:zoneBox,point:zonePoint,viewport}));
     await page.mouse.click(zonePoint.x,zonePoint.y);
     await page.waitForTimeout(100);
-    const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,heightFromBottom:U().hw3dAdds?.at(-1)?.heightFromBottom,shelfInput:document.querySelector('[data-hw-shelf-height]')?.value,status:document.querySelector('[data-hw-add-status]')?.textContent,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
-    if(addState.type!=='shelf'||Math.abs(addState.heightFromBottom-shelfRise)>.001||addState.previews!==3)throw new Error('Shelf placement must preserve the chosen valid compartment height and all three live previews: '+JSON.stringify({...addState,expectedHeight:shelfRise}));
+    const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,zone:U().hw3dAdds?.at(-1)?.zone,heightFromBottom:U().hw3dAdds?.at(-1)?.heightFromBottom,shelfInput:document.querySelector('[data-hw-shelf-height]')?.value,status:document.querySelector('[data-hw-add-status]')?.textContent,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
+    if(addState.type!=='shelf'||addState.zone!==zoneId||Math.abs(addState.heightFromBottom-shelfRise)>.001||addState.previews!==3)throw new Error('Shelf placement must use the exact tapped child compartment, preserve its height and keep all three live previews: '+JSON.stringify({...addState,expectedHeight:shelfRise,expectedZone:zoneId}));
 
+    await page.locator('[data-hw-interior-toggle]').evaluate(el=>el.click());
     await page.evaluate(()=>{S.room=S.room||{};S.room.view=true;S.room.uiStep='room';sv();r()});
     await page.waitForTimeout(120);
     const tabChecks=[['التقطيع','تقطيع'],['التكلفة','تفصيل التكلفة'],['طلب خامات','طلب خامات'],['الأسعار','الخامات والألواح'],['الإعدادات والأرشيف','إعدادات التصميم والغرفة'],['التصميم','معاينة الغرفة']];
@@ -1664,7 +1665,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.waitForTimeout(250);
     await page.waitForTimeout(120);
     await page.locator('#m [data-hw-room-toggle]').click();
-    await page.waitForSelector('#m .hw3d-real-stage svg',{timeout:10000});
+    await page.waitForFunction(()=>!!document.querySelector('#m .hw3d-unit-canvas.hw-unit-3d-ready canvas')||!!document.querySelector('#m .hw3d-svg-fallback svg'),{timeout:10000});
     await page.locator('#uf').evaluate(el=>{el.open=true});
     const handleSelect=page.locator('#uf label').filter({hasText:'نوع المقابض'}).locator('select');
     if(!(await handleSelect.count())) throw new Error('Handle type selector missing from unit editor');
@@ -2122,7 +2123,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(batchApplied.count!==beforeBatch+2||batchApplied.lower!==100||batchApplied.upper!==100||batchApplied.stored!==batchApplied.count||batchApplied.history<2)throw new Error('Kitchen batch approval or Shahin memory did not persist: '+JSON.stringify(batchApplied));
     const auditKitchenLayout=async(message,units,expectedWalls)=>{
       const baseState=await page.evaluate(()=>({units:JSON.parse(JSON.stringify(S.u)),sel:S.sel,room:JSON.parse(JSON.stringify(S.room||{W:400,L:300,H:270,p:{}}))}));
-      await page.evaluate(()=>{S.u=[];S.sel=0;S.room={W:400,L:300,H:270,p:{}};sv()});
+      await page.evaluate(()=>{S.u=[];S.sel=0;S.room={W:400,L:300,H:270,p:{},openings:[],hwOpeningsInitialized:true};sv()});
       const start=0;
       await page.locator('#shahin-preview-input').fill(message);
       await page.locator('#shahin-preview-form button').click();
@@ -2746,7 +2747,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!roomShelfSelectionAudit.editor||!['width','height','depth'].every(k=>roomShelfSelectionAudit.fields.includes(k))||!roomShelfSelectionAudit.shelfHeightField)
       throw new Error('Selecting a shelf in the 3D room must expose its width, height and depth editor: '+JSON.stringify(roomShelfSelectionAudit));
     console.log('ROOM_3D_SHELF_SELECTION_AUDIT '+JSON.stringify({selected:roomShelfSelectionAudit.selected,fields:roomShelfSelectionAudit.fields,button:roomShelfTarget.button}));
-    const shelfHeightPlacementAudit=await page.evaluate(()=>{const unit=S.u[0],model=window.hwGetDesignModel?.(unit),zone=model?.zones?.[0];if(!unit||!model||!zone)return {error:'standard unit compartment unavailable'};const rise=Math.min(35,Math.max(1,zone.h-model.geometry.t));unit.hw3dAdds=[{id:'height-audit',zone:zone.id,type:'shelf',heightFromBottom:rise}];const updated=window.hwGetDesignModel(unit),shelf=updated.parts.find(p=>p.id==='hwadd-height-audit');return {zone:zone.id,zoneBottom:zone.y,heightFromBottom:rise,actualY:shelf?.y,expectedY:zone.y+rise,partFound:!!shelf};});
+    const shelfHeightPlacementAudit=await page.evaluate(()=>{const unit=S.u[0],model=window.hwGetDesignModel?.(unit),zone=model?.geometry?.zoneLookup?.[0]||model?.zones?.[0];if(!unit||!model||!zone)return {error:'standard unit compartment unavailable'};const rise=Math.min(35,Math.max(1,zone.h-model.geometry.t));unit.hw3dAdds=[{id:'height-audit',zone:zone.id,type:'shelf',heightFromBottom:rise}];const updated=window.hwGetDesignModel(unit),shelf=updated.parts.find(p=>p.id==='hwadd-height-audit');return {zone:zone.id,zoneBottom:zone.y,heightFromBottom:rise,actualY:shelf?.y,expectedY:zone.y+rise,partFound:!!shelf};});
     if(shelfHeightPlacementAudit.error||!shelfHeightPlacementAudit.partFound||Math.abs(shelfHeightPlacementAudit.actualY-shelfHeightPlacementAudit.expectedY)>.001)throw new Error('Custom shelf height must be measured from the selected compartment base: '+JSON.stringify(shelfHeightPlacementAudit));
     console.log('ROOM_SHELF_HEIGHT_PLACEMENT_AUDIT '+JSON.stringify(shelfHeightPlacementAudit));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
