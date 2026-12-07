@@ -1590,7 +1590,7 @@ function hwCompactExplanations(root=document){
 function r(){
  if(hwRepairSavedUnitArray())sv();
  const _hwKeepScroll={x:window.scrollX,y:window.scrollY,unitLeft:document.querySelector('#m .hw-units-scroll')?.scrollLeft||0,unitTop:document.querySelector('#m .hw-units-scroll')?.scrollTop||0};
- if(S.tab==='h'||S.tab==='g')S.tab='u';if(S.tab==='x')S.tab='p';if(S.tab==='a')S.tab='s';document.body.classList.toggle('hw-design-page',S.tab==='u');
+ if(S.tab==='h'||S.tab==='g')S.tab='u';if(S.tab==='x')S.tab='p';if(S.tab==='a')S.tab='s';
  const T=[['u','التصميم'],['c','التقطيع'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار'],['s','الإعدادات والأرشيف']];
  nv.innerHTML=T.map(t=>`<button type="button" class="${S.tab===t[0]?'on':''}" onclick="hwNavigateTab('${t[0]}')">${t[1]}</button>`).join('');
  const renderers={u:tUnits,c:tCut,t:tCost,o:tOrder,p:tPrice,s:tSettings};
