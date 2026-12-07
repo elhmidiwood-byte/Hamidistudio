@@ -1466,7 +1466,7 @@ function rmInit(){
   if(!allowedRot.includes(rot)){p.rot=0;changed=true}else if(p.rot!==rot){p.rot=rot;changed=true}
   const limit=floor?R.W:((wall==='back'||wall==='front')?R.W:R.L),edge=0;
   p.x=Math.max(edge,Math.min(Math.max(edge,limit-w-edge),+p.x||0));p.z=rmClamp(p.z,(floor?R.L:R.H)-h);
-  if(!floor&&p.z<8)p.z=0;
+  
   if(!fits(wall,p.x,p.z,w,h,floor,it)){
    const next=findFree(w,h,wall,floor,it);
    if(next){R.p[it.key]=next;changed=true}
