@@ -2781,7 +2781,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   return M[k]||M['5085'];
  };
  const removed=u=>u.hwRemoved||(u.hwRemoved={});
- const geometry=u=>{
+ const geometry=(u,includeDoors=showDoors)=>{
   const W=Math.max(10,+u.w||120),H=Math.max(10,+u.h||200),D=Math.max(10,+u.d||55);
   const t=Math.max(.8,Math.min(3.2,(+MT(u.bm,'b').t||18)/10)),kt=Math.max(.5,Math.min(2,(+MT(u.km,'k').t||6)/10));
   const dr=Math.max(0,+u.drawers||0),dh=dr?Math.min(H*.3,+DH(u)||20):0,pl=Math.max(0,+u.pl||0),bodyH=Math.max(10,H-pl),doorH=Math.max(0,bodyH-2*t-dr*dh);
@@ -2891,8 +2891,8 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
    free.pt.forEach((p,i)=>add('free-sep-'+i,p.d==='v'?'فاصل رأسي '+(i+1):'رف ثابت '+(i+1),p.x-W/2,p.y,0,p.d==='v'?t:p.len,p.d==='v'?p.len:t,D-1.5,'separator'));
    free.lv.forEach((l,i)=>{const c=l.n.c,n=Math.max(0,Math.round(+l.n.n||0)),d=frDD(l,t),base='free-'+String(i)+'-';
     if(c==='open'&&n){const levels=frShelfLevels(l,d,n,t,u,free);for(let k=0;k<n;k++)add(base+'shelf-'+(k+1),'رف '+(k+1),d.x+.1-W/2,d.y+d.h-levels[k],0,Math.max(.1,d.w-.2),t,D-1.5,'shelf')}
-    if(showDoors&&(c==='door'||c==='glass'))add(base+'door','ضلفة '+(i+1),d.x-W/2,d.y,-t*.55,d.w,d.h,t,c==='glass'?'glass':'door',l.n.handle||'normal');
-    else if(showDoors&&c==='door2'){const gap=Math.max(.8,Math.min(1.4,d.w*.01)),half=(d.w-gap)/2;add(base+'door-0','الضلفة الأولى '+(i+1),d.x-W/2,d.y,-t*.55,half,d.h,t,'door',l.n.handle||'normal');add(base+'door-1','الضلفة الثانية '+(i+1),d.x-W/2+half+gap,d.y,-t*.55,half,d.h,t,'door',l.n.handle||'normal')}
+    if(includeDoors&&(c==='door'||c==='glass'))add(base+'door','ضلفة '+(i+1),d.x-W/2,d.y,-t*.55,d.w,d.h,t,c==='glass'?'glass':'door',l.n.handle||'normal');
+    else if(includeDoors&&c==='door2'){const gap=Math.max(.8,Math.min(1.4,d.w*.01)),half=(d.w-gap)/2;add(base+'door-0','الضلفة الأولى '+(i+1),d.x-W/2,d.y,-t*.55,half,d.h,t,'door',l.n.handle||'normal');add(base+'door-1','الضلفة الثانية '+(i+1),d.x-W/2+half+gap,d.y,-t*.55,half,d.h,t,'door',l.n.handle||'normal')}
     else if(c==='drawers'&&n){const heights=frPit(l,d,n);let yb=d.y+d.h;for(let k=n-1;k>=0;k--){const ph=heights[k],yy=yb-ph+.15;add(base+'drawer-'+k,'وش درج '+(k+1),d.x-W/2+.15,yy,-t*.6,d.w-.3,ph-.3,t,'drawer',l.n.handle||'normal');yb-=ph}}
    });
   }else{
@@ -2900,7 +2900,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
    for(let i=0;i<dv;i++)add('divider'+i,'فاصل رأسي '+(i+1),-W/2+t+(i+1)*cellW+i*t,t+dr*dh,0,t,clearH,D-1.5,'separator');
    const appliance=apInfo(u),bayW=(clearW-dv*t)/(dv+1);
    for(let i=0;i<shelves;i++){const y=t+dr*dh+(i+1)*(clearH/(shelves+1));for(let c=0;c<=dv;c++){if(appliance&&appliance.c-1===c)continue;add('shelf'+i+'-'+c,'رف '+(i+1),-W/2+t+c*(bayW+t),y-t/2,0,Math.max(.1,bayW-.2),t,D-1.5,'shelf')}}
-   if(u.ty!=='door'&&showDoors){const n=Math.max(0,Math.round(+u.doors||0)-(appliance?1:0)),doorW=clearW/Math.max(n,1),gap=Math.max(.9,Math.min(1.6,W*.008));if(!+u.sd)for(let i=0;i<n;i++)add('door'+i,'ضلفة '+(i+1),-W/2+t+i*doorW+gap/2,t+dr*dh,-t*.55,doorW-gap,Math.max(doorH-gap,t),t,u.dg&&u.dg[i]?'glass':'door',u.handle||'normal');else if(n){const overlap=Math.min(3,Math.max(1.5,clearW*.012)),leafW=(clearW+overlap*(n-1))/n,stride=(clearW-overlap)/n;for(let i=0;i<n;i++)add('sliding'+i,'ضلفة سحاب '+(i+1),-W/2+t+i*stride,t+dr*dh,-t*.55+(i%2)*Math.min(.6,t*.18),leafW,Math.max(doorH-gap,t),t,'door',u.handle||'normal')}}
+   if(u.ty!=='door'&&includeDoors){const n=Math.max(0,Math.round(+u.doors||0)-(appliance?1:0)),doorW=clearW/Math.max(n,1),gap=Math.max(.9,Math.min(1.6,W*.008));if(!+u.sd)for(let i=0;i<n;i++)add('door'+i,'ضلفة '+(i+1),-W/2+t+i*doorW+gap/2,t+dr*dh,-t*.55,doorW-gap,Math.max(doorH-gap,t),t,u.dg&&u.dg[i]?'glass':'door',u.handle||'normal');else if(n){const overlap=Math.min(3,Math.max(1.5,clearW*.012)),leafW=(clearW+overlap*(n-1))/n,stride=(clearW-overlap)/n;for(let i=0;i<n;i++)add('sliding'+i,'ضلفة سحاب '+(i+1),-W/2+t+i*stride,t+dr*dh,-t*.55+(i%2)*Math.min(.6,t*.18),leafW,Math.max(doorH-gap,t),t,'door',u.handle||'normal')}}
    for(let i=0;i<dr;i++)add('drawer'+i,'وش درج '+(i+1),-W/2+t,t+i*dh,-t*.6,clearW,dh-t*.5,t,'drawer',u.handle||'normal');
   }
   if(!free){
@@ -2918,15 +2918,15 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   return {W,H,D,t,kt,bodyH,doorH,boards,rm,free,zones,zoneLookup};
  };
  // Canonical design model shared by the 3D renderer, editor and cutting reconciliation.
- const designModel=u=>{
-  const g=geometry(u);
+ const designModel=(u,opts={})=>{
+  const g=geometry(u,opts.includeDoors===undefined?showDoors:!!opts.includeDoors);
   const parts=g.boards.map(b=>({id:b.id,label:b.label,x:b.x,y:b.y,z:b.z,width:b.w,height:b.h,depth:b.d,kind:b.kind||'panel',handle:b.handle||null}));
   const bounds=parts.length?parts.reduce((a,p)=>{a.minX=Math.min(a.minX,p.x);a.maxX=Math.max(a.maxX,p.x+p.width);a.minY=Math.min(a.minY,p.y);a.maxY=Math.max(a.maxY,p.y+p.height);const z0=g.D/2-(p.z+p.depth),z1=g.D/2-p.z;a.minZ=Math.min(a.minZ,z0);a.maxZ=Math.max(a.maxZ,z1);return a},{minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity,minZ:Infinity,maxZ:-Infinity}):{minX:-g.W/2,maxX:g.W/2,minY:0,maxY:g.H,minZ:-g.D/2,maxZ:g.D/2};
   const physical={width:Math.max(.1,bounds.maxX-bounds.minX),height:Math.max(.1,bounds.maxY-bounds.minY),depth:Math.max(.1,bounds.maxZ-bounds.minZ),minY:Number.isFinite(bounds.minY)?bounds.minY:0,centerX:(bounds.minX+bounds.maxX)/2,centerZ:(bounds.minZ+bounds.maxZ)/2,geometryWidth:g.W,geometryDepth:g.D};
   const dimensions={width:g.W,height:g.H,depth:g.D,bodyHeight:g.bodyH};
   return {version:1,dimensions,physical,parts,zones:g.zones.map(z=>({...z})),removed:{...g.rm},free:!!g.free,geometry:g};
  };
- window.hwGetDesignModel=u=>designModel(u||U());
+ window.hwGetDesignModel=(u,opts)=>designModel(u||U(),opts||{});
  window.hwGetRoomFinishData=()=>({key:S.hwFinish||'5085',texture:TEX[S.hwFinish||'5085']||null,colors:mat()});
  let hwSvgWoodSeq=0;
  const makeSvg=(u,angle,zoom,selected)=>{
@@ -3075,7 +3075,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
    const nd=Object.keys(rm).filter(k=>k.startsWith('drawer')&&rm[k]).length;if(z.n==='وش درج')z.q=Math.max(0,z.q-nd);if(z.n==='جنب درج'||z.n==='وش/ظهر درج داخلي')z.q=Math.max(0,z.q-2*nd);if(z.n==='قاع درج')z.q=Math.max(0,z.q-nd);
    return z;
   }).filter(x=>x.q>0);
-  const extra=[],model=designModel(u),geom=model.geometry;const adds=Array.isArray(u.hw3dAdds)?u.hw3dAdds:[],D=+u.d||0,mid=MT(u.bm,'b').id,km=MT(u.km,'k').id;const push=(id,n,a,b,q=1,m='b',ea=0,eb=0,material)=>{if(rm[id]||!(a>0&&b>0&&q>0))return;extra.push({u:i,n,l:Math.max(a,b),w:Math.min(a,b),grainAlongL:a>=b,q:q*u.q,m,mid:material||(m==='b'?mid:km),E:ea*a+eb*b,hwPartId:id})};adds.forEach(a=>{const z=geom.zones.find(v=>v.id===a.zone)||geom.zoneLookup?.find(v=>v.id===a.zone);if(!z)return;const board=geom.boards.find(v=>v.id==='hwadd-'+a.id),bw=board?.w||z.w,bh=board?.h||z.h,bd=board?.d||D-1.5;if(a.type==='braceTop'){const n=Math.max(1,Math.min(8,Math.round(+a.count||2))),left=Array.from({length:n},(_,k)=>rm['hwadd-'+a.id+'-'+k]?0:1).reduce((x,y)=>x+y,0);push('hwadd-'+a.id,'شدادة سقف',Math.max(1,(+u.w||120)-2*MT(u.bm,'b').t/10),Math.max(5,Math.min(25,+a.strip||15)),left,'b',1,0)}else if(a.type==='braceSide'){const n=Math.max(1,Math.min(8,Math.round(+a.count||2))),left=Array.from({length:n*2},(_,k)=>rm['hwadd-'+a.id+'-'+Math.floor(k/n)+'-'+(k%n)]?0:1).reduce((x,y)=>x+y,0);push('hwadd-'+a.id,'شدادة جنب',Math.max(1,(+u.d||55)-2*MT(u.km,'k').t/10),Math.max(5,Math.min(25,+a.strip||15)),left,'b',1,0)}else if(a.type==='shelf')push('hwadd-'+a.id,'رف',bw,bd,1,'b',1,0);else if(a.type==='divider')push('hwadd-'+a.id,'قائم رأسي (فاصل)',bh,bd,1,'b',1,0);else if(a.type==='drawer'){push('hwadd-'+a.id,'وش درج',bw-.3,bh-.3,1,'b',2,2);push('hwadd-'+a.id,'جنب درج',bd-5,bh-4,2,'b',1,0);push('hwadd-'+a.id,'وش/ظهر درج داخلي',bw-5,bh-4,2,'b',1,0);push('hwadd-'+a.id,'قاع درج',bw-5,bd-6,1,'k',0,0,km)}else if(a.type==='door')push('hwadd-'+a.id,'ضلفة',bh-.3,bw-.3,1,'b',2,2);else if(a.type==='door2'){const ba=geom.boards.find(v=>v.id==='hwadd-'+a.id+'-a'),bb=geom.boards.find(v=>v.id==='hwadd-'+a.id+'-b');if(ba?.kind!=='glass')push('hwadd-'+a.id+'-a','ضلفة',(ba?.h||z.h)-.3,(ba?.w||(z.w-1)/2)-.3,1,'b',2,2);if(bb?.kind!=='glass')push('hwadd-'+a.id+'-b','ضلفة',(bb?.h||z.h)-.3,(bb?.w||(z.w-1)/2)-.3,1,'b',2,2)}});
+  const extra=[],model=designModel(u,{includeDoors:true}),geom=model.geometry;const adds=Array.isArray(u.hw3dAdds)?u.hw3dAdds:[],D=+u.d||0,mid=MT(u.bm,'b').id,km=MT(u.km,'k').id;const push=(id,n,a,b,q=1,m='b',ea=0,eb=0,material)=>{if(rm[id]||!(a>0&&b>0&&q>0))return;extra.push({u:i,n,l:Math.max(a,b),w:Math.min(a,b),grainAlongL:a>=b,q:q*u.q,m,mid:material||(m==='b'?mid:km),E:ea*a+eb*b,hwPartId:id})};adds.forEach(a=>{const z=geom.zones.find(v=>v.id===a.zone)||geom.zoneLookup?.find(v=>v.id===a.zone);if(!z)return;const board=geom.boards.find(v=>v.id==='hwadd-'+a.id),bw=board?.w||z.w,bh=board?.h||z.h,bd=board?.d||D-1.5;if(a.type==='braceTop'){const n=Math.max(1,Math.min(8,Math.round(+a.count||2))),left=Array.from({length:n},(_,k)=>rm['hwadd-'+a.id+'-'+k]?0:1).reduce((x,y)=>x+y,0);push('hwadd-'+a.id,'شدادة سقف',Math.max(1,(+u.w||120)-2*MT(u.bm,'b').t/10),Math.max(5,Math.min(25,+a.strip||15)),left,'b',1,0)}else if(a.type==='braceSide'){const n=Math.max(1,Math.min(8,Math.round(+a.count||2))),left=Array.from({length:n*2},(_,k)=>rm['hwadd-'+a.id+'-'+Math.floor(k/n)+'-'+(k%n)]?0:1).reduce((x,y)=>x+y,0);push('hwadd-'+a.id,'شدادة جنب',Math.max(1,(+u.d||55)-2*MT(u.km,'k').t/10),Math.max(5,Math.min(25,+a.strip||15)),left,'b',1,0)}else if(a.type==='shelf')push('hwadd-'+a.id,'رف',bw,bd,1,'b',1,0);else if(a.type==='divider')push('hwadd-'+a.id,'قائم رأسي (فاصل)',bh,bd,1,'b',1,0);else if(a.type==='drawer'){push('hwadd-'+a.id,'وش درج',bw-.3,bh-.3,1,'b',2,2);push('hwadd-'+a.id,'جنب درج',bd-5,bh-4,2,'b',1,0);push('hwadd-'+a.id,'وش/ظهر درج داخلي',bw-5,bh-4,2,'b',1,0);push('hwadd-'+a.id,'قاع درج',bw-5,bd-6,1,'k',0,0,km)}else if(a.type==='door')push('hwadd-'+a.id,'ضلفة',bh-.3,bw-.3,1,'b',2,2);else if(a.type==='door2'){const ba=geom.boards.find(v=>v.id==='hwadd-'+a.id+'-a'),bb=geom.boards.find(v=>v.id==='hwadd-'+a.id+'-b');if(ba?.kind!=='glass')push('hwadd-'+a.id+'-a','ضلفة',(ba?.h||z.h)-.3,(ba?.w||(z.w-1)/2)-.3,1,'b',2,2);if(bb?.kind!=='glass')push('hwadd-'+a.id+'-b','ضلفة',(bb?.h||z.h)-.3,(bb?.w||(z.w-1)/2)-.3,1,'b',2,2)}});
   // Reconcile edited panels with their grouped cut-list rows using canonical resolved dimensions.
   const cutRowByPart={left:'جنب',right:'جنب',top:'سقف/قاعدة',bottom:'سقف/قاعدة',back:'ظهر',sliding:'ضلفة سحاب'};
   model.parts.forEach(part=>{
