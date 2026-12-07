@@ -2821,10 +2821,10 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   const polygons=visibleFaces.map(f=>{
    const pts=f.pts.map(p=>sx(p.x)+','+sy(p.y)).join(' ');
    const front=f.front;
-   const faceFill=f.kind==='appliance'?(front?'#aeb8bf':f.color):front?'url(#'+grainId+')':f.face==='top'?'url(#'+grainId+'_top)':f.color,edge=f.kind==='shelf'?'#493421':f.kind==='appliance'?'#39434a':'#59432f';
+   const faceFill=f.kind==='appliance'?(front?'#aeb8bf':f.color):'url(#'+grainId+')',edge=f.kind==='shelf'?'#493421':f.kind==='appliance'?'#39434a':'#59432f',faceShade=f.kind==='appliance'||front?'':('<polygon points="'+pts+'" fill="url(#'+grainId+(f.face==='top'?'_top':'_side')+')" opacity="'+(f.face==='top'?'.34':'.58')+'" stroke="none"/>');
    const highlight=front?'<polyline points="'+f.pts.slice(0,2).map(p=>sx(p.x)+','+sy(p.y)).join(' ')+'" fill="none" stroke="#fff4df" stroke-opacity=".42" stroke-width="1.1" stroke-linecap="round" vector-effect="non-scaling-stroke"/>':'';
    const bevel=front?'<polyline points="'+f.pts.slice(2).reverse().map(p=>sx(p.x)+','+sy(p.y)).join(' ')+'" fill="none" stroke="#342519" stroke-opacity=".24" stroke-width=".9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>':'';
-   return '<g data-hw-part="'+esc(f.id)+'" data-hw-label="'+esc(f.label)+'" class="hw-part '+(selected===f.id?'selected':'')+'" data-hw-face="'+f.face+'" style="cursor:pointer" filter="url(#'+grainId+'_shadow)"><polygon points="'+pts+'" fill="'+faceFill+'" fill-opacity="1" stroke="'+edge+'" stroke-opacity=".52" stroke-width="1" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+highlight+bevel+(front?'<polygon points="'+pts+'" fill="url(#'+grainId+'_side)" opacity=".12" stroke="none"/>':'')+'</g>';
+   return '<g data-hw-part="'+esc(f.id)+'" data-hw-label="'+esc(f.label)+'" class="hw-part '+(selected===f.id?'selected':'')+'" data-hw-face="'+f.face+'" style="cursor:pointer" filter="url(#'+grainId+'_shadow)"><polygon points="'+pts+'" fill="'+faceFill+'" fill-opacity="1" stroke="'+edge+'" stroke-opacity=".52" stroke-width="1" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+faceShade+highlight+bevel+(front?'<polygon points="'+pts+'" fill="url(#'+grainId+'_side)" opacity=".12" stroke="none"/>':'')+'</g>';
   }).join('');
   /* واجهة الضلف: فواصل واضحة، برواز خفيف ومقابض ظاهرة بدل اندماج الضلفة مع جسم الوحدة */
   const doorBoards=boards.filter(b=>b.kind==='door'||b.kind==='glass'||/^door\d+$/.test(b.id));
