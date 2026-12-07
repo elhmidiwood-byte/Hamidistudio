@@ -92,6 +92,7 @@ assert(appSource.includes('hwOrthoWood') && appSource.includes('vector-effect="n
 assert(appSource.includes(String.raw`!/^door\d+$/.test(p.id)`), 'Interior orthographic preview must correctly filter numeric door part IDs');
 assert(appSource.includes('Canonical unit thumbnail refresh skipped') && appSource.includes("if(S.tab==='u')r()"), 'Unit catalog must repaint after the canonical thumbnail renderer becomes available');
 assert(!appSource.includes('اتجاه عروق القطعة') && !appSource.includes('grainAxis'), 'Manual cutting must not ask the user to choose grain direction');
+assert(appSource.includes("S.cutStrategy=S.cutStrategy||'grain'") && appSource.includes("(S.cutStrategy||'grain')==='waste'") && appSource.includes("base.cutStrategy='grain'"), 'Lengthwise wood-grain preservation must be the default for existing unset settings and newly created projects');
 
 // Exercise the exact production fallback parser, not a copied test implementation.
 const workerSource = fs.readFileSync(path.join(__dirname, '../shahin-worker/worker.js'), 'utf8');
