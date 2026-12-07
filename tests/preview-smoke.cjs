@@ -4,6 +4,11 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+assert(!/shahin|شاهين/i.test(appSource), 'The retired Shaheen assistant, avatar, API client, and UI hooks must be completely absent from the app');
+assert(appSource.includes('.hw-design-page .wa{display:none!important}'), 'The floating WhatsApp shortcut must be hidden on the Design page');
+assert(appSource.includes("document.body.classList.toggle('hw-design-page',tab==='u')"), 'Navigation must reliably scope the WhatsApp visibility rule to the Design page');
+assert(appSource.includes('.wa{position:fixed') && appSource.includes('width:48px;height:48px') && appSource.includes('.wa svg{width:24px;height:24px'), 'The floating WhatsApp shortcut must use the smaller 48px button and 24px icon');
+
 assert(appSource.includes('const dragTenth=value=>Math.round((Number(value)||0)*10)/10;'), 'Pointer dragging must preserve 1 mm placement increments instead of rounding to whole centimeters');
 assert(!appSource.includes('if(cancelled||!d.validMove)setPlacement(d.g,d.original'), 'A browser pointercancel after a valid drag must not roll the unit back to its original location');
 
