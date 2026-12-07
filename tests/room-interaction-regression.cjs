@@ -97,7 +97,7 @@ const assert = require('node:assert/strict');
     const windowOpeningEdgePrecisionAudit=auditOpeningEdges(
       {type:'window',wall:'back',width:120,height:110,along:100,sill:90},'back',
       [{edge:'left',x:39.9,z:100},{edge:'right',x:220.1,z:100},{edge:'below',x:150,z:9.9},{edge:'above',x:150,z:200.1}],
-      [{edge:'left',x:40.05,z:100},{edge:'right',x:219.95,z:100},{edge:'below',x:150,z:10.05},{edge:'above',x:150,z:199.95}]
+      [{edge:'left',x:39.95,z:100},{edge:'right',x:220.05,z:100},{edge:'below',x:150,z:9.95},{edge:'above',x:150,z:200.05}]
     );
     S.room={W:400,L:400,H:400,p:{'0:0':{wall:'back',x:0,z:0}},openings:[{type:'window',wall:'back',width:120,height:110,along:100,sill:90}],hwOpeningsInitialized:true};rmInit();
     // Keep the unit below the sill while testing the 1 mm horizontal clearance.
@@ -106,7 +106,7 @@ const assert = require('node:assert/strict');
     const doorOpeningEdgePrecisionAudit=auditOpeningEdges(
       {type:'door',wall:'right',width:90,height:210,along:100,sill:0},'right',
       [{edge:'left',x:39.9,z:0},{edge:'right',x:190.1,z:0},{edge:'top',x:150,z:210.1}],
-      [{edge:'left',x:40.05,z:0},{edge:'right',x:189.95,z:0},{edge:'top',x:150,z:209.95}]
+      [{edge:'left',x:39.95,z:0},{edge:'right',x:190.05,z:0},{edge:'top',x:150,z:210.05}]
     );
     // Exercise an actual move at the door's right edge, not just the predicate.
     S.room={W:400,L:400,H:400,p:{'0:0':{wall:'right',x:0,z:0}},openings:[{type:'door',wall:'right',width:90,height:210,along:100,sill:0}],hwOpeningsInitialized:true};rmInit();
