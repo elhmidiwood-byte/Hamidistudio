@@ -3008,7 +3008,8 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   let cells='';if(g.free&&!showDoors){g.free.lv.forEach(l=>{const count=l.n.c==='open'?Math.max(0,Math.round(+l.n.n||0))+1:1;for(let bay=0;bay<count;bay++){const yy=l.y+l.h*bay/count,yh=l.h/count,x1=l.x-W/2,x2=x1+l.w,pts=[{x:x1,y:yy,z:.08},{x:x2,y:yy,z:.08},{x:x2,y:yy+yh,z:.08},{x:x1,y:yy+yh,z:.08}].map(project).map(p=>sx(p.x)+','+sy(p.y)).join(' ');cells+='<polygon data-hw-cell="'+esc(l.p)+'" data-hw-bay="'+bay+'" points="'+pts+'" fill="#fff" fill-opacity=".001" stroke="none" style="cursor:crosshair"/>'}})}else if(!g.free&&((pendingAdd&&pendingAdd!=='glass')||selectedZone)){g.zones.forEach(z=>{const pts=[{x:z.x,y:z.y,z:.08},{x:z.x+z.w,y:z.y,z:.08},{x:z.x+z.w,y:z.y+z.h,z:.08},{x:z.x,y:z.y+z.h,z:.08}].map(project).map(p=>sx(p.x)+','+sy(p.y)).join(' '),active=selectedZone===z.id;cells+='<polygon data-hw-cell="1" data-hw-zone="'+z.id+'" points="'+pts+'" fill="'+(active?'#e8e2d8':'#fff')+'" fill-opacity="'+(active?'.24':'.12')+'" stroke="'+(active?'#292825':'#8d877d')+'" stroke-opacity="'+(active?'1':'.85')+'" stroke-width="'+(active?'2.8':'1.5')+'" vector-effect="non-scaling-stroke" style="cursor:crosshair;pointer-events:all"/>'})}
   const vbw=ww/zoom,vbh=hh/zoom,vbx=(ww-vbw)/2,vby=(hh-vbh)/2;
   const signature=boards.map(b=>b.id).join(',');
-  return '<svg data-hw-model-version="1" data-hw-part-count="'+boards.length+'" data-hw-model-signature="'+esc(signature)+'" viewBox="'+vbx+' '+vby+' '+vbw+' '+vbh+'" role="img" aria-label="معاينة ثلاثية الأبعاد قابلة للدوران" style="shape-rendering:crispEdges">'+defs+ground+polygons+doorOverlay+drawerOverlay+applianceOverlay+sinkOverlay+slidingOverlay+cells+'</svg>';
+  const shelfEdgeOverlay=(Math.cos(rad)>.015?boards.filter(b=>b.kind==='shelf').map(b=>{const a=project({x:b.x,y:b.y,z:b.z-.08}),c=project({x:b.x+b.w,y:b.y,z:b.z-.08}),hi=project({x:b.x,y:b.y+b.h,z:b.z-.08}),hj=project({x:b.x+b.w,y:b.y+b.h,z:b.z-.08});return '<g pointer-events="none"><path d="M'+sx(a.x)+' '+sy(a.y)+' L'+sx(c.x)+' '+sy(c.y)+' L'+sx(hj.x)+' '+sy(hj.y)+' L'+sx(hi.x)+' '+sy(hi.y)+' Z" fill="#52351f" fill-opacity=".72" stroke="#3e2a19" stroke-width=".65" vector-effect="non-scaling-stroke"/><path d="M'+sx(hi.x)+' '+sy(hi.y)+' L'+sx(hj.x)+' '+sy(hj.y)+'" stroke="#d5b487" stroke-width=".7" opacity=".85" vector-effect="non-scaling-stroke"/></g>'}).join(''):'');
+  return '<svg data-hw-model-version="1" data-hw-part-count="'+boards.length+'" data-hw-model-signature="'+esc(signature)+'" viewBox="'+vbx+' '+vby+' '+vbw+' '+vbh+'" role="img" aria-label="معاينة ثلاثية الأبعاد قابلة للدوران" style="shape-rendering:crispEdges">'+defs+ground+polygons+shelfEdgeOverlay+doorOverlay+drawerOverlay+applianceOverlay+sinkOverlay+slidingOverlay+cells+'</svg>';
  };
  const canonicalOrthographic=u=>{
   const model=designModel(u),g=model.geometry,parts=model.parts;
@@ -3127,7 +3128,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
  const repaint=()=>{sv();r()};
  let interiorMode=false,partitionCount=1,doorsBeforeInterior=true,capturedInteriorCell=null;
  const selectedUnit=()=>U();
- window.hwGetCurrentUnit3dData=()=>{const u=selectedUnit();if(!u)return null;const model=designModel(u);return {version:1,dimensions:model.dimensions,parts:model.parts,finishColors:mat(),sink:u.sink===true,sinkW:+u.sinkW||50,sinkD:+u.sinkD||40,appliance:u.ap||null,applianceWidth:+u.apw||0,applianceHeight:+u.aph||0,applianceDepth:+u.apd||0,selected: selectedOwner===u?selected:null,interior:interiorMode,showDoors:!!showDoors,angle,zoom,handle:u.handle||'normal'}};
+ window.hwGetCurrentUnit3dData=()=>{const u=selectedUnit();if(!u)return null;const model=designModel(u);return {version:1,dimensions:model.dimensions,parts:model.parts,finishColors:mat(),finishKey:S.hwFinish||'5085',finishTexture:TEX[S.hwFinish||'5085']||null,sink:u.sink===true,sinkW:+u.sinkW||50,sinkD:+u.sinkD||40,appliance:u.ap||null,applianceWidth:+u.apw||0,applianceHeight:+u.aph||0,applianceDepth:+u.apd||0,selected:selectedOwner===u?selected:null,interior:interiorMode,showDoors:!!showDoors,angle,zoom,handle:u.handle||'normal'}};
 
  const interiorSvg=u=>{
   const model=designModel(u),g=model.geometry,W=g.W,H=g.H,adds=Array.isArray(u.hw3dAdds)?u.hw3dAdds:[];
@@ -3292,7 +3293,8 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 (()=>{
  const mounted=new Map();
  const hexColor=(value,fallback)=>{try{return new THREE.Color(value||fallback)}catch{return new THREE.Color(fallback)}};
- function woodTexture(){
+ function woodTexture(data){
+  if(data?.finishTexture){try{const texture=new THREE.TextureLoader().load('data:image/jpeg;base64,'+data.finishTexture);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.colorSpace=THREE.SRGBColorSpace;return texture}catch(error){console.warn('Selected finish texture could not be loaded',error)}}
   const canvas=document.createElement('canvas');canvas.width=128;canvas.height=256;
   const ctx=canvas.getContext('2d');ctx.fillStyle='#b99568';ctx.fillRect(0,0,128,256);
   for(let i=0;i<28;i++){const x=(i*47)%128;ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x+((i%5)-2)*5,70,x+((i%7)-3)*4,180,x+((i%3)-1)*7,256);ctx.strokeStyle=i%3===0?'rgba(92,58,29,.12)':'rgba(255,238,204,.16)';ctx.lineWidth=i%4===0?2:1;ctx.stroke()}
@@ -3313,10 +3315,13 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   renderer.domElement.setAttribute('aria-label',host.getAttribute('aria-label')||'مجسم ثلاثي الأبعاد للوحدة');renderer.domElement.setAttribute('role','img');host.replaceChildren(renderer.domElement);
   const group=new THREE.Group();scene.add(group);
   const [baseColor,sideColor,lightColor]=data.finishColors||['#b99568','#806243','#dfc399'];
-  const wood=woodTexture();
+  const wood=woodTexture(data);
   const bodyMat=new THREE.MeshStandardMaterial({color:hexColor(baseColor,'#b99568'),map:wood,roughness:.68,metalness:0});
   const sideMat=new THREE.MeshStandardMaterial({color:hexColor(sideColor,'#806243'),map:wood,roughness:.72});
   const shelfMat=new THREE.MeshStandardMaterial({color:hexColor(lightColor,'#dfc399'),map:wood,roughness:.7});
+  const shelfEdgeMat=new THREE.MeshStandardMaterial({color:'#52351f',roughness:.58,metalness:0});
+  const frontMaterial=part=>{const map=wood.clone(),span=80;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span));map.offset.set((part.x+data.dimensions.width/2)/span,part.y/span);map.needsUpdate=true;return new THREE.MeshStandardMaterial({color:hexColor(baseColor,'#b99568'),map,roughness:.68,metalness:0})};
+  let shelfEdgeMeshCount=0,handlePostCount=0;
   const glassMat=new THREE.MeshPhysicalMaterial({color:'#b8d5df',transparent:true,opacity:.42,roughness:.18,metalness:.08,transmission:.22,thickness:.4});
   const steelMat=new THREE.MeshStandardMaterial({color:'#aeb8bf',metalness:.82,roughness:.27});
   const darkMat=new THREE.MeshStandardMaterial({color:'#242a2e',metalness:.35,roughness:.25});
@@ -3329,13 +3334,22 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
    const w=Math.max(.004,part.width/100),h=Math.max(.004,part.height/100),d=Math.max(.004,part.depth/100);
    const geometry=new THREE.BoxGeometry(w,h,d);
    const material=part.kind==='glass'?glassMat:part.kind==='appliance'?steelMat:part.kind==='shelf'||part.kind==='separator'?shelfMat:bodyMat;
-   const mesh=new THREE.Mesh(geometry,material);mesh.position.set(part.x/100+w/2,part.y/100+h/2,part.z/100+d/2);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={partId:part.id,label:part.label};group.add(mesh);
-   const edge=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),part.id===data.selected?new THREE.LineBasicMaterial({color:'#a27a3e',transparent:true,opacity:1}):edgeMat);edge.position.copy(mesh.position);edge.userData.ignorePick=true;group.add(edge);
+   const faceMaterial=part.kind==='glass'?glassMat:part.kind==='appliance'?steelMat:frontMaterial(part);
+   const mesh=new THREE.Mesh(geometry,[sideMat,sideMat,shelfMat,sideMat,sideMat,faceMaterial]);mesh.position.set(part.x/100+w/2,part.y/100+h/2,part.z/100+d/2);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={partId:part.id,label:part.label};group.add(mesh);
+   const edge=new THREE.LineSegments(new THREE.EdgesGeometry(geometry,18),part.id===data.selected?new THREE.LineBasicMaterial({color:'#a27a3e',transparent:true,opacity:1}):edgeMat);edge.position.copy(mesh.position);edge.userData.ignorePick=true;group.add(edge);
+   if(part.kind==='shelf'){
+    const edgeDepth=Math.min(.018,Math.max(.006,d*.12)),shelfEdge=new THREE.Mesh(new THREE.BoxGeometry(w,Math.max(.006,h),edgeDepth),shelfEdgeMat);
+    shelfEdge.position.set(mesh.position.x,mesh.position.y,mesh.position.z-d/2-edgeDepth/2);shelfEdge.castShadow=true;shelfEdge.receiveShadow=true;shelfEdge.userData={kind:'shelf-edge',ignorePick:true};group.add(shelfEdge);shelfEdgeMeshCount++;
+   }
    if(part.kind==='door'||part.kind==='drawer'){
     const handleMode=part.handle||data.handle;
     if(handleMode!=='none'){
-     const knob=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.024,12),new THREE.MeshStandardMaterial({color:'#b99a65',metalness:.82,roughness:.28}));
-     knob.rotation.z=Math.PI/2;knob.position.set(mesh.position.x+Math.min(w*.42,.025),mesh.position.y,part.z/100-.009);group.add(knob);
+     const vertical=part.kind==='door',barLength=vertical?Math.min(h*.2,.14):Math.min(w*.26,.16),radius=.0045;
+     const hx=mesh.position.x+(vertical?w*.34:0),hy=mesh.position.y,hz=part.z/100-.009;
+     const bar=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,barLength,12),new THREE.MeshStandardMaterial({color:'#b99a65',metalness:.82,roughness:.28}));
+     if(!vertical)bar.rotation.z=Math.PI/2;bar.position.set(hx,hy,hz);bar.userData={kind:'handle',ignorePick:true};group.add(bar);
+     const postGeometry=new THREE.CylinderGeometry(.004,.004,.014,8),offsets=vertical?[{x:0,y:-barLength*.42},{x:0,y:barLength*.42}]:[{x:-barLength*.42,y:0},{x:barLength*.42,y:0}];
+     offsets.forEach(offset=>{const post=new THREE.Mesh(postGeometry,new THREE.MeshStandardMaterial({color:'#b99a65',metalness:.82,roughness:.28}));post.rotation.x=Math.PI/2;post.position.set(hx+offset.x,hy+offset.y,hz-.004);post.userData={kind:'handle-post',ignorePick:true};group.add(post);handlePostCount++});
     }
    }
    if(part.kind==='appliance'){
@@ -3351,7 +3365,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
     }
    }
   }
-  host.dataset.hwUnitDoorMeshes=String(visibleDoorMeshes);
+  host.dataset.hwUnitDoorMeshes=String(visibleDoorMeshes);host.dataset.hwUnitFinishKey=String(data.finishKey||'5085');host.dataset.hwUnitFinishTexture=data.finishTexture?'selected':'procedural';host.dataset.hwUnitShelfEdgeMeshes=String(shelfEdgeMeshCount);host.dataset.hwUnitHandlePosts=String(handlePostCount);
   // A stainless basin, drain and raised faucet sit above the cabinet top.
   if(data.sink){
    const sw=Math.max(.2,Math.min(data.dimensions.width-8,data.sinkW))/100,sd=Math.max(.2,Math.min(data.dimensions.depth-8,data.sinkD))/100,H=data.dimensions.height/100,D=data.dimensions.depth/100;
