@@ -3335,7 +3335,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
    const geometry=new THREE.BoxGeometry(w,h,d);
    const material=part.kind==='glass'?glassMat:part.kind==='appliance'?steelMat:part.kind==='shelf'||part.kind==='separator'?shelfMat:bodyMat;
    const faceMaterial=part.kind==='glass'?glassMat:part.kind==='appliance'?steelMat:frontMaterial(part);
-   const mesh=new THREE.Mesh(geometry,[sideMat,sideMat,shelfMat,sideMat,faceMaterial,sideMat]);mesh.position.set(part.x/100+w/2,part.y/100+h/2,part.z/100+d/2);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={partId:part.id,label:part.label};group.add(mesh);
+   const mesh=new THREE.Mesh(geometry,[sideMat,sideMat,shelfMat,sideMat,sideMat,faceMaterial]);mesh.position.set(part.x/100+w/2,part.y/100+h/2,part.z/100+d/2);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={partId:part.id,label:part.label};group.add(mesh);
    const edge=new THREE.LineSegments(new THREE.EdgesGeometry(geometry,18),part.id===data.selected?new THREE.LineBasicMaterial({color:'#a27a3e',transparent:true,opacity:1}):edgeMat);edge.position.copy(mesh.position);edge.userData.ignorePick=true;group.add(edge);
    if(part.kind==='shelf'){
     const edgeDepth=Math.min(.018,Math.max(.006,d*.12)),shelfEdge=new THREE.Mesh(new THREE.BoxGeometry(w,Math.max(.006,h),edgeDepth),shelfEdgeMat);
