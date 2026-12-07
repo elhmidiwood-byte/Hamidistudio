@@ -138,6 +138,7 @@ const assert = require('node:assert/strict');
     const roomVisualAudit=window.hwRoom3dTextureAudit?.()||{};
     S.room.openings=[{type:'door',wall:'back',width:90,height:210,along:24,sill:0},{type:'window',wall:'front',width:120,height:110,along:60,sill:90}];
     rmInit();window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,300));
+    window.hwRoom3dControl('home');await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     const roomWallOpeningAudit=window.hwRoom3dWallAudit?.()||[];
     // Dedicated unit interior: real 3D canvas, aligned compartment elevation, nested partitions and selectable sub-bays.
     S.room.view=false;S.u=[nu('دولاب التقسيمة الداخلية',TPL['دولاب ضلفتين'])];S.sel=0;r();
