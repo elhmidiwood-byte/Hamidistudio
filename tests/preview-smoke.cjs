@@ -8,6 +8,7 @@ assert(appSource.includes('const dragTenth=value=>Math.round((Number(value)||0)*
 assert(!appSource.includes('if(cancelled||!d.validMove)setPlacement(d.g,d.original'), 'A browser pointercancel after a valid drag must not roll the unit back to its original location');
 
 assert(appSource.includes('id="HW_NEUTRAL_DESIGN_SYSTEM_V2"'), 'The application must use the restrained beige/black/white design system instead of the green accent treatment');
+assert(appSource.includes('details>summary{cursor:pointer;min-height:34px') && appSource.includes('select{min-height:38px'), 'Native and collapsible dropdown controls must share consistent sizing and spacing');
 assert(appSource.includes('--nv:#292825') && appSource.includes('--gd:#ded6ca') && appSource.includes('nav button.on{background:#ded6ca!important;color:#292825!important}'), 'The app navigation and brand tokens must use black with a beige active state, not green or bright gold');
 assert(appSource.includes('.hw-room-preview-tools .hw-room-add-unit-top,.hw-room-panel .hw-rflow-btn,.hw-room-panel-v3 .hw-rflow-btn.primary'), 'Room primary controls must use the same neutral black styling');
 assert(appSource.includes("n:'بيج رملي'") && appSource.includes("n:'أبيض وأسود'") && appSource.includes("n:'كونتراست أبيض وأسود'"), 'Room and furniture palettes must include beige, white and black combinations');
@@ -51,9 +52,9 @@ assert.deepEqual(appManifest.icons, [
 ], 'Android and desktop installs must receive the refreshed white-and-black brand icon');
 assert(appSource.includes('rel="icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"') && appSource.includes('rel="shortcut icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"'), 'Browser favicon links must use the current versioned beige-and-black brand icon');
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-worker.js'), 'utf8');
-assert(serviceWorkerSource.includes('hamidi-studio-v29') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
+assert(serviceWorkerSource.includes('hamidi-studio-v30') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
 assert(appSource.includes('HW_PWA_UPDATE_V12') && appSource.includes('addEventListener(\'controllerchange\'') && appSource.includes('hadControllerAtStartup=!!navigator.serviceWorker.controller') && appSource.includes('window.location.reload()'), 'Existing PWA tabs must reload after updates without forcing a redundant first-install reload');
-assert(appManifest.start_url === './?app_version=26', 'Installed app start URL must be versioned to refresh its launch entry');
+assert(appManifest.start_url === './?app_version=27', 'Installed app start URL must be versioned to refresh its launch entry');
 assert(appSource.includes('HW_NEUTRALIZE_REMAINING_GREEN_V1') && appSource.includes('.ok{color:#8a6a16!important}') && appSource.includes('background:#c9a227!important'), 'Workspace success and Shahin online accents must use the neutral palette instead of green');
 assert(appSource.includes('visibilitychange') && appSource.includes('addEventListener(\'focus\',checkForUpdate)'), 'PWA must recheck for updates when the app returns to the foreground');
 assert(appSource.includes("const knownType=!u.ty||u.ty==='free'||!!u.tree||!!TY[u.ty]||!!GX[u.ty];if(!knownType)return;"), 'Room placement must ignore corrupted or unsupported saved unit types rather than rendering invalid geometry');
@@ -92,6 +93,8 @@ assert(appSource.includes('hwOrthoWood') && appSource.includes('vector-effect="n
 assert(appSource.includes(String.raw`!/^door\d+$/.test(p.id)`), 'Interior orthographic preview must correctly filter numeric door part IDs');
 assert(appSource.includes('Canonical unit thumbnail refresh skipped') && appSource.includes("if(S.tab==='u')r()"), 'Unit catalog must repaint after the canonical thumbnail renderer becomes available');
 assert(!appSource.includes('اتجاه عروق القطعة') && !appSource.includes('grainAxis'), 'Manual cutting must not ask the user to choose grain direction');
+assert(appSource.includes("if(!S.cutStrategyUserSet)S.cutStrategy='grain'") && appSource.includes('if(!S.cutStrategyUserSet)S.cutStrategy=\'grain\';') && appSource.includes('S.cutStrategyUserSet=true') && appSource.includes("(S.cutStrategy||'grain')==='waste'") && appSource.includes("const allowRotate=(S.cutStrategy||'grain')==='waste'") && appSource.includes("base.cutStrategy='grain'"), 'Lengthwise wood-grain preservation must be the default immediately after restoring legacy state and in every designed/manual cutting workflow unless the user explicitly selects rotation');
+assert(appSource.includes("k=='n'||k=='rule'||k=='spec'") && appSource.includes("placeholder=\"مثال: طول 20 سم\"") && appSource.includes("x.a.spec||'—'"), 'Accessory dimensions/specifications must be editable and printed beside handle and hardware quantities');
 
 // Exercise the exact production fallback parser, not a copied test implementation.
 const workerSource = fs.readFileSync(path.join(__dirname, '../shahin-worker/worker.js'), 'utf8');
@@ -2450,6 +2453,27 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       return requiredLength<=group.boardLength+1e-6&&requiredWidth<=group.boardWidth+1e-6;
     }).map(part=>({template:group.template,material:group.material,part:part.name,requiredLength:part.grainAlongL===false?part.width:part.length,requiredWidth:part.grainAlongL===false?part.length:part.width,boardLength:group.boardLength,boardWidth:group.boardWidth})));
     if(impossibleUnfit.length)throw new Error('Optimizer left grain-compatible parts unplaced: '+JSON.stringify(impossibleUnfit));
+    const slidingDoorAudit=await page.evaluate(()=>{
+      const cases=[],failures=[],oldShowDoors=showDoors,oldSavedShowDoors=S.hwShowDoors;showDoors=false;S.hwShowDoors=false;
+      for(const [name,template] of Object.entries(TPL).filter(([,t])=>t?.sd)){
+        const u=nu(name,template),expected=Math.max(0,Math.round(+u.doors||0)),model=window.hwGetDesignModel(u,{includeDoors:true});
+        const leaves=model.parts.filter(p=>/^sliding\d+$/.test(p.id)),previewLeaves=window.hwGetDesignModel(u).parts.filter(p=>/^sliding\d+$/.test(p.id)).length,material=MT(+u.fm||u.bm,'b');
+        const cutCount=gen(u,0).filter(p=>p.n==='ضلفة سحاب').reduce((n,p)=>n+(+p.q||0),0);
+        const hiddenDims=rmPhysicalDims({u}),oldVisible=showDoors;showDoors=true;const visibleDims=rmPhysicalDims({u});showDoors=oldVisible;
+        const placementDimsStable=['w','h','d'].every(k=>Math.abs(hiddenDims[k]-visibleDims[k])<1e-6);
+        const fits=leaves.every(p=>p.height<=material.L+1e-6&&p.width<=material.W+1e-6);
+        const removed={...u,hwRemoved:{sliding0:true}};
+        const remaining=gen(removed,0).filter(p=>p.n==='ضلفة سحاب').reduce((n,p)=>n+(+p.q||0),0);
+        if(leaves.length!==expected||previewLeaves!==0||cutCount!==expected||!fits||!placementDimsStable||remaining!==Math.max(0,expected-1))
+          failures.push({name,expected,modelLeaves:leaves.length,previewLeaves,cutCount,fits,placementDimsStable,remainingAfterRemovingOne:remaining});
+        cases.push({name,expected,modelLeaves:leaves.length,previewLeaves,cutCount,fits,placementDimsStable,remainingAfterRemovingOne:remaining});
+      }
+      showDoors=oldShowDoors;S.hwShowDoors=oldSavedShowDoors;
+      return {cases,failures};
+    });
+    if(!slidingDoorAudit.cases.length||slidingDoorAudit.failures.length)
+      throw new Error('Sliding door leaves must match the real door count, fit the board with grain preserved, and remove individually: '+JSON.stringify(slidingDoorAudit));
+    console.log('SLIDING_DOOR_LEAF_CUT_AUDIT '+JSON.stringify(slidingDoorAudit));
     const firstUnfitTemplate=allTemplateGrainAudit.summary.find(x=>x.unfit>0)?.name;
     if(firstUnfitTemplate){
       const warningAudit=await page.evaluate(name=>{const old={u:S.u,sel:S.sel,strategy:S.cutStrategy};try{S.u=[nu(name,TPL[name])];S.sel=0;S.cutStrategy='grain';const c=calc();return {hasUnfit:Object.values(c.A).some(x=>x.un.length>0),warned:c.warn.some(x=>x.includes('قطع أكبر من اللوح'))}}finally{S.u=old.u;S.sel=old.sel;S.cutStrategy=old.strategy}},firstUnfitTemplate);
