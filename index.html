@@ -3124,7 +3124,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   return adjusted.concat(extra);
  };
  const repaint=()=>{sv();r()};
- let interiorMode=false,partitionCount=1,doorsBeforeInterior=true;
+ let interiorMode=false,partitionCount=1,doorsBeforeInterior=true,capturedInteriorCell=null;
  const selectedUnit=()=>U();
  window.hwGetCurrentUnit3dData=()=>{const u=selectedUnit();if(!u)return null;const model=designModel(u);return {version:1,dimensions:model.dimensions,parts:model.parts,finishColors:mat(),sink:u.sink===true,sinkW:+u.sinkW||50,sinkD:+u.sinkD||40,appliance:u.ap||null,applianceWidth:+u.apw||0,applianceHeight:+u.aph||0,applianceDepth:+u.apd||0,selected: selectedOwner===u?selected:null,interior:interiorMode,showDoors:!!showDoors,angle,zoom,handle:u.handle||'normal'}};
 
@@ -3190,6 +3190,13 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   }
   r();
  },true);
+ /* Resolve interior SVG taps during capture. Some browsers report the SVG root rather than its painted rectangle. */
+ document.addEventListener('click',ev=>{
+  const svg=ev.target.closest?.('.hw3d-interior-svg');if(!svg)return;
+  let cell=ev.target.closest?.('[data-hw-cell][data-hw-zone]')||null;
+  if(!cell){try{const matrix=svg.getScreenCTM();if(matrix){const point=svg.createSVGPoint();point.x=ev.clientX;point.y=ev.clientY;const local=point.matrixTransform(matrix.inverse());cell=[...svg.querySelectorAll('[data-hw-cell][data-hw-zone]')].find(node=>{const rect=node.querySelector('rect');if(!rect)return false;const b=rect.getBBox();return local.x>=b.x&&local.x<=b.x+b.width&&local.y>=b.y&&local.y<=b.y+b.height})||null}}catch(error){console.warn('Interior compartment capture mapping failed',error)}}
+  if(cell)capturedInteriorCell={event:ev,cell};
+ },true);
  /* Select 3D faces during capture so the app's other delegated handlers cannot swallow the click. */
  document.addEventListener('click',ev=>{
   if(pendingAdd)return;
@@ -3233,6 +3240,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
    const msg=document.querySelector('.hw3d-additions [data-hw-add-status]');if(msg)msg.textContent='اختار ضلفة موجودة في المجسم لتحويلها لزجاج.';return;
   }
   let cell=ev.target.closest('[data-hw-cell]');
+  if(capturedInteriorCell?.event===ev){cell=capturedInteriorCell.cell;capturedInteriorCell=null;}
   const interiorSvg=ev.target.closest?.('.hw3d-interior-svg');
   if(!cell&&interiorSvg){
    try{const matrix=interiorSvg.getScreenCTM();if(matrix){const point=interiorSvg.createSVGPoint();point.x=ev.clientX;point.y=ev.clientY;const local=point.matrixTransform(matrix.inverse());cell=[...interiorSvg.querySelectorAll('[data-hw-cell][data-hw-zone]')].find(node=>{const rect=node.querySelector('rect');if(!rect)return false;const b=rect.getBBox();return local.x>=b.x&&local.x<=b.x+b.width&&local.y>=b.y&&local.y<=b.y+b.height})||null}}catch(error){console.warn('Interior compartment hit mapping failed',error)}
