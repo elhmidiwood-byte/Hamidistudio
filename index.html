@@ -1184,7 +1184,7 @@ const DRF=u=>`<label>الاسم<input value="${rmSafe(u.n)}" oninput="upd('n',th
 function hwDeleteCurrentUnit(){if(!Array.isArray(S.u)||!S.u.length)return;S.u.splice(Math.max(0,Math.min(S.sel||0,S.u.length-1)),1);S.sel=Math.max(0,Math.min(S.sel||0,S.u.length-1));if(!S.u.length){S.room=S.room||{};S.room.view=true;S.room.uiStep='room';S.room.draft=null;S.room.editDraft=null;rmSel=null}sv();r()}
 function addT(n){S.u.push(nu(n,TPL[n]));S.sel=S.u.length-1;sv();r();setTimeout(()=>{const e=document.getElementById('uf');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60)}
 function applyTpl(n){const u=U(),keep={},old=u.tp,T=TPL[n],isD=T.ty==='door';
- ['q','bm','km','fm','wm','sm','am','gm'].concat(isD?[]:['cf','cd']).forEach(k=>{if(u[k]!=null)keep[k]=u[k]});
+ ['q','bm','km','fm','wm','lwm','sm','am','gm'].concat(isD?[]:['cf','cd']).forEach(k=>{if(u[k]!=null)keep[k]=u[k]});
  const nm=(!old||u.n===old)?n:u.n,x=nu(n,T);Object.keys(u).forEach(k=>delete u[k]);Object.assign(u,x,keep,{n:nm});sv();r()}
 function rp(){const el=document.getElementById('pv');if(!el)return;if(!S.u.length){if(S.room?.view)requestAnimationFrame(()=>window.hwRoom3dRefresh?.());else el.innerHTML='<div class="hw-rflow-empty">لا توجد وحدات في المشروع حالياً. أضف وحدة لعرض القطع والتكلفة.</div>';return}const u=U(),D=u.ty==='door',pa=D?gen0(u,S.sel):gen(u,S.sel),E=extra(u,S.sel);
  const mn=x=>x.m==='b'?'جسم':x.m==='k'?'ظهر':x.m==='w'?((SM(x.mid)||{}).n||'خشب'):'تجليد '+((SM(x.mid)||{}).n||'');
