@@ -3193,9 +3193,11 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
  /* Resolve interior SVG taps during capture. Some browsers report the SVG root rather than its painted rectangle. */
  document.addEventListener('click',ev=>{
   const svg=ev.target.closest?.('.hw3d-interior-svg');if(!svg)return;
-  let cell=ev.target.closest?.('[data-hw-cell][data-hw-zone]')||null;
-  if(!cell){try{const matrix=svg.getScreenCTM();if(matrix){const point=svg.createSVGPoint();point.x=ev.clientX;point.y=ev.clientY;const local=point.matrixTransform(matrix.inverse());cell=[...svg.querySelectorAll('[data-hw-cell][data-hw-zone]')].find(node=>{const rect=node.querySelector('rect');if(!rect)return false;const b=rect.getBBox();return local.x>=b.x&&local.x<=b.x+b.width&&local.y>=b.y&&local.y<=b.y+b.height})||null}}catch(error){console.warn('Interior compartment capture mapping failed',error)}}
-  if(cell)capturedInteriorCell={event:ev,cell};
+  const directCell=ev.target.closest?.('[data-hw-cell][data-hw-zone]')||null;
+  if(directCell){capturedInteriorCell={event:ev,cell:directCell};return}
+  let mappedCell=null;
+  try{const matrix=svg.getScreenCTM();if(matrix){const point=svg.createSVGPoint();point.x=ev.clientX;point.y=ev.clientY;const local=point.matrixTransform(matrix.inverse());mappedCell=[...svg.querySelectorAll('[data-hw-cell][data-hw-zone]')].find(node=>{const rect=node.querySelector('rect');if(!rect)return false;const b=rect.getBBox();return local.x>=b.x&&local.x<=b.x+b.width&&local.y>=b.y&&local.y<=b.y+b.height})||null}}catch(error){console.warn('Interior compartment capture mapping failed',error)}
+  if(mappedCell){const target=mappedCell.querySelector('rect')||mappedCell;ev.preventDefault();ev.stopImmediatePropagation();const replay=new MouseEvent('click',{bubbles:true,cancelable:true,view:window,clientX:ev.clientX,clientY:ev.clientY,button:ev.button});target.dispatchEvent(replay);}
  },true);
  /* Select 3D faces during capture so the app's other delegated handlers cannot swallow the click. */
  document.addEventListener('click',ev=>{
