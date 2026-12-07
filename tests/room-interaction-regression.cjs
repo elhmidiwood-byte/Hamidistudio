@@ -301,7 +301,7 @@ const assert = require('node:assert/strict');
     // Smart wall-placement controls: wall selector, decimal coordinates, live preview and actionable obstruction message.
     const placementUnit=nu('وحدة دولاب',TPL['وحدة دولاب']||TPL[CAT[0][1][0]]);placementUnit.ty='free';placementUnit.w=50;placementUnit.h=80;placementUnit.d=45;placementUnit.q=1;
     S.u=[placementUnit];S.sel=0;S.room={W:500,L:400,H:300,p:{'0:0':{wall:'back',x:20,z:0}},openings:[],hwOpeningsInitialized:true,view:true,uiStep:'room',placementOpen:false};rmSel='0:0';rmInit();
-    assert.equal(rmI().length,1,'Smart wall placement fixture must contain one supported non-door room unit');
+    if(rmI().length!==1)throw new Error('Smart wall placement fixture must contain one supported non-door room unit');
     const beforePlacementHtml=rmPanelHTML();S.room.placementOpen=true;const placementHtml=rmPanelHTML();
     const smartPlacementUi={wallSelector:placementHtml.includes('data-rm-pos="wall"')&&['back','front','right','left'].every(w=>placementHtml.includes('value="'+w+'"')),offsetInput:placementHtml.includes('المسافة من بداية الحائط'),heightInput:placementHtml.includes('الارتفاع عن الأرض'),decimalStep:placementHtml.includes('step="0.1"'),toggleButton:beforePlacementHtml.includes('rmTogglePlacement')};
     rmSetPos('wall','right');rmSetPos('x','42.5');rmSetPos('z','12.5');
