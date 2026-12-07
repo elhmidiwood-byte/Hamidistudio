@@ -1,0 +1,69 @@
+name: Retire Shahin Cloudflare Worker
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/retire-shahin-worker.yml"
+permissions:
+  contents: read
+jobs:
+  retire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Delete the old Workers Builds triggers and production Worker
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_BUILDS_API_TOKEN: ${{ secrets.CLOUDFLARE_BUILDS_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_API_TOKEN:?Missing Cloudflare API token}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing Cloudflare account ID}"
+          scripts=$(curl --silent --show-error --fail --max-time 30 \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts")
+          tag=$(echo "${scripts}" | jq -r '.result[]? | select(.id == "hammidi-shahin") | .tag' | head -n 1)
+          if [[ -n "${tag}" && "${tag}" != "null" ]]; then
+            trigger_json=""
+            trigger_token=""
+            for token in "${CLOUDFLARE_BUILDS_API_TOKEN}" "${CLOUDFLARE_API_TOKEN}"; do
+              [[ -z "${token}" ]] && continue
+              code=$(curl --silent --show-error --max-time 30 -o /tmp/triggers.json -w '%{http_code}' \
+                -H "Authorization: Bearer ${token}" \
+                "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/builds/workers/${tag}/triggers")
+              if [[ "${code}" == "200" ]] && jq -e '.success == true' /tmp/triggers.json >/dev/null; then
+                trigger_json=$(cat /tmp/triggers.json); trigger_token="${token}"; break
+              fi
+            done
+            [[ -n "${trigger_json}" ]] || { echo "::error::Unable to list Worker build triggers."; exit 1; }
+            mapfile -t trigger_ids < <(echo "${trigger_json}" | jq -r '.result[]?.trigger_uuid')
+            for trigger_id in "${trigger_ids[@]}"; do
+              [[ -z "${trigger_id}" ]] && continue
+              deleted=false
+              for token in "${trigger_token}" "${CLOUDFLARE_API_TOKEN}" "${CLOUDFLARE_BUILDS_API_TOKEN}"; do
+                [[ -z "${token}" ]] && continue
+                code=$(curl --silent --show-error --max-time 30 -o /tmp/trigger-delete.json -w '%{http_code}' \
+                  -X DELETE -H "Authorization: Bearer ${token}" \
+                  "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/builds/triggers/${trigger_id}")
+                if [[ "${code}" == "200" ]] && jq -e '.success == true' /tmp/trigger-delete.json >/dev/null; then deleted=true; break; fi
+              done
+              [[ "${deleted}" == "true" ]] || { cat /tmp/trigger-delete.json | jq .; exit 1; }
+              echo "Deleted Workers Builds trigger ${trigger_id}."
+            done
+          else
+            echo "No existing Worker tag; trigger cleanup is unnecessary."
+          fi
+          code=$(curl --silent --show-error --max-time 30 -o /tmp/worker-delete.json -w '%{http_code}' \
+            -X DELETE -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/hammidi-shahin")
+          if [[ "${code}" == "200" ]] && jq -e '.success == true' /tmp/worker-delete.json >/dev/null; then
+            echo "Retired production Worker deleted."
+          elif [[ "${code}" == "404" ]]; then
+            echo "Retired production Worker is already absent."
+          else
+            cat /tmp/worker-delete.json | jq .
+            echo "::error::Cloudflare did not confirm Worker deletion (HTTP ${code})."
+            exit 1
+          fi
