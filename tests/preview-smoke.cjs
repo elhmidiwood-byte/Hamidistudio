@@ -75,7 +75,7 @@ assert(appSource.includes("hsl(38,28%,'+(82-shade)+'%)") && !appSource.includes(
 
 assert(appSource.includes('.ft .lk a.w{background:#25d366;border-color:#25d366') && appSource.includes('background:#25d366;color:#fff') && appSource.includes('.wa{position:fixed;left:14px') && appSource.includes('width:46px;height:46px') && appSource.includes('.wa svg{width:24px;height:24px'), 'WhatsApp controls must retain brand green with a compact floating icon');
 assert(!appSource.toLowerCase().includes('sha'+'hin') && !appSource.includes(String.fromCharCode(1588,1575,1607,1610,1606)) && !appSource.includes('hammidi-'+'shahin'), 'The AI assistant UI, API calls, and launcher must be completely removed from the app');
-assert(appSource.includes("document.body.classList.toggle('hw-design-page',S.tab==='u')") && appSource.includes('.hw-design-page .wa{display:none!important}'), 'The floating WhatsApp button must be hidden only on the Design page');
+assert(appSource.includes("document.body.classList.toggle('hw-design-page',tab==='u')") && appSource.includes('.hw-design-page .wa{display:none!important}'), 'The floating WhatsApp button must be hidden only on the Design page');
 assert(!appSource.includes("S.u=S.u.filter(u=>u.ty!=='chair'&&u.ty!=='sofa')"), 'Loading the application must preserve legacy saved units rather than silently deleting them');
 assert(appSource.includes('data-room-svg-fallback') && appSource.includes('roomFallback.hidden=true'), 'Room preview must retain its SVG fallback when Three.js or WebGL is unavailable');
 assert(appSource.includes('controls.enablePan=true') && appSource.includes('THREE.TOUCH.DOLLY_PAN'), 'Room two-finger pan/zoom controls are missing');
