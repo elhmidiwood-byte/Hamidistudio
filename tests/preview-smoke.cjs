@@ -93,7 +93,9 @@ assert(appSource.includes('HW_STUDIO_PREMIUM_ROOM_UI_V1') && appSource.includes(
 assert(appSource.includes('height:clamp(420px,66svh,680px)') && appSource.includes('root.requestFullscreen'), 'Mobile room preview must have a larger responsive canvas and fullscreen support');
 assert(appSource.includes('HW_ROOM_VISUAL_FIT_V2') && appSource.includes('height:clamp(700px,84vh,1100px)') && appSource.includes('height:clamp(520px,72svh,760px)'), 'Room preview must use a genuinely larger responsive canvas on desktop and mobile');
 assert(appSource.includes('maxRoom*.84,maxRoom*.60,maxRoom*.70') && appSource.includes('insideSpan*.16'), 'Room camera must start closer to the room and allow a useful zoom range');
-assert(appSource.includes('hwOrthoWood') && appSource.includes('vector-effect="non-scaling-stroke"') && appSource.includes("isShelf?'#d0a574'"), 'Three-angle design views must show wood grain and visible board/shelf edges instead of flat brown blocks');
+assert(appSource.includes('hwOrthoWood') && appSource.includes('vector-effect="non-scaling-stroke"') && appSource.includes("isShelf?'#d0a574'"), 'Four-angle design views must show wood grain and visible board/shelf edges instead of flat brown blocks');
+assert(appSource.includes('window.hwCanonicalOrthographic=u=>canonicalOrthographic(u)') && appSource.includes('orthographic=window.hwCanonicalOrthographic(u)') && appSource.includes('المساقط مستخرجة من نموذج الوحدة نفسه') && !appSource.includes('المنظر الجانبي</h3><svg viewBox=') && !appSource.includes('المسقط العلوي</h3>'), 'PDF unit and room pages must call the exported canonical front/side/top/interior renderer from the same parametric manufacturing model, not placeholder rectangles');
+assert(appSource.includes("const frontPage='<section class=\\\"unit-page\\\"") && !appSource.slice(appSource.indexOf("const frontPage="),appSource.indexOf("const techPage=")).includes('engineeringViews') && appSource.slice(appSource.indexOf("const techPage="),appSource.indexOf("return frontPage+techPage;")).includes('engineeringViews'), 'Unit PDF must separate the realistic preview page from the engineering page without duplicating orthographic projections');
 assert(appSource.includes(String.raw`!/^door\d+$/.test(p.id)`), 'Interior orthographic preview must correctly filter numeric door part IDs');
 assert(appSource.includes('Canonical unit thumbnail refresh skipped') && appSource.includes("if(S.tab==='u')r()"), 'Unit catalog must repaint after the canonical thumbnail renderer becomes available');
 assert(!appSource.includes('اتجاه عروق القطعة') && !appSource.includes('grainAxis'), 'Manual cutting must not ask the user to choose grain direction');
@@ -1194,7 +1196,7 @@ try {
       const thumbText=qprev(U()),thumbDoc=new DOMParser().parseFromString(thumbText,'image/svg+xml'),thumb=thumbDoc.documentElement;
       return {modelCount:model.parts.length,signature:sig,stageSig:stage?.dataset.hwModelSignature,orthoCount:orthos.length,orthoSigs:orthos.map(x=>x.dataset.hwModelSignature),thumbSig:thumb?.getAttribute('data-hw-model-signature'),thumbCount:thumb?.getAttribute('data-hw-part-count')};
     });
-    if(synchronizedViews.orthoCount!==3||synchronizedViews.stageSig!==synchronizedViews.signature||synchronizedViews.orthoSigs.some(x=>x!==synchronizedViews.signature)||synchronizedViews.thumbSig!==synchronizedViews.signature||Number(synchronizedViews.thumbCount)!==synchronizedViews.modelCount)throw new Error('3D, lower orthographic preview and quote/catalog thumbnail are not using the same canonical model: '+JSON.stringify(synchronizedViews));
+    if(synchronizedViews.orthoCount!==4||synchronizedViews.stageSig!==synchronizedViews.signature||synchronizedViews.orthoSigs.some(x=>x!==synchronizedViews.signature)||synchronizedViews.thumbSig!==synchronizedViews.signature||Number(synchronizedViews.thumbCount)!==synchronizedViews.modelCount)throw new Error('3D, lower orthographic preview and quote/catalog thumbnail are not using the same canonical model: '+JSON.stringify(synchronizedViews));
     const backSync=await page.evaluate(()=>{
       const u=U(),model=window.hwGetDesignModel(u),back=model.parts.find(p=>p.id==='back');
       if(!back)return {skipped:true};
@@ -1250,11 +1252,11 @@ try {
 
     const orthographicDimensions=await page.evaluate(()=>{
       const m=window.hwGetDesignModel(U()),p=m.parts.find(x=>x.id==='left'),views=[...document.querySelectorAll('#pv .hw3d-canonical-preview .hw3d-ortho-view svg')];
-      if(!p||views.length!==3)return {error:'expected exactly three orthographic views'};
+      if(!p||views.length!==4)return {error:'expected exactly four orthographic views'};
       const rects=views.map(v=>v.querySelector('[data-hw-model-part="left"]'));
-      return {front:rects[0]&&[+rects[0].getAttribute('width'),+rects[0].getAttribute('height')],side:rects[1]&&[+rects[1].getAttribute('width'),+rects[1].getAttribute('height')],expected:[[p.width,p.height],[p.depth,p.height]]};
+      return {front:rects[0]&&[+rects[0].getAttribute('width'),+rects[0].getAttribute('height')],side:rects[1]&&[+rects[1].getAttribute('width'),+rects[1].getAttribute('height')],top:rects[2]&&[+rects[2].getAttribute('width'),+rects[2].getAttribute('height')],expected:[[p.width,p.height],[p.depth,p.height],[p.width,p.depth]]};
     });
-    if(orthographicDimensions.error||orthographicDimensions.expected.some((e,i)=>!orthographicDimensions[['front','side'][i]]||Math.abs(orthographicDimensions[['front','side'][i]][0]-e[0])>.01||Math.abs(orthographicDimensions[['front','side'][i]][1]-e[1])>.01))throw new Error('Lower front/side/top previews do not share the edited 3D part dimensions: '+JSON.stringify(orthographicDimensions));
+    if(orthographicDimensions.error||orthographicDimensions.expected.some((e,i)=>!orthographicDimensions[['front','side','top'][i]]||Math.abs(orthographicDimensions[['front','side'][i]][0]-e[0])>.01||Math.abs(orthographicDimensions[['front','side'][i]][1]-e[1])>.01))throw new Error('Lower front/side/top previews do not share the edited 3D part dimensions: '+JSON.stringify(orthographicDimensions));
     const persistedBefore=await page.evaluate(()=>({dims:JSON.stringify(U().hw3dDims||{}),parts:gen(U(),S.sel).map(x=>({id:x.hwPartId||'',n:x.n,l:x.l,w:x.w,q:x.q}))}));
     await page.reload({waitUntil:'networkidle'});
     await page.waitForFunction(()=>!!document.querySelector('#pv .hw3d-unit-canvas.hw-unit-3d-ready canvas')||!!document.querySelector('#pv .hw3d-svg-fallback svg'),{timeout:15000});
@@ -1518,7 +1520,7 @@ try {
     await page.mouse.click(zonePoint.x,zonePoint.y);
     await page.waitForTimeout(100);
     const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,zone:U().hw3dAdds?.at(-1)?.zone,heightFromBottom:U().hw3dAdds?.at(-1)?.heightFromBottom,shelfInput:document.querySelector('[data-hw-shelf-height]')?.value,status:document.querySelector('[data-hw-add-status]')?.textContent,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
-    if(addState.type!=='shelf'||addState.zone!==zoneId||Math.abs(addState.heightFromBottom-shelfRise)>.001||addState.previews!==3)throw new Error('Shelf placement must use the exact tapped child compartment, preserve its height and keep all three live previews: '+JSON.stringify({...addState,expectedHeight:shelfRise,expectedZone:zoneId}));
+    if(addState.type!=='shelf'||addState.zone!==zoneId||Math.abs(addState.heightFromBottom-shelfRise)>.001||addState.previews!==4)throw new Error('Shelf placement must use the exact tapped child compartment, preserve its height and keep all four canonical live projections: '+JSON.stringify({...addState,expectedHeight:shelfRise,expectedZone:zoneId}));
 
     await page.locator('[data-hw-interior-toggle]').evaluate(el=>el.click());
     await page.evaluate(()=>{S.room=S.room||{};S.room.view=true;S.room.uiStep='room';sv();r()});
