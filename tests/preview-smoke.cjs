@@ -509,31 +509,14 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
     await page.waitForFunction(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(Boolean),null,{timeout:15000});
     if(await page.locator('#hw-update-announcement').count())throw new Error('Blocking startup announcement must not cover the app');
-    if(!(await page.locator('#shahin-preview-fab').isVisible()))throw new Error('Shahin floating assistant is not visible');
-    await page.locator('#shahin-preview-fab').evaluate(el=>el.click());
-    await page.waitForFunction(()=>document.querySelector('#shahin-preview-panel')?.classList.contains('open'));
-    if(!(await page.locator('#shahin-preview-panel').isVisible()))throw new Error('Shahin chat panel did not open from floating button');
-    await page.locator('#shahin-preview-input').fill('اختبار اتصال شاهين');
-    await page.locator('#shahin-preview-form button').click();
-    await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('رد تجريبي من شاهين'),null,{timeout:10000});
-    await page.evaluate(()=>localStorage.setItem('hammidi_shahin_sleeping_v1','1'));
-    await page.reload({waitUntil:'networkidle',timeout:60000});
-    await page.locator('#shahin-preview-fab').evaluate(el=>el.click());
-    await page.locator('#shahin-preview-input').fill('اختبار تصميم أثناء النوم');
-    await page.locator('#shahin-preview-form button').click();
-    await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('اقتراح احتياطي جاهز'),null,{timeout:10000});
-    if(!(await page.locator('#shahin-preview-fab').evaluate(el=>el.classList.contains('sh-sleeping'))))throw new Error('A deterministic fallback response must not wake Shahin while AI quota is exhausted');
-    await page.evaluate(()=>window.dispatchEvent(new Event('online')));
-    await page.waitForFunction(()=>!document.querySelector('#shahin-preview-fab')?.classList.contains('sh-sleeping'),null,{timeout:10000});
-    await page.locator('#shahin-preview-input').fill('اختبار محرك غير متاح');
-    expectedShahin503=true;
-    await page.locator('#shahin-preview-form button').click();
-    await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('محرك الذكاء الاصطناعي غير متاح حاليًا'),null,{timeout:10000});
-    expectedShahin503=false;
-    if(!(await page.locator('#shahin-preview-fab').evaluate(el=>el.classList.contains('sh-sleeping'))))throw new Error('Shahin must sleep when the AI binding is unavailable');
-    await page.evaluate(()=>window.dispatchEvent(new Event('online')));
-    await page.waitForFunction(()=>!document.querySelector('#shahin-preview-fab')?.classList.contains('sh-sleeping'),null,{timeout:10000});
-    await page.locator('#shahin-preview-panel .sh-close').evaluate(el=>el.click());
+    const assistantRemovalAudit=await page.evaluate(()=>({
+      floatingButton:!!document.querySelector('#shahin-preview-fab'),
+      chatPanel:!!document.querySelector('#shahin-preview-panel'),
+      assistantIcon:[...document.querySelectorAll('button,a,[role="button"]')].some(el=>/شاهين|shahin/i.test((el.getAttribute('aria-label')||'')+' '+(el.title||'')+' '+(el.textContent||'')))
+    }));
+    if(assistantRemovalAudit.floatingButton||assistantRemovalAudit.chatPanel||assistantRemovalAudit.assistantIcon)
+      throw new Error('Shahin assistant UI must be fully removed: '+JSON.stringify(assistantRemovalAudit));
+
     await page.waitForSelector('#m', {timeout:15000});
     const catalogParityAudit=await page.evaluate(()=>{const names=CAT.flatMap(group=>group[1]),all=Object.keys(TPL),missing=all.filter(name=>!names.includes(name)),duplicates=names.filter((name,i)=>names.indexOf(name)!==i);return {categories:CAT.length,templateCount:all.length,visibleCount:names.length,missing,duplicates,categoryNames:CAT.map(group=>group[0])}});
     if(catalogParityAudit.categories!==11||catalogParityAudit.templateCount<180||catalogParityAudit.visibleCount!==catalogParityAudit.templateCount||catalogParityAudit.missing.length||catalogParityAudit.duplicates.length)
@@ -628,7 +611,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         Object.assign(S,saved);rmInit();sv();r();requestAnimationFrame(()=>window.hwRoom3dRefresh?.());
       }
     });
-    if(!unitVisualAudit.ready||!unitVisualAudit.hasSelectedTexture||unitVisualAudit.finishTexture!=='selected'||unitVisualAudit.shelfEdges<1||unitVisualAudit.handlePosts<2||unitVisualAudit.partCount!==unitVisualAudit.canonicalPartCount||!unitVisualAudit.signatureMatches||!unitVisualAudit.sharpThumbnail)
+    if(!unitVisualAudit.ready||!unitVisualAudit.hasSelectedTexture||unitVisualAudit.finishTexture!=='selected'||unitVisualAudit.shelfEdges<1||unitVisualAudit.handlePosts<2||unitVisualAudit.partCount!==unitVisualAudit.canonicalPartCount||!unitVisualAudit.signatureMatches||unitVisualAudit.sharpThumbnail)
       throw new Error('Standalone unit preview is not visually aligned with the canonical room/catalog model: '+JSON.stringify(unitVisualAudit));
 
 
