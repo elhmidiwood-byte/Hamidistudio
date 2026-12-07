@@ -93,6 +93,7 @@ assert(appSource.includes(String.raw`!/^door\d+$/.test(p.id)`), 'Interior orthog
 assert(appSource.includes('Canonical unit thumbnail refresh skipped') && appSource.includes("if(S.tab==='u')r()"), 'Unit catalog must repaint after the canonical thumbnail renderer becomes available');
 assert(!appSource.includes('اتجاه عروق القطعة') && !appSource.includes('grainAxis'), 'Manual cutting must not ask the user to choose grain direction');
 assert(appSource.includes("if(!S.cutStrategyUserSet)S.cutStrategy='grain'") && appSource.includes('if(!S.cutStrategyUserSet)S.cutStrategy=\'grain\';') && appSource.includes('S.cutStrategyUserSet=true') && appSource.includes("(S.cutStrategy||'grain')==='waste'") && appSource.includes("const allowRotate=(S.cutStrategy||'grain')==='waste'") && appSource.includes("base.cutStrategy='grain'"), 'Lengthwise wood-grain preservation must be the default immediately after restoring legacy state and in every designed/manual cutting workflow unless the user explicitly selects rotation');
+assert(appSource.includes("k=='n'||k=='rule'||k=='spec'") && appSource.includes("placeholder=\"مثال: طول 20 سم\"") && appSource.includes("x.a.spec||'—'"), 'Accessory dimensions/specifications must be editable and printed beside handle and hardware quantities');
 
 // Exercise the exact production fallback parser, not a copied test implementation.
 const workerSource = fs.readFileSync(path.join(__dirname, '../shahin-worker/worker.js'), 'utf8');
