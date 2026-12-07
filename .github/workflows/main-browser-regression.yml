@@ -6,7 +6,7 @@ on:
   pull_request:
     branches:
       - main
-  workflow_dispatch:
+  workflow_dispatch
 permissions:
   contents: read
 jobs:
@@ -21,8 +21,8 @@ jobs:
       - name: Install Playwright
         run: |
           npm init -y
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npm install --no-save --no-audit --no-fund --fetch-retries=2 --fetch-timeout=120000 playwright
+          npx playwright install chromium
       - name: Start local server
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/app-server.log 2>&1 &
@@ -32,7 +32,7 @@ jobs:
           python3 - <<'PY'
           import re
           source = open('index.html', encoding='utf-8').read()
-          scripts = re.findall(r'<script\b[^>]*>([\s\S]*?)</script\s*>', source, re.I)
+          scripts = re.findall(r'<script\\b[^>]*>([\\s\\S]*?)</script\\s*>', source, re.I)
           if len(scripts) < 2:
               raise SystemExit('Main application script was not found')
           open('/tmp/hammidi-main.js', 'w', encoding='utf-8').write(scripts[1])
