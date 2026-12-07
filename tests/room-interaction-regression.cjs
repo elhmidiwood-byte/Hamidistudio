@@ -83,6 +83,31 @@ const assert = require('node:assert/strict');
     const windowCollisionAudit=window.hwRoom3dCanPlace('0:0','back',110,100,0)===false;
     S.room.openings=[{type:'door',wall:'right',width:90,height:210,along:40,sill:0}];
     const doorCollisionAudit=window.hwRoom3dCanPlace('0:0','right',45,0,0)===false;
+
+    // Verify exact 1 mm clearances around window and door edges. A 0.5 mm
+    // penetration must be rejected, and a real move must preserve decimals.
+    const savedEdgeUnits=S.u,savedEdgeSelection=S.sel,savedEdgeRoom=JSON.parse(JSON.stringify(S.room));
+    const edgeUnit=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);
+    edgeUnit.w=60;edgeUnit.h=80;edgeUnit.d=55;edgeUnit.q=1;
+    const auditOpeningEdges=(opening,wall,clearances,overlaps)=>{
+      S.u=[edgeUnit];S.sel=0;S.room={W:400,L:400,H:400,p:{'0:0':{wall,x:0,z:0}},openings:[opening],hwOpeningsInitialized:true};rmSel='0:0';rmInit();
+      return {clearances:clearances.map(v=>({edge:v.edge,x:v.x,z:v.z,allowed:window.hwRoom3dCanPlace('0:0',wall,v.x,v.z,0)})),
+        overlaps:overlaps.map(v=>({edge:v.edge,x:v.x,z:v.z,rejected:!window.hwRoom3dCanPlace('0:0',wall,v.x,v.z,0)}))};
+    };
+    const windowOpeningEdgePrecisionAudit=auditOpeningEdges(
+      {type:'window',wall:'back',width:120,height:110,along:100,sill:90},'back',
+      [{edge:'left',x:39.9,z:100},{edge:'right',x:220.1,z:100},{edge:'below',x:150,z:9.9},{edge:'above',x:150,z:200.1}],
+      [{edge:'left',x:40.05,z:100},{edge:'right',x:219.95,z:100},{edge:'below',x:150,z:10.05},{edge:'above',x:150,z:199.95}]
+    );
+    S.room={W:400,L:400,H:400,p:{'0:0':{wall:'back',x:0,z:0}},openings:[{type:'window',wall:'back',width:120,height:110,along:100,sill:90}],hwOpeningsInitialized:true};rmInit();
+    window.hwRoom3dMove('0:0','back',220.1,100,0);
+    windowOpeningEdgePrecisionAudit.committed=!!S.room.p['0:0']&&Math.abs(S.room.p['0:0'].x-220.1)<.0001&&Math.abs(S.room.p['0:0'].z-100)<.0001;
+    const doorOpeningEdgePrecisionAudit=auditOpeningEdges(
+      {type:'door',wall:'right',width:90,height:210,along:100,sill:0},'right',
+      [{edge:'left',x:39.9,z:0},{edge:'right',x:190.1,z:0},{edge:'top',x:150,z:210.1}],
+      [{edge:'left',x:40.05,z:0},{edge:'right',x:189.95,z:0},{edge:'top',x:150,z:209.95}]
+    );
+    S.u=savedEdgeUnits;S.sel=savedEdgeSelection;S.room=savedEdgeRoom;rmInit();
     S.room.openings=[];
     S.u.push(nu('دولاب ضلفتين',TPL['دولاب ضلفتين']));
     const gapBase=5+scanItem.layoutW;S.room.p={'0:0':{wall:'back',x:5,z:0},'1:0':{wall:'back',x:gapBase+2,z:0}};
@@ -236,7 +261,7 @@ const assert = require('node:assert/strict');
     window.rmBackToRoom();const doorListedOutsideRoom=!!document.querySelector('.hw-door-project-list')?.innerText.includes('باب موسكي');
     const handleSpec=S.acc.find(a=>a.rule==='g');if(handleSpec)handleSpec.spec='مقبض 20 سم';window.hwRoomPdfExport();const planStart=pdfHtml.indexOf('<div class="plan">'),planEnd=pdfHtml.indexOf('</div>',planStart),doorPdfPlan=planStart>=0&&planEnd>planStart?pdfHtml.slice(planStart,planEnd):'';const doorPdfIsolation=!doorPdfPlan.includes('باب موسكي')&&pdfHtml.includes('لوحة التصنيع الهندسية — باب موسكي')&&pdfHtml.includes('مقبض 20 سم');
     const doorWorkbenchAudit={doorWorkbenchOpen,doorHasIndependentTimbers,invalidDoorDimensionBlocked,validDoorDimensionAccepted,doorListedOutsideRoom,doorPdfIsolation,roomPlacementCount:rmI().length,};
-    return {doorWorkbenchAudit,true3dCanvas,interiorModeAudit,interiorCoordinatesAudit,compartmentClickAudit,exteriorDoorRestoreAudit,addToolSizingAudit,nestedPartitionAudit,androidBackHistoryAudit,androidBackOverlayAudit,premiumKitchenCatalogAudit,premiumKitchenGeometryAudit,roomWallOpeningAudit,wallMounting3dAudit,wallGridAudit,rotationBoundsAudit,rotationMoveAudit,rotationTopMoveAudit,rotationExpected:{x:rotMax,z:rotTop},windowCollisionAudit,doorCollisionAudit,unitCollisionAudit,missing,allCount:allNames.length,addedShapes:['جزيرة مطبخ','مكتب حرف L','دولاب مرايا 3 ضلف','وحدة تلفزيون معلقة عريضة','كاونتر كاشير بأدراج'].every(n=>!!TPL[n]&&allNames.includes(n)),draftDoorMaterial,bodyMaterial:body.id,doorMaterial:door.id,cutMaterial,placement,editHasDoorMaterial,resetToSameBody,sinkCatalogPreview,sinkDraft,sinkCutLogic,sinkVisual,applianceDraft,oversizedWarnings,oversizedDepthWarnings,invalidApplianceTemplates,duplicateCatalogNames,requiredApplianceTypes,availableApplianceTypes,oversizedAddBlocked,oversizedSinkAddBlocked,applianceMesh,applianceVisual,applianceDoorParts,pdfButtonAvailable,pdfHasRoomPlan,pdfHasUnitViews,pdfExportAvailable,compactPdf,pdfHasEngineeringSheets,grainDirectionAudit,roomToolbar,windowCollisionBlocked,finishHiddenFromDesign,finishInSettings,roomVisualAudit,blackHeader,blackNav,iconAudit,dropdownAudit};
+    return {doorWorkbenchAudit,true3dCanvas,interiorModeAudit,interiorCoordinatesAudit,compartmentClickAudit,exteriorDoorRestoreAudit,addToolSizingAudit,nestedPartitionAudit,androidBackHistoryAudit,androidBackOverlayAudit,premiumKitchenCatalogAudit,premiumKitchenGeometryAudit,roomWallOpeningAudit,wallMounting3dAudit,wallGridAudit,rotationBoundsAudit,rotationMoveAudit,rotationTopMoveAudit,rotationExpected:{x:rotMax,z:rotTop},windowCollisionAudit,doorCollisionAudit,windowOpeningEdgePrecisionAudit,doorOpeningEdgePrecisionAudit,unitCollisionAudit,missing,allCount:allNames.length,addedShapes:['جزيرة مطبخ','مكتب حرف L','دولاب مرايا 3 ضلف','وحدة تلفزيون معلقة عريضة','كاونتر كاشير بأدراج'].every(n=>!!TPL[n]&&allNames.includes(n)),draftDoorMaterial,bodyMaterial:body.id,doorMaterial:door.id,cutMaterial,placement,editHasDoorMaterial,resetToSameBody,sinkCatalogPreview,sinkDraft,sinkCutLogic,sinkVisual,applianceDraft,oversizedWarnings,oversizedDepthWarnings,invalidApplianceTemplates,duplicateCatalogNames,requiredApplianceTypes,availableApplianceTypes,oversizedAddBlocked,oversizedSinkAddBlocked,applianceMesh,applianceVisual,applianceDoorParts,pdfButtonAvailable,pdfHasRoomPlan,pdfHasUnitViews,pdfExportAvailable,compactPdf,pdfHasEngineeringSheets,grainDirectionAudit,roomToolbar,windowCollisionBlocked,finishHiddenFromDesign,finishInSettings,roomVisualAudit,blackHeader,blackNav,iconAudit,dropdownAudit};
   });
   assert.deepEqual(audit.androidBackHistoryAudit,{backFirst:'page',backFirstTab:'s',backSecond:'page',backSecondTab:'u'},'Android back must return through the actual previous workspace tabs rather than always jumping to design');
   assert.deepEqual(audit.androidBackOverlayAudit,{wizardOpened:true,overlayBackResult:'overlay',wizardClosedByBack:true,pageBackAfterOverlay:'page',pageAfterOverlayBack:'s'},'Android back must close the real room shape wizard first, then return to the previous page without exiting the app');
@@ -262,6 +287,11 @@ const assert = require('node:assert/strict');
   assert.deepEqual(audit.rotationBoundsAudit,{quarterTurnFits:true,quarterTurnOverrunRejected:true,quarterTurnTopFits:true,quarterTurnTopOverrunRejected:true},'A 90-degree wall rotation must swap its real width/height and respect room edges');
   assert.equal(audit.windowCollisionAudit,true,'Wall units must not intersect a window opening');
   assert.equal(audit.doorCollisionAudit,true,'Wall units must not intersect a door opening');
+  for(const [name,edgeAudit] of [['window',audit.windowOpeningEdgePrecisionAudit],['door',audit.doorOpeningEdgePrecisionAudit]]){
+    assert.ok(edgeAudit&&edgeAudit.clearances.length>0&&edgeAudit.clearances.every(x=>x.allowed),name+' edges must allow exact 1 mm clearances');
+    assert.ok(edgeAudit.overlaps.length>0&&edgeAudit.overlaps.every(x=>x.rejected),name+' edges must reject 0.5 mm penetrations');
+  }
+  assert.equal(audit.windowOpeningEdgePrecisionAudit.committed,true,'A real 1 mm window-edge placement must preserve exact decimal coordinates');
   assert.deepEqual(audit.unitCollisionAudit,{oneCmGapRejected:true,exactTwoCmGapAllowed:true},'Adjacent wall units must preserve the physical 2 cm clearance');
   assert.deepEqual(audit.missing,[],'Every visible library card must resolve to a real unit template');
   assert.deepEqual(audit.duplicateCatalogNames,[],'The visible room catalog must not list the same unit twice');
