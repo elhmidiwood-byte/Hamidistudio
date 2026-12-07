@@ -3950,8 +3950,26 @@ function mount(root){
  });
  const groups=new Map(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
  const finishTextures=new Map();
+ const proceduralRoomWoodTexture=()=>{
+  const key='__hw_room_procedural_wood__';
+  if(!finishTextures.has(key)){
+   const canvas=document.createElement('canvas');canvas.width=128;canvas.height=256;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#b99568';ctx.fillRect(0,0,128,256);
+   for(let i=0;i<42;i++){
+    const x=(i*47)%128;ctx.beginPath();ctx.moveTo(x,0);
+    ctx.bezierCurveTo(x+((i%5)-2)*4,70,x+((i%7)-3)*3,180,x+((i%3)-1)*6,256);
+    ctx.strokeStyle=i%3===0?'rgba(75,47,24,.13)':'rgba(255,239,211,.18)';
+    ctx.lineWidth=i%6===0?2:1;ctx.stroke();
+   }
+   for(let i=0;i<90;i++){const x=(i*29)%128,y=(i*61)%256;ctx.fillStyle=i%2?'rgba(70,48,28,.045)':'rgba(255,245,226,.07)';ctx.fillRect(x,y,1,2+(i%5))}
+   const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(1,2);
+   finishTextures.set(key,tex);
+  }
+  return finishTextures.get(key);
+ };
  const finishTexture=()=>{
-  const f=state.finish||{},key=(f.key||'5085')+':'+String(f.texture||'').length;if(!f.texture)return null;
+  const f=state.finish||{},key=(f.key||'5085')+':'+String(f.texture||'').length;
+  if(!f.texture)return proceduralRoomWoodTexture();
   if(!finishTextures.has(key)){
    const tex=new THREE.TextureLoader().load('data:image/jpeg;base64,'+f.texture);
    tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;
@@ -4095,6 +4113,11 @@ function mount(root){
   g.updateMatrixWorld(true);g.userData={...item,wall,x:along*100,y:height*100}; 
  }
  state.items.forEach(x=>makeUnit(x));
+ window.hwRoom3dMaterialAudit=()=>Array.from(groups.entries()).map(([key,g])=>{
+  let mappedMaterialCount=0,meshCount=0;
+  g.traverse(o=>{if(!o.isMesh)return;meshCount++;const materials=Array.isArray(o.material)?o.material:[o.material];if(materials.some(m=>!!m?.map))mappedMaterialCount++});
+  return {key,meshCount,mappedMaterialCount,woodGrainVisible:mappedMaterialCount>0};
+ });
  window.hwRoom3dAudit=()=>Array.from(groups.entries()).map(([key,g])=>{
   const item=g.userData,box=new THREE.Box3().setFromObject(g),floorSwap=!!item.floor&&Math.abs(Math.sin(THREE.MathUtils.degToRad(Number(item.rotation)||0)))>.5,floorW=floorSwap?item.d:item.w,floorD=floorSwap?item.w:item.d,layoutW=item.floor?floorW:Number(item.layoutW)||Number(item.w)||0,limit=(item.floor||item.wall==='back'||item.wall==='front'?state.W:state.L)/100,start=(Number(item.x)||0)/100,end=start+layoutW/100;
   const rect=renderer.domElement.getBoundingClientRect(),toScreen=v=>{camera.updateMatrixWorld(true);const p=v.clone().project(camera);return {x:rect.left+(p.x+1)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2,depth:p.z,visible:p.z>-1&&p.z<1&&p.x>=-1&&p.x<=1&&p.y>=-1&&p.y<=1}};
