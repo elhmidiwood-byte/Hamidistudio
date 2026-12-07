@@ -4221,6 +4221,7 @@ function mount(root){
   return true;
  };
  const setDragFeedback=(g,valid)=>{g?.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(!m?.emissive)return;m.userData=m.userData||{};if(valid===null){if(m.userData.hwDragEmissive!==undefined){m.emissive.setHex(m.userData.hwDragEmissive);delete m.userData.hwDragEmissive}m.emissiveIntensity=m.userData.hwDragIntensity??0;delete m.userData.hwDragIntensity;return}if(m.userData.hwDragEmissive===undefined){m.userData.hwDragEmissive=m.emissive.getHex();m.userData.hwDragIntensity=m.emissiveIntensity||0}m.emissive.set(valid?'#b99a65':'#6d1b18');m.emissiveIntensity=valid ? 0.22 : 0.3})})};
+ const dragTenth=value=>Math.round((Number(value)||0)*10)/10;
  const moveUnitDrag=e=>{
   if(dragCandidate&&e.pointerId===dragCandidate.pointerId&&Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>7){
    dragging={...dragCandidate,moved:true,validMove:false};dragCandidate=null;
@@ -4229,15 +4230,15 @@ function mount(root){
   e.preventDefault();updateRay(e);
   const st=window.hwRoom3dState?.();if(!st)return true;
   const item=dragging.g.userData;
-  if(item.floor){const floorHit=new THREE.Vector3();if(!raycaster.ray.intersectPlane(floorPlane,floorHit))return true;const off=dragging.grabOffset||{along:0,height:0},angle=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360),swap=Math.abs(Math.sin(angle))>.5,fw=swap?item.d:item.w,fd=swap?item.w:item.d;dragWall='floor';dragAlong=Math.round(Math.max(0,Math.min(Math.max(0,st.W-fw),floorHit.x*100-fw/2+off.along)));dragHeight=Math.round(Math.max(0,Math.min(Math.max(0,st.L-fd),floorHit.z*100-fd/2+off.height)));const can=window.hwRoom3dCanPlace?.(item.key,'floor',dragAlong,dragHeight,item.rotation)!==false;setDragFeedback(dragging.g,can);if(!can){window.hwRoom3dDragDebug.lastPlacement={wall:'floor',x:dragAlong,y:dragHeight,valid:false};return true}setPlacement(dragging.g,{...item,wall:'floor',x:dragAlong,y:dragHeight},st);dragging.validMove=true;window.hwRoom3dDragDebug.lastPlacement={wall:'floor',x:dragAlong,y:dragHeight,valid:true};return true}
+  if(item.floor){const floorHit=new THREE.Vector3();if(!raycaster.ray.intersectPlane(floorPlane,floorHit))return true;const off=dragging.grabOffset||{along:0,height:0},angle=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360),swap=Math.abs(Math.sin(angle))>.5,fw=swap?item.d:item.w,fd=swap?item.w:item.d;dragWall='floor';dragAlong=dragTenth(Math.max(0,Math.min(Math.max(0,st.W-fw),floorHit.x*100-fw/2+off.along)));dragHeight=dragTenth(Math.max(0,Math.min(Math.max(0,st.L-fd),floorHit.z*100-fd/2+off.height)));const can=window.hwRoom3dCanPlace?.(item.key,'floor',dragAlong,dragHeight,item.rotation)!==false;setDragFeedback(dragging.g,can);if(!can){window.hwRoom3dDragDebug.lastPlacement={wall:'floor',x:dragAlong,y:dragHeight,valid:false};return true}setPlacement(dragging.g,{...item,wall:'floor',x:dragAlong,y:dragHeight},st);dragging.validMove=true;window.hwRoom3dDragDebug.lastPlacement={wall:'floor',x:dragAlong,y:dragHeight,valid:true};return true}
   const hit=visibleWallHit(st);
   window.hwRoom3dDragDebug.lastMove={x:e.clientX,y:e.clientY,candidate:!!dragCandidate,dragging:!!dragging,wallHit:hit?.wall||null};window.hwRoom3dDragHistory.push({phase:'move',x:e.clientX,y:e.clientY,wallHit:hit?.wall||null,point:hit?.pt?.toArray()||null});
   if(!hit)return true;
   const wallItem=dragging.g.userData,w=wallItem.w/100,h=wallItem.h/100,along=hit.along==='x'?hit.pt.x:hit.pt.z;
   if(hit.wall!==dragWall){const alongSign=wall=>wall==='front'||wall==='left'?-1:1;dragging.grabOffset={along:(dragging.grabOffset?.along||0)*alongSign(dragWall)*alongSign(hit.wall),height:wallItem.y+wallItem.h/2-hit.pt.y*100};dragWall=hit.wall}
   const off=dragging.grabOffset||{along:0,height:0},wallLength=hit.along==='x'?st.W:st.L,edge=0;
-  dragAlong=Math.round(Math.max(edge,Math.min(Math.max(edge,wallLength-wallItem.w-edge),along*100-wallItem.w/2+off.along)));
-  dragHeight=Math.round(Math.max(0,Math.min(Math.max(0,st.H-(wallItem.layoutH||wallItem.h)),hit.pt.y*100-h/2+off.height)));
+  dragAlong=dragTenth(Math.max(edge,Math.min(Math.max(edge,wallLength-wallItem.w-edge),along*100-wallItem.w/2+off.along)));
+  dragHeight=dragTenth(Math.max(0,Math.min(Math.max(0,st.H-(wallItem.layoutH||wallItem.h)),hit.pt.y*100-h/2+off.height)));
   const requestedAlong=dragAlong,wallLimit=hit.along==='x'?st.W:st.L,wallEdge=0;
   let can=window.hwRoom3dCanPlace?.(item.key,dragWall,dragAlong,dragHeight,item.rotation)!==false,autoAdjusted=false;
   // If the exact drop point is blocked (for example by a unit wrapping the
@@ -4245,10 +4246,10 @@ function mount(root){
   // along it. Never force an intersecting placement.
   if(!can){
    const maxAlong=Math.max(wallEdge,wallLimit-wallItem.w-wallEdge);
-   for(let distance=1;distance<=wallLimit;distance+=1){
+   for(let distance=.1;distance<=wallLimit;distance+=.1){
     const candidates=[requestedAlong-distance,requestedAlong+distance];
     for(const candidate of candidates){
-     const x=THREE.MathUtils.clamp(candidate,wallEdge,maxAlong);
+     const x=dragTenth(THREE.MathUtils.clamp(candidate,wallEdge,maxAlong));
      if(Math.abs(x-requestedAlong)<.001)continue;
      if(window.hwRoom3dCanPlace?.(item.key,dragWall,x,dragHeight,item.rotation)!==false){dragAlong=x;can=true;autoAdjusted=true;break}
     }
@@ -4290,8 +4291,8 @@ function mount(root){
   if(!dragging||e.pointerId!==dragging.pointerId)return;
   const d=dragging;dragging=null;setDragFeedback(d.g,null);
   window.hwRoom3dDragDebug.lastFinish={cancelled,validMove:d.validMove,key:d.key,wall:dragWall,x:dragAlong,y:dragHeight};
-  if(cancelled||!d.validMove)setPlacement(d.g,d.original,window.hwRoom3dState?.()||state);
-  else{const final=d.g.userData;window.hwRoom3dDragHistory.push({phase:'finish',key:d.key,wall:final.wall,x:final.x,y:final.y,valid:d.validMove,queuedMoves:window.hwRoom3dDragDebug.queuedMoves||0,frameUpdates:window.hwRoom3dDragDebug.frameUpdates||0,flushUpdates:window.hwRoom3dDragDebug.flushUpdates||0});window.hwRoom3dMove?.(d.key,final.wall,Math.round(final.x*10)/10,Math.round(final.y*10)/10,final.rotation)}
+  if(!d.validMove)setPlacement(d.g,d.original,window.hwRoom3dState?.()||state);
+  else{const final=d.g.userData;window.hwRoom3dDragHistory.push({phase:'finish',key:d.key,wall:final.wall,x:final.x,y:final.y,valid:d.validMove,cancelled:!!cancelled,queuedMoves:window.hwRoom3dDragDebug.queuedMoves||0,frameUpdates:window.hwRoom3dDragDebug.frameUpdates||0,flushUpdates:window.hwRoom3dDragDebug.flushUpdates||0});window.hwRoom3dMove?.(d.key,final.wall,dragTenth(final.x),dragTenth(final.y),final.rotation)}
  };
  const setOrbitFromPoint=(p)=>{touchOrbitLast={...p}};
  const beginPinch=()=>{
@@ -5668,7 +5669,19 @@ th{background:#eee5d6!important;color:#292825!important}
   const plan='<svg viewBox="0 0 '+W+' '+L+'" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="'+(W-2)+'" height="'+(L-2)+'" fill="none" stroke="#111" stroke-width="2"/>'+items.map((u,i)=>{const p=R.p?.[i+':0']||{},ww=+u.w||1,dd=+u.d||1;let x=+p.x||0,y=+p.z||0,pw=ww,ph=dd;if(u.ty!=='bed'&&p.wall==='front')y=L-dd;else if(u.ty!=='bed'&&p.wall==='left'){x=0;y=+p.x||0;pw=dd;ph=ww}else if(u.ty!=='bed'&&p.wall==='right'){x=W-dd;y=+p.x||0;pw=dd;ph=ww}else if(u.ty!=='bed'&&p.wall==='back')y=0;x=Math.max(0,Math.min(W-pw,x));y=Math.max(0,Math.min(L-ph,y));return '<g><rect x="'+x+'" y="'+y+'" width="'+Math.min(W,pw)+'" height="'+Math.min(L,ph)+'" fill="#e9e1d2" stroke="#111" stroke-width="1.4"/><text x="'+(x+2)+'" y="'+(y+Math.min(12,ph/2))+'" font-size="8">'+esc(u.n||i+1)+'</text></g>'}).join('')+'</svg>';
   const wallViews=['back','front','left','right'].map(wall=>{const span=(wall==='back'||wall==='front')?W:L;const title={back:'الحائط الخلفي',front:'الحائط الأمامي',left:'الحائط الأيسر',right:'الحائط الأيمن'}[wall];const blocks=items.map((u,i)=>{const p=R.p?.[i+':0'];if(!p||p.wall!==wall)return '';const along=Math.max(0,Math.min(span-(+u.w||1),+p.x||0)),height=Math.max(0,Math.min(H-(+u.h||1),+p.z||0)),width=Math.min(span,+u.w||1),hh=Math.min(H,+u.h||1);return '<g><rect x="'+along+'" y="'+(H-height-hh)+'" width="'+width+'" height="'+hh+'" fill="#e9e1d2" stroke="#111" stroke-width="1.5"/><text x="'+(along+width/2)+'" y="'+(H-height-hh+Math.min(12,hh/2))+'" font-size="8" text-anchor="middle">'+esc(u.n||i+1)+'</text></g>'}).join('');return '<section class="elevation-page"><h2>'+title+' — واجهة '+title+'</h2><svg viewBox="0 0 '+span+' '+H+'" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="'+(span-2)+'" height="'+(H-2)+'" fill="none" stroke="#111" stroke-width="2"/>'+blocks+'</svg><p>عرض الحائط '+span+' سم · ارتفاع '+H+' سم</p></section>'}).join('');
   const win=window.open('','_blank');if(!win){alert('اسمح بفتح نافذة الطباعة لإخراج ملف PDF.');return}
-  win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>مخطط الغرفة - Hammidi Studio</title><style>@page{size:A4;margin:14mm}body{font:14px Tahoma,Arial;color:#111}h1,h2{margin:0 0 10px}.cover{page-break-after:always;break-after:page}.unit-page,.elevation-page{page-break-after:auto;break-after:auto;display:inline-block;vertical-align:top;width:48%;box-sizing:border-box;break-inside:avoid;page-break-inside:avoid;padding:8px;margin:0 0 10px}.plan{width:100%;max-height:230mm}.plan svg,.elevation-page svg{width:100%;height:auto;max-height:110mm}.views svg{width:100%;height:auto;max-height:62mm}.dims{border-top:1px solid #999;padding:5px;margin-top:6px;font-size:11px}.meta{display:flex;gap:20px;flex-wrap:wrap}.views{padding:8px;border:1px solid #aaa;margin:6px 0}.unit-page h2,.elevation-page h2{font-size:15px;margin-bottom:4px}.unit-page p,.elevation-page p{font-size:10px;margin:4px 0}small{color:#555}@media print{button{display:none}}</style><body><section class="cover"><h1>Hammidi Studio — مخطط الغرفة</h1><p>المشروع: '+esc(S.projectName||'بدون اسم')+'</p><div class="meta"><span>الغرفة: '+W+' × '+L+' × '+H+' سم</span><span>عدد الوحدات: '+items.length+'</span></div><h2>المسقط الأفقي للغرفة</h2><div class="plan">'+plan+'</div><p>الرسم تخطيطي بالأبعاد المسجلة، وليس اعتماداً إنشائياً أو ملف CAD قابل للتحرير.</p></section>'+wallViews+unitCards+'</body></html>');
+  win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>مخطط الغرفة - Hammidi Studio</title><style>@page{size:A4;margin:14mm}body{font:14px Tahoma,Arial;color:#111}h1,h2{margin:0 0 10px}.cover{page-break-after:always;break-after:page}.unit-page,.elevation-page{page-break-after:auto;break-after:auto;display:inline-block;vertical-align:top;width:48%;box-sizing:border-box;break-inside:avoid;page-break-inside:avoid;padding:8px;margin:0 0 10px}.plan{width:100%;max-height:230mm}.plan svg,.elevation-page svg{width:100%;height:auto;max-height:110mm}.views svg{width:100%;height:auto;max-height:62mm}.dims{border-top:1px solid #999;padding:5px;margin-top:6px;font-size:11px}.meta{display:flex;gap:20px;flex-wrap:wrap}.views{padding:8px;border:1px solid #aaa;margin:6px 0}.unit-page h2,.elevation-page h2{font-size:15px;margin-bottom:4px}.unit-page p,.elevation-page p{font-size:10px;margin:4px 0}small{color:#555}@media print{button{display:none}}</style><body><section class="cover"><h1>Hammidi Studio — مخطط الغرفة</h1><p>المشروع: '+esc(S.projectName||'بدون اسم')+'</p><div class="meta"><span>الغرفة: '+W+' × '+L+' × '+H+' سم</span><span>عدد الوحدات: '+items.length+'</span></div><h2>المسقط الأفقي للغرفة</h2><div class="plan">'+plan+'</div><p>الرسم تخطيطي بالأبعاد المسجلة، وليس اعتماداً إنشائياً أو ملف CAD قابل للتحرير.</p></section>'+wallViews+unitCards+'
+<style id="HW_ADDITIONS_GRID_VISIBILITY_FIX_V1">
+#pv .hw3d-real:not(:has(.hw-room-panel)){grid-template-areas:"head head" "stage toolbar" "additions toolbar" "controls toolbar" "note note"!important}
+#pv .hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions{grid-area:additions!important;display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:12!important;min-width:0!important;width:100%!important;align-self:start!important;justify-self:stretch!important;box-sizing:border-box!important}
+#pv .hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions>[data-hw-add-toggle]{display:inline-flex!important;visibility:visible!important;opacity:1!important;min-height:36px!important;height:auto!important;max-width:100%!important;font-size:12px!important;white-space:nowrap!important}
+#pv .hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions .hw3d-add-tray[hidden]{display:none!important}
+@media(max-width:600px){
+#pv .hw3d-real:not(:has(.hw-room-panel)){grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"head" "stage" "additions" "controls" "toolbar" "note"!important}
+#pv .hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;margin:7px 0!important;padding:9px!important}
+#pv .hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions>[data-hw-add-toggle]{display:flex!important;width:100%!important;justify-content:center!important}
+}
+</style>
+</body></html>');
   win.document.close();win.focus();setTimeout(()=>win.print(),500);
  };
  function injectSettingsButton(){if(S.tab!=='s')return;const m=document.getElementById('m');if(!m||m.querySelector('#hw-room-pdf-export'))return;const card=document.createElement('section');card.className='cd';card.innerHTML='<h3>تصدير مخطط الغرفة</h3><p class="mu">ملف PDF متعدد الصفحات: مسقط الغرفة، ورسومات واجهات الوحدات ومقاساتها، مع تفاصيل الحوض والأجهزة إن وجدت.</p><button id="hw-room-pdf-export" class="b g2" type="button" onclick="hwRoomPdfExport()">حفظ مخطط الغرفة PDF</button>';m.appendChild(card)}
