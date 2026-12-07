@@ -91,40 +91,14 @@ main{padding-bottom:96px}
 .ft .lk a{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:99px;border:1px solid #d4af37;color:#f3dc8a;text-decoration:none;font-weight:700}
 .ft .lk a.w{background:#25d366;border-color:#25d366;color:#052e16}
 .ft svg{width:18px;height:18px;fill:currentColor}
-.wa{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;width:58px;height:58px;border-radius:50%;background:#25d366;color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px rgba(0,0,0,.35),0 0 0 3px rgba(255,255,255,.92);transition:transform .2s;text-decoration:none}
-.wa:hover{transform:scale(1.07)}.wa svg{width:31px;height:31px;fill:currentColor}
+.wa{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;width:48px;height:48px;border-radius:50%;background:#25d366;color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px rgba(0,0,0,.35),0 0 0 3px rgba(255,255,255,.92);transition:transform .2s;text-decoration:none}
+.wa:hover{transform:scale(1.05)}.hw-design-page .wa{display:none!important}.wa svg{width:24px;height:24px;fill:currentColor}
 @media(prefers-reduced-motion:no-preference){.wa::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #25d366;animation:wp 2.6s infinite;pointer-events:none}}
 @keyframes wp{0%{transform:scale(1);opacity:.75}100%{transform:scale(1.65);opacity:0}}
 .qh{display:flex;align-items:center;gap:14px;padding-bottom:10px;margin-bottom:12px;border-bottom:2px solid #b8902f}
 .qh img{height:66px;width:auto;flex:none}.qh b{display:block;font-size:20px;color:#8a6a16}.qh .tg{color:#5c4713;font-size:14px}
 .wb{border-top-color:#b91c1c!important}.wb ul{margin:6px 0 0;padding-inline-start:20px}.wb li{margin:2px 0}
 @media print{.wa,.ft{display:none!important}.qh img{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-
-/* Final Shahin avatar: true circular crop with one external status light */
-#shahin-preview-fab .sh-fab-avatar,#shahin-preview-panel .sh-avatar{
- position:relative!important;width:46px!important;height:46px!important;min-width:46px!important;
- aspect-ratio:1/1!important;flex:0 0 46px!important;border-radius:50%!important;
- overflow:visible!important;padding:0!important;background:transparent!important;
- border:0!important;box-shadow:none!important;
-}
-#shahin-preview-fab .sh-fab-avatar img,#shahin-preview-panel .sh-avatar img{
- display:block!important;width:100%!important;height:100%!important;max-width:none!important;
- aspect-ratio:1/1!important;object-fit:cover!important;object-position:center!important;
- border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important;
- overflow:hidden!important;border:2px solid #e1c77f!important;box-sizing:border-box!important;
-}
-#shahin-preview-fab .sh-fab-avatar::after,#shahin-preview-panel .sh-avatar::after{
- content:"";position:absolute!important;z-index:20!important;width:13px!important;height:13px!important;
- right:-2px!important;bottom:0!important;border-radius:50%!important;
- background:#b99a65!important;border:2px solid #fff!important;
- box-shadow:0 1px 5px #0005!important;pointer-events:none!important;
-}
-#shahin-preview-fab.sh-sleeping .sh-fab-avatar::after,
-#shahin-preview-panel.sh-sleeping .sh-avatar::after{background:#ed2638!important}
-#shahin-preview-fab .sh-fab-avatar img,#shahin-preview-panel .sh-avatar img{transition:opacity .15s ease}
-@media(max-width:480px){
- #shahin-preview-fab .sh-fab-avatar,#shahin-preview-panel .sh-avatar{width:42px!important;height:42px!important;min-width:42px!important;flex-basis:42px!important}
-}
 
 .hw-archive-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--bd);flex-wrap:wrap}.hw-archive-info{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}.hw-archive-info span{font-size:12px;color:var(--mu);overflow-wrap:anywhere}.hw-archive-actions{flex-wrap:wrap}@media(max-width:600px){.hw-archive-item{align-items:stretch}.hw-archive-actions{width:100%}.hw-archive-actions .b{flex:1;min-width:90px}}
 
@@ -196,127 +170,9 @@ header,nav{background:#050505!important;background-image:none!important}header{b
 </style>
 <link rel="manifest" href="./manifest.json?v=22">
 
-<style id="shahin-chat-drawing-style">
-.sh-action-preview{margin:10px 0 8px;padding:10px;border:1px solid #d8c7a5;border-radius:12px;background:linear-gradient(155deg,#fffdf8,#f3ecdf)}
-.sh-action-preview-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px;color:#59452c;font-size:12px;font-weight:800}
-.sh-action-preview svg{display:block;width:100%;height:auto;max-height:300px;min-height:150px;object-fit:contain;background:#fbf8f1;border-radius:9px}
-.sh-action-preview-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
-.sh-action-preview-meta span{padding:4px 8px;border-radius:20px;background:#e9dfce;color:#59452c;font-size:11px}
-.sh-action-buttons .sh-approve{background:#292825;color:#fff}
-.sh-fab-avatar,.sh-avatar{background-image:url("data:image/jpeg;base64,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");background-size:cover;background-position:center;border-radius:50%!important;border:2px solid #d5b96f!important}
-#shahin-preview-fab .sh-fab-avatar{width:48px!important;height:48px!important}
-#shahin-preview-panel .sh-avatar{width:48px!important;height:48px!important}
-.sh-thinking{display:inline-flex;align-items:center;gap:8px;font-weight:800;color:#292825}.sh-thinking{font-size:14px}.sh-thinking:before{content:"";width:7px;height:7px;border-radius:50%;background:#b8902f;animation:sh-pulse 1s ease-in-out infinite}@keyframes sh-pulse{50%{opacity:.25;transform:scale(.7)}}
-.sh-thinking:after{content:"";width:18px;height:18px;border:2px solid #d8c99f;border-top-color:#292825;border-radius:50%;animation:sh-spin .7s linear infinite}
-@keyframes sh-spin{to{transform:rotate(360deg)}}
-</style>
-<style id="shahin-app-bridge-style">
-.sh-action-card{margin-top:10px;padding:12px;border:1px solid #c9a45b;border-radius:12px;background:linear-gradient(145deg,#fffaf0,#f4ead7);color:#302719}
-.sh-batch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:10px}.sh-batch-unit{min-width:0;padding:8px;border:1px solid #e4d7bf;border-radius:10px;background:#fff}.sh-batch-unit>b{display:block;font-size:12px;margin-bottom:6px}.sh-batch-unit svg{width:100%;height:auto;max-height:150px}.sh-batch-unit small{display:block;color:#766b5b;margin-top:5px}
-.sh-action-card>b{display:block;color:#75531c;margin-bottom:6px}.sh-action-desc{font-size:13px;line-height:1.7}
-.sh-action-buttons{display:flex;gap:8px;margin:10px 0 6px}.sh-action-buttons button{border:0;border-radius:8px;padding:9px 12px;font:inherit;font-weight:700;cursor:pointer}
-.sh-approve{background:#292825;color:white}.sh-reject{background:#e8e3d9;color:#40382d}.sh-action-card small{color:#766b5b}
-</style>
-<style id="shahin-preview-widget-style">
-#shahin-preview-fab{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:flex;align-items:center;gap:10px;width:auto;min-width:190px;height:76px;padding:6px 16px 6px 7px;border:1px solid #c7a86b;border-radius:22px;background:linear-gradient(145deg,#fffdf8,#f0e4cd);box-shadow:0 10px 30px #17120b42;color:#292825;cursor:pointer;direction:rtl;font-family:Tahoma,Arial,sans-serif;transition:transform .18s,box-shadow .18s}
-#shahin-preview-fab:hover{transform:translateY(-3px);box-shadow:0 14px 34px #17120b55}
-#shahin-preview-fab .sh-fab-avatar{width:62px;height:62px;display:grid;place-items:center;flex:none;border-radius:18px;background:#e7d7b8;overflow:hidden;border:1px solid #c9b184}
-#shahin-preview-fab .sh-fab-avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
-#shahin-preview-fab .sh-fab-copy{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
-#shahin-preview-fab .sh-fab-copy strong{font-size:14px;font-weight:900;white-space:nowrap}
-#shahin-preview-fab .sh-fab-copy small{font-size:11px;color:#6d755f;white-space:nowrap}
-#shahin-preview-fab .sh-online{width:7px;height:7px;border-radius:50%;background:#b99a65;display:inline-block;margin-left:5px;box-shadow:0 0 0 2px #eee5d6}
-#shahin-preview-panel{position:fixed;right:18px;bottom:calc(110px + env(safe-area-inset-bottom,0px));z-index:2147483001;width:min(420px,calc(100vw - 28px));height:min(620px,calc(100dvh - 135px));background:#fffdf8;border:1px solid #d7c39b;border-radius:22px;box-shadow:0 22px 70px #0006;display:none;flex-direction:column;overflow:hidden;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#292825}
-#shahin-preview-panel.open{display:grid!important;grid-template-rows:auto auto minmax(0,1fr) auto;align-content:stretch;min-height:0}#shahin-preview-panel *{box-sizing:border-box}
-#shahin-preview-panel .sh-head{background:linear-gradient(125deg,#292825,#292825);color:#fff;padding:13px 15px;display:flex;align-items:center;gap:12px}
-#shahin-preview-panel .sh-avatar{width:62px;height:62px;border-radius:17px;background:#e7d7b8;display:grid;place-items:center;flex:none;overflow:hidden;border:1px solid #d1b77f}
-#shahin-preview-panel .sh-avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
-#shahin-preview-panel .sh-head strong{font-size:16px;display:block}#shahin-preview-panel .sh-head small{font-size:11px;color:#e7d8b6;display:block;margin-top:5px}
-#shahin-preview-panel .sh-new-chat{margin-inline-start:auto;border:1px solid #ffffff55;background:#ffffff16;color:#fff;border-radius:10px;padding:8px 10px;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}#shahin-preview-panel .sh-new-chat:active{background:#ffffff30}#shahin-preview-panel .sh-close{margin-inline-start:auto;background:#ffffff20;color:white;border:1px solid #ffffff40;border-radius:11px;width:36px;height:36px;font-size:22px;cursor:pointer}
-#shahin-preview-panel .sh-disclaimer{padding:9px 13px;background:#f6f0e2;border-bottom:1px solid #e9dfca;font-size:11px;line-height:1.8;color:#78643d}
-#shahin-preview-panel .sh-messages{grid-row:3;padding:14px;display:flex;flex-direction:column;gap:10px;overflow:auto;overflow-x:hidden;min-height:0;min-width:0;position:relative;z-index:1;overscroll-behavior:contain;background:linear-gradient(#fffdf8,#faf8f2)}
-#shahin-preview-panel .sh-msg{max-width:92%;padding:11px 13px;border-radius:15px;font-size:13px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
-#shahin-preview-panel .sh-bot{align-self:flex-start;background:#f0f2eb;border:1px solid #e0e5d9;border-top-right-radius:4px}
-#shahin-preview-panel .sh-user{align-self:flex-end;background:#eee5d6;border:1px solid #ded3c0;border-top-left-radius:4px}
-#shahin-preview-panel .sh-quick{display:none!important}
-#shahin-preview-panel .sh-quick button{border:1px solid #d9dfd2;background:#fff;border-radius:20px;padding:7px 10px;color:#292825;font-size:11px;cursor:pointer}
-#shahin-preview-panel .sh-form{grid-row:4;display:flex;flex:0 0 auto;position:relative;z-index:2;min-width:0;gap:7px;padding:11px;border-top:1px solid #e8e2d5;background:#fff;pointer-events:auto}
-#shahin-preview-panel .sh-form input{min-width:0;flex:1;border:1px solid #ded8ca;border-radius:12px;padding:12px;font:13px Tahoma,Arial;outline:none}
-#shahin-preview-panel .sh-form button{border:0;border-radius:12px;background:#292825;color:white;padding:0 17px;font:700 13px Tahoma,Arial;cursor:pointer}
-#shahin-preview-panel .sh-form button:disabled{opacity:.55;cursor:wait}
-@media(max-width:480px){#shahin-preview-fab{right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));min-width:174px;height:70px;padding-inline:13px 6px}#shahin-preview-fab .sh-fab-avatar{width:56px;height:56px}#shahin-preview-fab .sh-fab-copy strong{font-size:13px}#shahin-preview-panel{right:9px;bottom:calc(96px + env(safe-area-inset-bottom,0px));width:calc(100vw - 18px);height:min(590px,calc(100dvh - 120px))}}
-@media print{#shahin-preview-fab,#shahin-preview-panel{display:none!important}}
 
-/* Compact, consistent Shahin identity on the launcher and chat header */
-#shahin-preview-fab{min-width:0!important;width:auto!important;height:58px!important;gap:8px!important;padding:5px 12px 5px 6px!important;border-radius:18px!important}
-#shahin-preview-fab .sh-fab-avatar{width:44px!important;height:44px!important;border-radius:13px!important}
-#shahin-preview-fab .sh-fab-copy{gap:2px!important}
-#shahin-preview-fab .sh-fab-copy strong{font-size:13px!important}
-#shahin-preview-fab .sh-fab-copy small{font-size:10px!important}
-#shahin-preview-panel .sh-avatar{width:44px!important;height:44px!important;border-radius:13px!important}
-#shahin-preview-panel .sh-head{gap:10px!important;padding:11px 13px!important}
-@media(max-width:480px){
- #shahin-preview-fab{right:10px!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;height:54px!important;padding:4px 10px 4px 5px!important}
- #shahin-preview-fab .sh-fab-avatar{width:40px!important;height:40px!important}
- #shahin-preview-fab .sh-fab-copy strong{font-size:12px!important}
- #shahin-preview-panel{bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
- #shahin-preview-panel .sh-avatar{width:40px!important;height:40px!important}
-}
 
-/* Premium, compact Shahin presentation for desktop and mobile. */
-#shahin-preview-fab{right:16px!important;bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;min-width:0!important;height:56px!important;padding:5px 13px 5px 6px!important;gap:9px!important;border:1px solid #d7c49c!important;border-radius:17px!important;background:linear-gradient(135deg,#fffefa 0%,#f1e7d4 100%)!important;box-shadow:0 7px 24px rgba(41,40,37,.2)!important;color:#292825!important}
-#shahin-preview-fab:hover{transform:translateY(-2px)!important;box-shadow:0 11px 28px rgba(41,40,37,.25)!important}
-#shahin-preview-fab:focus-visible,#shahin-preview-panel button:focus-visible,#shahin-preview-panel input:focus-visible{outline:2px solid #b48a42;outline-offset:2px}
-#shahin-preview-fab .sh-fab-avatar{width:42px!important;height:42px!important;border-radius:13px!important;border:1px solid #cbb88f!important;background:#eadfc9!important}
-#shahin-preview-fab .sh-fab-avatar svg,#shahin-preview-panel .sh-avatar svg{width:100%;height:100%;display:block}
-#shahin-preview-fab .sh-fab-copy{gap:2px!important}
-#shahin-preview-fab .sh-fab-copy strong{font-size:13px!important;letter-spacing:-.15px}
-#shahin-preview-fab .sh-fab-copy small{font-size:10px!important;color:#7a6a45!important}
-#shahin-preview-panel{right:16px!important;bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;width:min(410px,calc(100vw - 28px))!important;height:min(620px,calc(100dvh - 102px))!important;border:1px solid #d8c7a5!important;border-radius:20px!important;box-shadow:0 20px 58px rgba(19,28,21,.25)!important;background:#fffefa!important}
-#shahin-preview-panel .sh-head{padding:13px 15px!important;gap:11px!important;background:linear-gradient(125deg,#292825 0%,#292825 100%)!important}
-#shahin-preview-panel .sh-avatar{width:46px!important;height:46px!important;border-radius:14px!important;border:1px solid #d4bd8a!important;background:#e9ddc5!important}
-#shahin-preview-panel .sh-head strong{font-size:14px!important;font-weight:800}
-#shahin-preview-panel .sh-head small{font-size:10px!important;color:#e6d8b8!important}
-#shahin-preview-panel .sh-close{width:34px!important;height:34px!important;border-radius:10px!important;background:rgba(255,255,255,.12)!important}
-#shahin-preview-panel .sh-disclaimer{padding:9px 13px!important;background:#f6f1e7!important;border-bottom:1px solid #e8dfcf!important;color:#746344!important;font-size:11px!important}
-#shahin-preview-panel .sh-messages{padding:14px!important;gap:9px!important;background:linear-gradient(180deg,#fffefa,#f8f6f0)!important}
-#shahin-preview-panel .sh-msg{max-width:92%!important;padding:11px 13px!important;border-radius:15px!important;font-size:13px!important;line-height:1.85!important;box-shadow:0 1px 2px rgba(40,35,25,.035)}
-#shahin-preview-panel .sh-bot{background:#fff!important;border:1px solid #e8e3d8!important;border-top-right-radius:5px!important;color:#3e443b!important}
-#shahin-preview-panel .sh-user{background:#eee5d6!important;border:1px solid #ded3c0!important;border-top-left-radius:5px!important;color:#5b5141!important}
-#shahin-preview-panel .sh-quick{gap:7px!important;padding:2px 12px 10px!important;background:#f8f6f0!important}
-#shahin-preview-panel .sh-quick button{border:1px solid #d9dfd2!important;background:#fff!important;border-radius:18px!important;padding:7px 11px!important;color:#292825!important;font-size:11px!important;transition:background .15s,border-color .15s}
-#shahin-preview-panel .sh-quick button:hover{background:#f7f3eb!important;border-color:#b99a65!important}
-#shahin-preview-panel .sh-form{gap:8px!important;padding:11px!important;background:#fff!important;border-top:1px solid #e9e3d7!important}
-#shahin-preview-panel .sh-form input{height:44px!important;border:1px solid #ded8ca!important;border-radius:12px!important;padding:10px 12px!important;background:#fffefa!important;color:#292825!important}
-#shahin-preview-panel .sh-form input:focus{border-color:#b99a65!important;box-shadow:0 0 0 3px rgba(185,154,101,.12)!important}
-#shahin-preview-panel .sh-form button{min-width:68px!important;border-radius:12px!important;background:linear-gradient(135deg,#292825,#292825)!important;padding:0 15px!important;font-weight:700!important}
-#shahin-preview-panel .sh-form button:disabled{opacity:.55!important}
-.sh-action-card{border-color:#d7c49c!important;border-radius:14px!important;box-shadow:0 4px 14px rgba(64,48,24,.07)!important}
-@media(max-width:480px){
- #shahin-preview-fab{right:10px!important;bottom:calc(11px + env(safe-area-inset-bottom,0px))!important;height:52px!important;padding:4px 10px 4px 5px!important;gap:7px!important}
- #shahin-preview-fab .sh-fab-avatar{width:39px!important;height:39px!important}
- #shahin-preview-fab .sh-fab-copy strong{font-size:12px!important}
- #shahin-preview-fab .sh-fab-copy small{font-size:9px!important}
- #shahin-preview-panel{right:8px!important;bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;width:calc(100vw - 16px)!important;height:min(620px,calc(100dvh - 92px))!important;border-radius:18px!important}
- #shahin-preview-panel .sh-head{padding:11px 12px!important}
- #shahin-preview-panel .sh-avatar{width:42px!important;height:42px!important}
-}
-@media(max-height:680px){#shahin-preview-panel{height:calc(100dvh - 88px)!important;bottom:calc(72px + env(safe-area-inset-bottom,0px))!important}}
-@media(prefers-reduced-motion:reduce){#shahin-preview-fab,#shahin-preview-panel *{transition:none!important}}
 
-/* Keep Shahin's full composer inside the visible mobile viewport. */
-@media(max-width:480px){
- #shahin-preview-panel{
-  top:calc(12px + env(safe-area-inset-top,0px))!important;
-  bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;
-  height:calc(100dvh - 84px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
-  max-height:none!important;
-  min-height:0!important;
- }
- #shahin-preview-panel .sh-form{min-height:66px!important;align-items:center!important}
- #shahin-preview-panel .sh-form button{height:44px!important;min-width:68px!important;flex:0 0 auto!important}
-}
-</style>
 
 <style>
 .hw-project-bar{background:#fff;border:1px solid #e5dccb;border-radius:13px;padding:10px 12px;margin:0 0 12px;box-shadow:0 2px 8px #4b39200a}
@@ -1738,7 +1594,7 @@ function r(){
  const T=[['u','التصميم'],['c','التقطيع'],['t','التكلفة'],['o','طلب خامات'],['p','الأسعار'],['s','الإعدادات والأرشيف']];
  nv.innerHTML=T.map(t=>`<button type="button" class="${S.tab===t[0]?'on':''}" onclick="hwNavigateTab('${t[0]}')">${t[1]}</button>`).join('');
  const renderers={u:tUnits,c:tCut,t:tCost,o:tOrder,p:tPrice,s:tSettings};
- try{const tab=S.tab,renderer=renderers[tab];if(typeof renderer!=='function')throw new Error('Unknown page: '+tab);m.classList.toggle('hw-units-page',tab==='u');m.classList.toggle('hw-room-editing',tab==='u'&&!!S.room?.editing);const result=renderer();if(result&&typeof result.then==='function'){m.innerHTML='<div class="cd" role="status">جارٍ تحميل الصفحة...</div>';result.then(html=>{if(S.tab!==tab)return;m.innerHTML=html;hwCompactExplanations(m);rp();window.scrollTo(_hwKeepScroll.x,_hwKeepScroll.y)}).catch(err=>{console.error('Hammidi Studio async page render failed:',tab,err);if(S.tab===tab)m.innerHTML='<div class="cd" role="alert"><b>تعذر فتح الصفحة</b><p>حصل خطأ أثناء تحميل المحتوى. جرّب الانتقال مرة أخرى.</p><small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small></div>'})}else if(tab==='u'){m.innerHTML='<div class="hw-units-scroll"><div class="hw-units-canvas">'+result+'</div></div>';const _hwScroller=m.querySelector('.hw-units-scroll');if(_hwScroller){_hwScroller.scrollLeft=_hwKeepScroll.unitLeft;_hwScroller.scrollTop=_hwKeepScroll.unitTop}}else m.innerHTML=result;hwCompactExplanations(m);rp();if(tab==='g'){rmCtl();rmDraw();rmBind()}window.scrollTo(_hwKeepScroll.x,_hwKeepScroll.y)}
+ try{const tab=S.tab,renderer=renderers[tab];if(typeof renderer!=='function')throw new Error('Unknown page: '+tab);m.classList.toggle('hw-units-page',tab==='u');document.body.classList.toggle('hw-design-page',tab==='u');m.classList.toggle('hw-room-editing',tab==='u'&&!!S.room?.editing);const result=renderer();if(result&&typeof result.then==='function'){m.innerHTML='<div class="cd" role="status">جارٍ تحميل الصفحة...</div>';result.then(html=>{if(S.tab!==tab)return;m.innerHTML=html;hwCompactExplanations(m);rp();window.scrollTo(_hwKeepScroll.x,_hwKeepScroll.y)}).catch(err=>{console.error('Hammidi Studio async page render failed:',tab,err);if(S.tab===tab)m.innerHTML='<div class="cd" role="alert"><b>تعذر فتح الصفحة</b><p>حصل خطأ أثناء تحميل المحتوى. جرّب الانتقال مرة أخرى.</p><small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small></div>'})}else if(tab==='u'){m.innerHTML='<div class="hw-units-scroll"><div class="hw-units-canvas">'+result+'</div></div>';const _hwScroller=m.querySelector('.hw-units-scroll');if(_hwScroller){_hwScroller.scrollLeft=_hwKeepScroll.unitLeft;_hwScroller.scrollTop=_hwKeepScroll.unitTop}}else m.innerHTML=result;hwCompactExplanations(m);rp();if(tab==='g'){rmCtl();rmDraw();rmBind()}window.scrollTo(_hwKeepScroll.x,_hwKeepScroll.y)}
  catch(err){console.error('Hammidi Studio page render failed:',S.tab,err);m.innerHTML='<div class="cd" role="alert"><b>تعذر فتح الصفحة</b><p>حصل خطأ أثناء عرض المحتوى. جرّب الانتقال مرة أخرى.</p><small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small></div>'}
  if(typeof window.hwSyncFinishPalette==='function')window.hwSyncFinishPalette();
 }
@@ -3423,359 +3279,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 
 })();
 </script>
-<button id="shahin-preview-fab" type="button" aria-label="افتح مساعد Hammidi Studio" aria-expanded="false" title="مساعد Hammidi Studio"><span class="sh-fab-avatar"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABcQERQRDhcUEhQaGBcbIjklIh8fIkYyNSk5UkhXVVFIUE5bZoNvW2F8Yk5QcptzfIeLkpSSWG2grJ+OqoOPko3/2wBDARgaGiIeIkMlJUONXlBejY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY3/wAARCABQAFADASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAwQFBgAC/8QAMRAAAgEDAwEGBAcAAwAAAAAAAQIDAAQRBRIhQRMiMVFhcRQygdEGIzNCoeHwFVKx/8QAGQEAAwEBAQAAAAAAAAAAAAAAAgMEBQEA/8QAIBEAAgMAAgMBAQEAAAAAAAAAAQIAAxEEEiEiMUETMv/aAAwDAQACEQMRAD8A1ldXVI1DUC7GGBsKOGYdfQUaIXOCA7hBpjV1qcUJKx/mOPLwH1qbLf3Mp/UKDyXigKtenaOFN8rBVHU1YtaJIHuZjgnk7m5Yk+5rgGXlSR7GljqtsM4WRvXbRI9QtJBzJsPk4xXf6r82CUsHnI5Ff3MR/ULjyfmqVrqcUxCSflufPwP1qUVBGRyKGy1xq0eEl7LNNXVI0+/KMIZ2yp4Vj09DVeo3QocMvRw40RLVLkwwbEOHk49h1qMi0fUJe1vn8l7o+lC2blwPGrK16JILn7NBXdyLW1MowxPCjzNLxaTPeRme5lKStyARnA/3SiGP4jV1jfmO3QPjzY/7+Ks1ByLSWwTQ4dACdz+yTBoaAN8Q5bvd0KccUxc6TazR7VjEbDwZOD/dPUlJq1pHJsDtIw8RGpbFTaxluKJOtWmsLoWlw26Nvkb7faqTLSOtSxvYxTxMGAk7pHsftTzqZEV14JHnjxrQ49hIwzH5lYRwR+wLrVnS7kzQbHOXj49x0qSy4GKJp8vZXqeTd0/WqLF7pFUP1aL53OWPU5o8dAxtcqehxRl5A5xzTG+RLwAPZaywPhNBke6ml57q6Mg33fYM3yxKmSB6+tHcASxTuvfSQ97PTOCPbGKpm2hZQWVSQcjgeNZFhBcmblClagDAQb57QxzNvbG1jjbmkls7mCaOO3SNIm+YjxH3pz4y3iabtZAjDkqTzigLrloF3doc9FCnOKWNjzk7VbYPYqsgH6qbioxnJwf/AGvUICuuxAitkBV8MDGPrQNW1GKTTFaNuZCCo9jkn+Kaj77CTaVXHdB8Tnkk/wAU6kN2Ek5bIKyD9nSUDO1ww6EGjSUEjfIAB4kDFaqzISH1CLsb5/Ju8PrXhDVXVLUzwb0GXj59x1qMjUFbd0jr0xp7uImeCZUAbep4JwQceI+1Tlvri/8Ah7dJjDISQzDjdxxVRWqPqNm9vN8TBnYTk4/aalupH+hHcbkEejGOWej2o71+8vadV27gfY9aaTTrITKYYSkcZ3EueWPr6damXOrLdWPZujrMPB0bA/3pSiX8kFm9um0BySz/ALj9al9iJo6oMFMe1k2J8rMQg8gT/daZJAAEAIAXAz1xU/RdNJBubgY3KVRfIHrQrm+uLW5CzrGcD9p8R606p1ByScilnAMeZmzlj6YzTen24luY2Yk472PLyqbYypqly0SusLqN3I3bh18q0en2QtEY7y7N1IxgV2yzT0VpyusDyVjdSNR08oxmgXKnllHT1FV66vI5Q6IboHGGZhXr1vJDAIXwuWA6D1qvdaXDO25CYmJ5Kgc1y2Kw27QopIbxJOST5mjv5XVfUeZMvG8+3yZv/ioJccNG47rBDxkUzb6Nb27dpIM45y5z/Vete0+Qw/G2xdJFH5qqSMjz+lZ3E9yQCZZvTlqiQmwbs0u6j8mgvdaggQx2xEsngCPlX69az0jtI7PI25m5JNULXQdQuCMQGJf+0nd/jxrRab+HbazIkmPbyjkEjur7CmqoEBnLSf8Ah3RZROl9cbowo/LTwLep9K1FdXUUCf/Z" alt="شاهين"><i class="sh-avatar-status" aria-hidden="true"></i><span class="sh-sleep-face" aria-hidden="true"></span><b class="sh-sleep-z" aria-hidden="true">Zzz</b></span><span class="sh-fab-copy"><strong>شاهين النجار الذكي</strong><small><i class="sh-online"></i> مساعد البرنامج</small></span></button>
-<section id="shahin-preview-panel" role="dialog" aria-label="شاهين النجار الذكي" aria-modal="false">
-<div class="sh-head"><div class="sh-avatar"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABcQERQRDhcUEhQaGBcbIjklIh8fIkYyNSk5UkhXVVFIUE5bZoNvW2F8Yk5QcptzfIeLkpSSWG2grJ+OqoOPko3/2wBDARgaGiIeIkMlJUONXlBejY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY3/wAARCABQAFADASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAwQFBgAC/8QAMRAAAgEDAwEGBAcAAwAAAAAAAQIDAAQRBRIhQRMiMVFhcRQygdEGIzNCoeHwFVKx/8QAGQEAAwEBAQAAAAAAAAAAAAAAAgMEBQEA/8QAIBEAAgMAAgMBAQEAAAAAAAAAAQIAAxEEEiEiMUETMv/aAAwDAQACEQMRAD8A1ldXVI1DUC7GGBsKOGYdfQUaIXOCA7hBpjV1qcUJKx/mOPLwH1qbLf3Mp/UKDyXigKtenaOFN8rBVHU1YtaJIHuZjgnk7m5Yk+5rgGXlSR7GljqtsM4WRvXbRI9QtJBzJsPk4xXf6r82CUsHnI5Ff3MR/ULjyfmqVrqcUxCSflufPwP1qUVBGRyKGy1xq0eEl7LNNXVI0+/KMIZ2yp4Vj09DVeo3QocMvRw40RLVLkwwbEOHk49h1qMi0fUJe1vn8l7o+lC2blwPGrK16JILn7NBXdyLW1MowxPCjzNLxaTPeRme5lKStyARnA/3SiGP4jV1jfmO3QPjzY/7+Ks1ByLSWwTQ4dACdz+yTBoaAN8Q5bvd0KccUxc6TazR7VjEbDwZOD/dPUlJq1pHJsDtIw8RGpbFTaxluKJOtWmsLoWlw26Nvkb7faqTLSOtSxvYxTxMGAk7pHsftTzqZEV14JHnjxrQ49hIwzH5lYRwR+wLrVnS7kzQbHOXj49x0qSy4GKJp8vZXqeTd0/WqLF7pFUP1aL53OWPU5o8dAxtcqehxRl5A5xzTG+RLwAPZaywPhNBke6ml57q6Mg33fYM3yxKmSB6+tHcASxTuvfSQ97PTOCPbGKpm2hZQWVSQcjgeNZFhBcmblClagDAQb57QxzNvbG1jjbmkls7mCaOO3SNIm+YjxH3pz4y3iabtZAjDkqTzigLrloF3doc9FCnOKWNjzk7VbYPYqsgH6qbioxnJwf/AGvUICuuxAitkBV8MDGPrQNW1GKTTFaNuZCCo9jkn+Kaj77CTaVXHdB8Tnkk/wAU6kN2Ek5bIKyD9nSUDO1ww6EGjSUEjfIAB4kDFaqzISH1CLsb5/Ju8PrXhDVXVLUzwb0GXj59x1qMjUFbd0jr0xp7uImeCZUAbep4JwQceI+1Tlvri/8Ah7dJjDISQzDjdxxVRWqPqNm9vN8TBnYTk4/aalupH+hHcbkEejGOWej2o71+8vadV27gfY9aaTTrITKYYSkcZ3EueWPr6damXOrLdWPZujrMPB0bA/3pSiX8kFm9um0BySz/ALj9al9iJo6oMFMe1k2J8rMQg8gT/daZJAAEAIAXAz1xU/RdNJBubgY3KVRfIHrQrm+uLW5CzrGcD9p8R606p1ByScilnAMeZmzlj6YzTen24luY2Yk472PLyqbYypqly0SusLqN3I3bh18q0en2QtEY7y7N1IxgV2yzT0VpyusDyVjdSNR08oxmgXKnllHT1FV66vI5Q6IboHGGZhXr1vJDAIXwuWA6D1qvdaXDO25CYmJ5Kgc1y2Kw27QopIbxJOST5mjv5XVfUeZMvG8+3yZv/ioJccNG47rBDxkUzb6Nb27dpIM45y5z/Vete0+Qw/G2xdJFH5qqSMjz+lZ3E9yQCZZvTlqiQmwbs0u6j8mgvdaggQx2xEsngCPlX69az0jtI7PI25m5JNULXQdQuCMQGJf+0nd/jxrRab+HbazIkmPbyjkEjur7CmqoEBnLSf8Ah3RZROl9cbowo/LTwLep9K1FdXUUCf/Z" alt="شاهين"></div><div><strong>شاهين النجار الذكي</strong><small>مساعدك داخل برنامج Hammidi Studio</small></div><button class="sh-new-chat" type="button" title="بدء محادثة جديدة">محادثة جديدة</button><button class="sh-close" type="button" aria-label="إغلاق">×</button></div>
-<div class="sh-disclaimer">شاهين مخصص لمساعدتك في استخدام البرنامج: التصميم، المقاسات، الخامات، التقطيع والتكلفة.</div>
-<div class="sh-messages" id="shahin-preview-messages" aria-live="polite"></div>
 
-<form class="sh-form" id="shahin-preview-form"><input id="shahin-preview-input" type="text" placeholder="اكتب سؤالك لشاهين..." autocomplete="off"><button type="submit">إرسال</button></form>
-<script id="shahin-preview-widget-script">
-(()=> {
-'use strict';
-const fab=document.getElementById('shahin-preview-fab'),panel=document.getElementById('shahin-preview-panel'),messages=document.getElementById('shahin-preview-messages'),form=document.getElementById('shahin-preview-form'),input=document.getElementById('shahin-preview-input'),sendBtn=form?.querySelector('button');
-if(!fab||!panel||!messages||!form||!input)return;
-const syncPanelViewport=()=>{
- if(!window.matchMedia||!window.matchMedia('(max-width:480px)').matches){
-  ['top','bottom','height','max-height'].forEach(k=>panel.style.removeProperty(k));
-  return;
- }
- const vv=window.visualViewport,vh=Math.max(320,Number(vv&&vv.height)||window.innerHeight||640),top=Math.max(0,Number(vv&&vv.offsetTop)||0);
- panel.style.setProperty('top',(top+8)+'px','important');
- panel.style.setProperty('bottom','auto','important');
- panel.style.setProperty('height',Math.max(260,vh-84)+'px','important');
- panel.style.setProperty('max-height','none','important');
-};
-syncPanelViewport();
-window.addEventListener('resize',syncPanelViewport,{passive:true});
-if(window.visualViewport){window.visualViewport.addEventListener('resize',syncPanelViewport,{passive:true});window.visualViewport.addEventListener('scroll',syncPanelViewport,{passive:true});}
-const API_URL=(typeof window.SHAHIN_API_URL==='string'&&window.SHAHIN_API_URL.trim())?window.SHAHIN_API_URL.trim():'https://hammidi-shahin.elhmidiwood.workers.dev/chat';
-const FEEDBACK_URL=API_URL.replace(/\/chat\/?$/,'/feedback');
-const SHAHIN_MEMORY_KEY='hammidi_shahin_conversation_v2';
-const chatHistory=(()=>{try{const saved=JSON.parse(localStorage.getItem(SHAHIN_MEMORY_KEY)||'[]');if(!Array.isArray(saved))return[];const clean=[];for(const item of saved){if(!item||!['user','assistant'].includes(item.role)||typeof item.content!=='string')continue;const content=item.content.trim();if(!content)continue;if(item.role==='assistant'&&/^(أنا شاهين، الوكيل الذكي المدمج داخل برنامج الحميدي ستوديو|أنا شاهين، الوكيل الذكي داخل برنامج الحميدي ستوديو|أهلاً بك! أنا شاهين)/.test(content))continue;const prior=clean[clean.length-1];if(item.role==='assistant'&&prior?.role==='assistant'&&prior.content.replace(/\s+/g,' ')===content.replace(/\s+/g,' '))continue;clean.push({role:item.role,content})}return clean.slice(-28)}catch{return[]}})();
-function saveShahinMemory(){try{localStorage.setItem(SHAHIN_MEMORY_KEY,JSON.stringify(chatHistory.slice(-40)))}catch(e){console.warn('Shahin conversation memory unavailable',e)}}
-window.SHAHIN_API_URL=API_URL;let pendingAction=null;
-const newChatBtn=panel.querySelector('.sh-new-chat');
-newChatBtn?.addEventListener('click',()=>{
- if(sendBtn?.disabled){add('استنى لما شاهين يخلص الرد الحالي، وبعدها ابدأ محادثة جديدة.','bot');return}
- if(!window.confirm('تبدأ محادثة جديدة؟ سيتم مسح سجل كلام شاهين فقط، ولن يتغير تصميمك أو وحداتك في البرنامج.'))return;
- chatHistory.length=0;pendingAction=null;messages.replaceChildren();saveShahinMemory();
- add('بدأنا محادثة جديدة. احكيلي عايز تعمل إيه؟','bot');
- input.value='';input.focus();
-});
-
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function toggle(force){const open=typeof force==='boolean'?force:!panel.classList.contains('open');if(open)syncPanelViewport();panel.classList.toggle('open',open);panel.hidden=!open;panel.style.setProperty('display',open?'flex':'none','important');panel.style.setProperty('pointer-events',open?'auto':'none','important');panel.setAttribute('aria-hidden',String(!open));fab.setAttribute('aria-expanded',String(open));if(open)setTimeout(()=>{syncPanelViewport();input.focus()},80)}
-window.__shahinToggle=toggle;
-fab.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggle(true)});
-panel.querySelector('.sh-close')?.addEventListener('click',e=>{e.preventDefault();toggle(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)});
-function add(text,kind){const el=document.createElement('div');el.className='sh-msg '+(kind==='user'?'sh-user':'sh-bot');el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;return el}
-const SHAHIN_SLEEP_KEY='hammidi_shahin_sleeping_v1';
-const SHAHIN_AWAKE_IMAGE="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABcQERQRDhcUEhQaGBcbIjklIh8fIkYyNSk5UkhXVVFIUE5bZoNvW2F8Yk5QcptzfIeLkpSSWG2grJ+OqoOPko3/2wBDARgaGiIeIkMlJUONXlBejY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY3/wAARCABQAFADASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAwQFBgAC/8QAMRAAAgEDAwEGBAcAAwAAAAAAAQIDAAQRBRIhQRMiMVFhcRQygdEGIzNCoeHwFVKx/8QAGQEAAwEBAQAAAAAAAAAAAAAAAgMEBQEA/8QAIBEAAgMAAgMBAQEAAAAAAAAAAQIAAxEEEiEiMUETMv/aAAwDAQACEQMRAD8A1ldXVI1DUC7GGBsKOGYdfQUaIXOCA7hBpjV1qcUJKx/mOPLwH1qbLf3Mp/UKDyXigKtenaOFN8rBVHU1YtaJIHuZjgnk7m5Yk+5rgGXlSR7GljqtsM4WRvXbRI9QtJBzJsPk4xXf6r82CUsHnI5Ff3MR/ULjyfmqVrqcUxCSflufPwP1qUVBGRyKGy1xq0eEl7LNNXVI0+/KMIZ2yp4Vj09DVeo3QocMvRw40RLVLkwwbEOHk49h1qMi0fUJe1vn8l7o+lC2blwPGrK16JILn7NBXdyLW1MowxPCjzNLxaTPeRme5lKStyARnA/3SiGP4jV1jfmO3QPjzY/7+Ks1ByLSWwTQ4dACdz+yTBoaAN8Q5bvd0KccUxc6TazR7VjEbDwZOD/dPUlJq1pHJsDtIw8RGpbFTaxluKJOtWmsLoWlw26Nvkb7faqTLSOtSxvYxTxMGAk7pHsftTzqZEV14JHnjxrQ49hIwzH5lYRwR+wLrVnS7kzQbHOXj49x0qSy4GKJp8vZXqeTd0/WqLF7pFUP1aL53OWPU5o8dAxtcqehxRl5A5xzTG+RLwAPZaywPhNBke6ml57q6Mg33fYM3yxKmSB6+tHcASxTuvfSQ97PTOCPbGKpm2hZQWVSQcjgeNZFhBcmblClagDAQb57QxzNvbG1jjbmkls7mCaOO3SNIm+YjxH3pz4y3iabtZAjDkqTzigLrloF3doc9FCnOKWNjzk7VbYPYqsgH6qbioxnJwf/AGvUICuuxAitkBV8MDGPrQNW1GKTTFaNuZCCo9jkn+Kaj77CTaVXHdB8Tnkk/wAU6kN2Ek5bIKyD9nSUDO1ww6EGjSUEjfIAB4kDFaqzISH1CLsb5/Ju8PrXhDVXVLUzwb0GXj59x1qMjUFbd0jr0xp7uImeCZUAbep4JwQceI+1Tlvri/8Ah7dJjDISQzDjdxxVRWqPqNm9vN8TBnYTk4/aalupH+hHcbkEejGOWej2o71+8vadV27gfY9aaTTrITKYYSkcZ3EueWPr6damXOrLdWPZujrMPB0bA/3pSiX8kFm9um0BySz/ALj9al9iJo6oMFMe1k2J8rMQg8gT/daZJAAEAIAXAz1xU/RdNJBubgY3KVRfIHrQrm+uLW5CzrGcD9p8R606p1ByScilnAMeZmzlj6YzTen24luY2Yk472PLyqbYypqly0SusLqN3I3bh18q0en2QtEY7y7N1IxgV2yzT0VpyusDyVjdSNR08oxmgXKnllHT1FV66vI5Q6IboHGGZhXr1vJDAIXwuWA6D1qvdaXDO25CYmJ5Kgc1y2Kw27QopIbxJOST5mjv5XVfUeZMvG8+3yZv/ioJccNG47rBDxkUzb6Nb27dpIM45y5z/Vete0+Qw/G2xdJFH5qqSMjz+lZ3E9yQCZZvTlqiQmwbs0u6j8mgvdaggQx2xEsngCPlX69az0jtI7PI25m5JNULXQdQuCMQGJf+0nd/jxrRab+HbazIkmPbyjkEjur7CmqoEBnLSf8Ah3RZROl9cbowo/LTwLep9K1FdXUUCf/Z";
-const SHAHIN_SLEEP_IMAGE="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABcQERQRDhcUEhQaGBcbIjklIh8fIkYyNSk5UkhXVVFIUE5bZoNvW2F8Yk5QcptzfIeLkpSSWG2grJ+OqoOPko3/2wBDARgaGiIeIkMlJUONXlBejY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY3/wAARCABQAFADASIAAhEBAxEB/8QAGgAAAgMBAQAAAAAAAAAAAAAABAUCAwYAAf/EADUQAAIBAwIFAgMHAgcAAAAAAAECAwAEEQUhEhMxQVEiYQZx0SMyQlKBoeEUsRVDYpHB8PH/xAAZAQADAQEBAAAAAAAAAAAAAAACAwQFAAH/xAAiEQADAAIBBAMBAQAAAAAAAAAAAQIDESEEEjFBEyIyM1H/2gAMAwEAAhEDEQA/ANZXV1ZbW9aad2tbNsRDZ3H4vYe1HEOnpA1SlbYx1D4gt7UmOAc+UdcH0j5mkc+s6hck/bGJfyxjH79aAPBEoLnHgVA3aqfTGSPJOKpU448k7q7/ACi9uZIcu7sfJYmuXmxnKSOp8hiKrTUE4sNHt5DZoxOXMnFGwYe1NmorhCadx+kTg1rULYj7YyqPwyDP79aead8Q212wjnHIlPTJ9J+RpDFZNcswV40CjJZ2wBUdS05LKKI88SPJvgLgY80u4hvXsdjyVrZuK6spoWuNA62t4+Yjsjn8HsfatXUlS5emUp7E3xHfm2tRbxNiWbqR2Xv9KykjiCP/AFHoKYatObrV5mzlUPAvyH85oJIhPqSqRlYxk/8Af1qjfxY9+xH9MnaUiyun9ZjJJAOSaZ22nxwHib1sR36CjcV4SFUknAG5JqB02XqEgaayglHqjXPkDBpaVOnXa7kxt38j+KOF9JM5FrDxoOrucA/KqtTjeSyEjJwsjZIznAoppywblXLQbDFE9wnOYCPqSe9S1B7O5uQyLNPKzABQeFceBQcDSJaxCQqSEBIAOQPOfOO1TbiicPGxVh0I7VoTSycpmTq8P1pHaxaCN4o7ezKADBZQTxt3APfFOvhy/ee2a1nyJrfb1dSv8dKQw3bRXYnnaWUqDgcff6V7pV2IdcjlUMqStwMGbJ38n5715cNzopilsHjPFIWPUkmrIMRakc/5ybH3H/lVhTHM6HqrEH9DRUcAuI2c7shwm+MHzXdRr4+TzAq+XglLdzM7JaxBuHZnY7Z8CrYuKeEx3AXiI9QHQivIA8sAMRWNsnjBXOD32qXotmXmSdjl2PWs00iIhmQBIVjVfzHfH6VcYQYDG7F8jBJ70JJqtukpXiJC91Gc15FqsUpYcDKQpZeLviu0ztrZG0bNs5c5MQKPnyBgf7irmUiMA9QADSvT5c32H3EmTjtxdQabSHar+nnSbMnrMndUz/gBKtD5KOrDqCCKLlocIZJVQdWYAVU1wDjYy123NrqzsB6JvWPn3/f+9QsZgrco9ySp8+a0ms6f/iFmVTHOT1Rn38frWYsbdzJzJVKhDgKdjnpUV1NYtPyiyJpZNoMn+yzOvb74HcfUUuuXm1CZoIGAhUAk5+9mmNxIqRkscAdaSSO9pdGaBSIydjjY+1Sym/BTbS1smwtLV+WYzLKu2AMDPzonWFjSCFAoUhjgDxjegbu7N26syKvCMbd6p+0nkCrxO523OaLXsF16Rdp8byXPMQZEQ4j7+1GvfwcXCHz7gbUZY2wtLcL1Y7sfelusCMSoiKobcnApmPM54QnL0039mEtbXLDP9O4Hk4H/ADRej6dK+pxPIgCRnjJ4genT96lopllsEWUAb8MfEQC49vPitFY2wtot/vNufb2oV1OaqctcArDMhNAX9hz8yxYEncfm/mj66vGtjU2vBiLnnSXfIWJy0fqZcdD2zUjayGIGZuHiYDgAB2z3Na+e1iuFIdd/I60ul0uRVZUYOvUdiKCsmWZ7Y8A1Kuu5mXjtrQ5SVVWVCQw4sUZH/SWy5DxIPmKt1jRpp4udHA3OQbgLniH1pPFo9/IRwWU36pj+9eR9lyNV69Btxq8SAiAcxvPQClRMlxNvxSSOewySfanlp8J3cpBuXSBe4Hqb6Vo9O0i000ZgjzJ3kbdj9KYkkC6bFa6JdTpbO5WI8tVdSd0wMbVogMDFe11cloK8lWkn6P/Z";
-function setShahinSleep(sleeping){
- fab.classList.toggle('sh-sleeping',!!sleeping);
- panel.classList.toggle('sh-sleeping',!!sleeping);
- try{if(sleeping)localStorage.setItem(SHAHIN_SLEEP_KEY,'1');else localStorage.removeItem(SHAHIN_SLEEP_KEY)}catch(e){}
- fab.setAttribute('aria-label',sleeping?'شاهين مش شغال دلوقتي':'افتح شاهين النجار الذكي');
- fab.title=sleeping?'شاهين مش شغال دلوقتي':'شاهين النجار الذكي';
- const small=fab.querySelector('.sh-fab-copy small');
- if(small)small.textContent=sleeping?'شاهين مش شغال دلوقتي':'اسأل عن أي حاجة';
- document.querySelectorAll('#shahin-preview-fab .sh-fab-avatar img,#shahin-preview-panel .sh-avatar img').forEach(img=>{
-  if(!img.dataset.awakeSrc)img.dataset.awakeSrc=SHAHIN_AWAKE_IMAGE;
-  img.onerror=()=>{img.onerror=null;img.alt='تعذر تحميل صورة شاهين';img.style.visibility='visible'};
-  img.style.visibility='visible';
-  img.src=sleeping?SHAHIN_SLEEP_IMAGE:SHAHIN_AWAKE_IMAGE;
- });
-}
-try{if(localStorage.getItem(SHAHIN_SLEEP_KEY)==='1')setShahinSleep(true)}catch(e){}
-async function checkShahinWake(){
- if(!fab.classList.contains('sh-sleeping')||!navigator.onLine)return;
- try{
-  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);let response;
-  try{response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'اكتب كلمة حاضر فقط.',history:[],context:{connected:false}}),signal:controller.signal,cache:'no-store'})}finally{clearTimeout(timer)}
-  if(response.ok){const data=await response.json().catch(()=>({}));if(data.ai_available!==false&&String(data.reply||'').trim())setShahinSleep(false)}
- }catch(e){}
-}
-setInterval(checkShahinWake,180000);
-window.addEventListener('online',checkShahinWake);
-chatHistory.forEach(item=>add(item.content,item.role==='user'?'user':'bot'));
-function appContext(){
- try{
-  if(typeof S==='undefined'||typeof U!=='function'||typeof calc!=='function')return {connected:false,note:'تعذر قراءة بيانات البرنامج'};
-  const u=U(),c=calc();
-  return {connected:true,page:({u:'الوحدات والتصميم',c:'التقطيع',g:'الغرفة',t:'التكلفة وعرض السعر',o:'طلب الخامات',p:'الأسعار والخامات'})[S.tab]||S.tab,
-   selectedUnit:u?{name:u.n,type:u.tp||u.ty||'وحدة',width:u.w,height:u.h,depth:u.d,doors:u.doors,shelves:u.shelves,drawers:u.drawers,quantity:u.q,bodyMaterial:(S.mats.find(m=>m.id==u.bm)||{}).n,bodyMaterialPrice:(S.mats.find(m=>m.id==u.bm)||{}).price,doorMaterial:(S.mats.find(m=>m.id==u.fm)||{}).n||'نفس خامة الجسم',handle:u.handle||'normal',glassDoors:(u.dg||[]).filter(Boolean).length,finish:S.hwFinish||'5085',parts:window.hwGetDesignModel?window.hwGetDesignModel(u).parts.map(p=>({id:p.id,label:p.label,width:p.width,height:p.height,depth:p.depth,kind:p.kind})):[],zones:window.hwGetDesignModel?window.hwGetDesignModel(u).zones.map((z,i)=>({id:z.id,label:'المساحة '+(i+1),width:z.w,height:z.h})):[],selectedPart:(document.querySelector('#pv .hw3d-real-stage .hw-part.selected')?.getAttribute('data-hw-part')||null),selectedZone:window.hwGetSelectedDesignZone?window.hwGetSelectedDesignZone():null}:null,
-   units:(S.u||[]).map(x=>({name:x.n,width:x.w,height:x.h,depth:x.d,doors:x.doors,shelves:x.shelves,drawers:x.drawers,quantity:x.q})),
-   materials:(S.mats||[]).map(x=>({id:x.id,name:x.n,kind:x.k,thickness:x.t,length:x.L,width:x.W,price:x.price})),
-   accessories:(S.acc||[]).map(x=>({name:x.n,price:x.price})),
-   settings:{cuttingPerBoard:S.p.cut,edgeBandPerMeter:S.p.edge,assemblyPerMeter:S.p.asm,drawerFactor:S.p.drw,profitMarginPercent:S.p.mg},
-   pendingProposal:pendingAction||null,
-   estimate:{cost:c.cost,sellingPrice:c.sell,boardCount:c.nS,edgeBandMeters:c.em,complete:c.cutPlanComplete,unfitPieces:c.unfitCount,warnings:c.warn||[],unitRows:(c.rows||[]).map(x=>({name:x.u.n,cost:x.cost,sellingPrice:x.sell}))},
-   templates:(typeof TPL!=='undefined'?Object.keys(TPL):[]).slice(0,100),availableFinishes:['solid-light','solid-dark','5085','W533','2710','2025','W477/1','W433']};
- }catch(e){return {connected:false,error:String(e?.message||e)}}
-}
-function safeAction(action){
- if(!action||typeof action!=='object')return null;
- if(action.type==='create_batch'){
-  if(!Array.isArray(action.units)||action.units.length<2||action.units.length>24)return null;
-  const units=action.units.map(item=>{const unit=safeAction({...item,type:'create_unit'});if(!unit)return null;unit.level=['upper','lower','tall'].includes(item.level)?item.level:(unit.height>100?'tall':'lower');unit.wall=String(item.wall||'A').slice(0,12);return unit});
-  if(units.some(item=>!item))return null;
-  const wallLimits={};for(const unit of units){const key=unit.wall+'|'+unit.level;wallLimits[key]=(wallLimits[key]||0)+unit.width}
-  if(action.wall_limits&&typeof action.wall_limits==='object'){for(const [key,total] of Object.entries(wallLimits)){const limit=Number(action.wall_limits[key]);if(!Number.isFinite(limit)||limit<=0||total>limit+0.5)return null}}
-  return {type:'create_batch',units,wallLimits,projectName:String(action.project_name||'مشروع مطبخ').slice(0,80)};
- }
- if(action.type==='create_free_unit'){
-  const width=Number(action.width),height=Number(action.height),depth=Number(action.depth);
-  if(![width,height,depth].every(v=>Number.isFinite(v)&&v>=10&&v<=1000))return null;
-  const node=(n,level=0)=>{if(!n||typeof n!=='object'||level>5)return null;
-   if(n.kind==='horizontal'||n.kind==='vertical'){const position=Number(n.position);if(!Number.isFinite(position)||position<5||position>1000)return null;const A=node(n.top??n.left,level+1),B=node(n.bottom??n.right,level+1);return A&&B?{k:'s',d:n.kind==='vertical'?'v':'h',a:position,A,B}:null}
-   if(n.kind==='double_doors')return{k:'c',c:'door2'};
-   if(n.kind==='single_door')return{k:'c',c:'door'};
-   if(n.kind==='glass')return{k:'c',c:'glass'};
-   if(n.kind==='drawers'){const count=Number(n.count);return Number.isInteger(count)&&count>=1&&count<=12?{k:'c',c:'drawers',n:count}:null}
-   if(n.kind==='open_shelves'){const count=Number(n.count);return Number.isInteger(count)&&count>=1&&count<=20?{k:'c',c:'open',n:count}:null}
-   if(n.kind==='empty')return{k:'c',c:'empty'};
-   return null;
-  };
-  const tree=node(action.layout);if(!tree)return null;
-  return {type:'create_free_unit',name:String(action.name||'تصميم حر').slice(0,80),width,height,depth,tree};
- }
- if(action.type==='create_unit'&&action.unit&&typeof action.unit==='object'){const nested=action.unit;action={...nested,...action,template:action.template||nested.template||nested.type,name:action.name||nested.name,width:action.width??nested.width,height:action.height??nested.height,depth:action.depth??nested.depth,doors:action.doors??nested.doors,shelves:action.shelves??nested.shelves,drawers:action.drawers??nested.drawers,body_material:action.body_material||nested.body_material,door_material:action.door_material||nested.door_material};delete action.unit;}
- if(action.type==='create_unit'){
-  let template=String(action.template||'').trim();
-  if(typeof TPL==='undefined')return null;
-  const normalizeTemplateKey=value=>String(value||'').normalize('NFKC').replace(/[أإآ]/g,'ا').replace(/ی/g,'ي').replace(/ک/g,'ك').replace(/\s+/g,' ').trim();
-  const canonicalTemplate=Object.keys(TPL).find(key=>normalizeTemplateKey(key)===normalizeTemplateKey(template));
-  if(canonicalTemplate)template=canonicalTemplate;
-  if(!Object.prototype.hasOwnProperty.call(TPL,template)){
-   const hint=(template+' '+String(action.name||'')).replace(/[أإآ]/g,'ا').replace(/\\s+/g,' ').trim();
-   if(/كومودينو/.test(hint))template=/3|ثلاث/.test(hint)?'كومودينو 3 أدراج':'كومودينو';
-   else if(/مكتب/.test(hint))template=Object.keys(TPL).find(k=>k===hint)||'مكتب موظف';
-   else if(/شيفونيرة/.test(hint))template='شيفونيرة';
-  }
-  if(!Object.prototype.hasOwnProperty.call(TPL,template))return null;
-  const base=TPL[template]||{};
-  const userConversation=(Array.isArray(chatHistory)?chatHistory:[]).filter(x=>x.role==='user').slice(-8).map(x=>String(x.content||'')).join(' ');
-  if(/ميلامين|ملامين/.test(userConversation)){
-   const selectedMelamine=(S.mats||[]).find(m=>/ميلامين|ملامين/.test(String(m.n||'')));
-   if(selectedMelamine)action.body_material=selectedMelamine.n;
-  }
-  if(/^سرير/.test(template)){
-   delete action.door_material;
-   if(!/(ارتفاع|طول)\s*[:：]?\s*\d/.test(userConversation)&&Number(base.h)>0)action.height=base.h;
-   if(!/عمق\s*[:：]?\s*\d/.test(userConversation)&&Number(base.d)>0)action.depth=base.d;
-  }
-  const pick=(key,fallback)=>action[key]!==undefined&&action[key]!==null&&action[key]!==''?action[key]:fallback;
-  const fields={name:action.name,width:pick('width',base.w),height:pick('height',base.h),depth:pick('depth',base.d),doors:pick('doors',base.doors??0),shelves:pick('shelves',base.shelves??0),drawers:pick('drawers',base.drawers??0)};
-  for(const k of ['width','height','depth'])if(!Number.isFinite(Number(fields[k]))||Number(fields[k])<=0||Number(fields[k])>1000)return null;
-  for(const k of ['doors','shelves','drawers'])if(!Number.isFinite(Number(fields[k]))||Number(fields[k])<0||Number(fields[k])>100)return null;
-  const bodyMat=action.body_material?(S.mats||[]).find(m=>m.k==='b'&&m.n===String(action.body_material)):null;
-  const doorMat=action.door_material?(action.door_material==='نفس خامة الجسم'?{id:0}:(S.mats||[]).find(m=>m.k==='b'&&m.n===String(action.door_material))):null;
-  if((action.body_material&&!bodyMat)||(action.door_material&&!doorMat))return null;
-  const handle=action.handle&&['normal','builtin','none'].includes(action.handle)?action.handle:null;
-  const finish=action.finish&&['solid-light','solid-dark','5085','W533','2710','2025','W477/1','W433'].includes(action.finish)?action.finish:null;
-  const glassDoors=action.glass_doors!=null&&Number.isInteger(Number(action.glass_doors))&&Number(action.glass_doors)>=0&&Number(action.glass_doors)<=+fields.doors?Number(action.glass_doors):null;
-  if(action.glass_doors!=null&&glassDoors===null)return null;
-  return {type:'create_unit',template,name:String(fields.name||template).slice(0,80),width:+fields.width,height:+fields.height,depth:+fields.depth,doors:+fields.doors,shelves:+fields.shelves,drawers:+fields.drawers,bodyMaterialId:bodyMat?.id,doorMaterialId:doorMat?.id,handle,finish,glassDoors};
- }
- if(action.type==='add_part'){
-  const u=U();if(!u||u.ty==='free')return null;
-  const type=String(action.part_type||'');
-  if(!['shelf','drawer','divider','door','door2','glass'].includes(type))return null;
-  const zoneId=String(action.zone_id||'');
-  const zone=(window.hwGetDesignModel?window.hwGetDesignModel(u).zones:[]).find(z=>z.id===zoneId);
-  if(!zone||zone.w<1||zone.h<1)return null;
-  if(type==='drawer'&&(zone.w<8||zone.h<8))return null;
-  if(['door','door2','glass'].includes(type)&&(zone.w<15||zone.h<15))return null;
-  const dims={};
-  for(const k of ['width','height','depth'])if(action[k]!=null){
-   const v=Number(action[k]);if(!Number.isFinite(v)||v<=0||v>1000)return null;dims[k]=v;
-  }
-  if(type==='drawer'&&dims.height!=null&&dims.height>zone.h)return null;
-  if(type==='drawer'&&dims.width!=null&&dims.width>zone.w)return null;
-  return {type:'add_part',partType:type,zoneId,width:dims.width,height:dims.height,depth:dims.depth};
- }
- if(action.type==='update_part'||action.type==='remove_part'){
-  const u=U();if(!u)return null;
-  const partId=String(action.part_id||'');
-  const part=(window.hwGetDesignModel?window.hwGetDesignModel(u).parts:[]).find(p=>p.id===partId);
-  if(!part)return null;
-  if(action.type==='remove_part')return {type:'remove_part',partId};
-  const dimensions={};
-  for(const k of ['width','height','depth'])if(action[k]!=null){
-   const v=Number(action[k]);if(!Number.isFinite(v)||v<=0||v>1000)return null;dimensions[k]=Math.min(v,k==='width'?1000:k==='height'?1000:1000);
-  }
-  return Object.keys(dimensions).length?{type:'update_part',partId,dimensions}:null;
- }
- if(action.type==='update_unit'){
-  if(typeof U!=='function'||!U())return null;
-  const src=action.changes||{},changes={};
-  const map={name:'n',width:'w',height:'h',depth:'d',doors:'doors',shelves:'shelves',drawers:'drawers'};
-  for(const [key,val] of Object.entries(src)){
-   if(Object.prototype.hasOwnProperty.call(map,key)){
-    if(key==='name'){if(typeof val==='string'&&val.trim())changes[map[key]]=val.trim().slice(0,80)}
-    else if(Number.isFinite(Number(val))&&Number(val)>=0&&Number(val)<=1000)changes[map[key]]=Number(val);
-    continue;
-   }
-   if(key==='body_material'||key==='door_material'){
-    const mat=key==='door_material'&&val==='نفس خامة الجسم'?{id:0}:(S.mats||[]).find(m=>m.k==='b'&&m.n===String(val));
-    if(mat)changes[key]=mat.id;continue;
-   }
-   if(key==='handle'&&['normal','builtin','none'].includes(val)){changes.handle=val;continue}
-   if(key==='finish'&&['solid-light','solid-dark','5085','W533','2710','2025','W477/1','W433'].includes(val)){changes.finish=val;continue}
-   if(key==='glass_doors'&&Number.isInteger(Number(val))&&Number(val)>=0)changes.glass_doors=Number(val);
-  }
-  const doorCount=changes.doors!=null?changes.doors:Math.max(0,+U().doors||0);
-  if(changes.glass_doors!=null&&changes.glass_doors>doorCount)return null;
-  return Object.keys(changes).length?{type:'update_unit',changes}:null;
- }
- return null;
-}
-function shahinProposalPreview(a){
- try{
-  let u=null;
-  if(a.type==='create_free_unit'){
-   u=FRT0(a.width,a.height,a.depth,300);u.n=a.name;u.tree=a.tree;const body=(S.mats||[]).find(m=>m.k==='b');if(body)u.bm=body.id;
-  }else if(a.type==='create_unit'){
-   u=nu(a.template,TPL[a.template]);u.n=a.name;u.w=a.width;u.h=a.height;u.d=a.depth;u.doors=a.doors;u.shelves=a.shelves;u.drawers=a.drawers;
-   if(a.bodyMaterialId!=null)u.bm=a.bodyMaterialId;if(a.doorMaterialId!=null)u.fm=a.doorMaterialId;if(a.handle)u.handle=a.handle;
-   if(a.glassDoors!=null)u.dg=Array.from({length:u.doors},(_,i)=>i<a.glassDoors?1:0);
-  }else{
-   const current=U();if(!current)return '';
-   u=JSON.parse(JSON.stringify(current));
-   if(a.type==='update_unit'){
-    const ch={...a.changes};
-    if(ch.body_material!=null){u.bm=ch.body_material;delete ch.body_material}
-    if(ch.door_material!=null){u.fm=ch.door_material;delete ch.door_material}
-    if(ch.finish!=null)delete ch.finish;
-    if(ch.glass_doors!=null){u.dg=Array.from({length:Math.max(0,+u.doors||0)},(_,i)=>i<ch.glass_doors?1:0);delete ch.glass_doors}
-    Object.assign(u,ch);
-   }else if(a.type==='add_part'){
-    u.hw3dAdds=Array.isArray(u.hw3dAdds)?u.hw3dAdds.slice():[];
-    const id=String(u.hw3dAdds.reduce((m,x)=>Math.max(m,Number(x.id)||0),0)+1);
-    u.hw3dAdds.push({id,zone:a.zoneId,type:a.partType,width:a.width,height:a.height,depth:a.depth});
-   }else if(a.type==='update_part'){
-    u.hw3dDims=u.hw3dDims||{};u.hw3dDims[a.partId]={...(u.hw3dDims[a.partId]||{}),...a.dimensions};
-   }else if(a.type==='remove_part'){
-    u.hwRemoved=u.hwRemoved||{};u.hwRemoved[a.partId]=1;
-   }
-  }
-  if(!u)return '';
-  const prior=S.hwFinish;
-  try{const finish=a.finish||(a.type==='update_unit'&&a.changes?a.changes.finish:null);if(finish)S.hwFinish=finish;return typeof qprev==='function'?qprev(u):''}
-  finally{S.hwFinish=prior}
- }catch(e){console.warn('Shahin proposal drawing failed',e);return ''}
-}
-function showAction(action,replyEl){
- messages.querySelectorAll('.sh-action-card').forEach(card=>card.remove());
- const a=safeAction(action);if(!a){if(action&&typeof action==='object')add('اقتراح شاهين غير قابل للتنفيذ أو بياناته ناقصة؛ لم يتم تغيير أي شيء في التصميم. حدّد الوحدة أو الجزء المطلوب واطلب اقتراحًا جديدًا.','bot');return;}
- pendingAction=a;
- const targetUnit=['update_unit','add_part','update_part','remove_part'].includes(a.type)?U():null,targetIndex=S.sel;
- const labels={n:'الاسم',w:'العرض',h:'الارتفاع',d:'العمق',doors:'الضلف',shelves:'الأرفف',drawers:'الأدراج',body_material:'خامة الجسم',door_material:'خامة الضلف',handle:'المقابض',finish:'اللون/التشطيب',glass_doors:'الضلف الزجاج'};
- const desc=a.type==='create_free_unit'?('تصميم حر جديد: '+a.name+' — '+a.width+'×'+a.height+'×'+a.depth+' سم'):a.type==='create_batch'?('مشروع '+a.projectName+' — '+a.units.length+' وحدات: '+a.units.map(u=>u.name+' '+u.width+'×'+u.height+'×'+u.depth).join(' | ')):a.type==='create_unit'?('إضافة وحدة: '+a.name+' — '+a.width+'×'+a.height+'×'+a.depth+' سم، '+a.doors+' ضلفة، '+a.shelves+' رف، '+a.drawers+' درج'+(a.bodyMaterialId!=null?'، خامة الجسم: '+(S.mats.find(m=>m.id==a.bodyMaterialId)?.n||''):'')+(a.doorMaterialId!=null?'، خامة الضلف: '+(S.mats.find(m=>m.id==a.doorMaterialId)?.n||'نفس خامة الجسم'):'')+(a.handle?'، المقابض: '+a.handle:'')+(a.finish?'، التشطيب: '+a.finish:'')):a.type==='update_unit'?('تعديل الوحدة الحالية: '+Object.entries(a.changes).map(([k,v])=>labels[k]+': '+(k==='body_material'||k==='door_material'?(S.mats.find(m=>m.id==v)?.n||'نفس خامة الجسم'):v)).join('، ')):a.type==='add_part'?('إضافة '+({shelf:'رف',drawer:'درج',divider:'قائم / فاصل',door:'ضلفة',door2:'ضلفتين',glass:'ضلفة زجاج'}[a.partType]||'جزء')+' في '+a.zoneId):a.type==='update_part'?('تعديل مقاس الجزء '+a.partId+': '+Object.entries(a.dimensions).map(([k,v])=>({width:'العرض',height:'الارتفاع',depth:'العمق'}[k])+': '+v+' سم').join('، ')):('حذف الجزء '+a.partId);
- const box=document.createElement('div');box.className='sh-action-card';
- const drawing=a.type==='create_free_unit'?shahinProposalPreview(a):a.type==='create_batch'?'<div class="sh-batch-grid">'+a.units.map(u=>'<div class="sh-batch-unit"><b>'+esc(u.name)+'</b>'+shahinProposalPreview(u)+'<small>'+u.width+' × '+u.height+' × '+u.depth+' سم</small></div>').join('')+'</div>':shahinProposalPreview(a);const proposedDims=a.type==='create_unit'?{w:a.width,h:a.height,d:a.depth,doors:a.doors,shelves:a.shelves,drawers:a.drawers}:a.type==='update_unit'?{w:a.changes.w??U().w,h:a.changes.h??U().h,d:a.changes.d??U().d,doors:a.changes.doors??U().doors,shelves:a.changes.shelves??U().shelves,drawers:a.changes.drawers??U().drawers}:null;const meta=proposedDims?['العرض '+proposedDims.w+' سم','الارتفاع '+proposedDims.h+' سم','العمق '+proposedDims.d+' سم',proposedDims.doors+' ضلفة',proposedDims.shelves+' رف',proposedDims.drawers+' درج']:[];
- box.innerHTML='<b>'+(a.type==='create_batch'?'معاينة المطبخ كاملًا قبل الاعتماد':'معاينة رسم شاهين قبل الإضافة')+'</b><div class="sh-action-desc">'+esc(desc)+'</div>'+(drawing?'<div class="sh-action-preview"><div class="sh-action-preview-head"><span>شكل مبدئي ثلاثي الأبعاد</span><span>قابل للتعديل بعد الإضافة</span></div>'+drawing+(meta.length?'<div class="sh-action-preview-meta">'+meta.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+'</div>':'<div class="sh-action-preview">تعذر إنشاء المعاينة لهذه الرسالة؛ لم يتم تغيير التصميم.</div>')+'<div class="sh-action-buttons"><button type="button" class="sh-approve">'+(a.type==='create_batch'?'اعتماد وإضافة كل الوحدات':'إضافة للتصميم')+'</button><button type="button" class="sh-reject">إلغاء المقترح</button></div><small>لو عايز تغيّر الرسمة، اكتب التعديل في المحادثة قبل الإضافة. المعاينة لا تغيّر التصميم إلا بعد موافقتك.</small>';
- if(!drawing)box.querySelector('.sh-approve').disabled=true;
- box.querySelector('.sh-approve').addEventListener('click',()=>{
-  if(pendingAction!==a)return;
-  try{
-   if(a.type==='create_batch'){
-    const room=S.room=S.room||{W:400,L:300,H:270,p:{}};room.p=room.p||{};
-    const wallMap={A:'back',B:'right',C:'front',D:'left',back:'back',right:'right',front:'front',left:'left'},offsets={},projectId='kitchen-'+S.u.length+'-'+Date.now();
-    a.units.forEach(item=>{
-     const u=nu(item.template,TPL[item.template]);u.n=item.name;u.w=item.width;u.h=item.height;u.d=item.depth;u.doors=item.doors;u.shelves=item.shelves;u.drawers=item.drawers;
-     if(item.bodyMaterialId!=null)u.bm=item.bodyMaterialId;if(item.doorMaterialId!=null)u.fm=item.doorMaterialId;if(item.handle)u.handle=item.handle;if(item.finish)u.finish=item.finish;if(item.glassDoors!=null)u.dg=Array.from({length:u.doors},(_,i)=>i<item.glassDoors?1:0);
-     const wallLabel=String(item.wall||'A').slice(0,12),level=['upper','lower','tall'].includes(item.level)?item.level:(u.h>100?'tall':'lower'),physicalWall=wallMap[wallLabel]||'back',group=wallLabel+'|'+level,offset=offsets[group]||0;
-     u.hwKitchenLayout={projectId,wall:wallLabel,level,physicalWall,offset,wallWidth:Number(a.wallLimits?.[group])||null};
-     const index=S.u.length;S.u.push(u);
-     if(u.ty!=='bed'&&u.ty!=='door')room.p[index+':0']={wall:physicalWall,x:offset,z:level==='upper'?140:0};
-     offsets[group]=offset+Math.max(1,Number(u.w)||item.width);
-     if(level==='tall')offsets[group]=Math.max(offsets[group],Number(a.wallLimits?.[wallLabel+'|lower'])||0,Number(a.wallLimits?.[wallLabel+'|upper'])||0);
-    });
-    S.sel=S.u.length-1;
-   }else if(a.type==='create_free_unit'){
-    const u=FRT0(a.width,a.height,a.depth,300);u.n=a.name;u.tree=a.tree;const body=(S.mats||[]).find(m=>m.k==='b');if(body)u.bm=body.id;S.u.push(u);S.sel=S.u.length-1;
-   }else if(a.type==='create_unit'){
-    const u=nu(a.template,TPL[a.template]);u.n=a.name;u.w=a.width;u.h=a.height;u.d=a.depth;u.doors=a.doors;u.shelves=a.shelves;u.drawers=a.drawers;
-    if(a.bodyMaterialId!=null)u.bm=a.bodyMaterialId;if(a.doorMaterialId!=null)u.fm=a.doorMaterialId;if(a.handle)u.handle=a.handle;if(a.finish)S.hwFinish=a.finish;
-    if(a.glassDoors!=null)u.dg=Array.from({length:u.doors},(_,i)=>i<a.glassDoors?1:0);
-    S.u.push(u);S.sel=S.u.length-1;
-   }else if(a.type==='update_unit'){
-    if(S.sel!==targetIndex||U()!==targetUnit)throw new Error('الوحدة المحددة اتغيرت بعد اقتراح التعديل. ابعت طلب التعديل مرة تانية.');
-    const changes={...a.changes};
-    if(changes.body_material!=null){targetUnit.bm=changes.body_material;delete changes.body_material}
-    if(changes.door_material!=null){targetUnit.fm=changes.door_material;delete changes.door_material}
-    if(changes.finish!=null){S.hwFinish=changes.finish;delete changes.finish}
-    if(changes.glass_doors!=null){targetUnit.dg=Array.from({length:Math.max(0,+targetUnit.doors||0)},(_,i)=>i<changes.glass_doors?1:0);delete changes.glass_doors}
-    if(changes.handle!=null){targetUnit.handle=changes.handle;targetUnit.ao=targetUnit.ao||{};S.acc.filter(x=>x.rule==='g'||x.rule==='bi').forEach(x=>{targetUnit.ao[x.id]=null});delete changes.handle}
-    Object.assign(targetUnit,changes);
-   }else if(a.type==='add_part'){
-    if(S.sel!==targetIndex||U()!==targetUnit)throw new Error('الوحدة المحددة اتغيرت بعد اقتراح الإضافة. ابعت الطلب مرة تانية.');
-    targetUnit.hw3dAdds=Array.isArray(targetUnit.hw3dAdds)?targetUnit.hw3dAdds:[];
-    const id=String(targetUnit.hw3dAdds.reduce((m,x)=>Math.max(m,Number(x.id)||0),0)+1);
-    const item={id,zone:a.zoneId,type:a.partType,width:a.width,height:a.height,depth:a.depth};
-    targetUnit.hw3dAdds.push(item);if(typeof window.hwSelectDesignPart==='function')window.hwSelectDesignPart(targetUnit,'hwadd-'+id);
-   }else if(a.type==='update_part'){
-    if(S.sel!==targetIndex||U()!==targetUnit)throw new Error('الوحدة المحددة اتغيرت بعد اقتراح تعديل الجزء. ابعت الطلب مرة تانية.');
-    targetUnit.hw3dDims=targetUnit.hw3dDims||{};targetUnit.hw3dDims[a.partId]={...(targetUnit.hw3dDims[a.partId]||{}),...a.dimensions};if(typeof window.hwSelectDesignPart==='function')window.hwSelectDesignPart(targetUnit,a.partId);
-   }else if(a.type==='remove_part'){
-    if(S.sel!==targetIndex||U()!==targetUnit)throw new Error('الوحدة المحددة اتغيرت بعد اقتراح حذف الجزء. ابعت الطلب مرة تانية.');
-    targetUnit.hwRemoved=targetUnit.hwRemoved||{};targetUnit.hwRemoved[a.partId]=1;if(typeof window.hwClearDesignPart==='function')window.hwClearDesignPart();
-   }
-   sv();S.tab='u';r();pendingAction=null;box.remove();add(a.type==='create_batch'?'تم اعتماد وإضافة كل وحدات المطبخ للبرنامج. الرسم والتقطيع والحسابات اتحدثت.':'تم تطبيق التعديل على الوحدة داخل البرنامج، وتم تحديث الرسم والحسابات والمعاينة.','bot');
-  }catch(e){add('لم أستطع تطبيق التعديل: '+String(e?.message||e),'bot')}
- });
- box.querySelector('.sh-reject').addEventListener('click',()=>{pendingAction=null;box.remove();add('تمام، لم أغيّر أي حاجة في التصميم.','bot')});
- replyEl.appendChild(box);messages.scrollTop=messages.scrollHeight;
-}
-function addShahinFeedback(replyEl,userMessage,assistantReply){
- const wrap=document.createElement('div');wrap.className='sh-feedback';
- const promptText=document.createElement('span');promptText.textContent='هل كانت الإجابة مفيدة؟';
- const helpful=document.createElement('button');helpful.type='button';helpful.textContent='مفيدة';
- const correction=document.createElement('button');correction.type='button';correction.textContent='فيها تصحيح';
- const status=document.createElement('small');status.textContent='تقييمك اختياري، ولن نرسل نص المحادثة.';
- const finish=(message)=>{wrap.replaceChildren();status.textContent=message;wrap.appendChild(status)};
- async function submit(payload){
-  helpful.disabled=true;correction.disabled=true;status.textContent='جارٍ إرسال التقييم...';
-  try{
-   const response=await fetch(FEEDBACK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-   const result=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(result.error||'تعذر حفظ التقييم');
-   finish('شكرًا، تقييمك هيساعدنا نحسّن شاهين.');
-  }catch(error){helpful.disabled=false;correction.disabled=false;status.textContent='لم يُحفظ التقييم. جرّب عند توفر الإنترنت.'}
- }
- helpful.addEventListener('click',()=>submit({rating:'helpful'}));
- correction.addEventListener('click',()=>{
-  const note=window.prompt('اكتب التصحيح أو التجربة العملية، ووضّح الموضوع. لن نرسل نص المحادثة:');
-  if(!note||note.trim().length<8){status.textContent='لم يتم إرسال أي شيء. لو حابب، اكتب تصحيحًا أوضح.';return}
-  submit({rating:'needs_correction',correction:note.trim().slice(0,800)});
- });
- wrap.append(promptText,helpful,correction,status);replyEl.appendChild(wrap);
-}
-async function send(q){
- q=(q||'').trim();if(!q||sendBtn?.disabled)return;
- add(q,'user');chatHistory.push({role:'user',content:q});
- if(chatHistory.length>40)chatHistory.splice(0,chatHistory.length-40);saveShahinMemory();input.value='';
- if(!API_URL){setShahinSleep(true);add('محرك شاهين غير مربوط حاليًا. راجع إعدادات النسخة التجريبية.','bot');return}
- sendBtn.disabled=true;sendBtn.textContent='...';const wait=add('شاهين بيفكر...','bot');wait.classList.add('sh-thinking');
- try{
-  const controller=new AbortController();const timeoutId=setTimeout(()=>controller.abort(),60000);let res;try{res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history:chatHistory.slice(0,-1).slice(-20),context:{...appContext(),aiSleeping:fab.classList.contains('sh-sleeping')}}),signal:controller.signal})}finally{clearTimeout(timeoutId)}
-  const data=await res.json().catch(()=>({}));if(!res.ok){const error=new Error([data.error,data.detail].filter(Boolean).join(' — ')||('خطأ في الاتصال ('+res.status+')'));error.code=data.code;throw error;}
-  const reply=String(data.reply||'').trim();if(!reply)throw new Error('المحرك لم يرجّع إجابة. جرّب مرة تانية.');
-  setShahinSleep(data.ai_available===false);
-  wait.classList.remove('sh-thinking');wait.textContent=reply;chatHistory.push({role:'assistant',content:reply});if(chatHistory.length>40)chatHistory.splice(0,chatHistory.length-40);saveShahinMemory();
-  showAction(data.action,wait);
- }catch(err){wait.classList.remove('sh-thinking');const quotaError=err?.code==='ai_quota_exhausted'||/4006|used up.{0,50}(daily|allocation)|daily free allocation|free allocation|neurons|حصة الذكاء الاصطناعي المجانية اليومية/i.test(String(err?.message||'')),unavailableError=err?.code==='ai_unavailable';if(quotaError||unavailableError){setShahinSleep(true);wait.textContent=quotaError?'حصة شاهين المجانية اليومية خلصت حاليًا. تقدر تكمّل التصميمات الواضحة بالمسار الاحتياطي، والأسئلة العامة هتشتغل بعد تجدد الحصة.':'محرك الذكاء الاصطناعي غير متاح حاليًا. تقدر تستخدم التصميمات المدعومة بالمسار الاحتياطي.'}else if(navigator.onLine===false||err?.name==='TypeError'){setShahinSleep(true);wait.textContent='البرنامج شغال وبياناتك محفوظة على الجهاز، لكن شاهين محتاج اتصال إنترنت عشان يصحى ويرد. أول ما الاتصال يرجع هيحاول يتصل تلقائيًا.'}else{wait.textContent=err?.name==='AbortError'?'شاهين ما قدرش يرجّع الرد خلال 60 ثانية. جرّب رسالة أقصر؛ ولو اتكرر، فالمحرك نفسه محتاج مراجعة.':'مش قادر أوصل لإجابة دلوقتي: '+(err.message||'مشكلة اتصال')+' . جرّب تاني.'}}
- finally{sendBtn.disabled=false;sendBtn.textContent='إرسال';messages.scrollTop=messages.scrollHeight}
-}
-form.addEventListener('submit',e=>{e.preventDefault();send(input.value)});
-panel.querySelectorAll('[data-shahin-q]').forEach(b=>b.addEventListener('click',()=>send(b.dataset.shahinQ)));
-window.__shahinGetAppContext=appContext;window.__shahinWidgetReady=true;
-})();
-</script>
 <script id="HW_UPDATE_ANNOUNCEMENT_V2">
 /* Non-blocking update notice disabled to prevent startup overlay on mobile. */
 </script>
@@ -3832,41 +3336,10 @@ window.__shahinGetAppContext=appContext;window.__shahinWidgetReady=true;
 .shg{overflow:hidden;transition:max-height .2s ease,opacity .2s ease}
 .shp{min-height:0!important;height:auto!important;align-self:start}
 .hw-door-overlay{shape-rendering:geometricPrecision}
-</style><style id="SHAHIN_FEEDBACK_V1">
-.sh-feedback{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:9px 2px 2px;padding:8px 10px;border:1px solid #e8e0d3;border-radius:10px;background:#fbf9f5;color:#665744;font-size:12px}
-.sh-feedback button{border:1px solid #d9cbb6;border-radius:7px;background:#fff;padding:5px 10px;color:#59462f;font:inherit;cursor:pointer}
-.sh-feedback button:disabled{opacity:.55;cursor:wait}
-.sh-feedback small{flex-basis:100%;color:#887c6b;font-size:11px}
 </style>
 
 
-<style id="SHAHIN_SLEEP_STATE_V4">
-/* One true circular portrait everywhere; status badge sits outside the crop */
-#shahin-preview-fab .sh-fab-avatar,#shahin-preview-panel .sh-avatar{
- position:relative!important;display:block!important;width:52px!important;height:52px!important;
- min-width:52px!important;min-height:52px!important;flex:0 0 52px!important;
- border-radius:50%!important;overflow:visible!important;clip-path:none!important;
- padding:0!important;box-sizing:border-box!important;isolation:isolate!important;
-}
-#shahin-preview-fab .sh-fab-avatar img,#shahin-preview-panel .sh-avatar img{
- position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
- max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;
- border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important;overflow:hidden!important;
-}
-#shahin-preview-fab .sh-sleep-face,#shahin-preview-fab .sh-sleep-z{display:none!important}
-#shahin-preview-fab .sh-avatar-status{
- position:absolute!important;display:block!important;z-index:20!important;
- width:13px!important;height:13px!important;border-radius:50%!important;
- right:-3px!important;bottom:0!important;background:#b99a65!important;
- border:2px solid #fff!important;box-shadow:0 1px 5px #0005!important;box-sizing:content-box!important;
-}
-#shahin-preview-fab.sh-sleeping .sh-avatar-status{background:#f02735!important}
-#shahin-preview-fab .sh-online{display:none!important}
-#shahin-preview-fab.sh-sleeping .sh-fab-avatar img,#shahin-preview-panel .sh-avatar img{filter:none!important}
-#shahin-preview-fab.sh-sleeping .sh-fab-copy small{color:#c84a4a!important;font-weight:800!important}
-#shahin-preview-fab.sh-sleeping .sh-online{background:#d94343!important}
-#shahin-preview-panel .sh-sleep-note{display:none!important}
-</style><style id="HW_CUTLIST_PRINT_V1">
+<style id="HW_CUTLIST_PRINT_V1">
 @media print{
  body{background:#fff!important;color:#111!important}
  #cut-controls,.np,header,nav{display:none!important}
@@ -4671,7 +4144,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   return '<div class="hw-room-panel hw-room-panel-v3">'+dims+body+(step==='room'?'<div class="hw-room-actions"><button type="button" data-rm-camera="home">منظور حر</button><button type="button" data-rm-camera="front">أمامي</button><button type="button" data-rm-camera="side">جانبي</button><button type="button" data-rm-camera="top">علوي</button></div>':'')+'</div>';
  };
 
- window.rmOpenLibrary=function(){if(typeof window.__shahinToggle==='function')window.__shahinToggle(false);S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.view=true;S.room.uiStep='category';S.room.draft=null;sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML()};
+ window.rmOpenLibrary=function(){S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.view=true;S.room.uiStep='category';S.room.draft=null;sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML()};
  window.rmChooseCategory=function(i){S.cat=Math.max(0,Math.min(CAT.length-1,+i||0));S.room.uiStep='shapes';sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML()};
  window.rmChooseShape=function(n){if(!TPL[n])return;const u=nu(n,TPL[n]);S.room.draft={name:n,data:u,w:+u.w||80,h:+u.h||72,depth:+u.d||55};S.room.uiStep='draft';sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML()};
  window.rmEditUnit=function(key){const it=rmI().find(x=>x.key===key);if(!it)return;rmSel=key;S.sel=it.i;S.room.editKey=key;S.room.editDraft={w:it.u.w||60,h:it.u.h||80,depth:FD(it.u)||55};S.room.uiStep='edit';sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=window.rmPanelHTML()};
@@ -5536,7 +5009,7 @@ body .hw-room-wizard-actions .primary{border-color:#403d38;background:#292825;co
  window.hwRoomWizardBack=function(){const R=S.room||{};if(R.wizardStep==='draft'){R.wizardStep='shapes';R.uiStep='shapes'}else{R.wizardStep='category';R.uiStep='category'}sv();render()};
  window.hwRoomWizardClose=function(){const R=S.room||{};R.wizardStep=null;R.uiStep='room';R.draft=null;document.querySelectorAll('body>.hw-room-wizard').forEach(el=>el.remove());sv();r()};
  const oldOpen=window.rmOpenLibrary;
- window.rmOpenLibrary=function(){try{window.__shahinToggle?.(false)}catch(e){}try{const sh=document.getElementById('shahin-preview-panel');if(sh){sh.classList.remove('open');sh.hidden=true;sh.style.setProperty('display','none','important');sh.style.setProperty('pointer-events','none','important');sh.setAttribute('aria-hidden','true')}}catch(e){}S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.view=true;S.room.uiStep='category';S.room.wizardStep='category';S.room.draft=null;sv();render()};
+ window.rmOpenLibrary=function(){S.room=S.room||{W:400,L:300,H:270,p:{}};S.room.view=true;S.room.uiStep='category';S.room.wizardStep='category';S.room.draft=null;sv();render()};
  const oldCategory=window.rmChooseCategory,oldShape=window.rmChooseShape;
  window.rmChooseCategory=window.hwRoomWizardCategory;
  window.rmChooseShape=window.hwRoomWizardShape;
@@ -5601,14 +5074,7 @@ body .hw-room-wizard-actions .primary{border-color:#403d38;background:#292825;co
  if(typeof base==='function')window.rmEditUnit=function(key){base.apply(this,arguments);requestAnimationFrame(apply)};
 })();
 </script>
-<style id="HW_ROOM_WIZARD_SHAHIN_MODAL_ISOLATION_V2">
-/* A room-unit wizard is the active modal task: Shahin must never cover or intercept it,
-   even if a delayed assistant response tries to reopen its panel. */
-body:has(>.hw-room-wizard) #shahin-preview-panel,
-body:has(>.hw-room-wizard) #shahin-preview-panel.open{
- display:none!important;visibility:hidden!important;pointer-events:none!important;
-}
-</style>
+
 
 <style id="HW_HAMMIDI_NATURAL_UI_V1">
 :root{--bg:#f1f2ef!important;--cd:#fff!important;--tx:#343b36!important;--mu:#737d75!important;--nv:#050505!important;--gd:#292825!important;--bd:#ded3c0!important;color-scheme:light}
@@ -5652,51 +5118,12 @@ th{background:#eee5d6!important;color:#292825!important}
 <style id="HW_NEUTRALIZE_REMAINING_GREEN_V1">
 /* Keep the workspace strictly beige, black and white; WhatsApp retains its brand green. */
 .ok{color:#8a6a16!important}
-#shahin-preview-fab .sh-fab-avatar::after,#shahin-preview-panel .sh-avatar::after{background:#c9a227!important}
-#shahin-preview-fab.sh-sleeping .sh-fab-avatar::after,#shahin-preview-panel.sh-sleeping .sh-avatar::after{background:#b91c1c!important}
+
+
 </style>
 
 
-<style id="HW_FULL_NEUTRAL_PALETTE_V2">
-/* Full neutral palette pass: remove green-tinted Shahin and room-workspace controls. */
-#shahin-preview-panel{color:#292825!important}
-#shahin-preview-panel .sh-head,
-#shahin-preview-panel .sh-title,
-#shahin-preview-panel .sh-avatar,
-#shahin-preview-fab{background:linear-gradient(135deg,#171717,#35332f)!important;color:#f4ead7!important}
-#shahin-preview-panel .sh-head *,
-#shahin-preview-panel .sh-title *,
-#shahin-preview-panel .sh-avatar *{color:inherit}
-#shahin-preview-panel .sh-bot{color:#292825!important;background:#fff!important}
-#shahin-preview-panel .sh-form input:focus{border-color:#b99a65!important;box-shadow:0 0 0 3px rgba(185,154,101,.16)!important}
-#shahin-preview-panel .sh-form button,
-#shahin-preview-panel button{background:#292825!important;border-color:#b99a65!important;color:#fff!important}
-#shahin-preview-panel .sh-user,
-#shahin-preview-panel .sh-me{background:#eee5d6!important;color:#292825!important}
-#shahin-preview-panel .sh-bot-message,
-#shahin-preview-panel .sh-assistant{background:#f7f4ee!important;color:#292825!important}
-#shahin-preview-fab .sh-fab-avatar::after,
-#shahin-preview-panel .sh-avatar::after{background:#c9a227!important}
-#shahin-preview-fab.sh-sleeping .sh-fab-avatar::after,
-#shahin-preview-panel.sh-sleeping .sh-avatar::after{background:#b91c1c!important}
-#shahin-preview-fab .sh-avatar-status,
-#shahin-preview-panel .sh-avatar-status{background:#c9a227!important}
-#shahin-preview-fab.sh-sleeping .sh-avatar-status,
-#shahin-preview-panel.sh-sleeping .sh-avatar-status{background:#b91c1c!important}
-.hw-room-panel .hw-rflow-btn,
-.hw-room-panel .hw-room-action,
-.hw-room-panel button[aria-pressed="true"],
-.hw-room-panel .active{background:#292825!important;border-color:#b99a65!important;color:#fff!important}
-.hw-room-panel .hw-room-unit-list{background:#f7f3eb!important;color:#292825!important;border-color:#ded3c0!important}
-#pv .hw3d-additions>[data-hw-add-toggle]{background:linear-gradient(135deg,#292825,#49453e)!important;color:#f7f0e3!important;border-color:#b99a65!important;box-shadow:0 3px 8px rgba(20,18,14,.14)!important}
-#pv .hw3d-add-tray button{background:#fffdf8!important;color:#40372c!important;border-color:#d8cbb5!important}
-#pv .hw3d-add-tray button[aria-pressed="true"]{background:linear-gradient(145deg,#eee3d0,#d8c7aa)!important;color:#292825!important;border-color:#9d8357!important;box-shadow:0 0 0 2px rgba(157,131,87,.16)!important}
-#pv .hw-room-toggle{background:#f4eee3!important;color:#292825!important;border-color:#cfc1a8!important}
-#pv .hw-room-toggle[aria-pressed="true"]{background:#292825!important;color:#fff!important;border-color:#b99a65!important}
-.hw-design-actions .b,
-.hw-room-panel .hw-rflow-btn{background:#292825!important;color:#fff!important;border-color:#b99a65!important}
-.ok{color:#8a6a16!important}
-</style>
+
 <script id="HW_ROOM_SINK_APPLIANCE_CAD_EXPORT_V1">
 (function(){
  if(window.__HW_ROOM_SINK_APPLIANCE_CAD_EXPORT_V1)return;
