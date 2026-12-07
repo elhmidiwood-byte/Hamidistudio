@@ -282,7 +282,8 @@ const assert = require('node:assert/strict');
     const blackHeader=getComputedStyle(document.querySelector('header')).backgroundColor;
     const blackNav=getComputedStyle(document.querySelector('nav')).backgroundColor;
     const iconNodes=[...document.querySelectorAll('button>svg[aria-hidden="true"],a>svg[aria-hidden="true"]')];
-    const iconAudit={count:iconNodes.length,wrongSize:iconNodes.filter(el=>Math.abs(parseFloat(getComputedStyle(el).width)-(el.closest('.hw3d-add-tray')?20:16))>1).length};
+    const whatsappIcon=document.querySelector('.wa>svg[aria-hidden="true"]');
+    const iconAudit={count:iconNodes.length,wrongSize:iconNodes.filter(el=>Math.abs(parseFloat(getComputedStyle(el).width)-(el.closest('.wa')?24:el.closest('.hw3d-add-tray')?20:16))>1).length,whatsappSize:whatsappIcon?parseFloat(getComputedStyle(whatsappIcon).width):0};
     const selectNodes=[...document.querySelectorAll('select')],summaryNodes=[...document.querySelectorAll('details>summary')];
     const dropdownAudit={count:selectNodes.length+summaryNodes.length,inconsistent:selectNodes.filter(el=>parseFloat(getComputedStyle(el).minHeight)<38||Math.abs(parseFloat(getComputedStyle(el).borderRadius)-8)>0.1).length+summaryNodes.filter(el=>getComputedStyle(el).cursor!=='pointer'||parseFloat(getComputedStyle(el).minHeight)<34).length};
     // A manufactured door must open its own editor and must never enter room placement.
@@ -304,7 +305,7 @@ const assert = require('node:assert/strict');
   assert.deepEqual(audit.doorWorkbenchAudit,{doorWorkbenchOpen:true,doorHasIndependentTimbers:true,invalidDoorDimensionBlocked:true,validDoorDimensionAccepted:true,doorListedOutsideRoom:true,doorPdfIsolation:true,roomPlacementCount:0},'Door design must remain standalone in the room and PDF plan, retain its own engineering sheet with handle specifications, expose independent timber materials, and reject impossible dimensions');
   assert.equal(audit.blackHeader,'rgb(5, 5, 5)','The app header must remain black, not green or charcoal');
   assert.equal(audit.blackNav,'rgb(5, 5, 5)','The navigation strip must remain black');
-  assert.ok(audit.iconAudit.count>0&&audit.iconAudit.wrongSize===0,'Direct SVG icons must use consistent sizes: '+JSON.stringify(audit.iconAudit));
+  assert.ok(audit.iconAudit.count>0&&audit.iconAudit.wrongSize===0&&audit.iconAudit.whatsappSize===24,'Direct SVG icons must use consistent sizes, with the compact WhatsApp glyph at 24px: '+JSON.stringify(audit.iconAudit));
   assert.equal(audit.dropdownAudit.inconsistent,0,'Rendered dropdowns must share consistent height, spacing and interaction: '+JSON.stringify(audit.dropdownAudit));
   assert.equal(audit.true3dCanvas,true,'Unit preview must mount its real 3D canvas');
   assert.deepEqual(audit.interiorModeAudit,{isometric:true,elevation:true,doorMeshesHidden:true},'Interior mode must show the real 3D cutaway and hide front door meshes above the dimensioned elevation');
