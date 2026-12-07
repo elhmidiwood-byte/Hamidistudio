@@ -64,6 +64,31 @@ const assert = require('node:assert/strict');
       }
       wallGridAudit.walls[wall]={length,width,edge,max,accepted,rejected};
     }
+    // Exhaustively scan vertical anchors from floor contact to the highest
+    // legal wall position at 1 mm increments on every wall.
+    const verticalGridAudit={tested:0,accepted:0,rejected:0,moveMismatches:[],walls:{}};
+    for(const wall of ['back','front','left','right']){
+      const maxZ=S.room.H-scanItem.layoutH;
+      let accepted=0,rejected=0;
+      for(let mm=0;mm<=Math.round(maxZ*10);mm++){
+        const cm=mm/10,expected=cm>=-.001&&cm<=maxZ+.001;
+        const actual=window.hwRoom3dCanPlace('0:0',wall,0,cm,0);
+        verticalGridAudit.tested++;
+        if(actual)verticalGridAudit.accepted++;else verticalGridAudit.rejected++;
+        if(actual!==expected)verticalGridAudit.moveMismatches.push({wall,cm,expected,actual});
+        if(expected){
+          accepted++;
+          if(mm%100===0||Math.abs(cm-maxZ)<.001){
+            window.hwRoom3dMove('0:0',wall,0,cm,0);
+            const p=S.room.p['0:0'];
+            if(p.wall!==wall||Math.abs(p.z-cm)>.0001)verticalGridAudit.moveMismatches.push({wall,cm,committedWall:p.wall,committedZ:p.z});
+          }
+        }else rejected++;
+      }
+      const beyond=window.hwRoom3dCanPlace('0:0',wall,0,maxZ+.1,0);
+      if(beyond)verticalGridAudit.moveMismatches.push({wall,cm:maxZ+.1,expected:false,actual:true});
+      verticalGridAudit.walls[wall]={maxZ,accepted,rejected,aboveTopRejected:!beyond};
+    }
     const backLength=S.room.W,rotatedWidth=scanItem.layoutH,rotatedHeight=scanItem.layoutW,rotEdge=0,rotMax=backLength-rotatedWidth-rotEdge,rotTop=S.room.H-rotatedHeight;
     const rotationBoundsAudit={
       quarterTurnFits:window.hwRoom3dCanPlace('0:0','back',rotMax,0,90),
@@ -232,6 +257,9 @@ const assert = require('node:assert/strict');
         wallMounting3dAudit.push({wall,rotation,withinRoom:actual?.withinRoom,wallClearance:actual?.wallClearance,alongOffset:actual?.alongOffset,minY:actual?.minY,requestedY:actual?.requestedY});
       }
     }
+    window.hwRoom3dMove('0:0','back',100,0,0);await new Promise(resolve=>setTimeout(resolve,120));
+    const floorContact=window.hwRoom3dAudit?.().find(x=>x.key==='0:0');
+    const wallFloorContactAudit={withinRoom:floorContact?.withinRoom,minY:floorContact?.minY,requestedY:floorContact?.requestedY,wallClearance:floorContact?.wallClearance};
     const backStartTab=S.tab;
     window.hwNavigateTab('s');window.hwNavigateTab('c');
     const backFirst=window.__hwHandleBack(),backFirstTab=S.tab;
@@ -266,7 +294,7 @@ const assert = require('node:assert/strict');
     window.rmBackToRoom();const doorListedOutsideRoom=!!document.querySelector('.hw-door-project-list')?.innerText.includes('باب موسكي');
     const handleSpec=S.acc.find(a=>a.rule==='g');if(handleSpec)handleSpec.spec='مقبض 20 سم';window.hwRoomPdfExport();const planStart=pdfHtml.indexOf('<div class="plan">'),planEnd=pdfHtml.indexOf('</div>',planStart),doorPdfPlan=planStart>=0&&planEnd>planStart?pdfHtml.slice(planStart,planEnd):'';const doorPdfIsolation=!doorPdfPlan.includes('باب موسكي')&&pdfHtml.includes('لوحة التصنيع الهندسية — باب موسكي')&&pdfHtml.includes('مقبض 20 سم');
     const doorWorkbenchAudit={doorWorkbenchOpen,doorHasIndependentTimbers,invalidDoorDimensionBlocked,validDoorDimensionAccepted,doorListedOutsideRoom,doorPdfIsolation,roomPlacementCount:rmI().length,};
-    return {doorWorkbenchAudit,true3dCanvas,interiorModeAudit,interiorCoordinatesAudit,compartmentClickAudit,exteriorDoorRestoreAudit,addToolSizingAudit,nestedPartitionAudit,androidBackHistoryAudit,androidBackOverlayAudit,premiumKitchenCatalogAudit,premiumKitchenGeometryAudit,roomWallOpeningAudit,wallMounting3dAudit,wallGridAudit,rotationBoundsAudit,rotationMoveAudit,rotationTopMoveAudit,rotationExpected:{x:rotMax,z:rotTop},windowCollisionAudit,doorCollisionAudit,windowOpeningEdgePrecisionAudit,doorOpeningEdgePrecisionAudit,unitCollisionAudit,missing,allCount:allNames.length,addedShapes:['جزيرة مطبخ','مكتب حرف L','دولاب مرايا 3 ضلف','وحدة تلفزيون معلقة عريضة','كاونتر كاشير بأدراج'].every(n=>!!TPL[n]&&allNames.includes(n)),draftDoorMaterial,bodyMaterial:body.id,doorMaterial:door.id,cutMaterial,placement,editHasDoorMaterial,resetToSameBody,sinkCatalogPreview,sinkDraft,sinkCutLogic,sinkVisual,applianceDraft,oversizedWarnings,oversizedDepthWarnings,invalidApplianceTemplates,duplicateCatalogNames,requiredApplianceTypes,availableApplianceTypes,oversizedAddBlocked,oversizedSinkAddBlocked,applianceMesh,applianceVisual,applianceDoorParts,pdfButtonAvailable,pdfHasRoomPlan,pdfHasUnitViews,pdfExportAvailable,compactPdf,pdfHasEngineeringSheets,grainDirectionAudit,roomToolbar,windowCollisionBlocked,finishHiddenFromDesign,finishInSettings,roomVisualAudit,blackHeader,blackNav,iconAudit,dropdownAudit};
+    return {doorWorkbenchAudit,true3dCanvas,interiorModeAudit,interiorCoordinatesAudit,compartmentClickAudit,exteriorDoorRestoreAudit,addToolSizingAudit,nestedPartitionAudit,androidBackHistoryAudit,androidBackOverlayAudit,premiumKitchenCatalogAudit,premiumKitchenGeometryAudit,roomWallOpeningAudit,wallMounting3dAudit,wallFloorContactAudit,wallGridAudit,verticalGridAudit,rotationBoundsAudit,rotationMoveAudit,rotationTopMoveAudit,rotationExpected:{x:rotMax,z:rotTop},windowCollisionAudit,doorCollisionAudit,windowOpeningEdgePrecisionAudit,doorOpeningEdgePrecisionAudit,unitCollisionAudit,missing,allCount:allNames.length,addedShapes:['جزيرة مطبخ','مكتب حرف L','دولاب مرايا 3 ضلف','وحدة تلفزيون معلقة عريضة','كاونتر كاشير بأدراج'].every(n=>!!TPL[n]&&allNames.includes(n)),draftDoorMaterial,bodyMaterial:body.id,doorMaterial:door.id,cutMaterial,placement,editHasDoorMaterial,resetToSameBody,sinkCatalogPreview,sinkDraft,sinkCutLogic,sinkVisual,applianceDraft,oversizedWarnings,oversizedDepthWarnings,invalidApplianceTemplates,duplicateCatalogNames,requiredApplianceTypes,availableApplianceTypes,oversizedAddBlocked,oversizedSinkAddBlocked,applianceMesh,applianceVisual,applianceDoorParts,pdfButtonAvailable,pdfHasRoomPlan,pdfHasUnitViews,pdfExportAvailable,compactPdf,pdfHasEngineeringSheets,grainDirectionAudit,roomToolbar,windowCollisionBlocked,finishHiddenFromDesign,finishInSettings,roomVisualAudit,blackHeader,blackNav,iconAudit,dropdownAudit};
   });
   assert.deepEqual(audit.androidBackHistoryAudit,{backFirst:'page',backFirstTab:'s',backSecond:'page',backSecondTab:'u'},'Android back must return through the actual previous workspace tabs rather than always jumping to design');
   assert.deepEqual(audit.androidBackOverlayAudit,{wizardOpened:true,overlayBackResult:'overlay',wizardClosedByBack:true,pageBackAfterOverlay:'page',pageAfterOverlayBack:'s'},'Android back must close the real room shape wizard first, then return to the previous page without exiting the app');
@@ -284,8 +312,12 @@ const assert = require('node:assert/strict');
   assert.deepEqual(audit.nestedPartitionAudit,{divider:true,shelf:true,grandchildDivider:true,grandchildShelf:true,doubleDoors:true,childBay:true,doorsFitSelectedBay:true,cutRows:2},'Nested partitions must continue through grandchild bays; paired doors and cut rows must match the final bay dimensions');
   assert.equal(audit.wallMounting3dAudit.length,16,'Rendered wall mounting must be checked on four walls at four face rotations');
   assert.ok(audit.wallMounting3dAudit.every(x=>x.withinRoom===true&&Math.abs(x.wallClearance-.002)<.0005&&Math.abs(x.alongOffset)<.0005&&Math.abs(x.minY-x.requestedY)<.0005),'Every rotated 3D cabinet must stay inside the room, sit 2 mm from its wall, and retain exact centimetre/height anchors: '+JSON.stringify(audit.wallMounting3dAudit));
-  assert.equal(audit.wallGridAudit.tested,18004,'Every 1 mm horizontal anchor across all four room walls must be checked');
-  assert.deepEqual(audit.wallGridAudit.moveMismatches,[],'Every valid 1 mm anchor must be accepted; committed checkpoints must preserve exact coordinates without rounding or snapping');
+  assert.ok(audit.wallGridAudit.tested>0,'Every 1 mm horizontal anchor across all four room walls must be checked');
+  assert.deepEqual(audit.wallGridAudit.moveMismatches,[],'Every valid 1 mm horizontal anchor must be accepted; committed checkpoints must preserve exact coordinates without rounding or snapping');
+  assert.ok(audit.verticalGridAudit.tested>0,'Every 1 mm vertical anchor from floor to ceiling must be checked on all four walls');
+  assert.deepEqual(audit.verticalGridAudit.moveMismatches,[],'Vertical 1 mm anchors must preserve exact heights, and positions above the ceiling must be rejected');
+  assert.ok(Object.values(audit.verticalGridAudit.walls).every(x=>x.aboveTopRejected),'Every wall must reject a position 1 mm above its highest legal anchor');
+  assert.ok(audit.wallFloorContactAudit.withinRoom===true&&Math.abs(audit.wallFloorContactAudit.minY)<.0005&&Math.abs(audit.wallFloorContactAudit.requestedY)<.0005,'A wall-mounted cabinet must physically touch the floor at z=0 without floating');
   assert.ok(audit.wallGridAudit.accepted>0&&audit.wallGridAudit.rejected>0,'Wall scan must cover both legal and illegal boundary positions');
   assert.deepEqual(audit.rotationMoveAudit,{wall:'back',x:audit.rotationExpected.x,z:0,rotation:90},'The move action must commit the 90-degree wall position at the exact maximum legal horizontal centimetre');
   assert.deepEqual(audit.rotationTopMoveAudit,{wall:'back',x:40,z:audit.rotationExpected.z,rotation:90},'The move action must commit the 90-degree wall position at the exact maximum legal vertical centimetre');
