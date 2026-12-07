@@ -8,6 +8,7 @@ assert(appSource.includes('const dragTenth=value=>Math.round((Number(value)||0)*
 assert(!appSource.includes('if(cancelled||!d.validMove)setPlacement(d.g,d.original'), 'A browser pointercancel after a valid drag must not roll the unit back to its original location');
 
 assert(appSource.includes('id="HW_NEUTRAL_DESIGN_SYSTEM_V2"'), 'The application must use the restrained beige/black/white design system instead of the green accent treatment');
+assert(appSource.includes('details>summary{cursor:pointer;min-height:34px') && appSource.includes('select{min-height:38px'), 'Native and collapsible dropdown controls must share consistent sizing and spacing');
 assert(appSource.includes('--nv:#292825') && appSource.includes('--gd:#ded6ca') && appSource.includes('nav button.on{background:#ded6ca!important;color:#292825!important}'), 'The app navigation and brand tokens must use black with a beige active state, not green or bright gold');
 assert(appSource.includes('.hw-room-preview-tools .hw-room-add-unit-top,.hw-room-panel .hw-rflow-btn,.hw-room-panel-v3 .hw-rflow-btn.primary'), 'Room primary controls must use the same neutral black styling');
 assert(appSource.includes("n:'بيج رملي'") && appSource.includes("n:'أبيض وأسود'") && appSource.includes("n:'كونتراست أبيض وأسود'"), 'Room and furniture palettes must include beige, white and black combinations');
