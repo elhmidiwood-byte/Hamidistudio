@@ -3195,7 +3195,10 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
  },true);
  /* Resolve interior SVG taps during capture. Some browsers report the SVG root rather than its painted rectangle. */
  document.addEventListener('click',ev=>{
-  const svg=ev.target.closest?.('.hw3d-interior-svg');if(!svg)return;
+  let svg=ev.target.closest?.('.hw3d-interior-svg')||null;
+  /* The live 3D canvas can sit above the elevation in some mobile/browser stacking contexts. Resolve taps by screen position when an add operation is armed, even if the event target is an overlapping DIV. */
+  if(!svg&&pendingAdd){svg=[...document.querySelectorAll('.hw3d-interior-svg')].find(node=>{const r=node.getBoundingClientRect();return ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom})||null;}
+  if(!svg)return;
   const directCell=ev.target.closest?.('[data-hw-cell][data-hw-zone]')||null;
   window.__hwInteriorClickDebug={stage:'capture',target:ev.target?.tagName,svg:!!svg,direct:!!directCell,pending:pendingAdd,zone:directCell?.dataset?.hwZone||null,point:{x:ev.clientX,y:ev.clientY}};
   if(directCell){capturedInteriorCell={event:ev,cell:directCell};return}
