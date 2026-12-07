@@ -257,9 +257,12 @@ const assert = require('node:assert/strict');
         wallMounting3dAudit.push({wall,rotation,withinRoom:actual?.withinRoom,wallClearance:actual?.wallClearance,alongOffset:actual?.alongOffset,minY:actual?.minY,requestedY:actual?.requestedY});
       }
     }
-    window.hwRoom3dMove('0:0','back',100,0,0);await new Promise(resolve=>setTimeout(resolve,120));
-    const floorContact=window.hwRoom3dAudit?.().find(x=>x.key==='0:0');
-    const wallFloorContactAudit={withinRoom:floorContact?.withinRoom,minY:floorContact?.minY,requestedY:floorContact?.requestedY,wallClearance:floorContact?.wallClearance};
+    const wallFloorContactAudit=[];
+    for(const wall of ['back','front','left','right']){
+      window.hwRoom3dMove('0:0',wall,100,0,0);await new Promise(resolve=>setTimeout(resolve,120));
+      const floorContact=window.hwRoom3dAudit?.().find(x=>x.key==='0:0');
+      wallFloorContactAudit.push({wall,withinRoom:floorContact?.withinRoom,minY:floorContact?.minY,requestedY:floorContact?.requestedY,wallClearance:floorContact?.wallClearance});
+    }
     const backStartTab=S.tab;
     window.hwNavigateTab('s');window.hwNavigateTab('c');
     const backFirst=window.__hwHandleBack(),backFirstTab=S.tab;
@@ -312,12 +315,13 @@ const assert = require('node:assert/strict');
   assert.deepEqual(audit.nestedPartitionAudit,{divider:true,shelf:true,grandchildDivider:true,grandchildShelf:true,doubleDoors:true,childBay:true,doorsFitSelectedBay:true,cutRows:2},'Nested partitions must continue through grandchild bays; paired doors and cut rows must match the final bay dimensions');
   assert.equal(audit.wallMounting3dAudit.length,16,'Rendered wall mounting must be checked on four walls at four face rotations');
   assert.ok(audit.wallMounting3dAudit.every(x=>x.withinRoom===true&&Math.abs(x.wallClearance-.002)<.0005&&Math.abs(x.alongOffset)<.0005&&Math.abs(x.minY-x.requestedY)<.0005),'Every rotated 3D cabinet must stay inside the room, sit 2 mm from its wall, and retain exact centimetre/height anchors: '+JSON.stringify(audit.wallMounting3dAudit));
-  assert.ok(audit.wallGridAudit.tested>0,'Every 1 mm horizontal anchor across all four room walls must be checked');
+  assert.equal(audit.wallGridAudit.tested,18004,'Every 1 mm horizontal anchor across all four room walls must be checked');
   assert.deepEqual(audit.wallGridAudit.moveMismatches,[],'Every valid 1 mm horizontal anchor must be accepted; committed checkpoints must preserve exact coordinates without rounding or snapping');
   assert.ok(audit.verticalGridAudit.tested>0,'Every 1 mm vertical anchor from floor to ceiling must be checked on all four walls');
   assert.deepEqual(audit.verticalGridAudit.moveMismatches,[],'Vertical 1 mm anchors must preserve exact heights, and positions above the ceiling must be rejected');
   assert.ok(Object.values(audit.verticalGridAudit.walls).every(x=>x.aboveTopRejected),'Every wall must reject a position 1 mm above its highest legal anchor');
-  assert.ok(audit.wallFloorContactAudit.withinRoom===true&&Math.abs(audit.wallFloorContactAudit.minY)<.0005&&Math.abs(audit.wallFloorContactAudit.requestedY)<.0005,'A wall-mounted cabinet must physically touch the floor at z=0 without floating');
+  assert.equal(audit.wallFloorContactAudit.length,4,'Floor contact must be checked on all four walls');
+  assert.ok(audit.wallFloorContactAudit.every(x=>x.withinRoom===true&&Math.abs(x.minY)<.0005&&Math.abs(x.requestedY)<.0005),'A wall-mounted cabinet must physically touch the floor at z=0 on every wall without floating: '+JSON.stringify(audit.wallFloorContactAudit));
   assert.ok(audit.wallGridAudit.accepted>0&&audit.wallGridAudit.rejected>0,'Wall scan must cover both legal and illegal boundary positions');
   assert.deepEqual(audit.rotationMoveAudit,{wall:'back',x:audit.rotationExpected.x,z:0,rotation:90},'The move action must commit the 90-degree wall position at the exact maximum legal horizontal centimetre');
   assert.deepEqual(audit.rotationTopMoveAudit,{wall:'back',x:40,z:audit.rotationExpected.z,rotation:90},'The move action must commit the 90-degree wall position at the exact maximum legal vertical centimetre');
