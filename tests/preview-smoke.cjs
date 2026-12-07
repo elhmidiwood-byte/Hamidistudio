@@ -2123,7 +2123,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(batchApplied.count!==beforeBatch+2||batchApplied.lower!==100||batchApplied.upper!==100||batchApplied.stored!==batchApplied.count||batchApplied.history<2)throw new Error('Kitchen batch approval or Shahin memory did not persist: '+JSON.stringify(batchApplied));
     const auditKitchenLayout=async(message,units,expectedWalls)=>{
       const baseState=await page.evaluate(()=>({units:JSON.parse(JSON.stringify(S.u)),sel:S.sel,room:JSON.parse(JSON.stringify(S.room||{W:400,L:300,H:270,p:{}}))}));
-      await page.evaluate(()=>{S.u=[];S.sel=0;S.room={W:400,L:300,H:270,p:{}};sv()});
+      await page.evaluate(()=>{S.u=[];S.sel=0;S.room={W:400,L:300,H:270,p:{},openings:[],hwOpeningsInitialized:true};sv()});
       const start=0;
       await page.locator('#shahin-preview-input').fill(message);
       await page.locator('#shahin-preview-form button').click();
