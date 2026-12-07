@@ -833,6 +833,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(floorPlacement!==0) throw new Error('Default room unit must be placed on the floor: '+floorPlacement);
     const floorMeshAudit=await page.evaluate(()=>typeof window.hwRoom3dAudit==='function'?window.hwRoom3dAudit():null);
     if(!Array.isArray(floorMeshAudit)||!floorMeshAudit.length||floorMeshAudit.some(x=>!Number.isFinite(x.minY)||Math.abs(x.minY-x.requestedY)>.0015))throw new Error('Every rendered unit must physically meet its requested floor/height plane: '+JSON.stringify(floorMeshAudit));
+    const roomWoodMaterialAudit=await page.evaluate(()=>window.hwRoom3dMaterialAudit?.()||null);
+    if(!Array.isArray(roomWoodMaterialAudit)||!roomWoodMaterialAudit.length||roomWoodMaterialAudit.some(x=>!x.woodGrainVisible||x.mappedMaterialCount<1))
+      throw new Error('Room 3D units must use a visible wood-grain material by default, matching the detailed unit preview: '+JSON.stringify(roomWoodMaterialAudit));
     const originalViewport=page.viewportSize()||{width:1280,height:900};
     await page.setViewportSize({width:1280,height:900});
     await page.waitForTimeout(180);
