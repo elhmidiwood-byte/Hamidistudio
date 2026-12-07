@@ -3339,7 +3339,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
    const edge=new THREE.LineSegments(new THREE.EdgesGeometry(geometry,18),part.id===data.selected?new THREE.LineBasicMaterial({color:'#a27a3e',transparent:true,opacity:1}):edgeMat);edge.position.copy(mesh.position);edge.userData.ignorePick=true;group.add(edge);
    if(part.kind==='shelf'){
     const edgeDepth=Math.min(.018,Math.max(.006,d*.12)),shelfEdge=new THREE.Mesh(new THREE.BoxGeometry(w,Math.max(.006,h),edgeDepth),shelfEdgeMat);
-    shelfEdge.position.set(mesh.position.x,mesh.position.y,mesh.position.z-d/2-edgeDepth/2);shelfEdge.castShadow=true;shelfEdge.receiveShadow=true;shelfEdge.userData={partId:part.id,kind:'shelf-edge'};group.add(shelfEdge);shelfEdgeMeshCount++;
+    shelfEdge.position.set(mesh.position.x,mesh.position.y,mesh.position.z-d/2-edgeDepth/2);shelfEdge.castShadow=true;shelfEdge.receiveShadow=true;shelfEdge.userData={kind:'shelf-edge',ignorePick:true};group.add(shelfEdge);shelfEdgeMeshCount++;
    }
    if(part.kind==='door'||part.kind==='drawer'){
     const handleMode=part.handle||data.handle;
@@ -3347,9 +3347,9 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
      const vertical=part.kind==='door',barLength=vertical?Math.min(h*.2,.14):Math.min(w*.26,.16),radius=.0045;
      const hx=mesh.position.x+(vertical?w*.34:0),hy=mesh.position.y,hz=part.z/100-.009;
      const bar=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,barLength,12),new THREE.MeshStandardMaterial({color:'#b99a65',metalness:.82,roughness:.28}));
-     if(!vertical)bar.rotation.z=Math.PI/2;bar.position.set(hx,hy,hz);bar.userData={partId:part.id,kind:'handle'};group.add(bar);
+     if(!vertical)bar.rotation.z=Math.PI/2;bar.position.set(hx,hy,hz);bar.userData={kind:'handle',ignorePick:true};group.add(bar);
      const postGeometry=new THREE.CylinderGeometry(.004,.004,.014,8),offsets=vertical?[{x:0,y:-barLength*.42},{x:0,y:barLength*.42}]:[{x:-barLength*.42,y:0},{x:barLength*.42,y:0}];
-     offsets.forEach(offset=>{const post=new THREE.Mesh(postGeometry,new THREE.MeshStandardMaterial({color:'#b99a65',metalness:.82,roughness:.28}));post.rotation.x=Math.PI/2;post.position.set(hx+offset.x,hy+offset.y,hz-.004);post.userData={partId:part.id,kind:'handle-post'};group.add(post);handlePostCount++});
+     offsets.forEach(offset=>{const post=new THREE.Mesh(postGeometry,new THREE.MeshStandardMaterial({color:'#b99a65',metalness:.82,roughness:.28}));post.rotation.x=Math.PI/2;post.position.set(hx+offset.x,hy+offset.y,hz-.004);post.userData={kind:'handle-post',ignorePick:true};group.add(post);handlePostCount++});
     }
    }
    if(part.kind==='appliance'){
