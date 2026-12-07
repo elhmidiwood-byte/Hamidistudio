@@ -2813,3 +2813,4 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await browser.close();
   }
 })().catch(e=>{console.error(e);process.exit(1)});
+// Keep this smoke suite as the browser-regression gate for the assistant removal and WhatsApp layout change.
