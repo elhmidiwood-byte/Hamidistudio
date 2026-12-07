@@ -44,17 +44,22 @@ const assert = require('node:assert/strict');
       const length=(wall==='back'||wall==='front')?S.room.W:S.room.L;
       const width=scanItem.layoutW,edge=0,max=length-width-edge;
       let accepted=0,rejected=0;
-      for(let cm=0;cm<=length;cm++){
-        const expected=cm>=edge-.001&&cm<=max+.001;
+      // Scan every 0.1 cm (1 mm) anchor on all four walls. Commit periodic
+      // checkpoints and the exact legal endpoint to verify writes without
+      // turning this exhaustive geometry audit into thousands of UI renders.
+      for(let mm=0;mm<=Math.round(length*10);mm++){
+        const cm=mm/10,expected=cm>=edge-.001&&cm<=max+.001;
         const actual=window.hwRoom3dCanPlace('0:0',wall,cm,0,0);
         wallGridAudit.tested++;
         if(actual)wallGridAudit.accepted++;else wallGridAudit.rejected++;
         if(actual!==expected)wallGridAudit.moveMismatches.push({wall,cm,expected,actual});
         if(expected){
           accepted++;
-          window.hwRoom3dMove('0:0',wall,cm,0,0);
-          const p=S.room.p['0:0'];
-          if(p.wall!==wall||Math.abs(p.x-cm)>.0001)wallGridAudit.moveMismatches.push({wall,cm,committedWall:p.wall,committedX:p.x});
+          if(mm%100===0||Math.abs(cm-max)<.001){
+            window.hwRoom3dMove('0:0',wall,cm,0,0);
+            const p=S.room.p['0:0'];
+            if(p.wall!==wall||Math.abs(p.x-cm)>.0001)wallGridAudit.moveMismatches.push({wall,cm,committedWall:p.wall,committedX:p.x});
+          }
         }else rejected++;
       }
       wallGridAudit.walls[wall]={length,width,edge,max,accepted,rejected};
@@ -226,8 +231,8 @@ const assert = require('node:assert/strict');
   assert.deepEqual(audit.nestedPartitionAudit,{divider:true,shelf:true,grandchildDivider:true,grandchildShelf:true,doubleDoors:true,childBay:true,doorsFitSelectedBay:true,cutRows:2},'Nested partitions must continue through grandchild bays; paired doors and cut rows must match the final bay dimensions');
   assert.equal(audit.wallMounting3dAudit.length,16,'Rendered wall mounting must be checked on four walls at four face rotations');
   assert.ok(audit.wallMounting3dAudit.every(x=>x.withinRoom===true&&Math.abs(x.wallClearance-.002)<.0005&&Math.abs(x.alongOffset)<.0005&&Math.abs(x.minY-x.requestedY)<.0005),'Every rotated 3D cabinet must stay inside the room, sit 2 mm from its wall, and retain exact centimetre/height anchors: '+JSON.stringify(audit.wallMounting3dAudit));
-  assert.equal(audit.wallGridAudit.tested,1804,'Every centimetre across all four room walls must be checked');
-  assert.deepEqual(audit.wallGridAudit.moveMismatches,[],'Every valid centimetre must be accepted and committed without rounding or snapping');
+  assert.equal(audit.wallGridAudit.tested,18004,'Every 1 mm horizontal anchor across all four room walls must be checked');
+  assert.deepEqual(audit.wallGridAudit.moveMismatches,[],'Every valid 1 mm anchor must be accepted; committed checkpoints must preserve exact coordinates without rounding or snapping');
   assert.ok(audit.wallGridAudit.accepted>0&&audit.wallGridAudit.rejected>0,'Wall scan must cover both legal and illegal boundary positions');
   assert.deepEqual(audit.rotationMoveAudit,{wall:'back',x:audit.rotationExpected.x,z:0,rotation:90},'The move action must commit the 90-degree wall position at the exact maximum legal horizontal centimetre');
   assert.deepEqual(audit.rotationTopMoveAudit,{wall:'back',x:40,z:audit.rotationExpected.z,rotation:90},'The move action must commit the 90-degree wall position at the exact maximum legal vertical centimetre');
