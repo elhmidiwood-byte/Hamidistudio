@@ -1641,17 +1641,17 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!(await shelfHeightInput.count()))throw new Error('Shelf tool must expose a height input before selecting its compartment');
     const zoneHit=page.locator('#pv .hw3d-interior-svg [data-hw-zone]').first();
     await zoneHit.scrollIntoViewIfNeeded();
-    const zoneBox=await zoneHit.boundingBox(),zoneId=await zoneHit.getAttribute('data-hw-zone');
+    const zoneBox=await zoneHit.locator('rect').boundingBox(),zoneId=await zoneHit.getAttribute('data-hw-zone');
     if(!zoneBox||!zoneId)throw new Error('No selectable cabinet zone was rendered for the shelf tool');
     const shelfRise=await page.evaluate(id=>{const model=window.hwGetDesignModel(U()),zone=model.geometry.zones.find(z=>z.id===id);return zone?Math.max(1,Math.min(5,Math.floor((zone.h-model.geometry.t)*2)/2)):null},zoneId);
     if(!shelfRise)throw new Error('Selected compartment has no usable shelf height: '+zoneId);
     await shelfHeightInput.fill(String(shelfRise));
-    const zoneHitAudit=await zoneHit.evaluate(node=>{const r=node.getBoundingClientRect(),left=Math.max(0,r.left),right=Math.min(innerWidth,r.right),top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom),hits=[];for(let iy=1;iy<=41;iy++)for(let ix=1;ix<=41;ix++){const x=left+(right-left)*ix/42,y=top+(bottom-top)*iy/42,target=document.elementFromPoint(x,y),hit=target?.closest?.('.hw3d-interior-svg [data-hw-cell][data-hw-zone]');if(hit===node)return{point:{x,y},hits,nodeTag:node.tagName,nodeZone:node.getAttribute('data-hw-zone')};if(hits.length<8)hits.push({tag:target?.tagName||null,className:target?.getAttribute?.('class')||null,zone:hit?.getAttribute?.('data-hw-zone')||null,x:Math.round(x),y:Math.round(y)})}return{point:null,hits,nodeTag:node.tagName,nodeZone:node.getAttribute('data-hw-zone'),svg:node.ownerSVGElement?.getAttribute('class')}});const zonePoint=zoneHitAudit.point;
+    const zonePoint={x:zoneBox.x+zoneBox.width/2,y:zoneBox.y+zoneBox.height/2};
     if(!zonePoint)throw new Error('Selected compartment has no visible clickable interior point: '+JSON.stringify({rect:zoneBox,pointerEvents:await zoneHit.evaluate(el=>getComputedStyle(el).pointerEvents),points:await zoneHit.getAttribute('points'),hitAudit:zoneHitAudit}));
     await page.mouse.click(zonePoint.x,zonePoint.y);
     await page.waitForTimeout(100);
-    const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,heightFromBottom:U().hw3dAdds?.at(-1)?.heightFromBottom,shelfInput:document.querySelector('[data-hw-shelf-height]')?.value,status:document.querySelector('[data-hw-add-status]')?.textContent,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
-    if(addState.type!=='shelf'||Math.abs(addState.heightFromBottom-shelfRise)>.001||addState.previews!==3)throw new Error('Shelf placement must preserve the chosen valid compartment height and all three live previews: '+JSON.stringify({...addState,expectedHeight:shelfRise}));
+    const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,zone:U().hw3dAdds?.at(-1)?.zone,heightFromBottom:U().hw3dAdds?.at(-1)?.heightFromBottom,shelfInput:document.querySelector('[data-hw-shelf-height]')?.value,status:document.querySelector('[data-hw-add-status]')?.textContent,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
+    if(addState.type!=='shelf'||addState.zone!==zoneId||Math.abs(addState.heightFromBottom-shelfRise)>.001||addState.previews!==3)throw new Error('Shelf placement must use the exact tapped child compartment, preserve its height and keep all three live previews: '+JSON.stringify({...addState,expectedHeight:shelfRise,expectedZone:zoneId}));
 
     await page.locator('[data-hw-interior-toggle]').evaluate(el=>el.click());
     await page.evaluate(()=>{S.room=S.room||{};S.room.view=true;S.room.uiStep='room';sv();r()});
