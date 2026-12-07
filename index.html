@@ -3305,7 +3305,11 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   const steelMat=new THREE.MeshStandardMaterial({color:'#aeb8bf',metalness:.82,roughness:.27});
   const darkMat=new THREE.MeshStandardMaterial({color:'#242a2e',metalness:.35,roughness:.25});
   const edgeMat=new THREE.LineBasicMaterial({color:'#554432',transparent:true,opacity:.42});
+  let visibleDoorMeshes=0;
   for(const part of data.parts){
+   const isDoorFace=part.kind==='door'||part.kind==='glass';
+   if(isDoorFace&&!data.showDoors)continue;
+   if(isDoorFace)visibleDoorMeshes++;
    const w=Math.max(.004,part.width/100),h=Math.max(.004,part.height/100),d=Math.max(.004,part.depth/100);
    const geometry=new THREE.BoxGeometry(w,h,d);
    const material=part.kind==='glass'?glassMat:part.kind==='appliance'?steelMat:part.kind==='shelf'||part.kind==='separator'?shelfMat:bodyMat;
@@ -3331,6 +3335,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
     }
    }
   }
+  host.dataset.hwUnitDoorMeshes=String(visibleDoorMeshes);
   // A stainless basin, drain and raised faucet sit above the cabinet top.
   if(data.sink){
    const sw=Math.max(.2,Math.min(data.dimensions.width-8,data.sinkW))/100,sd=Math.max(.2,Math.min(data.dimensions.depth-8,data.sinkD))/100,H=data.dimensions.height/100,D=data.dimensions.depth/100;
