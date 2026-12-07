@@ -186,7 +186,7 @@ const assert = require('node:assert/strict');
     S.tab='s';r();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     const pdfButtonAvailable=!!document.querySelector('#hw-room-pdf-export');window.hwRoomPdfExport();
     const pdfHasRoomPlan=pdfHtml.includes('المسقط الأفقي للغرفة')&&pdfHtml.includes('الحائط الخلفي');
-    const pdfHasUnitViews=pdfHtml.includes('الواجهة الأمامية')&&pdfHtml.includes('المنظر الجانبي')&&pdfHtml.includes('المسقط العلوي');
+    const pdfHasUnitViews=pdfHtml.includes('data-hw-canonical-pdf-view="true"')&&pdfHtml.includes('الضلف')&&pdfHtml.includes('الجنب')&&pdfHtml.includes('العلوي')&&pdfHtml.includes('الداخل');
     const pdfExportAvailable=typeof window.hwRoomPdfExport==='function';
     const compactPdf=pdfHtml.includes('.unit-page,.elevation-page{page-break-after:auto');
     const pdfHasEngineeringSheets=pdfHtml.includes('لوحة التصنيع الهندسية')&&pdfHtml.includes('جدول الأجزاء الداخلية والخارجية')&&pdfHtml.includes('part-diagram');
