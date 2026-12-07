@@ -2458,12 +2458,14 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         const u=nu(name,template),expected=Math.max(0,Math.round(+u.doors||0)),model=window.hwGetDesignModel(u,{includeDoors:true});
         const leaves=model.parts.filter(p=>/^sliding\d+$/.test(p.id)),previewLeaves=window.hwGetDesignModel(u).parts.filter(p=>/^sliding\d+$/.test(p.id)).length,material=MT(+u.fm||u.bm,'b');
         const cutCount=gen(u,0).filter(p=>p.n==='ضلفة سحاب').reduce((n,p)=>n+(+p.q||0),0);
+        const hiddenDims=rmPhysicalDims({u}),oldVisible=showDoors;showDoors=true;const visibleDims=rmPhysicalDims({u});showDoors=oldVisible;
+        const placementDimsStable=['w','h','d'].every(k=>Math.abs(hiddenDims[k]-visibleDims[k])<1e-6);
         const fits=leaves.every(p=>p.height<=material.L+1e-6&&p.width<=material.W+1e-6);
         const removed={...u,hwRemoved:{sliding0:true}};
         const remaining=gen(removed,0).filter(p=>p.n==='ضلفة سحاب').reduce((n,p)=>n+(+p.q||0),0);
-        if(leaves.length!==expected||previewLeaves!==0||cutCount!==expected||!fits||remaining!==Math.max(0,expected-1))
-          failures.push({name,expected,modelLeaves:leaves.length,previewLeaves,cutCount,fits,remainingAfterRemovingOne:remaining});
-        cases.push({name,expected,modelLeaves:leaves.length,previewLeaves,cutCount,fits,remainingAfterRemovingOne:remaining});
+        if(leaves.length!==expected||previewLeaves!==0||cutCount!==expected||!fits||!placementDimsStable||remaining!==Math.max(0,expected-1))
+          failures.push({name,expected,modelLeaves:leaves.length,previewLeaves,cutCount,fits,placementDimsStable,remainingAfterRemovingOne:remaining});
+        cases.push({name,expected,modelLeaves:leaves.length,previewLeaves,cutCount,fits,placementDimsStable,remainingAfterRemovingOne:remaining});
       }
       showDoors=oldShowDoors;S.hwShowDoors=oldSavedShowDoors;
       return {cases,failures};
