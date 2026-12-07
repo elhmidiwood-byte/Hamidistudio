@@ -656,8 +656,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await roomScene.locator('[data-room-control="toggle-doors"]').click();
     const doorsHidden=await doorCount();
     await page.evaluate(()=>rmOpenLibrary());await page.waitForTimeout(80);
-    /* Close the still-open Shahin helper before interacting with the wizard; its panel legitimately overlays the page. */
-    await page.locator('#shahin-preview-panel .sh-close').evaluate(el=>el.click());
+    if(await page.locator('#shahin-preview-panel').count())throw new Error('Retired Shahin panel must not be present during wizard interaction');
     await page.locator('.hw-wizard-category').first().click();
     await page.waitForTimeout(120);
     if(await doorCount()!==0) throw new Error('Doors reappeared in the 3D preview after rerender while hidden');
@@ -2064,123 +2063,8 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!(await page.locator('.hw3d-real-stage svg text').filter({hasText:'لا توجد أجزاء'}).count())) throw new Error('Empty-unit 3D fallback did not render after deleting all parts');
     await page.locator('[data-hw-restore]').evaluate(el=>el.click());
     if(!(await page.locator('#pv .hw3d-real-stage [data-hw-part]').count())) throw new Error('Restore parts did not recover the 3D model');
-    // Shahin actions must mutate the actual app model only after explicit approval,
-    // then refresh the 3D preview, cut list, and calculation data.
-    await page.evaluate(()=>{
-      S.u=[nu('وحدة أرضية ضلفتين',{...TPL['وحدة أرضية ضلفتين']})];
-      S.sel=0;S.tab='u';S.cat=0;sv();r();
-    });
-    await page.locator('#shahin-preview-fab').evaluate(el=>el.click());
-    await page.locator('#shahin-preview-input').fill('اختبار تنفيذ إنشاء وحدة');
-    await page.locator('#shahin-preview-form button').click();
-    await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000});
-    const sketch=await page.locator('.sh-action-card .sh-action-preview svg[data-hw-thumbnail="true"]').count();
-    const sketchMeta=await page.locator('.sh-action-card .sh-action-preview-meta span').count();
-    if(sketch!==1||sketchMeta!==6)throw new Error('Shahin did not show a real 3D unit sketch with all six dimensions/count labels in chat: '+JSON.stringify({sketch,sketchMeta}));
-    const beforeCreate=await page.evaluate(()=>S.u.length);
-    await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
-    await page.waitForFunction(()=>S.u.length===2&&S.u[S.sel]?.n==='وحدة اختبار شاهين');
-    const created=await page.evaluate(()=>{
-      const u=U(),model=window.hwGetDesignModel(u),cut=gen(u,S.sel),cost=calc();
-      return {count:S.u.length,name:u.n,width:u.w,height:u.h,depth:u.d,doors:u.doors,shelves:u.shelves,drawers:u.drawers,
-        has3D:!!model.parts.length,hasCut:!!cut.length,hasCost:Number.isFinite(cost.cost)&&cost.cost>0,
-        selectedIndex:S.sel,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.length};
-    });
-    if(beforeCreate!==1||created.count!==2||created.name!=='وحدة اختبار شاهين'||created.width!==91||created.height!==72||created.depth!==58||created.doors!==2||created.shelves!==2||created.drawers!==1||!created.has3D||!created.hasCut||!created.hasCost||created.stored!==2)
-      throw new Error('Shahin create-unit approval did not update model, preview, cut list, cost and persistence: '+JSON.stringify(created));
-    await page.locator('#shahin-preview-input').fill('اختبار تنفيذ تعديل وحدة');
-    const shahinLayout=await page.evaluate(()=>{const get=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return {rect:{x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom},display:cs.display,position:cs.position,top:cs.top,bottom:cs.bottom,height:cs.height,zIndex:cs.zIndex,pointerEvents:cs.pointerEvents,gridRow:cs.gridRow,flex:cs.flex}};const b=document.querySelector('#shahin-preview-form button'),r=b.getBoundingClientRect(),vv=window.visualViewport;return {innerHeight:window.innerHeight,visualViewport:vv?{height:vv.height,offsetTop:vv.offsetTop,scale:vv.scale}:null,scrollY:window.scrollY,panel:get('#shahin-preview-panel'),messages:get('#shahin-preview-messages'),quick:get('#shahin-preview-panel .sh-quick'),form:get('#shahin-preview-form'),button:get('#shahin-preview-form button'),hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML?.slice(0,250),grid:getComputedStyle(document.querySelector('#shahin-preview-panel')).gridTemplateRows}});
-    console.log('SHAHIN_LAYOUT_DEBUG '+JSON.stringify(shahinLayout));
-    await page.locator('#shahin-preview-form button').click();
-    await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000});
-    await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
-    await page.waitForFunction(()=>U().w===105&&U().drawers===2);
-    const updated=await page.evaluate(()=>({width:U().w,drawers:U().drawers,depth:U().d,modelDepth:window.hwGetDesignModel(U()).dimensions.depth,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.w,
-      cut:gen(U(),S.sel).length,cost:calc().cost,preview:!!document.querySelector('#pv .hw3d-real-stage svg')}));
-    if(updated.width!==105||updated.drawers!==2||!(updated.depth>=10)||updated.modelDepth!==updated.depth||updated.stored!==105||!updated.cut||!Number.isFinite(updated.cost)||!updated.preview)
-      throw new Error('Shahin update-unit approval did not synchronize model, preview, cut list, cost and persistence: '+JSON.stringify(updated));
-    await page.waitForTimeout(100);
-    // AI-added parts must become real model parts and feed the cutting/cost engine.
-    const sendShahin=async message=>{
-      await page.locator('#shahin-preview-input').fill(message);
-      await page.locator('#shahin-preview-form button').click();
-      try{await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000})}
-      catch(e){const debug=await page.evaluate(()=>({messages:document.querySelector('#shahin-preview-messages')?.innerText,context:window.__shahinGetAppContext?.(),zones:window.hwGetDesignModel?.(U())?.zones}));console.log('SHAHIN_ACTION_DEBUG '+JSON.stringify(debug));throw e}
-      await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
-    };
-    await sendShahin('اختبار إضافة رف');
-    await page.waitForFunction(()=>!!window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1'));
-    const addedPart=await page.evaluate(()=>{
-      const part=window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1');
-      const row=gen(U(),S.sel).find(x=>x.hwPartId==='hwadd-1');
-      const cost=calc().parts.find(x=>x.hwPartId==='hwadd-1');
-      return {part:!!part,row:!!row,cost:!!cost,grainAlongL:row?.grainAlongL,expectedGrainAlongL:part?part.width>=part.depth:null,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.hw3dAdds?.length};
-    });
-    if(!addedPart.part||!addedPart.row||!addedPart.cost||addedPart.stored!==1||addedPart.grainAlongL!==addedPart.expectedGrainAlongL)
-      throw new Error('Shahin add-part action did not reach 3D, cut list, cost and persistence: '+JSON.stringify(addedPart));
-    await sendShahin('اختبار تعديل جزء');
-    await page.waitForFunction(()=>Math.abs(window.hwGetDesignModel(U()).parts.find(p=>p.id==='top')?.width-100)<.01);
-    const editedPart=await page.evaluate(()=>({width:window.hwGetDesignModel(U()).parts.find(p=>p.id==='top')?.width,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.hw3dDims?.top?.width}));
-    if(editedPart.width!==100||editedPart.stored!==100)throw new Error('Shahin update-part action did not change and persist the actual 3D part: '+JSON.stringify(editedPart));
-    await sendShahin('اختبار حذف جزء');
-    await page.waitForFunction(()=>!window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1'));
-    const removedPart=await page.evaluate(()=>({exists:!!window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1'),row:!!gen(U(),S.sel).find(x=>x.hwPartId==='hwadd-1'),stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.hwRemoved?.['hwadd-1']}));
-    if(removedPart.exists||removedPart.row||removedPart.stored!==1)throw new Error('Shahin remove-part action did not remove the part from model, cut list and persistence: '+JSON.stringify(removedPart));
-    const beforeInvalid=await page.evaluate(()=>({count:S.u.length,units:S.u.map(u=>u.n)}));
-    await page.locator('#shahin-preview-input').fill('اختبار أمر غير صالح');
-    await page.locator('#shahin-preview-form button').click();
-    await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('اقتراح شاهين غير قابل للتنفيذ'));
-    const afterInvalid=await page.evaluate(()=>({count:S.u.length,units:S.u.map(u=>u.n)}));
-    if(JSON.stringify(beforeInvalid)!==JSON.stringify(afterInvalid))throw new Error('Invalid Shahin action changed the app despite failing validation');
-    await page.locator('#shahin-preview-input').fill('اختبار إنشاء مطبخ كامل');
-    await page.locator('#shahin-preview-form button').evaluate(el=>el.click());
-    await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000});
-    const batchPreview=await page.evaluate(()=>({cards:document.querySelectorAll('.sh-batch-unit').length,svg:document.querySelectorAll('.sh-batch-unit svg[data-hw-thumbnail="true"]').length,button:document.querySelector('.sh-action-card .sh-approve')?.innerText}));
-    if(batchPreview.cards!==2||batchPreview.svg!==2||!batchPreview.button.includes('اعتماد وإضافة كل الوحدات'))throw new Error('Shahin kitchen batch did not show all unit sketches and one approval action: '+JSON.stringify(batchPreview));
-    const beforeBatch=await page.evaluate(()=>S.u.length);
-    await page.locator('.sh-action-card .sh-approve').evaluate(el=>el.click());
-    await page.waitForFunction(expected=>S.u.length===expected&&S.u.some(u=>u.n==='سفلية 1')&&S.u.some(u=>u.n==='علوية 1'),beforeBatch+2);
-    const batchApplied=await page.evaluate(()=>({count:S.u.length,lower:S.u.find(u=>u.n==='سفلية 1')?.w,upper:S.u.find(u=>u.n==='علوية 1')?.w,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.length,history:JSON.parse(localStorage.getItem('hammidi_shahin_conversation_v2')||'[]').length}));
-    if(batchApplied.count!==beforeBatch+2||batchApplied.lower!==100||batchApplied.upper!==100||batchApplied.stored!==batchApplied.count||batchApplied.history<2)throw new Error('Kitchen batch approval or Shahin memory did not persist: '+JSON.stringify(batchApplied));
-    const auditKitchenLayout=async(message,units,expectedWalls)=>{
-      const baseState=await page.evaluate(()=>({units:JSON.parse(JSON.stringify(S.u)),sel:S.sel,room:JSON.parse(JSON.stringify(S.room||{W:400,L:300,H:270,p:{}}))}));
-      await page.evaluate(()=>{S.u=[];S.sel=0;S.room={W:400,L:300,H:270,p:{},openings:[],hwOpeningsInitialized:true};sv()});
-      const start=0;
-      await page.locator('#shahin-preview-input').fill(message);
-      await page.locator('#shahin-preview-form button').click();
-      await page.waitForFunction(expected=>document.querySelectorAll('.sh-batch-unit').length===expected,units.length,{timeout:10000});
-      const preview=await page.evaluate(()=>({cards:document.querySelectorAll('.sh-batch-unit').length,sketches:document.querySelectorAll('.sh-batch-unit svg[data-hw-thumbnail="true"]').length}));
-      if(preview.cards!==units.length||preview.sketches!==units.length)throw new Error('Kitchen wall batch preview lost unit sketches: '+JSON.stringify(preview));
-      await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
-      await page.waitForFunction(expected=>S.u.length===expected,start+units.length);
-      const audit=await page.evaluate(({start,count,expectedWalls})=>{
-        const added=S.u.slice(start,start+count),state=window.hwRoom3dState(),map={A:'back',B:'right',C:'front',D:'left'},placements=added.map((u,i)=>{
-          const key=(start+i)+':0',p=S.room?.p?.[key],roomItem=state.items.find(x=>x.key===key);
-          return {name:u.n,wall:u.hwKitchenLayout?.wall,level:u.hwKitchenLayout?.level,physicalWall:u.hwKitchenLayout?.physicalWall,storedWall:p?.wall,renderedWall:roomItem?.wall,x:p?.x,y:p?.z,width:u.w,height:u.h};
-        });
-        const collisions=[];
-        for(let i=0;i<placements.length;i++)for(let j=i+1;j<placements.length;j++){
-          const a=placements[i],b=placements[j];if(a.storedWall!==b.storedWall)continue;
-          const overlapX=Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x),overlapY=Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y);
-          if(overlapX>.01&&overlapY>.01)collisions.push([a.name,b.name,overlapX,overlapY]);
-        }
-        const totals={};added.forEach(u=>{const key=u.hwKitchenLayout?.wall+'|'+u.hwKitchenLayout?.level;totals[key]=(totals[key]||0)+u.w});
-        const calcResult=calc();
-        return {count:added.length,placements,totals,collisions,cost:calcResult.cost,sell:calcResult.sell,unfit:calcResult.unfitCount,rows:calcResult.rows.length,expectedWalls};
-      },{start,count:units.length,expectedWalls});
-      if(audit.count!==units.length||audit.placements.some(x=>!x.wall||!x.level||x.storedWall!==mapWall(x.wall)||x.renderedWall!==mapWall(x.wall)||!Number.isFinite(x.x)||!Number.isFinite(x.y))||audit.collisions.length||!Number.isFinite(audit.cost)||audit.cost<=0||!Number.isFinite(audit.sell)||audit.unfit>0||audit.rows!==start+units.length)
-        throw new Error('Kitchen '+message+' lost wall/level placement or broke project calculations: '+JSON.stringify(audit));
-      await page.evaluate(base=>{S.u=base.units;S.sel=Math.min(base.sel,Math.max(0,S.u.length-1));S.room=base.room;sv();r()},baseState);
-      return audit;
-    };
-    const mapWall=wall=>({A:'back',B:'right',C:'front',D:'left'})[wall]||'back';
-    const kitchenLAudit=await auditKitchenLayout('اختبار اعتماد مطبخ L',kitchenLUnits,['A','B']);
-    if(kitchenLAudit.totals['A|lower']!==240||kitchenLAudit.totals['A|upper']!==240||kitchenLAudit.totals['B|lower']!==180||kitchenLAudit.totals['B|upper']!==180)throw new Error('L kitchen wall totals changed: '+JSON.stringify(kitchenLAudit.totals));    const kitchenUAudit=await auditKitchenLayout('اختبار اعتماد مطبخ U',kitchenUUnits,['A','B','C']);
-    if(kitchenUAudit.totals['A|lower']!==240||kitchenUAudit.totals['A|upper']!==240||kitchenUAudit.totals['B|lower']!==180||kitchenUAudit.totals['B|upper']!==180||kitchenUAudit.totals['C|lower']!==240||kitchenUAudit.totals['C|upper']!==240)throw new Error('U kitchen wall totals changed: '+JSON.stringify(kitchenUAudit.totals));
-    await page.reload({waitUntil:'networkidle'});
-    await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('اختبار إنشاء مطبخ كامل'));
-    const restored=await page.evaluate(()=>({units:S.u.length,conversation:document.querySelector('#shahin-preview-messages')?.innerText.includes('اختبار إنشاء مطبخ كامل')}));
-    if(restored.units!==batchApplied.count||!restored.conversation)throw new Error('Kitchen design or Shahin conversation did not survive refresh: '+JSON.stringify(restored));
+    // The retired AI assistant is intentionally not part of the app; deterministic model, geometry,
+    // cut-list and costing regressions are exercised directly throughout this suite.
     // Project archive must be reachable, render asynchronously, save, autosave, duplicate and reopen.
     await page.locator('#nv button').filter({hasText:'الأرشيف'}).evaluate(el=>el.click());
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('الأرشيف'),null,{timeout:10000});
@@ -2554,15 +2438,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Swapping manual width/height must not change the automatic grain orientation: '+JSON.stringify(grainOrientationRegression));
     if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
       throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
-    await page.locator('#shahin-preview-fab').evaluate(el=>el.click());
-    await page.waitForFunction(()=>document.querySelector('#shahin-preview-panel')?.classList.contains('open'));
-    const beforePersianTemplate=await page.evaluate(()=>S.u.length);
-    await sendShahin('اختبار قالب بحروف فارسية');
-    await page.waitForFunction(expected=>S.u.length===expected+1&&U().w===140&&U().h===120&&U().d===200,beforePersianTemplate);
-    const normalizedTemplate=await page.evaluate(()=>({count:S.u.length,width:U().w,height:U().h,depth:U().d}));
-    if(normalizedTemplate.count!==beforePersianTemplate+1||normalizedTemplate.width!==140||normalizedTemplate.height!==120||normalizedTemplate.depth!==200)
-      throw new Error('Arabic/Persian template spelling normalization did not create the expected bed: '+JSON.stringify(normalizedTemplate));
-    console.log('SHAHIN_TEMPLATE_NORMALIZATION_TEST '+JSON.stringify(normalizedTemplate));
+    // Conversational template parsing was removed together with the retired AI assistant.
 
     // Regression: each base unit appears once, and the last unit can be deleted.
     await page.evaluate(()=>{
@@ -2711,12 +2587,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       rmSel='0:0';sv();r();
     });
     await page.waitForSelector('#pv .hw3d-real-stage .hw-room-add-unit-top');
-    // Shahin is intentionally opened by earlier AI regressions; close its overlay
-    // before testing pointer interaction with the room toolbar underneath.
-    if(await page.locator('#shahin-preview-panel').evaluate(el=>el.classList.contains('open'))){
-      await page.locator('#shahin-preview-panel .sh-close').evaluate(el=>el.click());
-      await page.waitForFunction(()=>!document.querySelector('#shahin-preview-panel')?.classList.contains('open'));
-    }
+    if(await page.locator('#shahin-preview-panel').count())throw new Error('Retired Shahin panel must not overlay room controls');
     const visibleAddCount=await page.locator('#pv .hw-room-preview-tools .hw-room-add-unit-top').count();
     if(visibleAddCount!==1)throw new Error('Exactly one Add Unit button must appear above the room: '+visibleAddCount);
     await page.locator('#pv .hw-room-preview-tools .hw-room-add-unit-top').click();
