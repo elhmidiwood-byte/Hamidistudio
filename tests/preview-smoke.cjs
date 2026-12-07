@@ -613,12 +613,12 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
         await new Promise(resolve=>setTimeout(resolve,650));
         const host=document.querySelector('#pv [data-hw-unit-canvas]'),data=window.hwGetCurrentUnit3dData?.(),model=window.hwGetDesignModel(u);
         const thumb=window.hwUnifiedThumbnailRenderer?.(u)||'',signature=thumb.match(/data-hw-model-signature="([^"]+)"/)?.[1]||'';
-        return {ready:host?.dataset.hwUnitReady==='true',finishKey:host?.dataset.hwUnitFinishKey||'',finishTexture:host?.dataset.hwUnitFinishTexture||'',shelfEdges:+(host?.dataset.hwUnitShelfEdgeMeshes||0),handlePosts:+(host?.dataset.hwUnitHandlePosts||0),partCount:data?.parts?.length||0,canonicalPartCount:model?.parts?.length||0,signatureMatches:signature===model?.parts?.map(p=>p.id).join(','),smoothThumbnail:thumb.includes('shape-rendering:geometricPrecision'),hasSelectedTexture:!!data?.finishTexture};
+        return {ready:host?.dataset.hwUnitReady==='true',finishKey:host?.dataset.hwUnitFinishKey||'',finishTexture:host?.dataset.hwUnitFinishTexture||'',shelfEdges:+(host?.dataset.hwUnitShelfEdgeMeshes||0),handlePosts:+(host?.dataset.hwUnitHandlePosts||0),partCount:data?.parts?.length||0,canonicalPartCount:model?.parts?.length||0,signatureMatches:signature===model?.parts?.map(p=>p.id).join(','),sharpThumbnail:thumb.includes('shape-rendering:crispEdges'),hasSelectedTexture:!!data?.finishTexture};
       }finally{
         Object.assign(S,saved);rmInit();sv();r();requestAnimationFrame(()=>window.hwRoom3dRefresh?.());
       }
     });
-    if(!unitVisualAudit.ready||!unitVisualAudit.hasSelectedTexture||unitVisualAudit.finishTexture!=='selected'||unitVisualAudit.shelfEdges<1||unitVisualAudit.handlePosts<2||unitVisualAudit.partCount!==unitVisualAudit.canonicalPartCount||!unitVisualAudit.signatureMatches||!unitVisualAudit.smoothThumbnail)
+    if(!unitVisualAudit.ready||!unitVisualAudit.hasSelectedTexture||unitVisualAudit.finishTexture!=='selected'||unitVisualAudit.shelfEdges<1||unitVisualAudit.handlePosts<2||unitVisualAudit.partCount!==unitVisualAudit.canonicalPartCount||!unitVisualAudit.signatureMatches||!unitVisualAudit.sharpThumbnail)
       throw new Error('Standalone unit preview is not visually aligned with the canonical room/catalog model: '+JSON.stringify(unitVisualAudit));
 
 
