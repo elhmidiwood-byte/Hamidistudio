@@ -2455,7 +2455,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const slidingDoorAudit=await page.evaluate(()=>{
       const cases=[],failures=[],oldShowDoors=showDoors,oldSavedShowDoors=S.hwShowDoors;showDoors=true;S.hwShowDoors=true;
       for(const [name,template] of Object.entries(TPL).filter(([,t])=>t?.sd)){
-        const u=nu(name,template),expected=Math.max(0,Math.round(+u.doors||0)),model=window.hwGetDesignModel(u);
+        const u=nu(name,template),expected=Math.max(0,Math.round(+u.doors||0)),model=window.hwGetDesignModel(u,{includeDoors:true});
         const leaves=model.parts.filter(p=>/^sliding\\d+$/.test(p.id)),material=MT(+u.fm||u.bm,'b');
         const cutCount=gen(u,0).filter(p=>p.n==='ضلفة سحاب').reduce((n,p)=>n+(+p.q||0),0);
         const fits=leaves.every(p=>p.height<=material.L+1e-6&&p.width<=material.W+1e-6);
