@@ -2836,7 +2836,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
    if(u.back){ca('corner-back-a','ظهر الذراع الأول',-A/2+t,0,dep-kt,A-t*2,body,kt);ca('corner-back-b','ظهر الذراع الثاني',-A/2+dep-kt,0,dep,kt,body,B-dep-t)}
    if(pl>0){ca('corner-plinth-a','وزرة الذراع الأول',-A/2+dep,0,-t*.55,armA,pl,t);ca('corner-plinth-b','وزرة الذراع الثاني',-A/2-t*.55,0,dep,t,pl,armB)}
    const gap=1.2,doorA=Math.max(0,armA-gap),doorB=Math.max(0,armB-gap);
-   if(showDoors&&+u.doors>0){ca('corner-door-a','ضلفة الذراع الأول',-A/2+dep+gap/2,t,-t*.55,doorA,Math.max(1,body-t),t,u.dg&&u.dg[0]?'glass':'door');ca('corner-door-b','ضلفة الذراع الثاني',-A/2-t*.55,t,dep+gap/2,t,Math.max(1,body-t),doorB,u.dg&&u.dg[1]?'glass':'door')}
+   if(includeDoors&&+u.doors>0){ca('corner-door-a','ضلفة الذراع الأول',-A/2+dep+gap/2,t,-t*.55,doorA,Math.max(1,body-t),t,u.dg&&u.dg[0]?'glass':'door');ca('corner-door-b','ضلفة الذراع الثاني',-A/2-t*.55,t,dep+gap/2,t,Math.max(1,body-t),doorB,u.dg&&u.dg[1]?'glass':'door')}
    const shelfN=Math.max(0,Math.round(+u.shelves||0));
    for(let i=0;i<shelfN;i++){const y=t+(i+1)*(Math.max(1,body-2*t)/(shelfN+1));ca('corner-shelf-a-'+i,'رف الذراع الأول '+(i+1),-A/2+t,y,0,armA,t,dep-1.5,'shelf');ca('corner-shelf-b-'+i,'رف الذراع الثاني '+(i+1),-A/2+t,y,dep,dep-t,t,B-dep-t-1.5,'shelf')}
    const czones=[{id:'zone-corner-a',x:-A/2+dep,y:t,w:armA,h:Math.max(0,body-2*t),col:0,row:0},{id:'zone-corner-b',x:-A/2+t,y:t,w:dep-t,h:Math.max(0,body-2*t),col:1,row:0}];
@@ -2862,7 +2862,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
    if(u.back)add('back','الضهر',-W/2+t,0,D-kt,W-2*t,bodyH,kt);
   }
   // Standalone doors: render their actual construction instead of making every type look alike.
-  if(u.ty==='door'&&showDoors){
+  if(u.ty==='door'&&includeDoors){
    const lm=Math.max(4,+u.lm||10),cl=Math.max(0,+u.cl||0),innerW=Math.max(1,W-2*cl),innerH=Math.max(1,H-2*cl),rail=Math.max(2,Math.min(lm,innerH/5));
    const jamb=Math.max(2,(+u.ft||1.5)*2.54),frameDepth=Math.max(3,+u.d||10);
    add('door-jamb-left','جنب حلق أيسر',-W/2-jamb,0,0,jamb,H+jamb,frameDepth,'door-jamb');
