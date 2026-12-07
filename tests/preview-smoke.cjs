@@ -345,6 +345,7 @@ try {
     if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
     await page.waitForFunction(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(Boolean),null,{timeout:15000});
     if(await page.locator('#hw-update-announcement').count())throw new Error('Blocking startup announcement must not cover the app');
+    // Verify the compact WhatsApp shortcut across the Design/non-Design page boundary.
     const whatsappDesignAudit=await page.evaluate(()=>{const el=document.querySelector('a.wa.np'),r=el?.getBoundingClientRect(),svg=el?.querySelector('svg')?.getBoundingClientRect();return {exists:!!el,hiddenOnDesign:!!el&&getComputedStyle(el).display==='none',buttonWidth:r?.width,buttonHeight:r?.height,iconWidth:svg?.width,iconHeight:svg?.height,designClass:document.body.classList.contains('hw-design-page')}});
     if(!whatsappDesignAudit.exists||!whatsappDesignAudit.hiddenOnDesign||!whatsappDesignAudit.designClass||whatsappDesignAudit.buttonWidth!==46||whatsappDesignAudit.buttonHeight!==46||whatsappDesignAudit.iconWidth!==24||whatsappDesignAudit.iconHeight!==24)throw new Error('WhatsApp floating icon must be compact and hidden on the Design page: '+JSON.stringify(whatsappDesignAudit));
     await page.evaluate(()=>window.hwNavigateTab('c'));
