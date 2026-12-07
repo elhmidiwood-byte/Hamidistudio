@@ -2453,7 +2453,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     }).map(part=>({template:group.template,material:group.material,part:part.name,requiredLength:part.grainAlongL===false?part.width:part.length,requiredWidth:part.grainAlongL===false?part.length:part.width,boardLength:group.boardLength,boardWidth:group.boardWidth})));
     if(impossibleUnfit.length)throw new Error('Optimizer left grain-compatible parts unplaced: '+JSON.stringify(impossibleUnfit));
     const slidingDoorAudit=await page.evaluate(()=>{
-      const cases=[],failures=[];
+      const cases=[],failures=[],oldShowDoors=showDoors,oldSavedShowDoors=S.hwShowDoors;showDoors=true;S.hwShowDoors=true;
       for(const [name,template] of Object.entries(TPL).filter(([,t])=>t?.sd)){
         const u=nu(name,template),expected=Math.max(0,Math.round(+u.doors||0)),model=window.hwGetDesignModel(u);
         const leaves=model.parts.filter(p=>/^sliding\\d+$/.test(p.id)),material=MT(+u.fm||u.bm,'b');
@@ -2465,6 +2465,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
           failures.push({name,expected,modelLeaves:leaves.length,cutCount,fits,remainingAfterRemovingOne:remaining});
         cases.push({name,expected,modelLeaves:leaves.length,cutCount,fits,remainingAfterRemovingOne:remaining});
       }
+      showDoors=oldShowDoors;S.hwShowDoors=oldSavedShowDoors;
       return {cases,failures};
     });
     if(!slidingDoorAudit.cases.length||slidingDoorAudit.failures.length)
