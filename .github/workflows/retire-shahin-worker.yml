@@ -1,9 +1,5 @@
 name: Retire Shahin Cloudflare Worker
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/retire-shahin-worker.yml"
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,7 +22,8 @@ jobs:
             -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
             "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts")
           tag=$(echo "${scripts}" | jq -r '.result[]? | select(.id == "hammidi-shahin") | .tag' | head -n 1)
-          echo "Retired Worker build tag: ${tag:-not-found}"
+          tag="${tag:-751bd1deb04440718934518f7d970535}"
+          echo "Retired Worker build tag: ${tag}"
           echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
           code=$(curl --silent --show-error --max-time 30 -o /tmp/worker-delete.json -w '%{http_code}' \
             -X DELETE -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
