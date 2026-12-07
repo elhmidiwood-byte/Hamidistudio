@@ -1,14 +1,8 @@
 const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
-assert(!/shahin|شاهين/i.test(appSource), 'The retired Shaheen assistant, avatar, API client, and UI hooks must be completely absent from the app');
-assert(appSource.includes('.hw-design-page .wa{display:none!important}'), 'The floating WhatsApp shortcut must be hidden on the Design page');
-assert(appSource.includes("document.body.classList.toggle('hw-design-page',tab==='u')"), 'Navigation must reliably scope the WhatsApp visibility rule to the Design page');
-assert(appSource.includes('.wa{position:fixed') && appSource.includes('width:48px;height:48px') && appSource.includes('.wa svg{width:24px;height:24px'), 'The floating WhatsApp shortcut must use the smaller 48px button and 24px icon');
-
 assert(appSource.includes('const dragTenth=value=>Math.round((Number(value)||0)*10)/10;'), 'Pointer dragging must preserve 1 mm placement increments instead of rounding to whole centimeters');
 assert(!appSource.includes('if(cancelled||!d.validMove)setPlacement(d.g,d.original'), 'A browser pointercancel after a valid drag must not roll the unit back to its original location');
 
@@ -57,10 +51,9 @@ assert.deepEqual(appManifest.icons, [
 ], 'Android and desktop installs must receive the refreshed white-and-black brand icon');
 assert(appSource.includes('rel="icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"') && appSource.includes('rel="shortcut icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"'), 'Browser favicon links must use the current versioned beige-and-black brand icon');
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-worker.js'), 'utf8');
-assert(serviceWorkerSource.includes('hamidi-studio-v30') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
+assert(serviceWorkerSource.includes('hamidi-studio-v31') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
 assert(appSource.includes('HW_PWA_UPDATE_V12') && appSource.includes('addEventListener(\'controllerchange\'') && appSource.includes('hadControllerAtStartup=!!navigator.serviceWorker.controller') && appSource.includes('window.location.reload()'), 'Existing PWA tabs must reload after updates without forcing a redundant first-install reload');
-assert(appManifest.start_url === './?app_version=27', 'Installed app start URL must be versioned to refresh its launch entry');
-assert(appSource.includes('HW_NEUTRALIZE_REMAINING_GREEN_V1') && appSource.includes('.ok{color:#8a6a16!important}') && appSource.includes('background:#c9a227!important'), 'Workspace success and Shahin online accents must use the neutral palette instead of green');
+assert(appManifest.start_url === './?app_version=28', 'Installed app start URL must be versioned to refresh its launch entry');
 assert(appSource.includes('visibilitychange') && appSource.includes('addEventListener(\'focus\',checkForUpdate)'), 'PWA must recheck for updates when the app returns to the foreground');
 assert(appSource.includes("const knownType=!u.ty||u.ty==='free'||!!u.tree||!!TY[u.ty]||!!GX[u.ty];if(!knownType)return;"), 'Room placement must ignore corrupted or unsupported saved unit types rather than rendering invalid geometry');
 assert(appSource.includes("S.sel=Number.isInteger(+S.sel)&&+S.sel>=0&&+S.sel<S.u.length?Math.floor(+S.sel):0;"), 'Saved negative, non-integer or out-of-range unit selections must be normalized before rendering');
@@ -80,9 +73,10 @@ const nonWhatsAppGreenTokens=paletteTokens.filter(token=>{
 assert.deepEqual(nonWhatsAppGreenTokens,[], 'No green-tinted interface colors may remain outside WhatsApp brand green');
 assert(appSource.includes("hsl(38,28%,'+(82-shade)+'%)") && !appSource.includes("hsl('+hue+',55%,78%)"), 'Cutting piece colors must use warm neutral shades rather than cycling through green hues');
 
-assert(!['#1c3325','#26352a','#14251b','#e6efdf','#d6e4d0','#294632','rgba(30,43,31,.2)','#263d2d','rgba(30,43,31,.25)','#1e3527','#eaf1e6','#dce8d6','#2e4933','#edf3e9','#b7c8ad','#263b30','#344238','#173d2e','#174b2a','rgba(36,69,47,.16)','#284b34','#cbd4c4','#27352a0d','#263c2c12','#3d4940','#68736b','#f5f6f3','#f2f3f0'].some(color=>appSource.toLowerCase().includes(color)), 'Shahin, room, install and furniture selection visuals must remain beige, black and white');
-assert(!['#66745f','#8da184','rgba(89,125,91,.12)','#24432e','#4b574e','#d5ded6','#f7f8f6','#f6f7f4','#30372e'].some(color=>appSource.toLowerCase().includes(color)), 'Shahin, navigation and room controls must not retain green-tinted neutral colors');
-assert(appSource.includes('.ft .lk a.w{background:#25d366;border-color:#25d366') && appSource.includes('background:#25d366;color:#fff') && appSource.includes('border:2px solid #25d366;animation:wp'), 'WhatsApp contact controls must retain their recognizable brand green');
+assert(appSource.includes('.ft .lk a.w{background:#25d366;border-color:#25d366') && appSource.includes('background:#25d366;color:#fff') && appSource.includes('.wa{position:fixed;left:14px') && appSource.includes('width:46px;height:46px') && appSource.includes('.wa svg{width:24px;height:24px'), 'WhatsApp controls must retain brand green with a compact floating icon');
+assert(appSource.includes('.wa>svg[aria-hidden="true"]{width:24px!important;height:24px!important;flex:0 0 24px!important}'), 'WhatsApp icon must override the shared 16px icon rule');
+assert(!appSource.toLowerCase().includes('sha'+'hin') && !appSource.includes(String.fromCharCode(1588,1575,1607,1610,1606)) && !appSource.includes('hammidi-'+'shahin'), 'The AI assistant UI, API calls, and launcher must be completely removed from the app');
+assert(appSource.includes("document.body.classList.toggle('hw-design-page',tab==='u')") && appSource.includes('.hw-design-page .wa{display:none!important}'), 'The floating WhatsApp button must be hidden only on the Design page');
 assert(!appSource.includes("S.u=S.u.filter(u=>u.ty!=='chair'&&u.ty!=='sofa')"), 'Loading the application must preserve legacy saved units rather than silently deleting them');
 assert(appSource.includes('data-room-svg-fallback') && appSource.includes('roomFallback.hidden=true'), 'Room preview must retain its SVG fallback when Three.js or WebGL is unavailable');
 assert(appSource.includes('controls.enablePan=true') && appSource.includes('THREE.TOUCH.DOLLY_PAN'), 'Room two-finger pan/zoom controls are missing');
@@ -101,169 +95,14 @@ assert(!appSource.includes('اتجاه عروق القطعة') && !appSource.inc
 assert(appSource.includes("if(!S.cutStrategyUserSet)S.cutStrategy='grain'") && appSource.includes('if(!S.cutStrategyUserSet)S.cutStrategy=\'grain\';') && appSource.includes('S.cutStrategyUserSet=true') && appSource.includes("(S.cutStrategy||'grain')==='waste'") && appSource.includes("const allowRotate=(S.cutStrategy||'grain')==='waste'") && appSource.includes("base.cutStrategy='grain'"), 'Lengthwise wood-grain preservation must be the default immediately after restoring legacy state and in every designed/manual cutting workflow unless the user explicitly selects rotation');
 assert(appSource.includes("k=='n'||k=='rule'||k=='spec'") && appSource.includes("placeholder=\"مثال: طول 20 سم\"") && appSource.includes("x.a.spec||'—'"), 'Accessory dimensions/specifications must be editable and printed beside handle and hardware quantities');
 
-// Exercise the exact production fallback parser, not a copied test implementation.
-const workerSource = fs.readFileSync(path.join(__dirname, '../shahin-worker/worker.js'), 'utf8');
-assert(workerSource.includes('أنت شاهين، المساعد الداخلي لبرنامج Hammidi Studio فقط.') && workerSource.includes('لا تجب عن الأسئلة العامة أو الموضوعات خارج Hammidi Studio'), 'Shahin must be explicitly scoped to Hammidi Studio assistance only');
-assert(!workerSource.includes('وتستطيع أيضًا مناقشة الأسئلة العامة بوضوح'), 'Shahin must not retain the previous instruction to answer general questions');
-const normalizeStart = workerSource.indexOf('function normalizeArabicDigits(');
-const fallbackStart = workerSource.indexOf('function deterministicFreeDesignFallback(', normalizeStart);
-const fallbackEnd = workerSource.indexOf('function deterministicCreateFallback(', fallbackStart);
-if (normalizeStart < 0 || fallbackStart < 0 || fallbackEnd < 0) {
-  throw new Error('Could not locate Shahin free-design parser functions');
-}
-const parserSandbox = {};
-vm.runInNewContext(
-  workerSource.slice(normalizeStart, fallbackEnd) +
-  '\nglobalThis.__testFallback = deterministicFreeDesignFallback;',
-  parserSandbox
-);
-const freeDesignFallback = parserSandbox.__testFallback;
-const quotaStart = workerSource.indexOf('function isWorkersAIQuotaError(');
-const quotaEnd = workerSource.indexOf('\nasync function runWithTimeout(', quotaStart);
-if (quotaStart < 0 || quotaEnd < 0) throw new Error('Could not locate Workers AI quota classifier');
-const quotaSandbox = {};
-vm.runInNewContext(
-  workerSource.slice(quotaStart, quotaEnd) +
-  '\nglobalThis.__testIsQuotaError = isWorkersAIQuotaError;',
-  quotaSandbox
-);
-assert.equal(quotaSandbox.__testIsQuotaError(new Error('4006: you have used up your daily free allocation of 10,000 neurons')), true);
-assert.equal(quotaSandbox.__testIsQuotaError(new Error('temporary network timeout')), false);
-const timeoutStart = workerSource.indexOf('async function runWithTimeout(');
-const timeoutEnd = workerSource.indexOf('\nfunction extractModelText(', timeoutStart);
-if (timeoutStart < 0 || timeoutEnd < 0) throw new Error('Could not locate bounded AI timeout helper');
-const timeoutSandbox = { setTimeout, clearTimeout };
-vm.runInNewContext(
-  workerSource.slice(timeoutStart, timeoutEnd) +
-  '\nglobalThis.__testRunWithTimeout = runWithTimeout;',
-  timeoutSandbox
-);
-const kinds = node => !node || typeof node !== 'object'
-  ? []
-  : [node.kind, ...Object.keys(node).filter(k => ['top','bottom','left','right','middle','center'].includes(k)).flatMap(k => kinds(node[k]))].filter(Boolean);
-const findNodes = node => !node || typeof node !== 'object'
-  ? []
-  : [node, ...Object.keys(node).filter(k => ['top','bottom','left','right','middle','center'].includes(k)).flatMap(k => findNodes(node[k]))];
-
-const labelledDimensions = freeDesignFallback(
-  'صمم مكتبة حائط عائمة غير متماثلة، عرض 180 سم وارتفاع 210 سم وعمق 30 سم، فيها رفوف مفتوحة وخزانة سفلية بأبواب.'
-);
-assert.ok(labelledDimensions, 'Labelled Arabic dimensions must activate the free-design fallback');
-assert.deepEqual(
-  [labelledDimensions.action.width, labelledDimensions.action.height, labelledDimensions.action.depth],
-  [180, 210, 30],
-  'Arabic labelled dimensions must be parsed correctly'
-);
-assert.ok(kinds(labelledDimensions.action.layout).includes('open_shelves'));
-assert.ok(kinds(labelledDimensions.action.layout).includes('double_doors'));
-assert.ok(!kinds(labelledDimensions.action.layout).includes('drawers'));
-
-const countedShelves = freeDesignFallback(
-  'اعمل مكتبة عرض 180 سم ارتفاع 210 سم عمق 30 سم فيها 6 رفوف وخزانة بأبواب'
-);
-assert.ok(countedShelves);
-assert.equal(findNodes(countedShelves.action.layout).filter(n => n.kind === 'open_shelves').reduce((sum, n) => sum + Number(n.count || 0), 0), 6,
-  'Explicit shelf count must be preserved');
-
-const doorsAndDrawers = freeDesignFallback(
-  'صمم وحدة تخزين عرض 120 سم ارتفاع 200 سم عمق 45 سم فيها رفوف مفتوحة وبابين ودرجين'
-);
-assert.ok(doorsAndDrawers);
-assert.ok(kinds(doorsAndDrawers.action.layout).includes('double_doors'),
-  'A requested door section must not be replaced by drawers');
-assert.ok(kinds(doorsAndDrawers.action.layout).includes('drawers'),
-  'A requested drawer section must remain present');
-
-const explicitConsole = freeDesignFallback(
-  'ابتكر وحدة كونسول مدخل منزل بعرض 140 سم وارتفاع 95 سم وعمق 35 سم، بتقسيم غير متماثل: جزء مفتوح للمفاتيح والديكور وجزء مغلق للتخزين. التصميم جديد وليس من المكتبة.'
-);
-assert.ok(explicitConsole);
-assert.equal(explicitConsole.action.name, 'كونسول مدخل',
-  'An explicit console request must not be renamed as a library because the prompt says not from the library');
-
-assert.equal(
-  freeDesignFallback('صمم مكتبة حائط فيها رفوف وأبواب'),
-  null,
-  'The fallback must not invent missing dimensions'
-);
-assert.equal(
-  freeDesignFallback('ما أفضل نوع خشب للمكتبات؟'),
-  null,
-  'A general question must not create a furniture action'
-);
-console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shelf count, doors/drawers semantics, missing dimensions, question-only intent');
 (async () => {
-  await assert.rejects(timeoutSandbox.__testRunWithTimeout(new Promise(() => {}), 5), /AI inference timed out after 5ms/);
-  console.log('SHAHIN_AI_QUOTA_CLASSIFIER_TESTS passed: exhausted quota is distinct from transient failures');
-  console.log('SHAHIN_AI_TIMEOUT_TEST passed: stalled inference rejects on schedule');
   const browser = await chromium.launch({headless:true});
   const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
   const errors=[];
-  let expectedShahin503=false;
-  page.on('dialog',dialog=>dialog.accept());
+page.on('dialog',dialog=>dialog.accept());
   page.on('pageerror',e=>errors.push('PAGE '+e.message+' '+e.stack));
-  // The 503 below is an intentional mock of an unavailable AI binding; it must
-  // not be reported as an unexpected browser error after its fallback is verified.
-  page.on('console',m=>{if(m.type()==='error'&&!(expectedShahin503&&/503 \(Service Unavailable\)/.test(m.text())))errors.push('CONSOLE '+m.text()+' '+JSON.stringify(m.location()))});
-  try {
-    await page.addInitScript(()=>{window.SHAHIN_API_URL='https://mock-shahin.test/chat';window.addEventListener('error',e=>console.error('WINDOW_SCRIPT_ERROR '+JSON.stringify({message:e.message,filename:e.filename,line:e.lineno,column:e.colno}))) });
-    const kitchenLUnits=[
-      {wall:'A',level:'lower',template:'وحدة ركنية أرضية',name:'ركنية A سفلية',width:60,height:72,depth:58,doors:2,shelves:1,drawers:0},
-      {wall:'A',level:'lower',template:'وحدة حوض',name:'حوض A',width:80,height:72,depth:58,doors:2,shelves:1,drawers:0},
-      {wall:'A',level:'lower',template:'وحدة أرضية ضلفتين',name:'سفلية A',width:100,height:72,depth:58,doors:2,shelves:1,drawers:0},
-      {wall:'A',level:'upper',template:'وحدة ركنية علوية',name:'ركنية A علوية',width:60,height:70,depth:32,doors:2,shelves:1,drawers:0},
-      {wall:'A',level:'upper',template:'وحدة علوية ضلفتين',name:'علوية A1',width:90,height:70,depth:32,doors:2,shelves:1,drawers:0},
-      {wall:'A',level:'upper',template:'وحدة علوية ضلفتين',name:'علوية A2',width:90,height:70,depth:32,doors:2,shelves:1,drawers:0},
-      {wall:'B',level:'lower',template:'وحدة بوتاجاز',name:'بوتاجاز B',width:60,height:72,depth:58,doors:2,shelves:1,drawers:0},
-      {wall:'B',level:'lower',template:'وحدة أرضية ضلفتين',name:'سفلية B',width:120,height:72,depth:58,doors:2,shelves:1,drawers:0},
-      {wall:'B',level:'upper',template:'وحدة علوية ضلفتين',name:'علوية B1',width:60,height:70,depth:32,doors:2,shelves:1,drawers:0},
-      {wall:'B',level:'upper',template:'وحدة علوية 3 ضلف',name:'علوية B2',width:120,height:70,depth:32,doors:3,shelves:1,drawers:0}
-    ];
-    const kitchenUUnits=[
-      ...kitchenLUnits.slice(0,6),
-      {wall:'B',level:'lower',template:'وحدة بوتاجاز',name:'بوتاجاز B',width:60,height:72,depth:58,doors:2,shelves:1,drawers:0},
-      {wall:'B',level:'lower',template:'وحدة أرضية ضلفتين',name:'سفلية B1',width:60,height:72,depth:58,doors:2,shelves:1,drawers:0},
-      {wall:'B',level:'lower',template:'وحدة أرضية ضلفتين',name:'سفلية B2',width:60,height:72,depth:58,doors:2,shelves:1,drawers:0},
-      {wall:'B',level:'upper',template:'وحدة علوية ضلفتين',name:'علوية B1',width:60,height:70,depth:32,doors:2,shelves:1,drawers:0},
-      {wall:'B',level:'upper',template:'وحدة علوية 3 ضلف',name:'علوية B2',width:120,height:70,depth:32,doors:3,shelves:1,drawers:0},
-      {wall:'C',level:'lower',template:'وحدة ركنية أرضية',name:'ركنية C سفلية',width:60,height:72,depth:58,doors:2,shelves:1,drawers:0},
-      {wall:'C',level:'lower',template:'وحدة أرضية ضلفتين',name:'سفلية C1',width:100,height:72,depth:58,doors:2,shelves:1,drawers:0},
-      {wall:'C',level:'lower',template:'وحدة أرضية ضلفتين',name:'سفلية C2',width:80,height:72,depth:58,doors:2,shelves:1,drawers:0},
-      {wall:'C',level:'upper',template:'وحدة ركنية علوية',name:'ركنية C علوية',width:60,height:70,depth:32,doors:2,shelves:1,drawers:0},
-      {wall:'C',level:'upper',template:'وحدة علوية 3 ضلف',name:'علوية C1',width:100,height:70,depth:32,doors:3,shelves:1,drawers:0},
-      {wall:'C',level:'upper',template:'وحدة علوية ضلفتين',name:'علوية C2',width:80,height:70,depth:32,doors:2,shelves:1,drawers:0}
-    ];
-    await page.route('https://mock-shahin.test/chat',route=>{
-      const message=route.request().postDataJSON()?.message||'';
-      const payload=message==='اختبار تنفيذ إنشاء وحدة'
-        ?{reply:'مقترح إنشاء وحدة اختبار.',action:{type:'create_unit',template:'وحدة أرضية ضلفتين',name:'وحدة اختبار شاهين',width:91,height:72,depth:58,doors:2.5,shelves:2.5,drawers:1.7}}
-        :message==='اختبار قالب بحروف فارسية'
-          ?{reply:'معاينة سرير اختبار.',action:{type:'create_unit',template:'سرير 140 (راسیة عالية)',name:'سرير اختبار اختلاف الحروف',width:140,height:120,depth:200,doors:0,shelves:0,drawers:0}}
-        :message==='اختبار تنفيذ تعديل وحدة'
-          ?{reply:'مقترح تعديل الوحدة الحالية.',action:{type:'update_unit',changes:{width:105,drawers:2.7,depth:0}}}
-        :message==='اختبار إضافة رف'
-          ?{reply:'مقترح إضافة رف.',action:{type:'add_part',part_type:'shelf',zone_id:'zone-0-0'}}
-        :message==='اختبار تعديل جزء'
-          ?{reply:'مقترح تعديل الجزء العلوي.',action:{type:'update_part',part_id:'top',width:100}}
-        :message==='اختبار حذف جزء'
-          ?{reply:'مقترح حذف الرف المضاف.',action:{type:'remove_part',part_id:'hwadd-1'}}
-        :message==='اختبار أمر غير صالح'
-          ?{reply:'تم تنفيذ التعديل بنجاح.',action:{type:'remove_part',part_id:'part-does-not-exist'}}
-        :message==='اختبار تصميم أثناء النوم'
-          ?{reply:'اقتراح احتياطي جاهز حتى مع توقف الذكاء الاصطناعي.',ai_available:false,fallback:true}
-        :message==='اكتب كلمة حاضر فقط.'
-          ?{reply:'حاضر',ai_available:true}
-        :message==='اختبار محرك غير متاح'
-          ?{error:'محرك الذكاء الاصطناعي غير مفعّل على الخادم.',code:'ai_unavailable',ai_available:false}
-        :message==='اختبار إنشاء مطبخ كامل'
-          ?{reply:'دي معاينة المطبخ كاملة.',action:{type:'create_batch',project_name:'مطبخ تجريبي',wall_limits:{'A|lower':100,'A|upper':100},units:[{level:'lower',wall:'A',template:'وحدة أرضية ضلفتين',name:'سفلية 1',width:100,height:72,depth:58,doors:2,shelves:1,drawers:0},{level:'upper',wall:'A',template:'وحدة علوية ضلفتين',name:'علوية 1',width:100,height:70,depth:32,doors:2,shelves:1,drawers:0}]}}
-        :message==='اختبار اعتماد مطبخ L'
-          ?{reply:'معاينة مطبخ L.',action:{type:'create_batch',project_name:'مطبخ L',wall_limits:{'A|lower':240,'A|upper':240,'B|lower':180,'B|upper':180},units:kitchenLUnits}}
-        :message==='اختبار اعتماد مطبخ U'
-          ?{reply:'معاينة مطبخ U.',action:{type:'create_batch',project_name:'مطبخ U',wall_limits:{'A|lower':240,'A|upper':240,'B|lower':180,'B|upper':180,'C|lower':240,'C|upper':240},units:kitchenUUnits}}
-          :{reply:'رد تجريبي من شاهين — الاتصال يعمل.'};
-      return route.fulfill({status:message==='اختبار محرك غير متاح'?503:200,contentType:'application/json',body:JSON.stringify(payload)});
-    });
+   page.on('console',m=>{if(m.type()==='error')errors.push('CONSOLE '+m.text()+' '+JSON.stringify(m.location()))});
+try {
     await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&document.querySelector('#hw-startup-splash')?.style.display==='none',null,{timeout:7000});
     const startupBrandAudit=await page.evaluate(()=>{const splash=document.querySelector('#hw-startup-splash'),splashLogo=splash?.querySelector('img'),headerLogo=document.querySelector('#hl'),style=splash?getComputedStyle(splash):null;return {splashExists:!!splash,splashIconCurrent:!!splashLogo&&splashLogo.getAttribute('src')==='./pwa-icon.svg?v=23',logoLoaded:!!splashLogo&&splashLogo.complete&&splashLogo.naturalWidth>0,oldIconRemoved:!splashLogo?.getAttribute('src')?.endsWith('/icon.svg')&&splashLogo?.getAttribute('src')!=='./icon.svg',background:style?.backgroundImage||'',title:splash?.querySelector('strong')?.textContent||'',tagline:splash?.querySelector('span')?.textContent||'',appReady:document.body.classList.contains('hw-app-ready'),splashHidden:splash?.classList.contains('hw-startup-hidden')||false,documentTitle:document.title}});
@@ -507,31 +346,17 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!(await page.locator('link[rel="manifest"]').count()))throw new Error('PWA manifest link is missing');
     await page.waitForFunction(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(Boolean),null,{timeout:15000});
     if(await page.locator('#hw-update-announcement').count())throw new Error('Blocking startup announcement must not cover the app');
-    if(!(await page.locator('#shahin-preview-fab').isVisible()))throw new Error('Shahin floating assistant is not visible');
-    await page.locator('#shahin-preview-fab').evaluate(el=>el.click());
-    await page.waitForFunction(()=>document.querySelector('#shahin-preview-panel')?.classList.contains('open'));
-    if(!(await page.locator('#shahin-preview-panel').isVisible()))throw new Error('Shahin chat panel did not open from floating button');
-    await page.locator('#shahin-preview-input').fill('اختبار اتصال شاهين');
-    await page.locator('#shahin-preview-form button').click();
-    await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('رد تجريبي من شاهين'),null,{timeout:10000});
-    await page.evaluate(()=>localStorage.setItem('hammidi_shahin_sleeping_v1','1'));
-    await page.reload({waitUntil:'networkidle',timeout:60000});
-    await page.locator('#shahin-preview-fab').evaluate(el=>el.click());
-    await page.locator('#shahin-preview-input').fill('اختبار تصميم أثناء النوم');
-    await page.locator('#shahin-preview-form button').click();
-    await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('اقتراح احتياطي جاهز'),null,{timeout:10000});
-    if(!(await page.locator('#shahin-preview-fab').evaluate(el=>el.classList.contains('sh-sleeping'))))throw new Error('A deterministic fallback response must not wake Shahin while AI quota is exhausted');
-    await page.evaluate(()=>window.dispatchEvent(new Event('online')));
-    await page.waitForFunction(()=>!document.querySelector('#shahin-preview-fab')?.classList.contains('sh-sleeping'),null,{timeout:10000});
-    await page.locator('#shahin-preview-input').fill('اختبار محرك غير متاح');
-    expectedShahin503=true;
-    await page.locator('#shahin-preview-form button').click();
-    await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('محرك الذكاء الاصطناعي غير متاح حاليًا'),null,{timeout:10000});
-    expectedShahin503=false;
-    if(!(await page.locator('#shahin-preview-fab').evaluate(el=>el.classList.contains('sh-sleeping'))))throw new Error('Shahin must sleep when the AI binding is unavailable');
-    await page.evaluate(()=>window.dispatchEvent(new Event('online')));
-    await page.waitForFunction(()=>!document.querySelector('#shahin-preview-fab')?.classList.contains('sh-sleeping'),null,{timeout:10000});
-    await page.locator('#shahin-preview-panel .sh-close').evaluate(el=>el.click());
+    // Verify the compact WhatsApp shortcut across the Design/non-Design page boundary.
+    const whatsappDesignAudit=await page.evaluate(()=>{const el=document.querySelector('a.wa.np');return {exists:!!el,hiddenOnDesign:!!el&&getComputedStyle(el).display==='none',designClass:document.body.classList.contains('hw-design-page')}});
+    if(!whatsappDesignAudit.exists||!whatsappDesignAudit.hiddenOnDesign||!whatsappDesignAudit.designClass)throw new Error('WhatsApp floating icon must be hidden on the Design page: '+JSON.stringify(whatsappDesignAudit));
+    for(const tab of ['c','t','o','p','s']){
+      await page.evaluate(tab=>window.hwNavigateTab(tab),tab);
+      await page.waitForFunction(()=>!document.body.classList.contains('hw-design-page')&&getComputedStyle(document.querySelector('a.wa.np')).display!=='none');
+      const whatsappMetrics=await page.evaluate(()=>{const el=document.querySelector('a.wa.np'),r=el?.getBoundingClientRect(),svg=el?.querySelector('svg')?.getBoundingClientRect();return {visible:!!el&&getComputedStyle(el).display!=='none',buttonWidth:r?.width,buttonHeight:r?.height,iconWidth:svg?.width,iconHeight:svg?.height}});
+      if(!whatsappMetrics.visible||whatsappMetrics.buttonWidth!==46||whatsappMetrics.buttonHeight!==46||whatsappMetrics.iconWidth!==24||whatsappMetrics.iconHeight!==24)throw new Error('Compact WhatsApp icon must remain visible at 46×46 on tab '+tab+': '+JSON.stringify(whatsappMetrics));
+    }
+    await page.evaluate(()=>window.hwNavigateTab('u'));
+    await page.waitForFunction(()=>document.body.classList.contains('hw-design-page')&&getComputedStyle(document.querySelector('a.wa.np')).display==='none');
     await page.waitForSelector('#m', {timeout:15000});
     const catalogParityAudit=await page.evaluate(()=>{const names=CAT.flatMap(group=>group[1]),all=Object.keys(TPL),missing=all.filter(name=>!names.includes(name)),duplicates=names.filter((name,i)=>names.indexOf(name)!==i);return {categories:CAT.length,templateCount:all.length,visibleCount:names.length,missing,duplicates,categoryNames:CAT.map(group=>group[0])}});
     if(catalogParityAudit.categories!==11||catalogParityAudit.templateCount<180||catalogParityAudit.visibleCount!==catalogParityAudit.templateCount||catalogParityAudit.missing.length||catalogParityAudit.duplicates.length)
@@ -671,8 +496,6 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await roomScene.locator('[data-room-control="toggle-doors"]').click();
     const doorsHidden=await doorCount();
     await page.evaluate(()=>rmOpenLibrary());await page.waitForTimeout(80);
-    /* Close the still-open Shahin helper before interacting with the wizard; its panel legitimately overlays the page. */
-    await page.locator('#shahin-preview-panel .sh-close').evaluate(el=>el.click());
     await page.locator('.hw-wizard-category').first().click();
     await page.waitForTimeout(120);
     if(await doorCount()!==0) throw new Error('Doors reappeared in the 3D preview after rerender while hidden');
@@ -2079,123 +1902,6 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(!(await page.locator('.hw3d-real-stage svg text').filter({hasText:'لا توجد أجزاء'}).count())) throw new Error('Empty-unit 3D fallback did not render after deleting all parts');
     await page.locator('[data-hw-restore]').evaluate(el=>el.click());
     if(!(await page.locator('#pv .hw3d-real-stage [data-hw-part]').count())) throw new Error('Restore parts did not recover the 3D model');
-    // Shahin actions must mutate the actual app model only after explicit approval,
-    // then refresh the 3D preview, cut list, and calculation data.
-    await page.evaluate(()=>{
-      S.u=[nu('وحدة أرضية ضلفتين',{...TPL['وحدة أرضية ضلفتين']})];
-      S.sel=0;S.tab='u';S.cat=0;sv();r();
-    });
-    await page.locator('#shahin-preview-fab').evaluate(el=>el.click());
-    await page.locator('#shahin-preview-input').fill('اختبار تنفيذ إنشاء وحدة');
-    await page.locator('#shahin-preview-form button').click();
-    await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000});
-    const sketch=await page.locator('.sh-action-card .sh-action-preview svg[data-hw-thumbnail="true"]').count();
-    const sketchMeta=await page.locator('.sh-action-card .sh-action-preview-meta span').count();
-    if(sketch!==1||sketchMeta!==6)throw new Error('Shahin did not show a real 3D unit sketch with all six dimensions/count labels in chat: '+JSON.stringify({sketch,sketchMeta}));
-    const beforeCreate=await page.evaluate(()=>S.u.length);
-    await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
-    await page.waitForFunction(()=>S.u.length===2&&S.u[S.sel]?.n==='وحدة اختبار شاهين');
-    const created=await page.evaluate(()=>{
-      const u=U(),model=window.hwGetDesignModel(u),cut=gen(u,S.sel),cost=calc();
-      return {count:S.u.length,name:u.n,width:u.w,height:u.h,depth:u.d,doors:u.doors,shelves:u.shelves,drawers:u.drawers,
-        has3D:!!model.parts.length,hasCut:!!cut.length,hasCost:Number.isFinite(cost.cost)&&cost.cost>0,
-        selectedIndex:S.sel,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.length};
-    });
-    if(beforeCreate!==1||created.count!==2||created.name!=='وحدة اختبار شاهين'||created.width!==91||created.height!==72||created.depth!==58||created.doors!==2||created.shelves!==2||created.drawers!==1||!created.has3D||!created.hasCut||!created.hasCost||created.stored!==2)
-      throw new Error('Shahin create-unit approval did not update model, preview, cut list, cost and persistence: '+JSON.stringify(created));
-    await page.locator('#shahin-preview-input').fill('اختبار تنفيذ تعديل وحدة');
-    const shahinLayout=await page.evaluate(()=>{const get=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return {rect:{x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom},display:cs.display,position:cs.position,top:cs.top,bottom:cs.bottom,height:cs.height,zIndex:cs.zIndex,pointerEvents:cs.pointerEvents,gridRow:cs.gridRow,flex:cs.flex}};const b=document.querySelector('#shahin-preview-form button'),r=b.getBoundingClientRect(),vv=window.visualViewport;return {innerHeight:window.innerHeight,visualViewport:vv?{height:vv.height,offsetTop:vv.offsetTop,scale:vv.scale}:null,scrollY:window.scrollY,panel:get('#shahin-preview-panel'),messages:get('#shahin-preview-messages'),quick:get('#shahin-preview-panel .sh-quick'),form:get('#shahin-preview-form'),button:get('#shahin-preview-form button'),hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML?.slice(0,250),grid:getComputedStyle(document.querySelector('#shahin-preview-panel')).gridTemplateRows}});
-    console.log('SHAHIN_LAYOUT_DEBUG '+JSON.stringify(shahinLayout));
-    await page.locator('#shahin-preview-form button').click();
-    await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000});
-    await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
-    await page.waitForFunction(()=>U().w===105&&U().drawers===2);
-    const updated=await page.evaluate(()=>({width:U().w,drawers:U().drawers,depth:U().d,modelDepth:window.hwGetDesignModel(U()).dimensions.depth,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.w,
-      cut:gen(U(),S.sel).length,cost:calc().cost,preview:!!document.querySelector('#pv .hw3d-real-stage svg')}));
-    if(updated.width!==105||updated.drawers!==2||!(updated.depth>=10)||updated.modelDepth!==updated.depth||updated.stored!==105||!updated.cut||!Number.isFinite(updated.cost)||!updated.preview)
-      throw new Error('Shahin update-unit approval did not synchronize model, preview, cut list, cost and persistence: '+JSON.stringify(updated));
-    await page.waitForTimeout(100);
-    // AI-added parts must become real model parts and feed the cutting/cost engine.
-    const sendShahin=async message=>{
-      await page.locator('#shahin-preview-input').fill(message);
-      await page.locator('#shahin-preview-form button').click();
-      try{await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000})}
-      catch(e){const debug=await page.evaluate(()=>({messages:document.querySelector('#shahin-preview-messages')?.innerText,context:window.__shahinGetAppContext?.(),zones:window.hwGetDesignModel?.(U())?.zones}));console.log('SHAHIN_ACTION_DEBUG '+JSON.stringify(debug));throw e}
-      await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
-    };
-    await sendShahin('اختبار إضافة رف');
-    await page.waitForFunction(()=>!!window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1'));
-    const addedPart=await page.evaluate(()=>{
-      const part=window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1');
-      const row=gen(U(),S.sel).find(x=>x.hwPartId==='hwadd-1');
-      const cost=calc().parts.find(x=>x.hwPartId==='hwadd-1');
-      return {part:!!part,row:!!row,cost:!!cost,grainAlongL:row?.grainAlongL,expectedGrainAlongL:part?part.width>=part.depth:null,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.hw3dAdds?.length};
-    });
-    if(!addedPart.part||!addedPart.row||!addedPart.cost||addedPart.stored!==1||addedPart.grainAlongL!==addedPart.expectedGrainAlongL)
-      throw new Error('Shahin add-part action did not reach 3D, cut list, cost and persistence: '+JSON.stringify(addedPart));
-    await sendShahin('اختبار تعديل جزء');
-    await page.waitForFunction(()=>Math.abs(window.hwGetDesignModel(U()).parts.find(p=>p.id==='top')?.width-100)<.01);
-    const editedPart=await page.evaluate(()=>({width:window.hwGetDesignModel(U()).parts.find(p=>p.id==='top')?.width,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.hw3dDims?.top?.width}));
-    if(editedPart.width!==100||editedPart.stored!==100)throw new Error('Shahin update-part action did not change and persist the actual 3D part: '+JSON.stringify(editedPart));
-    await sendShahin('اختبار حذف جزء');
-    await page.waitForFunction(()=>!window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1'));
-    const removedPart=await page.evaluate(()=>({exists:!!window.hwGetDesignModel(U()).parts.find(p=>p.id==='hwadd-1'),row:!!gen(U(),S.sel).find(x=>x.hwPartId==='hwadd-1'),stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.[S.sel]?.hwRemoved?.['hwadd-1']}));
-    if(removedPart.exists||removedPart.row||removedPart.stored!==1)throw new Error('Shahin remove-part action did not remove the part from model, cut list and persistence: '+JSON.stringify(removedPart));
-    const beforeInvalid=await page.evaluate(()=>({count:S.u.length,units:S.u.map(u=>u.n)}));
-    await page.locator('#shahin-preview-input').fill('اختبار أمر غير صالح');
-    await page.locator('#shahin-preview-form button').click();
-    await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('اقتراح شاهين غير قابل للتنفيذ'));
-    const afterInvalid=await page.evaluate(()=>({count:S.u.length,units:S.u.map(u=>u.n)}));
-    if(JSON.stringify(beforeInvalid)!==JSON.stringify(afterInvalid))throw new Error('Invalid Shahin action changed the app despite failing validation');
-    await page.locator('#shahin-preview-input').fill('اختبار إنشاء مطبخ كامل');
-    await page.locator('#shahin-preview-form button').evaluate(el=>el.click());
-    await page.waitForSelector('.sh-action-card .sh-approve',{timeout:10000});
-    const batchPreview=await page.evaluate(()=>({cards:document.querySelectorAll('.sh-batch-unit').length,svg:document.querySelectorAll('.sh-batch-unit svg[data-hw-thumbnail="true"]').length,button:document.querySelector('.sh-action-card .sh-approve')?.innerText}));
-    if(batchPreview.cards!==2||batchPreview.svg!==2||!batchPreview.button.includes('اعتماد وإضافة كل الوحدات'))throw new Error('Shahin kitchen batch did not show all unit sketches and one approval action: '+JSON.stringify(batchPreview));
-    const beforeBatch=await page.evaluate(()=>S.u.length);
-    await page.locator('.sh-action-card .sh-approve').evaluate(el=>el.click());
-    await page.waitForFunction(expected=>S.u.length===expected&&S.u.some(u=>u.n==='سفلية 1')&&S.u.some(u=>u.n==='علوية 1'),beforeBatch+2);
-    const batchApplied=await page.evaluate(()=>({count:S.u.length,lower:S.u.find(u=>u.n==='سفلية 1')?.w,upper:S.u.find(u=>u.n==='علوية 1')?.w,stored:JSON.parse(localStorage.getItem('hw5_preview')||'{}').u?.length,history:JSON.parse(localStorage.getItem('hammidi_shahin_conversation_v2')||'[]').length}));
-    if(batchApplied.count!==beforeBatch+2||batchApplied.lower!==100||batchApplied.upper!==100||batchApplied.stored!==batchApplied.count||batchApplied.history<2)throw new Error('Kitchen batch approval or Shahin memory did not persist: '+JSON.stringify(batchApplied));
-    const auditKitchenLayout=async(message,units,expectedWalls)=>{
-      const baseState=await page.evaluate(()=>({units:JSON.parse(JSON.stringify(S.u)),sel:S.sel,room:JSON.parse(JSON.stringify(S.room||{W:400,L:300,H:270,p:{}}))}));
-      await page.evaluate(()=>{S.u=[];S.sel=0;S.room={W:400,L:300,H:270,p:{},openings:[],hwOpeningsInitialized:true};sv()});
-      const start=0;
-      await page.locator('#shahin-preview-input').fill(message);
-      await page.locator('#shahin-preview-form button').click();
-      await page.waitForFunction(expected=>document.querySelectorAll('.sh-batch-unit').length===expected,units.length,{timeout:10000});
-      const preview=await page.evaluate(()=>({cards:document.querySelectorAll('.sh-batch-unit').length,sketches:document.querySelectorAll('.sh-batch-unit svg[data-hw-thumbnail="true"]').length}));
-      if(preview.cards!==units.length||preview.sketches!==units.length)throw new Error('Kitchen wall batch preview lost unit sketches: '+JSON.stringify(preview));
-      await page.locator('.sh-action-card .sh-approve').last().evaluate(el=>el.click());
-      await page.waitForFunction(expected=>S.u.length===expected,start+units.length);
-      const audit=await page.evaluate(({start,count,expectedWalls})=>{
-        const added=S.u.slice(start,start+count),state=window.hwRoom3dState(),map={A:'back',B:'right',C:'front',D:'left'},placements=added.map((u,i)=>{
-          const key=(start+i)+':0',p=S.room?.p?.[key],roomItem=state.items.find(x=>x.key===key);
-          return {name:u.n,wall:u.hwKitchenLayout?.wall,level:u.hwKitchenLayout?.level,physicalWall:u.hwKitchenLayout?.physicalWall,storedWall:p?.wall,renderedWall:roomItem?.wall,x:p?.x,y:p?.z,width:u.w,height:u.h};
-        });
-        const collisions=[];
-        for(let i=0;i<placements.length;i++)for(let j=i+1;j<placements.length;j++){
-          const a=placements[i],b=placements[j];if(a.storedWall!==b.storedWall)continue;
-          const overlapX=Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x),overlapY=Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y);
-          if(overlapX>.01&&overlapY>.01)collisions.push([a.name,b.name,overlapX,overlapY]);
-        }
-        const totals={};added.forEach(u=>{const key=u.hwKitchenLayout?.wall+'|'+u.hwKitchenLayout?.level;totals[key]=(totals[key]||0)+u.w});
-        const calcResult=calc();
-        return {count:added.length,placements,totals,collisions,cost:calcResult.cost,sell:calcResult.sell,unfit:calcResult.unfitCount,rows:calcResult.rows.length,expectedWalls};
-      },{start,count:units.length,expectedWalls});
-      if(audit.count!==units.length||audit.placements.some(x=>!x.wall||!x.level||x.storedWall!==mapWall(x.wall)||x.renderedWall!==mapWall(x.wall)||!Number.isFinite(x.x)||!Number.isFinite(x.y))||audit.collisions.length||!Number.isFinite(audit.cost)||audit.cost<=0||!Number.isFinite(audit.sell)||audit.unfit>0||audit.rows!==start+units.length)
-        throw new Error('Kitchen '+message+' lost wall/level placement or broke project calculations: '+JSON.stringify(audit));
-      await page.evaluate(base=>{S.u=base.units;S.sel=Math.min(base.sel,Math.max(0,S.u.length-1));S.room=base.room;sv();r()},baseState);
-      return audit;
-    };
-    const mapWall=wall=>({A:'back',B:'right',C:'front',D:'left'})[wall]||'back';
-    const kitchenLAudit=await auditKitchenLayout('اختبار اعتماد مطبخ L',kitchenLUnits,['A','B']);
-    if(kitchenLAudit.totals['A|lower']!==240||kitchenLAudit.totals['A|upper']!==240||kitchenLAudit.totals['B|lower']!==180||kitchenLAudit.totals['B|upper']!==180)throw new Error('L kitchen wall totals changed: '+JSON.stringify(kitchenLAudit.totals));    const kitchenUAudit=await auditKitchenLayout('اختبار اعتماد مطبخ U',kitchenUUnits,['A','B','C']);
-    if(kitchenUAudit.totals['A|lower']!==240||kitchenUAudit.totals['A|upper']!==240||kitchenUAudit.totals['B|lower']!==180||kitchenUAudit.totals['B|upper']!==180||kitchenUAudit.totals['C|lower']!==240||kitchenUAudit.totals['C|upper']!==240)throw new Error('U kitchen wall totals changed: '+JSON.stringify(kitchenUAudit.totals));
-    await page.reload({waitUntil:'networkidle'});
-    await page.waitForFunction(()=>document.querySelector('#shahin-preview-messages')?.innerText.includes('اختبار إنشاء مطبخ كامل'));
-    const restored=await page.evaluate(()=>({units:S.u.length,conversation:document.querySelector('#shahin-preview-messages')?.innerText.includes('اختبار إنشاء مطبخ كامل')}));
-    if(restored.units!==batchApplied.count||!restored.conversation)throw new Error('Kitchen design or Shahin conversation did not survive refresh: '+JSON.stringify(restored));
     // Project archive must be reachable, render asynchronously, save, autosave, duplicate and reopen.
     await page.locator('#nv button').filter({hasText:'الأرشيف'}).evaluate(el=>el.click());
     await page.waitForFunction(()=>document.querySelector('#m')?.innerText.includes('الأرشيف'),null,{timeout:10000});
@@ -2569,16 +2275,6 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       throw new Error('Swapping manual width/height must not change the automatic grain orientation: '+JSON.stringify(grainOrientationRegression));
     if(grainOrientationRegression.freeRotation.placed.length!==1||grainOrientationRegression.freeRotation.unfit.length!==0||grainOrientationRegression.freeRotation.locked)
       throw new Error('Waste mode no longer permits rotation: '+JSON.stringify(grainOrientationRegression));
-    await page.locator('#shahin-preview-fab').evaluate(el=>el.click());
-    await page.waitForFunction(()=>document.querySelector('#shahin-preview-panel')?.classList.contains('open'));
-    const beforePersianTemplate=await page.evaluate(()=>S.u.length);
-    await sendShahin('اختبار قالب بحروف فارسية');
-    await page.waitForFunction(expected=>S.u.length===expected+1&&U().w===140&&U().h===120&&U().d===200,beforePersianTemplate);
-    const normalizedTemplate=await page.evaluate(()=>({count:S.u.length,width:U().w,height:U().h,depth:U().d}));
-    if(normalizedTemplate.count!==beforePersianTemplate+1||normalizedTemplate.width!==140||normalizedTemplate.height!==120||normalizedTemplate.depth!==200)
-      throw new Error('Arabic/Persian template spelling normalization did not create the expected bed: '+JSON.stringify(normalizedTemplate));
-    console.log('SHAHIN_TEMPLATE_NORMALIZATION_TEST '+JSON.stringify(normalizedTemplate));
-
     // Regression: each base unit appears once, and the last unit can be deleted.
     await page.evaluate(()=>{
       const name=CAT[0][1][0];S.tab='u';S.u=[nu(name,TPL[name])];S.sel=0;
@@ -2726,12 +2422,6 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
       rmSel='0:0';sv();r();
     });
     await page.waitForSelector('#pv .hw3d-real-stage .hw-room-add-unit-top');
-    // Shahin is intentionally opened by earlier AI regressions; close its overlay
-    // before testing pointer interaction with the room toolbar underneath.
-    if(await page.locator('#shahin-preview-panel').evaluate(el=>el.classList.contains('open'))){
-      await page.locator('#shahin-preview-panel .sh-close').evaluate(el=>el.click());
-      await page.waitForFunction(()=>!document.querySelector('#shahin-preview-panel')?.classList.contains('open'));
-    }
     const visibleAddCount=await page.locator('#pv .hw-room-preview-tools .hw-room-add-unit-top').count();
     if(visibleAddCount!==1)throw new Error('Exactly one Add Unit button must appear above the room: '+visibleAddCount);
     await page.locator('#pv .hw-room-preview-tools .hw-room-add-unit-top').click();
@@ -2813,4 +2503,3 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await browser.close();
   }
 })().catch(e=>{console.error(e);process.exit(1)});
-// Keep this smoke suite as the browser-regression gate for the assistant removal and WhatsApp layout change.
