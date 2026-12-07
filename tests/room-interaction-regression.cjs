@@ -42,7 +42,7 @@ const assert = require('node:assert/strict');
     const wallGridAudit={tested:0,accepted:0,rejected:0,moveMismatches:[],walls:{}};
     for(const wall of ['back','front','left','right']){
       const length=(wall==='back'||wall==='front')?S.room.W:S.room.L;
-      const width=scanItem.layoutW,edge=Math.min(5,Math.max(0,(length-width)/2)),max=length-width-edge;
+      const width=scanItem.layoutW,edge=0,max=length-width-edge;
       let accepted=0,rejected=0;
       for(let cm=0;cm<=length;cm++){
         const expected=cm>=edge-.001&&cm<=max+.001;
@@ -59,7 +59,7 @@ const assert = require('node:assert/strict');
       }
       wallGridAudit.walls[wall]={length,width,edge,max,accepted,rejected};
     }
-    const backLength=S.room.W,rotatedWidth=scanItem.layoutH,rotatedHeight=scanItem.layoutW,rotEdge=Math.min(5,Math.max(0,(backLength-rotatedWidth)/2)),rotMax=backLength-rotatedWidth-rotEdge,rotTop=S.room.H-rotatedHeight;
+    const backLength=S.room.W,rotatedWidth=scanItem.layoutH,rotatedHeight=scanItem.layoutW,rotEdge=0,rotMax=backLength-rotatedWidth-rotEdge,rotTop=S.room.H-rotatedHeight;
     const rotationBoundsAudit={
       quarterTurnFits:window.hwRoom3dCanPlace('0:0','back',rotMax,0,90),
       quarterTurnOverrunRejected:!window.hwRoom3dCanPlace('0:0','back',rotMax+1,0,90),
