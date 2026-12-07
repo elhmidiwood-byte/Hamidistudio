@@ -3179,6 +3179,8 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
  });
  /* Select parts directly from all three orthographic drawings as well as the 3D model. */
  document.addEventListener('click',ev=>{
+  /* Interior compartment taps belong to the nested partition editor, not the outer orthographic part selector. */
+  if(ev.target.closest?.('.hw3d-interior-svg'))return;
   const preview=ev.target.closest?.('.hw3d-canonical-preview');
   if(!preview)return;
   const part=ev.target.closest?.('.hw3d-canonical-preview [data-hw-model-part]');
