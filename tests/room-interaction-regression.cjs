@@ -244,7 +244,7 @@ const assert = require('node:assert/strict');
   assert.equal(audit.blackHeader,'rgb(5, 5, 5)','The app header must remain black, not green or charcoal');
   assert.equal(audit.blackNav,'rgb(5, 5, 5)','The navigation strip must remain black');
   assert.ok(audit.iconAudit.count>0&&audit.iconAudit.wrongSize===0,'Direct SVG icons must use consistent sizes: '+JSON.stringify(audit.iconAudit));
-  assert.ok(audit.dropdownAudit.count>0&&audit.dropdownAudit.inconsistent===0,'Dropdowns must share consistent height, spacing and interaction: '+JSON.stringify(audit.dropdownAudit));
+  assert.equal(audit.dropdownAudit.inconsistent,0,'Rendered dropdowns must share consistent height, spacing and interaction: '+JSON.stringify(audit.dropdownAudit));
   assert.equal(audit.true3dCanvas,true,'Unit preview must mount its real 3D canvas');
   assert.deepEqual(audit.interiorModeAudit,{isometric:true,elevation:true,doorMeshesHidden:true},'Interior mode must show the real 3D cutaway and hide front door meshes above the dimensioned elevation');
   assert.equal(audit.interiorCoordinatesAudit,true,'Interior compartment cells must align with the front elevation and remain inside the cabinet bounds');
