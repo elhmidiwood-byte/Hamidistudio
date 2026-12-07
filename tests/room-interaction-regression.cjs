@@ -64,6 +64,31 @@ const assert = require('node:assert/strict');
       }
       wallGridAudit.walls[wall]={length,width,edge,max,accepted,rejected};
     }
+    // Exhaustively scan vertical anchors from floor contact to the highest
+    // legal wall position at 1 mm increments on every wall.
+    const verticalGridAudit={tested:0,accepted:0,rejected:0,moveMismatches:[],walls:{}};
+    for(const wall of ['back','front','left','right']){
+      const maxZ=S.room.H-scanItem.layoutH;
+      let accepted=0,rejected=0;
+      for(let mm=0;mm<=Math.round(maxZ*10);mm++){
+        const cm=mm/10,expected=cm>=-.001&&cm<=maxZ+.001;
+        const actual=window.hwRoom3dCanPlace('0:0',wall,0,cm,0);
+        verticalGridAudit.tested++;
+        if(actual)verticalGridAudit.accepted++;else verticalGridAudit.rejected++;
+        if(actual!==expected)verticalGridAudit.moveMismatches.push({wall,cm,expected,actual});
+        if(expected){
+          accepted++;
+          if(mm%100===0||Math.abs(cm-maxZ)<.001){
+            window.hwRoom3dMove('0:0',wall,0,cm,0);
+            const p=S.room.p['0:0'];
+            if(p.wall!==wall||Math.abs(p.z-cm)>.0001)verticalGridAudit.moveMismatches.push({wall,cm,committedWall:p.wall,committedZ:p.z});
+          }
+        }else rejected++;
+      }
+      const beyond=window.hwRoom3dCanPlace('0:0',wall,0,maxZ+.1,0);
+      if(beyond)verticalGridAudit.moveMismatches.push({wall,cm:maxZ+.1,expected:false,actual:true});
+      verticalGridAudit.walls[wall]={maxZ,accepted,rejected,aboveTopRejected:!beyond};
+    }
     const backLength=S.room.W,rotatedWidth=scanItem.layoutH,rotatedHeight=scanItem.layoutW,rotEdge=0,rotMax=backLength-rotatedWidth-rotEdge,rotTop=S.room.H-rotatedHeight;
     const rotationBoundsAudit={
       quarterTurnFits:window.hwRoom3dCanPlace('0:0','back',rotMax,0,90),
@@ -83,6 +108,36 @@ const assert = require('node:assert/strict');
     const windowCollisionAudit=window.hwRoom3dCanPlace('0:0','back',110,100,0)===false;
     S.room.openings=[{type:'door',wall:'right',width:90,height:210,along:40,sill:0}];
     const doorCollisionAudit=window.hwRoom3dCanPlace('0:0','right',45,0,0)===false;
+
+    // Verify exact 1 mm clearances around window and door edges. A 0.5 mm
+    // penetration must be rejected, and a real move must preserve decimals.
+    const savedEdgeUnits=S.u,savedEdgeSelection=S.sel,savedEdgeRoom=JSON.parse(JSON.stringify(S.room));
+    const edgeUnit=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);
+    edgeUnit.w=60;edgeUnit.h=80;edgeUnit.d=55;edgeUnit.q=1;
+    const auditOpeningEdges=(opening,wall,clearances,overlaps)=>{
+      S.u=[edgeUnit];S.sel=0;S.room={W:400,L:400,H:400,p:{'0:0':{wall,x:0,z:0}},openings:[opening],hwOpeningsInitialized:true};rmSel='0:0';rmInit();
+      return {clearances:clearances.map(v=>({edge:v.edge,x:v.x,z:v.z,allowed:window.hwRoom3dCanPlace('0:0',wall,v.x,v.z,0)})),
+        overlaps:overlaps.map(v=>({edge:v.edge,x:v.x,z:v.z,rejected:!window.hwRoom3dCanPlace('0:0',wall,v.x,v.z,0)}))};
+    };
+    const windowOpeningEdgePrecisionAudit=auditOpeningEdges(
+      {type:'window',wall:'back',width:120,height:110,along:100,sill:90},'back',
+      [{edge:'left',x:39.9,z:100},{edge:'right',x:220.1,z:100},{edge:'below',x:150,z:9.9},{edge:'above',x:150,z:200.1}],
+      [{edge:'left',x:39.95,z:100},{edge:'right',x:220.05,z:100},{edge:'below',x:150,z:9.95},{edge:'above',x:150,z:200.05}]
+    );
+    S.room={W:400,L:400,H:400,p:{'0:0':{wall:'back',x:0,z:0}},openings:[{type:'window',wall:'back',width:120,height:110,along:100,sill:90}],hwOpeningsInitialized:true};rmInit();
+    // Keep the unit below the sill while testing the 1 mm horizontal clearance.
+    window.hwRoom3dMove('0:0','back',220.1,0,0);
+    windowOpeningEdgePrecisionAudit.committed=!!S.room.p['0:0']&&Math.abs(S.room.p['0:0'].x-220.1)<.0001&&Math.abs(S.room.p['0:0'].z)<.0001;
+    const doorOpeningEdgePrecisionAudit=auditOpeningEdges(
+      {type:'door',wall:'right',width:90,height:210,along:100,sill:0},'right',
+      [{edge:'left',x:39.9,z:0},{edge:'right',x:190.1,z:0},{edge:'top',x:150,z:210.1}],
+      [{edge:'left',x:39.95,z:0},{edge:'right',x:190.05,z:0},{edge:'top',x:150,z:210.05}]
+    );
+    // Exercise an actual move at the door's right edge, not just the predicate.
+    S.room={W:400,L:400,H:400,p:{'0:0':{wall:'right',x:0,z:0}},openings:[{type:'door',wall:'right',width:90,height:210,along:100,sill:0}],hwOpeningsInitialized:true};rmInit();
+    window.hwRoom3dMove('0:0','right',190.1,0,0);
+    doorOpeningEdgePrecisionAudit.committed=!!S.room.p['0:0']&&S.room.p['0:0'].wall==='right'&&Math.abs(S.room.p['0:0'].x-190.1)<.0001&&Math.abs(S.room.p['0:0'].z)<.0001;
+    S.u=savedEdgeUnits;S.sel=savedEdgeSelection;S.room=savedEdgeRoom;rmInit();
     S.room.openings=[];
     S.u.push(nu('دولاب ضلفتين',TPL['دولاب ضلفتين']));
     const gapBase=5+scanItem.layoutW;S.room.p={'0:0':{wall:'back',x:5,z:0},'1:0':{wall:'back',x:gapBase+2,z:0}};
@@ -202,6 +257,12 @@ const assert = require('node:assert/strict');
         wallMounting3dAudit.push({wall,rotation,withinRoom:actual?.withinRoom,wallClearance:actual?.wallClearance,alongOffset:actual?.alongOffset,minY:actual?.minY,requestedY:actual?.requestedY});
       }
     }
+    const wallFloorContactAudit=[];
+    for(const wall of ['back','front','left','right']){
+      window.hwRoom3dMove('0:0',wall,100,0,0);await new Promise(resolve=>setTimeout(resolve,120));
+      const floorContact=window.hwRoom3dAudit?.().find(x=>x.key==='0:0');
+      wallFloorContactAudit.push({wall,withinRoom:floorContact?.withinRoom,minY:floorContact?.minY,requestedY:floorContact?.requestedY,wallClearance:floorContact?.wallClearance});
+    }
     const backStartTab=S.tab;
     window.hwNavigateTab('s');window.hwNavigateTab('c');
     const backFirst=window.__hwHandleBack(),backFirstTab=S.tab;
@@ -236,7 +297,7 @@ const assert = require('node:assert/strict');
     window.rmBackToRoom();const doorListedOutsideRoom=!!document.querySelector('.hw-door-project-list')?.innerText.includes('باب موسكي');
     const handleSpec=S.acc.find(a=>a.rule==='g');if(handleSpec)handleSpec.spec='مقبض 20 سم';window.hwRoomPdfExport();const planStart=pdfHtml.indexOf('<div class="plan">'),planEnd=pdfHtml.indexOf('</div>',planStart),doorPdfPlan=planStart>=0&&planEnd>planStart?pdfHtml.slice(planStart,planEnd):'';const doorPdfIsolation=!doorPdfPlan.includes('باب موسكي')&&pdfHtml.includes('لوحة التصنيع الهندسية — باب موسكي')&&pdfHtml.includes('مقبض 20 سم');
     const doorWorkbenchAudit={doorWorkbenchOpen,doorHasIndependentTimbers,invalidDoorDimensionBlocked,validDoorDimensionAccepted,doorListedOutsideRoom,doorPdfIsolation,roomPlacementCount:rmI().length,};
-    return {doorWorkbenchAudit,true3dCanvas,interiorModeAudit,interiorCoordinatesAudit,compartmentClickAudit,exteriorDoorRestoreAudit,addToolSizingAudit,nestedPartitionAudit,androidBackHistoryAudit,androidBackOverlayAudit,premiumKitchenCatalogAudit,premiumKitchenGeometryAudit,roomWallOpeningAudit,wallMounting3dAudit,wallGridAudit,rotationBoundsAudit,rotationMoveAudit,rotationTopMoveAudit,rotationExpected:{x:rotMax,z:rotTop},windowCollisionAudit,doorCollisionAudit,unitCollisionAudit,missing,allCount:allNames.length,addedShapes:['جزيرة مطبخ','مكتب حرف L','دولاب مرايا 3 ضلف','وحدة تلفزيون معلقة عريضة','كاونتر كاشير بأدراج'].every(n=>!!TPL[n]&&allNames.includes(n)),draftDoorMaterial,bodyMaterial:body.id,doorMaterial:door.id,cutMaterial,placement,editHasDoorMaterial,resetToSameBody,sinkCatalogPreview,sinkDraft,sinkCutLogic,sinkVisual,applianceDraft,oversizedWarnings,oversizedDepthWarnings,invalidApplianceTemplates,duplicateCatalogNames,requiredApplianceTypes,availableApplianceTypes,oversizedAddBlocked,oversizedSinkAddBlocked,applianceMesh,applianceVisual,applianceDoorParts,pdfButtonAvailable,pdfHasRoomPlan,pdfHasUnitViews,pdfExportAvailable,compactPdf,pdfHasEngineeringSheets,grainDirectionAudit,roomToolbar,windowCollisionBlocked,finishHiddenFromDesign,finishInSettings,roomVisualAudit,blackHeader,blackNav,iconAudit,dropdownAudit};
+    return {doorWorkbenchAudit,true3dCanvas,interiorModeAudit,interiorCoordinatesAudit,compartmentClickAudit,exteriorDoorRestoreAudit,addToolSizingAudit,nestedPartitionAudit,androidBackHistoryAudit,androidBackOverlayAudit,premiumKitchenCatalogAudit,premiumKitchenGeometryAudit,roomWallOpeningAudit,wallMounting3dAudit,wallFloorContactAudit,wallGridAudit,verticalGridAudit,rotationBoundsAudit,rotationMoveAudit,rotationTopMoveAudit,rotationExpected:{x:rotMax,z:rotTop},windowCollisionAudit,doorCollisionAudit,windowOpeningEdgePrecisionAudit,doorOpeningEdgePrecisionAudit,unitCollisionAudit,missing,allCount:allNames.length,addedShapes:['جزيرة مطبخ','مكتب حرف L','دولاب مرايا 3 ضلف','وحدة تلفزيون معلقة عريضة','كاونتر كاشير بأدراج'].every(n=>!!TPL[n]&&allNames.includes(n)),draftDoorMaterial,bodyMaterial:body.id,doorMaterial:door.id,cutMaterial,placement,editHasDoorMaterial,resetToSameBody,sinkCatalogPreview,sinkDraft,sinkCutLogic,sinkVisual,applianceDraft,oversizedWarnings,oversizedDepthWarnings,invalidApplianceTemplates,duplicateCatalogNames,requiredApplianceTypes,availableApplianceTypes,oversizedAddBlocked,oversizedSinkAddBlocked,applianceMesh,applianceVisual,applianceDoorParts,pdfButtonAvailable,pdfHasRoomPlan,pdfHasUnitViews,pdfExportAvailable,compactPdf,pdfHasEngineeringSheets,grainDirectionAudit,roomToolbar,windowCollisionBlocked,finishHiddenFromDesign,finishInSettings,roomVisualAudit,blackHeader,blackNav,iconAudit,dropdownAudit};
   });
   assert.deepEqual(audit.androidBackHistoryAudit,{backFirst:'page',backFirstTab:'s',backSecond:'page',backSecondTab:'u'},'Android back must return through the actual previous workspace tabs rather than always jumping to design');
   assert.deepEqual(audit.androidBackOverlayAudit,{wizardOpened:true,overlayBackResult:'overlay',wizardClosedByBack:true,pageBackAfterOverlay:'page',pageAfterOverlayBack:'s'},'Android back must close the real room shape wizard first, then return to the previous page without exiting the app');
@@ -255,13 +316,24 @@ const assert = require('node:assert/strict');
   assert.equal(audit.wallMounting3dAudit.length,16,'Rendered wall mounting must be checked on four walls at four face rotations');
   assert.ok(audit.wallMounting3dAudit.every(x=>x.withinRoom===true&&Math.abs(x.wallClearance-.002)<.0005&&Math.abs(x.alongOffset)<.0005&&Math.abs(x.minY-x.requestedY)<.0005),'Every rotated 3D cabinet must stay inside the room, sit 2 mm from its wall, and retain exact centimetre/height anchors: '+JSON.stringify(audit.wallMounting3dAudit));
   assert.equal(audit.wallGridAudit.tested,18004,'Every 1 mm horizontal anchor across all four room walls must be checked');
-  assert.deepEqual(audit.wallGridAudit.moveMismatches,[],'Every valid 1 mm anchor must be accepted; committed checkpoints must preserve exact coordinates without rounding or snapping');
+  assert.deepEqual(audit.wallGridAudit.moveMismatches,[],'Every valid 1 mm horizontal anchor must be accepted; committed checkpoints must preserve exact coordinates without rounding or snapping');
+  assert.ok(audit.verticalGridAudit.tested>0,'Every 1 mm vertical anchor from floor to ceiling must be checked on all four walls');
+  assert.deepEqual(audit.verticalGridAudit.moveMismatches,[],'Vertical 1 mm anchors must preserve exact heights, and positions above the ceiling must be rejected');
+  assert.ok(Object.values(audit.verticalGridAudit.walls).every(x=>x.aboveTopRejected),'Every wall must reject a position 1 mm above its highest legal anchor');
+  assert.equal(audit.wallFloorContactAudit.length,4,'Floor contact must be checked on all four walls');
+  assert.ok(audit.wallFloorContactAudit.every(x=>x.withinRoom===true&&Math.abs(x.minY)<.0005&&Math.abs(x.requestedY)<.0005),'A wall-mounted cabinet must physically touch the floor at z=0 on every wall without floating: '+JSON.stringify(audit.wallFloorContactAudit));
   assert.ok(audit.wallGridAudit.accepted>0&&audit.wallGridAudit.rejected>0,'Wall scan must cover both legal and illegal boundary positions');
   assert.deepEqual(audit.rotationMoveAudit,{wall:'back',x:audit.rotationExpected.x,z:0,rotation:90},'The move action must commit the 90-degree wall position at the exact maximum legal horizontal centimetre');
   assert.deepEqual(audit.rotationTopMoveAudit,{wall:'back',x:40,z:audit.rotationExpected.z,rotation:90},'The move action must commit the 90-degree wall position at the exact maximum legal vertical centimetre');
   assert.deepEqual(audit.rotationBoundsAudit,{quarterTurnFits:true,quarterTurnOverrunRejected:true,quarterTurnTopFits:true,quarterTurnTopOverrunRejected:true},'A 90-degree wall rotation must swap its real width/height and respect room edges');
   assert.equal(audit.windowCollisionAudit,true,'Wall units must not intersect a window opening');
   assert.equal(audit.doorCollisionAudit,true,'Wall units must not intersect a door opening');
+  for(const [name,edgeAudit] of [['window',audit.windowOpeningEdgePrecisionAudit],['door',audit.doorOpeningEdgePrecisionAudit]]){
+    assert.ok(edgeAudit&&edgeAudit.clearances.length>0&&edgeAudit.clearances.every(x=>x.allowed),name+' edges must allow exact 1 mm clearances');
+    assert.ok(edgeAudit.overlaps.length>0&&edgeAudit.overlaps.every(x=>x.rejected),name+' edges must reject 0.5 mm penetrations');
+  }
+  assert.equal(audit.windowOpeningEdgePrecisionAudit.committed,true,'A real 1 mm window-edge placement below the sill must preserve exact decimal coordinates');
+  assert.equal(audit.doorOpeningEdgePrecisionAudit.committed,true,'A real 1 mm door-edge placement must preserve exact decimal coordinates');
   assert.deepEqual(audit.unitCollisionAudit,{oneCmGapRejected:true,exactTwoCmGapAllowed:true},'Adjacent wall units must preserve the physical 2 cm clearance');
   assert.deepEqual(audit.missing,[],'Every visible library card must resolve to a real unit template');
   assert.deepEqual(audit.duplicateCatalogNames,[],'The visible room catalog must not list the same unit twice');
