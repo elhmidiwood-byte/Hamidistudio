@@ -219,10 +219,11 @@ const assert = require('node:assert/strict');
     const blackHeader=getComputedStyle(document.querySelector('header')).backgroundColor;
     const blackNav=getComputedStyle(document.querySelector('nav')).backgroundColor;
     // A manufactured door must open its own editor and must never enter room placement.
-    S.u=[];S.sel=0;S.room={W:500,L:400,H:300,p:{},openings:[],hwOpeningsInitialized:true,view:true};
+    S.u=[];S.sel=0;S.room={W:500,L:400,H:300,p:{},openings:[],hwOpeningsInitialized:true,designWorkspaceSeen:true,view:true};
     window.rmChooseShape('باب موسكي (هيكل)');
     const doorWorkbenchOpen=!S.room.view&&S.u.length===1&&S.u[0].ty==='door'&&rmI().length===0&&!!document.querySelector('#pv')&&document.querySelector('#pv').innerHTML.includes('الواجهة');
-    const doorHasIndependentTimbers=document.querySelector('#uf')?.innerText.includes('خامة الحلق والبرواز')&&document.querySelector('#uf')?.innerText.includes('خامة الضلفة الداخلية');
+    const doorForm=document.querySelector('#uf');if(doorForm)doorForm.open=true;
+    const doorHasIndependentTimbers=!!doorForm&&doorForm.textContent.includes('خامة الحلق والبرواز')&&doorForm.textContent.includes('خامة الضلفة الداخلية');
     const doorDefaultWidth=S.u[0]?.w;window.upd('w','20');
     const invalidDoorDimensionBlocked=S.u[0]?.w===doorDefaultWidth&&!!document.querySelector('#pv [role="alert"]');
     window.upd('w','95');const validDoorDimensionAccepted=S.u[0]?.w===95&&!document.querySelector('#pv [role="alert"]');
