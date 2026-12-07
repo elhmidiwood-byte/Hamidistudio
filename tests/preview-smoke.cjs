@@ -4,6 +4,9 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+assert(appSource.includes('const dragTenth=value=>Math.round((Number(value)||0)*10)/10;'), 'Pointer dragging must preserve 1 mm placement increments instead of rounding to whole centimeters');
+assert(!appSource.includes('if(cancelled||!d.validMove)setPlacement(d.g,d.original'), 'A browser pointercancel after a valid drag must not roll the unit back to its original location');
+
 assert(appSource.includes('id="HW_NEUTRAL_DESIGN_SYSTEM_V2"'), 'The application must use the restrained beige/black/white design system instead of the green accent treatment');
 assert(appSource.includes('--nv:#292825') && appSource.includes('--gd:#ded6ca') && appSource.includes('nav button.on{background:#ded6ca!important;color:#292825!important}'), 'The app navigation and brand tokens must use black with a beige active state, not green or bright gold');
 assert(appSource.includes('.hw-room-preview-tools .hw-room-add-unit-top,.hw-room-panel .hw-rflow-btn,.hw-room-panel-v3 .hw-rflow-btn.primary'), 'Room primary controls must use the same neutral black styling');
@@ -830,6 +833,9 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(floorPlacement!==0) throw new Error('Default room unit must be placed on the floor: '+floorPlacement);
     const floorMeshAudit=await page.evaluate(()=>typeof window.hwRoom3dAudit==='function'?window.hwRoom3dAudit():null);
     if(!Array.isArray(floorMeshAudit)||!floorMeshAudit.length||floorMeshAudit.some(x=>!Number.isFinite(x.minY)||Math.abs(x.minY-x.requestedY)>.0015))throw new Error('Every rendered unit must physically meet its requested floor/height plane: '+JSON.stringify(floorMeshAudit));
+    const roomWoodMaterialAudit=await page.evaluate(()=>window.hwRoom3dMaterialAudit?.()||null);
+    if(!Array.isArray(roomWoodMaterialAudit)||!roomWoodMaterialAudit.length||roomWoodMaterialAudit.some(x=>!x.woodGrainVisible||x.mappedMaterialCount<1))
+      throw new Error('Room 3D units must use a visible wood-grain material by default, matching the detailed unit preview: '+JSON.stringify(roomWoodMaterialAudit));
     const originalViewport=page.viewportSize()||{width:1280,height:900};
     await page.setViewportSize({width:1280,height:900});
     await page.waitForTimeout(180);
@@ -1279,11 +1285,15 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     if(addToggleStyle.height>36||parseFloat(addToggleStyle.fontSize)>12)throw new Error('Additions toggle should be compact: '+JSON.stringify(addToggleStyle));
     const additionsPlacement=await page.evaluate(()=>{
       const stage=document.querySelector('#pv .hw3d-real-stage'),menu=document.querySelector('#pv .hw3d-real>.hw3d-additions');
+      const rect=menu?menu.getBoundingClientRect():null,toggle=menu?.querySelector('[data-hw-add-toggle]'),toggleRect=toggle?toggle.getBoundingClientRect():null;
       return {stageFound:!!stage,menuFound:!!menu,stageBeforeMenu:!!stage&&!!menu&&!!(stage.compareDocumentPosition(menu)&Node.DOCUMENT_POSITION_FOLLOWING),
-        samePreview:!!stage&&!!menu&&stage.parentElement===menu.parentElement,menuOutsideStage:!!stage&&!!menu&&!stage.contains(menu)};
+        samePreview:!!stage&&!!menu&&stage.parentElement===menu.parentElement,menuOutsideStage:!!stage&&!!menu&&!stage.contains(menu),
+        menuVisible:!!menu&&getComputedStyle(menu).display!=='none'&&!!rect&&rect.width>0&&rect.height>0,
+        toggleVisible:!!toggle&&getComputedStyle(toggle).display!=='none'&&!!toggleRect&&toggleRect.width>0&&toggleRect.height>0,
+        gridAreas:getComputedStyle(menu.parentElement).gridTemplateAreas};
     });
-    if(!additionsPlacement.stageFound||!additionsPlacement.menuFound||!additionsPlacement.stageBeforeMenu||!additionsPlacement.samePreview||!additionsPlacement.menuOutsideStage)
-      throw new Error('3D structural-edit actions must sit in a dedicated row below the unit preview: '+JSON.stringify(additionsPlacement));
+    if(!additionsPlacement.stageFound||!additionsPlacement.menuFound||!additionsPlacement.stageBeforeMenu||!additionsPlacement.samePreview||!additionsPlacement.menuOutsideStage||!additionsPlacement.menuVisible||!additionsPlacement.toggleVisible||!additionsPlacement.gridAreas.includes('additions'))
+      throw new Error('3D structural-edit actions must remain visible in a dedicated row below the unit preview on mobile and desktop: '+JSON.stringify(additionsPlacement));
 
     const previewToggleStyle=await page.locator('[data-hw-room-toggle]').evaluate(el=>({height:el.getBoundingClientRect().height,fontSize:getComputedStyle(el).fontSize}));
     if(previewToggleStyle.height>34||parseFloat(previewToggleStyle.fontSize)>11)throw new Error('Room preview toggle should remain compact and legible: '+JSON.stringify(previewToggleStyle));
