@@ -85,6 +85,45 @@ const assert = require('node:assert/strict');
         if(allowed)oneCmFloorSweep.accepted++;else if(oneCmFloorSweep.invalid.length<20)oneCmFloorSweep.invalid.push({x,z});
       }
     }
+    // Sweep floor placement at 1 mm intervals along both axes at three cross-axis anchors.
+    // This covers the full legal X and Z spans without an impractical 2D 1 mm Cartesian grid.
+    const floorOneMmSweep={tested:0,invalid:[],commits:[],axes:{x:0,z:0}};
+    if(bedEntryForSweep){
+      const bed=nu(bedEntryForSweep[0],bedEntryForSweep[1]);bed.q=1;S.u=[bed];S.sel=0;
+      S.room={W:120,L:100,H:200,p:{'0:0':{wall:'floor',x:0,z:0,rot:0}},openings:[],hwOpeningsInitialized:true};rmSel='0:0';rmInit();
+      const xAnchors=[0,30,60],zAnchors=[0,40,80];
+      for(const z of zAnchors){
+        let committed=0;
+        for(let step=0;step<=1000;step++){
+          const x=step/10,allowed=rmCanPlace('0:0','floor',x,z,0);
+          floorOneMmSweep.tested++;
+          if(!allowed){if(floorOneMmSweep.invalid.length<30)floorOneMmSweep.invalid.push({axis:'x',x,z});continue;}
+          if(step%100===0||step===1000){
+            window.hwRoom3dMove('0:0','floor',x,z,0);
+            const p=S.room.p['0:0'];
+            if(p?.wall!=='floor'||Math.abs(p.x-x)>.0001||Math.abs(p.z-z)>.0001)floorOneMmSweep.commits.push({axis:'x',x,z,stored:p&&{wall:p.wall,x:p.x,z:p.z}});
+            committed++;
+          }
+        }
+        floorOneMmSweep.axes.x+=1001;
+      }
+      for(const x of xAnchors){
+        for(let step=0;step<=800;step++){
+          const z=step/10,allowed=rmCanPlace('0:0','floor',x,z,0);
+          floorOneMmSweep.tested++;
+          if(!allowed){if(floorOneMmSweep.invalid.length<30)floorOneMmSweep.invalid.push({axis:'z',x,z});continue;}
+          if(step%100===0||step===800){
+            window.hwRoom3dMove('0:0','floor',x,z,0);
+            const p=S.room.p['0:0'];
+            if(p?.wall!=='floor'||Math.abs(p.x-x)>.0001||Math.abs(p.z-z)>.0001)floorOneMmSweep.commits.push({axis:'z',x,z,stored:p&&{wall:p.wall,x:p.x,z:p.z}});
+          }
+        }
+        floorOneMmSweep.axes.z+=801;
+      }
+      // Both axes must reject a point 1 mm beyond the legal far edge.
+      floorOneMmSweep.rejectsXOverrun=!rmCanPlace('0:0','floor',100.1,40,0);
+      floorOneMmSweep.rejectsZOverrun=!rmCanPlace('0:0','floor',30,80.1,0);
+    }
     // A 1 mm gap (0.1 cm) from door/window edges is accepted; 0.9 mm is rejected.
     const openingClearance1mm={};
     for(const type of ['door','window'])for(const wall of ['back','front','left','right']){
@@ -172,7 +211,7 @@ const assert = require('node:assert/strict');
     S.u=[oversized];S.sel=0;S.room={W:150,L:150,H:220,p:{},openings:[{type:'door',wall:'back',width:90,height:210,along:0}]};
     const oldAlert=window.alert;window.alert=()=>{};rmAutoBtn();window.alert=oldAlert;
     const placement=S.room.p['0:0'];
-    return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,doorOpeningCount,doorWallAudit,openingAudit,oneCmWallSweep,oneCmFloorSweep,openingClearance1mm,lowHeightPreservation,geometryAudit,wallPhysicalAudit,placementGridAudit,floorGridAudit,physicalDimensionAudit,floorGeometryAudit,
+    return {doorOpening,wallBounds,ceilingBounds,cornerCollision,clearWall,doorOpeningCount,doorWallAudit,openingAudit,oneCmWallSweep,oneCmFloorSweep,floorOneMmSweep,openingClearance1mm,lowHeightPreservation,geometryAudit,wallPhysicalAudit,placementGridAudit,floorGridAudit,physicalDimensionAudit,floorGeometryAudit,
       autoUnplaced:!!placement?.overlap,autoCanPlace:placement&&!placement.overlap?rmCanPlace('0:0',placement.wall,placement.x,placement.z,0):false};
   });
   assert.equal(result.doorOpening,false,'Door opening must reject wall-mounted units');
@@ -191,6 +230,12 @@ const assert = require('node:assert/strict');
   assert.deepEqual(result.lowHeightPreservation,Array.from({length:11},(_,requested)=>({requested,stored:requested})),'The room initializer and move handler must preserve each 1 cm height from the floor, including 1–7 cm: '+JSON.stringify(result.lowHeightPreservation));
   assert.equal(result.oneCmFloorSweep.tested,8181,'Every legal 1 cm floor position must be tested');
   assert.equal(result.oneCmFloorSweep.accepted,8181,'Every legal 1 cm floor position must be accepted: '+JSON.stringify(result.oneCmFloorSweep));
+  assert.equal(result.floorOneMmSweep.tested,5406,'Floor placement must be swept at every 1 mm along both axes at three cross-axis anchors');
+  assert.deepEqual(result.floorOneMmSweep.invalid,[],'Every legal 1 mm floor anchor must be accepted: '+JSON.stringify(result.floorOneMmSweep));
+  assert.deepEqual(result.floorOneMmSweep.commits,[],'Real floor move commits must preserve exact 1 mm coordinates without snapping or reverting: '+JSON.stringify(result.floorOneMmSweep.commits));
+  assert.deepEqual(result.floorOneMmSweep.axes,{x:3003,z:2403},'Floor 1 mm sweep must cover all three anchor lines on each axis');
+  assert.equal(result.floorOneMmSweep.rejectsXOverrun,true,'Floor placement must reject an X coordinate 1 mm beyond the legal edge');
+  assert.equal(result.floorOneMmSweep.rejectsZOverrun,true,'Floor placement must reject a Z coordinate 1 mm beyond the legal edge');
   assert.ok(Object.values(result.openingClearance1mm).length===8&&Object.values(result.openingClearance1mm).every(v=>v.leftExact1mm&&v.rightExact1mm&&!v.leftInside1mm&&!v.rightInside1mm),'All four walls must accept exactly 1 mm clearance and reject less than 1 mm beside doors and windows: '+JSON.stringify(result.openingClearance1mm));
   assert.ok(result.geometryAudit.length,'Three.js room geometry must be rendered and auditable');
   assert.ok(result.geometryAudit.every(x=>x.withinRoom),'Actual rendered meshes must remain inside all room bounds: '+JSON.stringify(result.geometryAudit));
