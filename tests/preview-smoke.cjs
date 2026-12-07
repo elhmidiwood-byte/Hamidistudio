@@ -74,6 +74,7 @@ assert.deepEqual(nonWhatsAppGreenTokens,[], 'No green-tinted interface colors ma
 assert(appSource.includes("hsl(38,28%,'+(82-shade)+'%)") && !appSource.includes("hsl('+hue+',55%,78%)"), 'Cutting piece colors must use warm neutral shades rather than cycling through green hues');
 
 assert(appSource.includes('.ft .lk a.w{background:#25d366;border-color:#25d366') && appSource.includes('background:#25d366;color:#fff') && appSource.includes('.wa{position:fixed;left:14px') && appSource.includes('width:46px;height:46px') && appSource.includes('.wa svg{width:24px;height:24px'), 'WhatsApp controls must retain brand green with a compact floating icon');
+assert(appSource.includes('.wa>svg[aria-hidden="true"]{width:24px!important;height:24px!important;flex:0 0 24px!important}'), 'WhatsApp icon must override the shared 16px icon rule');
 assert(!appSource.toLowerCase().includes('sha'+'hin') && !appSource.includes(String.fromCharCode(1588,1575,1607,1610,1606)) && !appSource.includes('hammidi-'+'shahin'), 'The AI assistant UI, API calls, and launcher must be completely removed from the app');
 assert(appSource.includes("document.body.classList.toggle('hw-design-page',tab==='u')") && appSource.includes('.hw-design-page .wa{display:none!important}'), 'The floating WhatsApp button must be hidden only on the Design page');
 assert(!appSource.includes("S.u=S.u.filter(u=>u.ty!=='chair'&&u.ty!=='sofa')"), 'Loading the application must preserve legacy saved units rather than silently deleting them');
