@@ -1248,11 +1248,11 @@ try {
 
     const orthographicDimensions=await page.evaluate(()=>{
       const m=window.hwGetDesignModel(U()),p=m.parts.find(x=>x.id==='left'),views=[...document.querySelectorAll('#pv .hw3d-canonical-preview .hw3d-ortho-view svg')];
-      if(!p||views.length!==3)return {error:'expected exactly three orthographic views'};
+      if(!p||views.length!==4)return {error:'expected exactly four orthographic views'};
       const rects=views.map(v=>v.querySelector('[data-hw-model-part="left"]'));
-      return {front:rects[0]&&[+rects[0].getAttribute('width'),+rects[0].getAttribute('height')],side:rects[1]&&[+rects[1].getAttribute('width'),+rects[1].getAttribute('height')],expected:[[p.width,p.height],[p.depth,p.height]]};
+      return {front:rects[0]&&[+rects[0].getAttribute('width'),+rects[0].getAttribute('height')],side:rects[1]&&[+rects[1].getAttribute('width'),+rects[1].getAttribute('height')],top:rects[2]&&[+rects[2].getAttribute('width'),+rects[2].getAttribute('height')],expected:[[p.width,p.height],[p.depth,p.height],[p.width,p.depth]]};
     });
-    if(orthographicDimensions.error||orthographicDimensions.expected.some((e,i)=>!orthographicDimensions[['front','side'][i]]||Math.abs(orthographicDimensions[['front','side'][i]][0]-e[0])>.01||Math.abs(orthographicDimensions[['front','side'][i]][1]-e[1])>.01))throw new Error('Lower front/side/top previews do not share the edited 3D part dimensions: '+JSON.stringify(orthographicDimensions));
+    if(orthographicDimensions.error||orthographicDimensions.expected.some((e,i)=>!orthographicDimensions[['front','side','top'][i]]||Math.abs(orthographicDimensions[['front','side','top'][i]][0]-e[0])>.01||Math.abs(orthographicDimensions[['front','side','top'][i]][1]-e[1])>.01))throw new Error('Front/side/top projections do not share the edited 3D part dimensions: '+JSON.stringify(orthographicDimensions));
     const persistedBefore=await page.evaluate(()=>({dims:JSON.stringify(U().hw3dDims||{}),parts:gen(U(),S.sel).map(x=>({id:x.hwPartId||'',n:x.n,l:x.l,w:x.w,q:x.q}))}));
     await page.reload({waitUntil:'networkidle'});
     await page.waitForFunction(()=>!!document.querySelector('#pv .hw3d-unit-canvas.hw-unit-3d-ready canvas')||!!document.querySelector('#pv .hw3d-svg-fallback svg'),{timeout:15000});
