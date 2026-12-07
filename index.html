@@ -4405,7 +4405,8 @@ function mount(root){
  };
  window.hwRoom3dDragHistory=window.hwRoom3dDragHistory||[];
 
-  const sync=()=>{const fresh=window.hwRoom3dState?.();if(!fresh)return;state=fresh;for(const g of groups.values()){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(v=>v.dispose())}})}groups.clear();state.items.forEach(item=>makeUnit(item));};
+  const roomStructureSignature=JSON.stringify({W:state.W,L:state.L,H:state.H,openings:state.openings||[],wallColor:state.wallColor||'',floorColor:state.floorColor||''});
+  const sync=()=>{const fresh=window.hwRoom3dState?.();if(!fresh)return;const nextRoomStructureSignature=JSON.stringify({W:fresh.W,L:fresh.L,H:fresh.H,openings:fresh.openings||[],wallColor:fresh.wallColor||'',floorColor:fresh.floorColor||''});if(nextRoomStructureSignature!==roomStructureSignature){dispose();mount(root);return;}state=fresh;for(const g of groups.values()){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(v=>v.dispose())}})}groups.clear();state.items.forEach(item=>makeUnit(item));};
  // Orbit limits keep the camera in the room; never clamp its coordinates per frame.
  let rafId=0,disposed=false;
  const dispose=()=>{
