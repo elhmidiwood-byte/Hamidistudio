@@ -1516,7 +1516,7 @@ try {
     await page.mouse.click(zonePoint.x,zonePoint.y);
     await page.waitForTimeout(100);
     const addState=await page.evaluate(()=>({count:(U().hw3dAdds||[]).length,type:U().hw3dAdds?.at(-1)?.type,zone:U().hw3dAdds?.at(-1)?.zone,heightFromBottom:U().hw3dAdds?.at(-1)?.heightFromBottom,shelfInput:document.querySelector('[data-hw-shelf-height]')?.value,status:document.querySelector('[data-hw-add-status]')?.textContent,previews:document.querySelectorAll('#pv .hw3d-ortho-view').length}));
-    if(addState.type!=='shelf'||addState.zone!==zoneId||Math.abs(addState.heightFromBottom-shelfRise)>.001||addState.previews!==3)throw new Error('Shelf placement must use the exact tapped child compartment, preserve its height and keep all three live previews: '+JSON.stringify({...addState,expectedHeight:shelfRise,expectedZone:zoneId}));
+    if(addState.type!=='shelf'||addState.zone!==zoneId||Math.abs(addState.heightFromBottom-shelfRise)>.001||addState.previews!==4)throw new Error('Shelf placement must use the exact tapped child compartment, preserve its height and keep all four canonical live projections: '+JSON.stringify({...addState,expectedHeight:shelfRise,expectedZone:zoneId}));
 
     await page.locator('[data-hw-interior-toggle]').evaluate(el=>el.click());
     await page.evaluate(()=>{S.room=S.room||{};S.room.view=true;S.room.uiStep='room';sv();r()});
