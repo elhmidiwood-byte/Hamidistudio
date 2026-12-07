@@ -3188,21 +3188,21 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'})}catch(error){host.dataset.hwUnitError='webgl-unavailable';return}
   const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight),scene=new THREE.Scene();
   scene.background=new THREE.Color('#eee8dc');
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(width,height,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));renderer.setSize(width,height,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-label',host.getAttribute('aria-label')||'مجسم ثلاثي الأبعاد للوحدة');renderer.domElement.setAttribute('role','img');host.replaceChildren(renderer.domElement);
   const group=new THREE.Group();scene.add(group);
   const [baseColor,sideColor,lightColor]=data.finishColors||['#b99568','#806243','#dfc399'];
   const wood=woodTexture(data);
-  const bodyMat=new THREE.MeshStandardMaterial({color:hexColor(baseColor,'#b99568'),map:wood,roughness:.68,metalness:0});
-  const sideMat=new THREE.MeshStandardMaterial({color:hexColor(sideColor,'#806243'),map:wood,roughness:.72});
-  const shelfMat=new THREE.MeshStandardMaterial({color:hexColor(lightColor,'#dfc399'),map:wood,roughness:.7});
+  const bodyMat=new THREE.MeshPhysicalMaterial({color:hexColor(baseColor,'#b99568'),map:wood,bumpMap:wood,bumpScale:.0011,roughness:.64,metalness:0,clearcoat:.14,clearcoatRoughness:.62});
+  const sideMat=new THREE.MeshPhysicalMaterial({color:hexColor(sideColor,'#806243'),map:wood,bumpMap:wood,bumpScale:.0009,roughness:.68,metalness:0,clearcoat:.1,clearcoatRoughness:.68});
+  const shelfMat=new THREE.MeshPhysicalMaterial({color:hexColor(lightColor,'#dfc399'),map:wood,bumpMap:wood,bumpScale:.0009,roughness:.66,metalness:0,clearcoat:.12,clearcoatRoughness:.66});
   const shelfEdgeMat=new THREE.MeshStandardMaterial({color:'#52351f',roughness:.58,metalness:0});
-  const frontMaterial=part=>{const map=wood.clone(),span=80;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span));map.offset.set((part.x+data.dimensions.width/2)/span,part.y/span);map.needsUpdate=true;return new THREE.MeshStandardMaterial({color:hexColor(baseColor,'#b99568'),map,roughness:.68,metalness:0})};
+  const frontMaterial=part=>{const map=wood.clone(),span=80;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span));map.offset.set((part.x+data.dimensions.width/2)/span,part.y/span);map.needsUpdate=true;return new THREE.MeshPhysicalMaterial({color:hexColor(baseColor,'#b99568'),map,bumpMap:map,bumpScale:.001,roughness:.62,metalness:0,clearcoat:.16,clearcoatRoughness:.6})};
   let shelfEdgeMeshCount=0,handlePostCount=0;
   const glassMat=new THREE.MeshPhysicalMaterial({color:'#b8d5df',transparent:true,opacity:.42,roughness:.18,metalness:.08,transmission:.22,thickness:.4});
   const steelMat=new THREE.MeshStandardMaterial({color:'#aeb8bf',metalness:.82,roughness:.27});
   const darkMat=new THREE.MeshStandardMaterial({color:'#242a2e',metalness:.35,roughness:.25});
-  const edgeMat=new THREE.LineBasicMaterial({color:'#554432',transparent:true,opacity:.42});
+  const edgeMat=new THREE.LineBasicMaterial({color:'#493622',transparent:true,opacity:.34});
   let visibleDoorMeshes=0;
   for(const part of data.parts){
    const isDoorFace=part.kind==='door'||part.kind==='glass';
@@ -3496,7 +3496,7 @@ function mount(root){
  const makeUnit=item=>{
   const g=new THREE.Group();g.userData={...item};
   const colors=state.finish?.colors||['#a77b50','#735034','#d0a574'],wood=finishTexture();
-  const grainMat=(color,rough,width,height)=>{if(!wood)return mat(color,rough);const map=wood.clone();map.wrapS=THREE.RepeatWrapping;map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.025,width/80),Math.max(.025,height/80));map.needsUpdate=true;return new THREE.MeshStandardMaterial({color,map,roughness:rough,metalness:0})};
+  const grainMat=(color,rough,width,height)=>{if(!wood)return mat(color,rough);const map=wood.clone();map.wrapS=THREE.RepeatWrapping;map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.025,width/80),Math.max(.025,height/80));map.needsUpdate=true;return new THREE.MeshPhysicalMaterial({color,map,bumpMap:map,bumpScale:.001,roughness:Math.max(.56,rough-.08),metalness:0,clearcoat:.13,clearcoatRoughness:.64})};
   const sideMat=grainMat(colors[1]||'#735034',.78,item.geometryDepth||item.d,item.h),topMat=grainMat(colors[2]||'#d0a574',.82,item.w,item.geometryDepth||item.d);
   const makeFrontMat=part=>{
    if(!wood)return mat(colors[0]||'#a77b50',.72);
@@ -3504,7 +3504,7 @@ function mount(root){
    map.wrapS=THREE.RepeatWrapping;map.wrapT=THREE.RepeatWrapping;
    map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span));
    map.offset.set((part.x+geometryWidth/2)/span,part.y/span);map.needsUpdate=true;
-   return new THREE.MeshStandardMaterial({map,roughness:.68,metalness:0});
+   return new THREE.MeshPhysicalMaterial({map,bumpMap:map,bumpScale:.001,roughness:.62,metalness:0,clearcoat:.15,clearcoatRoughness:.6});
   };
   const handleMat=mat('#5b554d',.34),shelfEdgeMat=mat('#52351f',.58),glassMat=new THREE.MeshStandardMaterial({color:'#b8d9e6',roughness:.22,metalness:.04,transparent:true,opacity:.82});
   (item.parts||[]).forEach(part=>{
@@ -3515,7 +3515,7 @@ function mount(root){
    const geometryDepth=item.geometryDepth||item.d;
    mesh.position.set((part.x+part.width/2-(item.centerX||0))/100,(part.y+part.height/2)/100,(geometryDepth/2-(part.z+part.depth/2)-(item.centerZ||0))/100);
    mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={key:item.key,partId:part.id,kind:part.kind||''};if(window.__hwRoomSelectedPart?.key===item.key&&window.__hwRoomSelectedPart?.partId===part.id&&faceMat?.emissive){faceMat.emissive.set('#b99a65');faceMat.emissiveIntensity=.28}g.add(mesh);
-   const outline=new THREE.LineSegments(new THREE.EdgesGeometry(geo,18),new THREE.LineBasicMaterial({color:'#4b3825',transparent:true,opacity:.2}));outline.position.copy(mesh.position);outline.userData={kind:'board-outline'};outline.raycast=()=>{};g.add(outline);
+   const outline=new THREE.LineSegments(new THREE.EdgesGeometry(geo,18),new THREE.LineBasicMaterial({color:'#493622',transparent:true,opacity:.3}));outline.position.copy(mesh.position);outline.userData={kind:'board-outline'};outline.raycast=()=>{};g.add(outline);
    // Give horizontal shelves a clearly readable finished front edge in the perspective room view.
    if(part.kind==='shelf'){
     const edgeDepth=.018,edge=new THREE.Mesh(new THREE.BoxGeometry(w,Math.max(.006,h),edgeDepth),shelfEdgeMat);
