@@ -51,9 +51,9 @@ assert.deepEqual(appManifest.icons, [
 ], 'Android and desktop installs must receive the refreshed white-and-black brand icon');
 assert(appSource.includes('rel="icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"') && appSource.includes('rel="shortcut icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"'), 'Browser favicon links must use the current versioned beige-and-black brand icon');
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-worker.js'), 'utf8');
-assert(serviceWorkerSource.includes('hamidi-studio-v30') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
+assert(serviceWorkerSource.includes('hamidi-studio-v31') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
 assert(appSource.includes('HW_PWA_UPDATE_V12') && appSource.includes('addEventListener(\'controllerchange\'') && appSource.includes('hadControllerAtStartup=!!navigator.serviceWorker.controller') && appSource.includes('window.location.reload()'), 'Existing PWA tabs must reload after updates without forcing a redundant first-install reload');
-assert(appManifest.start_url === './?app_version=27', 'Installed app start URL must be versioned to refresh its launch entry');
+assert(appManifest.start_url === './?app_version=28', 'Installed app start URL must be versioned to refresh its launch entry');
 assert(appSource.includes('visibilitychange') && appSource.includes('addEventListener(\'focus\',checkForUpdate)'), 'PWA must recheck for updates when the app returns to the foreground');
 assert(appSource.includes("const knownType=!u.ty||u.ty==='free'||!!u.tree||!!TY[u.ty]||!!GX[u.ty];if(!knownType)return;"), 'Room placement must ignore corrupted or unsupported saved unit types rather than rendering invalid geometry');
 assert(appSource.includes("S.sel=Number.isInteger(+S.sel)&&+S.sel>=0&&+S.sel<S.u.length?Math.floor(+S.sel):0;"), 'Saved negative, non-integer or out-of-range unit selections must be normalized before rendering');
