@@ -4242,7 +4242,7 @@ function mount(root){
   // along it. Never force an intersecting placement.
   if(!can){
    const maxAlong=Math.max(wallEdge,wallLimit-wallItem.w-wallEdge);
-   for(let distance=5;distance<=wallLimit;distance+=5){
+   for(let distance=1;distance<=wallLimit;distance+=1){
     const candidates=[requestedAlong-distance,requestedAlong+distance];
     for(const candidate of candidates){
      const x=THREE.MathUtils.clamp(candidate,wallEdge,maxAlong);
