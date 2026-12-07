@@ -1639,13 +1639,16 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     await page.locator('[data-hw-add="shelf"]').evaluate(el=>el.click());
     const shelfHeightInput=page.locator('[data-hw-shelf-height]');
     if(!(await shelfHeightInput.count()))throw new Error('Shelf tool must expose a height input before selecting its compartment');
-    const zoneHit=page.locator('#pv .hw3d-interior-svg [data-hw-zone]').first();
-    await zoneHit.scrollIntoViewIfNeeded();
-    const zoneBox=await zoneHit.locator('rect').boundingBox(),zoneId=await zoneHit.getAttribute('data-hw-zone');
-    if(!zoneBox||!zoneId)throw new Error('No selectable cabinet zone was rendered for the shelf tool');
+    const zoneHit=page.locator('#pv .hw3d-interior-svg [data-hw-cell][data-hw-zone]').first();
+    const zoneId=await zoneHit.getAttribute('data-hw-zone');
+    if(!zoneId)throw new Error('No selectable cabinet zone was rendered for the shelf tool');
     const shelfRise=await page.evaluate(id=>{const model=window.hwGetDesignModel(U()),zone=model.geometry.zones.find(z=>z.id===id);return zone?Math.max(1,Math.min(5,Math.floor((zone.h-model.geometry.t)*2)/2)):null},zoneId);
     if(!shelfRise)throw new Error('Selected compartment has no usable shelf height: '+zoneId);
     await shelfHeightInput.fill(String(shelfRise));
+    /* Filling the height field can scroll the mobile viewport. Re-measure the actual cell after focus/scroll. */
+    await zoneHit.scrollIntoViewIfNeeded();
+    const zoneBox=await zoneHit.locator('rect').boundingBox();
+    if(!zoneBox)throw new Error('The selected cabinet compartment has no visible hit area after entering its shelf height');
     const zonePoint={x:zoneBox.x+zoneBox.width/2,y:zoneBox.y+zoneBox.height/2};
     if(zonePoint.x<0||zonePoint.y<0||zonePoint.x>viewport.width||zonePoint.y>viewport.height)throw new Error('Interior compartment center is outside the mobile viewport: '+JSON.stringify({rect:zoneBox,point:zonePoint,viewport}));
     await page.mouse.click(zonePoint.x,zonePoint.y);
