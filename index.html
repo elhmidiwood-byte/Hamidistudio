@@ -158,6 +158,13 @@ main{padding-bottom:96px}
  .hw-room-wizard .hw-wizard-grid,.hw-room-wizard .hw-wizard-shapes{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
+
+/* Hammidi UI consistency: compact icons, predictable controls and accessible focus */
+button>svg[aria-hidden="true"],a>svg[aria-hidden="true"]{width:16px!important;height:16px!important;flex:0 0 16px;vertical-align:middle}
+.hw3d-real-controls button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.hw3d-add-tray button svg{width:20px!important;height:20px!important;flex:0 0 20px}
+select{min-height:38px;border:1px solid #d8d0c2!important;border-radius:8px!important;background:#fffefa!important;color:#302e29!important;padding:7px 10px!important;font:inherit}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #b8902f!important;outline-offset:2px}
 </style>
 <style id="HW_STARTUP_GUARD_V1">
 html,body{background:#f5f0e7}
@@ -526,7 +533,7 @@ header,nav{background:#050505!important;background-image:none!important}header{b
 </style>
 <style id="HW_NEUTRAL_DESIGN_SYSTEM_V2">
 :root{--bg:#f6f4ef;--cd:#fffefa;--tx:#292825;--mu:#817c73;--nv:#292825;--gd:#ded6ca;--bd:#ded8ce;--hw-ink:#292825;--hw-ink-soft:#514e48;--hw-paper:#f7f5f0;--hw-beige:#e9e2d7;--hw-beige-deep:#cfc4b4;--hw-line:#d8d2c8;--hw-muted:#817c73}
-body{background:#f6f4ef!important;color:#292825}header{background:#292825!important;color:#fff!important}header b{color:#e9e2d7!important}nav{background:#292825!important}nav button{background:#403d38!important;color:#f7f5f0!important}nav button.on{background:#ded6ca!important;color:#292825!important}
+body{background:#f6f4ef!important;color:#292825}header{background:#050505!important;color:#fff!important}header b{color:#e9e2d7!important}nav{background:#050505!important}nav button{background:#171717!important;color:#e8d9aa!important}nav button.on{background:#b8902f!important;color:#111!important}
 button,.b,.hw-rflow-btn{font-family:inherit}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #81796d!important;outline-offset:2px}
 .hw-room-preview-tools button,.hw-room-preview-tools .hw-room-add-unit-top,.hw-room-panel .hw-rflow-btn,.hw-room-panel-v3 .hw-rflow-btn.primary,.hw-design-actions .b{background:#292825!important;border-color:#292825!important;color:#fff!important;box-shadow:none!important}
