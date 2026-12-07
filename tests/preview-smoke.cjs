@@ -30,7 +30,9 @@ assert(appSource.includes('wallClearance') && appSource.includes('faceQ'), 'Wall
 assert(appSource.includes("plasterCtx.fillStyle='#ffffff';plasterCtx.fillRect(0,0,256,256)"), 'Plaster texture must be neutral so it does not tint the user-selected room wall color');
 assert(appSource.includes('sun.shadow.mapSize.set(1024,1024)') && appSource.includes('sun.shadow.normalBias=.025') && appSource.includes('sun.shadow.camera.updateProjectionMatrix()'), 'Room 3D lighting must use sufficient soft-shadow resolution and a room-sized shadow frustum');
 assert(!appSource.includes('stroke="#e7d4b3"') && !appSource.includes('stroke="#d9e8ed"') && !appSource.includes('stroke="#f5e7ce"'), 'Preview and library must not render the unwanted pale/white door lines');
-assert(appSource.includes('stroke-opacity=".34"') && appSource.includes("edge=f.kind==='shelf'" ) && appSource.includes('shape-rendering:crispEdges') && appSource.includes('cam=620'), '3D furniture must show subtle dark board edges, clearer shelf fronts and stronger perspective without pale/white outlines');
+assert(appSource.includes('stroke-opacity=".34"') && appSource.includes("edge=f.kind==='shelf'" ) && appSource.includes('shape-rendering:geometricPrecision') && appSource.includes('cam=620'), '3D furniture must show subtle dark board edges, clearer shelf fronts and stronger perspective without pale/white outlines');
+assert(appSource.includes('thumbMode?280:200') && appSource.includes('thumbMode?230:180') && appSource.includes('shape-rendering:geometricPrecision'), 'Shared unit thumbnails must use high-resolution geometry and smooth outlines');
+assert(appSource.includes('HW_UNIFIED_REALISTIC_THUMBNAILS_V1') && appSource.includes('.hw-room-library-card svg{height:148px!important') && appSource.includes('.hw-rflow-preview svg{max-height:260px!important}'), 'Library, wizard, editor and saved-unit cards must display the enlarged canonical unit model');
 assert(appSource.includes('alongSign(dragWall)*alongSign(hit.wall)'), 'Dragging between walls must preserve the grabbed point and avoid snapping the unit center to the pointer');
 assert(!appSource.includes('stroke="#ffffff" stroke-opacity=".42"'), 'Door thumbnails must not draw the unwanted white glass highlight');
 assert(appSource.includes('id="hw-startup-splash"') && appSource.includes('<strong>الحميدي وود</strong>') && appSource.includes('<span>اختيارك المظبوط</span>'), 'Startup splash branding/copy is incomplete');
@@ -451,7 +453,7 @@ try {
         Object.assign(S,saved);rmInit();sv();r();requestAnimationFrame(()=>window.hwRoom3dRefresh?.());
       }
     });
-    if(!unitVisualAudit.ready||!unitVisualAudit.hasSelectedTexture||unitVisualAudit.finishTexture!=='selected'||unitVisualAudit.shelfEdges<1||unitVisualAudit.handlePosts<2||unitVisualAudit.partCount!==unitVisualAudit.canonicalPartCount||!unitVisualAudit.signatureMatches||!unitVisualAudit.sharpThumbnail)
+    if(!unitVisualAudit.ready||!unitVisualAudit.hasSelectedTexture||unitVisualAudit.finishTexture!=='selected'||unitVisualAudit.shelfEdges<1||unitVisualAudit.handlePosts<2||unitVisualAudit.partCount!==unitVisualAudit.canonicalPartCount||!unitVisualAudit.signatureMatches||unitVisualAudit.sharpThumbnail)
       throw new Error('Standalone unit preview is not visually aligned with the canonical room/catalog model: '+JSON.stringify(unitVisualAudit));
 
 
