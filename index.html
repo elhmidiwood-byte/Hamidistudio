@@ -3187,7 +3187,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
  }
  const catalogPending=new Set();let catalogBusy=false;
  function pumpCatalog(){if(catalogBusy)return;const host=[...catalogPending].find(h=>h.isConnected);if(!host){catalogPending.clear();return}catalogPending.delete(host);catalogBusy=true;build(host,true)}
- function queueCatalog(host){if(!host||mounted.has(host)||host.dataset.hwCatalogQueued==='1')return;host.dataset.hwCatalogQueued='1';catalogPending.add(host);pumpCatalog()}
+ function queueCatalog(host){if(!host||mounted.has(host)||host.dataset.hwCatalogQueued)return;host.dataset.hwCatalogQueued='1';catalogPending.add(host);pumpCatalog()}
  function build(host,isCatalog=false){
   if(!host||mounted.has(host))return;
   const catalog=host.dataset.hwUnitToken||'';const data=catalog?window.hwGetCatalogUnit3dData?.(catalog):window.hwGetCurrentUnit3dData?.();if(!data?.parts?.length){if(catalog){catalogBusy=false;delete window.__hwCatalogUnitModels?.[catalog];pumpCatalog()}return;}
