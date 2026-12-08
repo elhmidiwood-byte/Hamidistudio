@@ -4124,7 +4124,7 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
   const dims=''; /* Room dimensions and finishes are managed from Settings, not duplicated under the room preview. */
   const back='<button type="button" class="hw-rflow-btn" onclick="rmBackToRoom()">العودة إلى الغرفة</button>';
   const selected=I.find(x=>x.key===rmSel),pos=selected&&R.p[rmSel];
-  const wallControl=selected&&pos&&selected.u.ty!=='bed'?'<label>الحائط<select data-rm-pos="wall" onchange="rmSetPos(\\'wall\\',this.value)">'+['back','front','right','left'].map(w=>'<option value="'+w+'" '+(pos.wall===w?'selected':'')+'>'+({back:'الخلفي',front:'الأمامي',right:'الأيمن',left:'الأيسر'}[w])+'</option>').join('')+'</select></label>':'';
+  const wallControl=selected&&pos&&selected.u.ty!=='bed'?'<label>الحائط<select data-rm-pos="wall" onchange="rmSetPos(\'wall\',this.value)">'+['back','front','right','left'].map(w=>'<option value="'+w+'" '+(pos.wall===w?'selected':'')+'>'+({back:'الخلفي',front:'الأمامي',right:'الأيمن',left:'الأيسر'}[w])+'</option>').join('')+'</select></label>':'';
   let body='';
   if(step==='room'){
    const rows=I.map(x=>'<div class="hw-room-unit-row"><button type="button" data-rm-select="'+esc(x.key)+'" class="hw-rm-unit-select '+(x.key===rmSel?'on':'')+'"><b>'+esc(x.n)+'</b><small>'+x.u.w+' × '+x.u.h+' × '+FD(x.u)+' سم</small></button><button type="button" class="hw-rflow-pen" onclick="rmEditUnit(\''+esc(x.key)+'\')" aria-label="تعديل '+esc(x.n)+'" title="تعديل الوحدة">✎</button><button type="button" class="hw-rflow-delete" onclick="rmDeleteUnitByKey(\''+esc(x.key)+'\')" aria-label="حذف '+esc(x.n)+'" title="حذف الوحدة">×</button></div>').join('');
