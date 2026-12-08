@@ -1208,8 +1208,8 @@ try {
       const model=window.hwGetDesignModel(U()),sig=model.parts.map(p=>p.id).join(',');
       const stage=document.querySelector('#pv [data-hw-stage] svg');
       const orthos=[...document.querySelectorAll('#pv .hw3d-canonical-preview svg')];
-      const thumbText=qprev(U()),thumbDoc=new DOMParser().parseFromString(thumbText,'image/svg+xml'),thumb=thumbDoc.documentElement;
-      return {modelCount:model.parts.length,signature:sig,stageSig:stage?.dataset.hwModelSignature,orthoCount:orthos.length,orthoSigs:orthos.map(x=>x.dataset.hwModelSignature),thumbSig:thumb?.getAttribute('data-hw-model-signature'),thumbCount:thumb?.getAttribute('data-hw-part-count')};
+      const thumbText=qprev(U()),thumbDoc=new DOMParser().parseFromString(thumbText,'text/html'),thumb=thumbDoc.querySelector('svg[data-hw-thumbnail]');
+      return {modelCount:model.parts.length,signature:sig,stageSig:stage?.dataset.hwModelSignature,orthoCount:orthos.length,orthoSigs:orthos.map(x=>x.dataset.hwModelSignature),thumbSig:thumb?.getAttribute('data-hw-model-signature'),thumbCount:thumb?.getAttribute('data-hw-part-count'),catalogModelToken:thumbDoc.querySelector('[data-hw-unit-token]')?.getAttribute('data-hw-unit-token')};
     });
     if(synchronizedViews.orthoCount!==3||synchronizedViews.stageSig!==synchronizedViews.signature||synchronizedViews.orthoSigs.some(x=>x!==synchronizedViews.signature)||synchronizedViews.thumbSig!==synchronizedViews.signature||Number(synchronizedViews.thumbCount)!==synchronizedViews.modelCount)throw new Error('3D, lower orthographic preview and quote/catalog thumbnail are not using the same canonical model: '+JSON.stringify(synchronizedViews));
     const backSync=await page.evaluate(()=>{
