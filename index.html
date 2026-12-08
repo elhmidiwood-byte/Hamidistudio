@@ -3185,11 +3185,14 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   try{record.resize?.disconnect();record.controls?.dispose();record.cancel?.();record.scene?.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose()})}});record.renderer?.dispose();record.renderer?.forceContextLoss()}catch{}
   mounted.delete(host);
  }
- function build(host){
+ const catalogPending=new Set();let catalogBusy=false;
+ function pumpCatalog(){if(catalogBusy)return;const host=[...catalogPending].find(h=>h.isConnected);if(!host){catalogPending.clear();return}catalogPending.delete(host);catalogBusy=true;build(host,true)}
+ function queueCatalog(host){if(!host||mounted.has(host)||host.dataset.hwCatalogQueued==='1')return;host.dataset.hwCatalogQueued='1';catalogPending.add(host);pumpCatalog()}
+ function build(host,isCatalog=false){
   if(!host||mounted.has(host))return;
-  const data=window.hwGetCurrentUnit3dData?.();if(!data?.parts?.length)return;
+  const catalog=host.dataset.hwUnitToken||'';const data=catalog?window.hwGetCatalogUnit3dData?.(catalog):window.hwGetCurrentUnit3dData?.();if(!data?.parts?.length){if(catalog){catalogBusy=false;delete window.__hwCatalogUnitModels?.[catalog];pumpCatalog()}return;}
   let renderer;
-  try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'})}catch(error){host.dataset.hwUnitError='webgl-unavailable';return}
+  try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'})}catch(error){host.dataset.hwUnitError='webgl-unavailable';if(isCatalog){catalogBusy=false;delete window.__hwCatalogUnitModels?.[host.dataset.hwUnitToken];pumpCatalog()}return}
   const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight),scene=new THREE.Scene();
   scene.background=new THREE.Color('#eee8dc');
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));renderer.setSize(width,height,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -3277,10 +3280,21 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
   renderer.domElement.addEventListener('click',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5){down=null;return}down=null;const rect=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(group.children,false).find(h=>h.object.userData.partId);if(hit)window.dispatchEvent(new CustomEvent('hw-unit-part-selected',{detail:{id:hit.object.userData.partId}}))});
   let alive=true,raf=0;const render=()=>{if(!alive)return;controls.update();renderer.render(scene,camera);raf=requestAnimationFrame(render)};
-  const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)});resize.observe(host);render();
-  const projectPart=id=>{const mesh=group.children.find(o=>o.userData?.partId===id);if(!mesh)return null;const center=new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3()),v=center.project(camera),rect=renderer.domElement.getBoundingClientRect();return{x:rect.left+(v.x+1)*rect.width/2,y:rect.top+(1-v.y)*rect.height/2}};const record={renderer,scene,controls,resize,projectPart,cancel:()=>{alive=false;cancelAnimationFrame(raf)}};mounted.set(host,record);window.hwUnit3dProjectPart=(id,scope='#pv')=>{const target=document.querySelector(scope+' [data-hw-unit-canvas]')||document.querySelector('[data-hw-unit-canvas]');return mounted.get(target)?.projectPart?.(id)||null};host.classList.add('hw-unit-3d-ready');host.dataset.hwUnitReady='true';
+  const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)});resize.observe(host);
+  const projectPart=id=>{const mesh=group.children.find(o=>o.userData?.partId===id);if(!mesh)return null;const center=new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3()),v=center.project(camera),rect=renderer.domElement.getBoundingClientRect();return{x:rect.left+(v.x+1)*rect.width/2,y:rect.top+(1-v.y)*rect.height/2}};
+  const record={renderer,scene,controls,resize,projectPart,cancel:()=>{alive=false;cancelAnimationFrame(raf)}};mounted.set(host,record);host.classList.add('hw-unit-3d-ready');host.dataset.hwUnitReady='true';
+  if(isCatalog){
+   controls.enabled=false;renderer.render(scene,camera);
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    try{const img=document.createElement('img');img.alt=host.getAttribute('aria-label')||'معاينة ثلاثية الأبعاد للوحدة';img.src=renderer.domElement.toDataURL('image/png');host.replaceChildren(img);host.closest('.hw3d-catalog-thumb')?.classList.add('hw3d-thumb-ready');}
+    catch(error){host.dataset.hwUnitError='snapshot-failed';console.warn('Catalog 3D snapshot failed',error)}
+    dispose(host,record);delete window.__hwCatalogUnitModels?.[host.dataset.hwUnitToken];host.dataset.hwCatalogQueued='done';catalogBusy=false;pumpCatalog();
+   }));
+  }else{window.hwUnit3dProjectPart=(id,scope='#pv')=>{const target=document.querySelector(scope+' [data-hw-unit-canvas]')||document.querySelector('[data-hw-unit-canvas]');return mounted.get(target)?.projectPart?.(id)||null};render()}
+
  }
- function scan(){document.querySelectorAll('[data-hw-unit-canvas]').forEach(build);for(const [host,record] of mounted)if(!host.isConnected)dispose(host,record)}
+ const catalogObserver='IntersectionObserver' in window?new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){catalogObserver.unobserve(entry.target);queueCatalog(entry.target)}}),{rootMargin:'180px'}):null;
+ function scan(){document.querySelectorAll('[data-hw-unit-canvas]').forEach(host=>{if(host.dataset.hwUnitToken){if(catalogObserver){if(host.dataset.hwCatalogObserved!=='1'){host.dataset.hwCatalogObserved='1';catalogObserver.observe(host)}}else queueCatalog(host)}else build(host,false)});for(const [host,record] of mounted)if(!host.isConnected)dispose(host,record)}
  const observer=new MutationObserver(scan);observer.observe(document.documentElement,{childList:true,subtree:true});scan();
  window.addEventListener('resize',scan,{passive:true});
 
