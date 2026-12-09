@@ -1013,6 +1013,21 @@ try {
     if(wallBoundsAudit.some(x=>x.x>x.maxX+0.01||x.y>x.maxY+0.01))throw new Error('Room units must be clamped inside all four wall ends and below the ceiling: '+JSON.stringify(wallBoundsAudit));
     // Exhaustive room placement matrix: every non-door catalog template on all four walls,
     // plus every bed template on the floor. This exercises the production placement API.
+    const openingPlacementGuard=await page.evaluate(()=>{
+      const saved=JSON.parse(JSON.stringify(S));
+      try{
+        const template=TPL['دولاب ضلفتين'];if(!template)return {error:'door-collision fixture template missing'};
+        const unit=nu('دولاب ضلفتين',template);unit.q=1;S.u=[unit];S.sel=0;
+        const W=Math.max(500,(+unit.w||100)+120),L=500,H=Math.max(320,(+unit.h||220)+80);
+        S.room={W,L,H,p:{},openings:[{type:'door',wall:'front',width:90,height:210,along:0,sill:0}],hwOpeningsInitialized:true};rmInit();
+        const before=window.hwRoom3dState?.()?.items?.[0];if(!before)return {error:'door-collision fixture did not initialize'};
+        const can=window.hwRoom3dCanPlace?.(before.key,'front',0,0,before.rotation);
+        window.hwRoom3dMove?.(before.key,'front',0,0,before.rotation);
+        const after=window.hwRoom3dState?.()?.items?.find(x=>x.key===before.key);
+        return {can,before:{wall:before.wall,x:before.x,y:before.y},after:after&&{wall:after.wall,x:after.x,y:after.y},blocked:can===false&&after?.wall===before.wall&&Math.abs(after.x-before.x)<.001&&Math.abs(after.y-before.y)<.001};
+      }finally{S=saved;sv();r();requestAnimationFrame(()=>window.hwRoom3dRefresh?.())}
+    });
+    if(!openingPlacementGuard.blocked)throw new Error('Manual placement into a door opening must be rejected without moving the cabinet: '+JSON.stringify(openingPlacementGuard));
     const exhaustiveRoomPlacementAudit=await page.evaluate(()=>{
       const saved=JSON.parse(JSON.stringify(S)),walls=['back','front','left','right'],failures=[];
       let templates=0,wallPlacements=0,floorPlacements=0;
@@ -1023,7 +1038,7 @@ try {
           S.u=[u];S.sel=0;
           const model=window.hwGetDesignModel?.(u),dims=model?.dimensions||{width:+u.w||60,height:+u.h||80,depth:+FD(u)||55};
           const W=Math.max(500,dims.width+80),L=Math.max(500,dims.width+80),H=Math.max(320,dims.height+80);
-          S.room={W,L,H,p:{}};rmInit();
+          S.room={W,L,H,p:{},openings:[],hwOpeningsInitialized:true};rmInit();
           const key='0:0',bed=u.ty==='bed',sides=bed?['floor']:walls;
           for(const wall of sides){
             window.hwRoom3dMove?.(key,wall,999999,999999);
