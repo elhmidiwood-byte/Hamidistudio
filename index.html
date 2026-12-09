@@ -3826,18 +3826,18 @@ function mount(root){
   const hit=visibleWallHit(st);
   window.hwRoom3dDragDebug.lastMove={x:e.clientX,y:e.clientY,candidate:!!dragCandidate,dragging:!!dragging,wallHit:hit?.wall||null};window.hwRoom3dDragHistory.push({phase:'move',x:e.clientX,y:e.clientY,wallHit:hit?.wall||null,point:hit?.pt?.toArray()||null});
   if(!hit)return true;
-  const wallItem=dragging.g.userData,w=wallItem.w/100,h=wallItem.h/100,along=hit.along==='x'?hit.pt.x:hit.pt.z;
-  if(hit.wall!==dragWall){const alongSign=wall=>wall==='front'||wall==='left'?-1:1;dragging.grabOffset={along:(dragging.grabOffset?.along||0)*alongSign(dragWall)*alongSign(hit.wall),height:wallItem.y+wallItem.h/2-hit.pt.y*100};dragWall=hit.wall}
-  const off=dragging.grabOffset||{along:0,height:0},wallLength=hit.along==='x'?st.W:st.L,edge=rmCornerClearance(wallLength,wallItem.w);
-  dragAlong=dragTenth(Math.max(edge,Math.min(Math.max(edge,wallLength-wallItem.w-edge),along*100-wallItem.w/2+off.along)));
+  const wallItem=dragging.g.userData,layoutWidth=wallItem.layoutW||wallItem.w,w=layoutWidth/100,h=(wallItem.layoutH||wallItem.h)/100,along=hit.along==='x'?hit.pt.x:hit.pt.z;
+  if(hit.wall!==dragWall){const alongSign=wall=>wall==='front'||wall==='left'?-1:1;dragging.grabOffset={along:(dragging.grabOffset?.along||0)*alongSign(dragWall)*alongSign(hit.wall),height:wallItem.y+(wallItem.layoutH||wallItem.h)/2-hit.pt.y*100};dragWall=hit.wall}
+  const off=dragging.grabOffset||{along:0,height:0},wallLength=hit.along==='x'?st.W:st.L,edge=rmCornerClearance(wallLength,layoutWidth);
+  dragAlong=dragTenth(Math.max(edge,Math.min(Math.max(edge,wallLength-layoutWidth-edge),along*100-layoutWidth/2+off.along)));
   dragHeight=dragTenth(Math.max(0,Math.min(Math.max(0,st.H-(wallItem.layoutH||wallItem.h)),hit.pt.y*100-h/2+off.height)));
-  const requestedAlong=dragAlong,wallLimit=hit.along==='x'?st.W:st.L,wallEdge=0;
+  const requestedAlong=dragAlong,wallLimit=hit.along==='x'?st.W:st.L,wallEdge=rmCornerClearance(wallLimit,layoutWidth);
   let can=window.hwRoom3dCanPlace?.(item.key,dragWall,dragAlong,dragHeight,item.rotation)!==false,autoAdjusted=false;
   // If the exact drop point is blocked (for example by a unit wrapping the
   // adjacent corner), keep the intended wall and find the nearest free point
   // along it. Never force an intersecting placement.
   if(!can){
-   const maxAlong=Math.max(wallEdge,wallLimit-wallItem.w-wallEdge);
+   const maxAlong=Math.max(wallEdge,wallLimit-layoutWidth-wallEdge);
    // Coarse scan limits collision checks per animation frame; refine the nearest
    // free point back to the same 1 mm precision used by manual placement.
    let coarseDistance=null;
