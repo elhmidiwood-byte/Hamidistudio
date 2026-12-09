@@ -701,14 +701,21 @@ try {
     });
     if(!collisionGuardAudit.skipped&&!collisionGuardAudit.rejected)throw new Error('Room editor accepted an overlapping placement: '+JSON.stringify(collisionGuardAudit));
     const cornerClearanceAudit=await page.evaluate(()=>{
-      const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor);
-      if(!item)return {skipped:true};
-      window.hwRoom3dMove(item.key,'back',0,0);
-      const after=window.hwRoom3dState().items.find(x=>x.key===item.key),limit=state.W,edge=Math.min(5,Math.max(0,(limit-after.w)/2));
-      return {x:after.x,edge,wall:after.wall,limit,width:after.w};
+      const original={units:S.u,sel:S.sel,room:S.room};
+      try{
+        const unit=original.units?.find(u=>u&&u.ty!=='bed');
+        if(!unit)return {skipped:true};
+        S.u=[unit];S.sel=0;
+        S.room={W:500,L:400,H:260,p:{},openings:[],hwOpeningsInitialized:true};
+        rmInit();
+        const key='0:0',allowed=window.hwRoom3dCanPlace?.(key,'back',0,0,0);
+        if(allowed)window.hwRoom3dMove?.(key,'back',0,0,0);
+        const after=window.hwRoom3dState?.()?.items?.find(x=>x.key===key);
+        return {allowed,wall:after?.wall,x:after?.x,y:after?.y,width:after?.w,limit:500};
+      }finally{S.u=original.units;S.sel=original.sel;S.room=original.room;rmInit();}
     });
-    if(!cornerClearanceAudit.skipped&&cornerClearanceAudit.x<cornerClearanceAudit.edge-.01)
-      throw new Error('Wall-mounted unit must keep a 5 cm corner clearance when the wall allows it: '+JSON.stringify(cornerClearanceAudit));
+    if(!cornerClearanceAudit.skipped&&(!cornerClearanceAudit.allowed||cornerClearanceAudit.wall!=='back'||Math.abs(cornerClearanceAudit.x)>.01))
+      throw new Error('A collision-free wall-mounted unit must be placeable flush to the wall end without an arbitrary 5 cm margin: '+JSON.stringify(cornerClearanceAudit));
     const floorPlacement=await page.evaluate(()=>{const item=window.hwRoom3dState?.()?.items?.[0];return item?item.y:null});
     if(floorPlacement!==0) throw new Error('Default room unit must be placed on the floor: '+floorPlacement);
     const floorMeshAudit=await page.evaluate(()=>typeof window.hwRoom3dAudit==='function'?window.hwRoom3dAudit():null);
