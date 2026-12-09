@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 assert(appSource.includes('const dragTenth=value=>Math.round((Number(value)||0)*10)/10;'), 'Pointer dragging must preserve 1 mm placement increments instead of rounding to whole centimeters');
 assert(!appSource.includes('if(cancelled||!d.validMove)setPlacement(d.g,d.original'), 'A browser pointercancel after a valid drag must not roll the unit back to its original location');
+assert(appSource.includes('Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>4'), 'A unit should respond to a short, deliberate pointer movement without requiring a large pickup gesture');
+assert(appSource.includes('for(let distance=.5;distance<=wallLimit;distance+=.5)') && appSource.includes('distance<coarseDistance-.001;distance+=.1'), 'Collision recovery should avoid expensive 1 mm full-wall scans while refining the chosen position back to 1 mm precision');
 
 assert(appSource.includes('id="HW_NEUTRAL_DESIGN_SYSTEM_V2"'), 'The application must use the restrained beige/black/white design system instead of the green accent treatment');
 assert(appSource.includes('details>summary{cursor:pointer;min-height:34px') && appSource.includes('select{min-height:38px'), 'Native and collapsible dropdown controls must share consistent sizing and spacing');
