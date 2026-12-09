@@ -1019,10 +1019,10 @@ try {
         const template=TPL['دولاب ضلفتين'];if(!template)return {error:'door-collision fixture template missing'};
         const unit=nu('دولاب ضلفتين',template);unit.q=1;S.u=[unit];S.sel=0;
         const W=Math.max(500,(+unit.w||100)+120),L=500,H=Math.max(320,(+unit.h||220)+80);
-        S.room={W,L,H,p:{},openings:[{type:'door',wall:'front',width:90,height:210,along:0,sill:0}],hwOpeningsInitialized:true};rmInit();
+        S.room={W,L,H,p:{},openings:[{type:'door',wall:'back',width:90,height:210,along:0,sill:0}],hwOpeningsInitialized:true};rmInit();
         const before=window.hwRoom3dState?.()?.items?.[0];if(!before)return {error:'door-collision fixture did not initialize'};
-        const can=window.hwRoom3dCanPlace?.(before.key,'front',0,0,before.rotation);
-        window.hwRoom3dMove?.(before.key,'front',0,0,before.rotation);
+        const can=window.hwRoom3dCanPlace?.(before.key,'back',0,0,before.rotation);
+        window.hwRoom3dMove?.(before.key,'back',0,0,before.rotation);
         const after=window.hwRoom3dState?.()?.items?.find(x=>x.key===before.key);
         return {can,before:{wall:before.wall,x:before.x,y:before.y},after:after&&{wall:after.wall,x:after.x,y:after.y},blocked:can===false&&after?.wall===before.wall&&Math.abs(after.x-before.x)<.001&&Math.abs(after.y-before.y)<.001};
       }finally{S=saved;sv();r();requestAnimationFrame(()=>window.hwRoom3dRefresh?.())}
