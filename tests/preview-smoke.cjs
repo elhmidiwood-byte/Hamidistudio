@@ -2456,20 +2456,22 @@ try {
     await page.waitForFunction(()=>S.room?.uiStep==='edit'&&!!document.querySelector('#pv .hw-room-panel .hw-rflow-dims'));
     console.log('ROOM_UNIT_WIZARD_MOBILE_LAYOUT '+JSON.stringify({...wizardMobile,categoryToShapes:true,backdropCloseAfterInteraction:true,oneAddButton:true,unitNameSelects:true,editPencilOpensEditor:true}));
 
-    // Room preview must always include unit doors, even when the saved unit-interior toggle hid them.
+    // Room preview must render unit doors even when the saved unit-interior toggle hid them.
     const roomDoorVisibilityAudit=await page.evaluate(()=>{
-      const priorShow=showDoors,priorPref=S.hwShowDoors;
       const unit=nu('دولاب 3 ضلف',TPL['دولاب 3 ضلف']);
       S.u=[unit];S.sel=0;S.tab='u';showDoors=false;S.hwShowDoors=false;
       S.room={W:400,L:300,H:270,p:{},openings:[],hwOpeningsInitialized:true,view:true,uiStep:'room'};
-      rmInit();
+      rmInit();r();
+      requestAnimationFrame(()=>window.hwRoom3dMount?.(document.querySelector('#pv [data-room-scene]')));
       const state=window.hwRoom3dState?.(),parts=state?.items?.[0]?.parts||[];
       const doors=parts.filter(p=>p.kind==='door'||p.kind==='glass'||/^door\\d+$/.test(p.id));
-      showDoors=priorShow;S.hwShowDoors=priorPref;
-      return {doorCount:doors.length,doorIds:doors.map(p=>p.id),savedInteriorHidden:priorPref===false};
+      return {doorCount:doors.length,doorIds:doors.map(p=>p.id),savedInteriorHidden:S.hwShowDoors===false};
     });
-    if(roomDoorVisibilityAudit.doorCount<1)throw new Error('Room preview must retain unit door meshes even when the interior preview toggle is saved as hidden: '+JSON.stringify(roomDoorVisibilityAudit));
-    console.log('ROOM_DOOR_VISIBILITY_AUDIT '+JSON.stringify(roomDoorVisibilityAudit));
+    if(roomDoorVisibilityAudit.doorCount<1)throw new Error('Room model did not include doors while interior doors were hidden: '+JSON.stringify(roomDoorVisibilityAudit));
+    await page.waitForFunction(()=>typeof window.hwRoom3dTextureAudit==='function'&&window.hwRoom3dTextureAudit().doorMeshCount>=1,{timeout:15000});
+    const renderedRoomDoorAudit=await page.evaluate(()=>window.hwRoom3dTextureAudit());
+    if(renderedRoomDoorAudit.doorMeshCount<1)throw new Error('Three.js room preview did not render any door meshes: '+JSON.stringify(renderedRoomDoorAudit));
+    console.log('ROOM_DOOR_VISIBILITY_AUDIT '+JSON.stringify({model:roomDoorVisibilityAudit,rendered:renderedRoomDoorAudit}));
 
     // Keep the shelf-picking fixture last so it cannot disturb the earlier room drag/touch tests.
     await page.locator('#nv button').filter({hasText:'التصميم'}).click();
