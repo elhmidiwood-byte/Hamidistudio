@@ -8,6 +8,7 @@ assert(appSource.includes("type:'back-dado'") && appSource.includes("type:'drawe
 assert(appSource.includes('hwGrooveSet') && appSource.includes('hwGrooveClearance') && appSource.includes('hwDrawerGrooveInset'), 'Groove width clearance and groove offsets must be adjustable and validated');
 assert(appSource.includes('role="alert"') && appSource.includes('لا يمكن تنفيذ الفاصل في هذا المكان'), 'Invalid internal partitions must be rejected with an actionable explanation');
 assert(appSource.includes('تقسيم الوحدة خطوة بخطوة'), 'The custom internal layout editor must explain its workflow in clear steps');
+assert(appSource.includes('frSet=function(k,v)') && appSource.includes('min=5,max=full-F.t-5'), 'Invalid shelf/drawer counts and too-small partition bays must be rejected with a corrective message');
 
 assert(appSource.includes('const dragTenth=value=>Math.round((Number(value)||0)*10)/10;'), 'Pointer dragging must preserve 1 mm placement increments instead of rounding to whole centimeters');
 assert(!appSource.includes('if(cancelled||!d.validMove)setPlacement(d.g,d.original'), 'A browser pointercancel after a valid drag must not roll the unit back to its original location');
