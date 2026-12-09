@@ -1252,7 +1252,8 @@ function rmOpeningBlocks(wall,x,z,w,h,R){
 }
 function rmPhysicalDims(it){const u=it?.u||{},floor=u.ty==='bed';let model=null;try{model=typeof window.hwGetDesignModel==='function'?window.hwGetDesignModel(u,{includeDoors:true}):null}catch{}const d=model?.physical||model?.dimensions||{},pos=(v,f)=>Number.isFinite(+v)&&+v>0?+v:f,width=pos(d.width,+u.w||60),height=pos(d.height,+u.h||80),depth=pos(d.depth,+FD(u)||+u.d||55);return {w:width,h:floor?depth:height,d:floor?height:depth,modelHeight:height,floor}};
 function rmLayoutDims(it,rotation){const physical=rmPhysicalDims(it),u=it?.u||{},kitchen=!!u.hwKitchenLayout?.projectId&&!physical.floor;let w=kitchen?Math.max(1,+u.w||60):physical.w,h=kitchen?Math.max(1,+u.h||80):physical.floor?physical.h:Math.max(physical.h,+u.h||80),d=kitchen?Math.max(1,+FD(u)||55):physical.floor?physical.d:Math.max(physical.d,+FD(u)||55);if(Math.abs((Number(rotation)||0)%180)===90)[w,h]=[h,w];return {w,h,d,modelHeight:physical.modelHeight,floor:physical.floor}};
-const rmCornerClearance=(limit,width)=>Math.min(5,Math.max(0,(Number(limit)-Number(width))/2));
+/* Wall-mounted units may start flush at a room corner. Perpendicular-unit collisions are handled by rmBoxesOverlap; an artificial corner inset prevents precise 1 cm placement. */
+const rmCornerClearance=(limit,width)=>0;
 function rmCanPlace(key,wall,x,z,rotation){
  const R=S.room||{W:400,L:300,H:270,p:{}},items=rmI(),it=items.find(v=>v.key===key);if(!it)return false;
  const floor=it.u.ty==='bed',rot=((Number(rotation)||0)%360+360)%360,layout=rmLayoutDims(it,rot);
