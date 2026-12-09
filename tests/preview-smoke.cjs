@@ -1176,6 +1176,38 @@ try {
       dimensionText:document.querySelector('.hw3d-dimension-strip')?.textContent||''
     }));
     if(!workbench.views||!workbench.grid||!workbench.dimensions||!/العرض/.test(workbench.dimensionText))throw new Error('Unit preview workbench must expose camera presets, grid and live dimensions: '+JSON.stringify(workbench));
+    // Audit the actual rendered unit stage, not only the catalog thumbnail.
+    const renderedDoorAudit=await page.evaluate(()=>{
+      showDoors=true;S.hwShowDoors=true;sv();r();
+      const stage=document.querySelector('#pv [data-hw-stage]');
+      const model=window.hwGetDesignModel(U(),{includeDoors:true});
+      const expected=model.parts.filter(p=>p.kind==='door'||p.kind==='glass'||/^door\\d+$/.test(p.id)||/^sliding\\d+$/.test(p.id)).length;
+      const leaves=[...(stage?.querySelectorAll('[data-hw-door-leaf]')||[])].map(node=>{
+        const shape=node.querySelector('polygon'),rect=shape?.getBoundingClientRect(),style=getComputedStyle(node);
+        return {id:node.getAttribute('data-hw-door-leaf'),width:rect?.width||0,height:rect?.height||0,visibility:style.visibility,display:style.display,opacity:style.opacity};
+      });
+      return {expected,actual:leaves.length,leaves,stageFound:!!stage};
+    });
+    if(!renderedDoorAudit.stageFound||renderedDoorAudit.expected<1||renderedDoorAudit.actual!==renderedDoorAudit.expected||renderedDoorAudit.leaves.some(x=>x.width<2||x.height<2||x.visibility==='hidden'||x.display==='none'||Number(x.opacity)===0))
+      throw new Error('Actual 3D unit preview must visibly render every door leaf with a non-zero screen area: '+JSON.stringify(renderedDoorAudit));
+    console.log('ACTUAL_3D_DOOR_VISIBILITY_AUDIT '+JSON.stringify(renderedDoorAudit));
+    for(const width of [390,1280]){
+      await page.setViewportSize({width,height:900});
+      const layout=await page.evaluate(()=>{
+        const selectors=['.hw3d-real-stage','.hw3d-additions','.hw3d-view-tools','.hw3d-real-toolbar'];
+        const boxes=Object.fromEntries(selectors.map(sel=>{const el=document.querySelector('#pv '+sel),r=el?.getBoundingClientRect();return [sel,el&&r?{x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height,display:getComputedStyle(el).display,visibility:getComputedStyle(el).visibility}:null]}));
+        const visible=Object.entries(boxes).filter(([,r])=>r&&r.width>0&&r.height>0&&r.display!=='none'&&r.visibility!=='hidden');
+        const overlaps=[];
+        for(let i=0;i<visible.length;i++)for(let j=i+1;j<visible.length;j++){
+          const [a,x]=visible[i],[b,y]=visible[j];
+          if(x.x<y.right-1&&x.right>y.x+1&&x.y<y.bottom-1&&x.bottom>y.y+1)overlaps.push([a,b]);
+        }
+        return {boxes,overlaps,requiredTools:['[data-hw-add-toggle]','[data-hw-parts-toggle]','[data-hw-door-toggle]','[data-hw-interior-toggle]','[data-hw-view="front"]','[data-hw-view="side"]','[data-hw-view="iso"]'].map(sel=>({selector:sel,visible:!![...document.querySelectorAll('#pv '+sel)].find(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).display!=='none'} )}))};
+      });
+      if(layout.overlaps.length||layout.requiredTools.some(x=>!x.visible)||Object.values(layout.boxes).some(x=>!x||x.width<1||x.height<1))
+        throw new Error('Preview toolbar and model must remain separate and all design tools visible at viewport '+width+': '+JSON.stringify(layout));
+      console.log('PREVIEW_LAYOUT_NO_OVERLAP_'+width+' '+JSON.stringify(layout));
+    }
     await page.locator('[data-hw-view="front"]').evaluate(el=>el.click());
     if(!/0°/.test(await page.locator('.hw3d-angle').innerText()))throw new Error('Front camera preset did not reset the view to 0 degrees');
     await page.locator('[data-hw-grid-toggle]').evaluate(el=>el.click());
