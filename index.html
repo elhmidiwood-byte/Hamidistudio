@@ -5356,7 +5356,7 @@ th{background:#eee5d6!important;color:#292825!important}
   return parts;
  }
  function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
- function notice(msg){if(window.S)S.hwGrooveNotice=msg;const box=document.getElementById('hw-groove-notice');if(box)box.textContent=msg;else if(typeof window.r==='function')window.r()}
+ function notice(msg){if(window.S)S.hwGrooveNotice=msg;const box=document.getElementById('hw-groove-notice'),layout=document.getElementById('hw-layout-notice');if(box)box.textContent=msg;if(layout){layout.textContent=msg;layout.hidden=!msg}if(!box&&!layout&&typeof window.r==='function')window.r()}
  window.hwGrooveSet=function(key,value){
   const limits={clearance:[.1,1],depth:[3,12],backInset:[5,25],drawerInset:[5,25]},v=Number(value),lim=limits[key];
   if(!lim||!Number.isFinite(v)||v<lim[0]||v>lim[1]){notice('القيمة غير مناسبة. '+(key==='clearance'?'الخلوص المسموح من 0.1 إلى 1 مم.':key==='depth'?'عمق المفحار المسموح من 3 إلى 12 مم.':'المسافة من الحافة المسموح بها من 5 إلى 25 مم.'));return false}
@@ -5389,11 +5389,21 @@ th{background:#eee5d6!important;color:#292825!important}
  }
  if(typeof frCard==='function'){
   const baseFrCard=frCard;
-  frCard=function(u){return baseFrCard(u).replace('<h3>المصمم الحر — قسّم الوحدة لخانات</h3>','<h3>تقسيم الوحدة خطوة بخطوة</h3><p class="hw-layout-help">١) اختار الخانة من الرسم. ٢) اسحب فاصل رأسي أو أفقي وثبّته. ٣) اختار محتوى كل خانة: رفوف أو أدراج أو ضلفة. ٤) راجع المقاسات والتحذيرات قبل اعتماد التقطيع.</p>')};
+  frCard=function(u){return baseFrCard(u).replace('<h3>المصمم الحر — قسّم الوحدة لخانات</h3><p id="hw-layout-notice" class="hw-groove-alert" role="alert" hidden></p>','<h3>تقسيم الوحدة خطوة بخطوة</h3><p class="hw-layout-help">١) اختار الخانة من الرسم. ٢) اسحب فاصل رأسي أو أفقي وثبّته. ٣) اختار محتوى كل خانة: رفوف أو أدراج أو ضلفة. ٤) راجع المقاسات والتحذيرات قبل اعتماد التقطيع.</p>')};
+ }
+ if(typeof frSet==='function'){
+  const baseFrSet=frSet;
+  frSet=function(k,v){
+   const u=frUnit(),node=u&&frGet(u,frS);if(!u||!node||node.k!=='c')return false;
+   if(k==='n'){const n=Number(v),min=node.c==='drawers'?1:0;if(!Number.isInteger(n)||n<min||n>20){notice(node.c==='drawers'?'عدد الأدراج لازم يكون من 1 إلى 20. قلّل العدد أو زوّد ارتفاع الخانة.':'عدد الأرفف لازم يكون رقم صحيح من 0 إلى 20.');return false}}
+   const before=frCp(u.tree);baseFrSet(k,v);const warnings=frWarn(u);
+   if(warnings.length){u.tree=before;sv();r();notice('التعديل مرفوض: '+warnings[0]+' — غيّر المقاس أو قلّل العدد قبل المتابعة.');return false}
+   notice('');return true;
+  };
  }
  if(typeof frSplitNode==='function'){
   const baseSplit=frSplitNode;
-  frSplitNode=function(u,path,d,a){const F=frLay(u),leaf=F.lv.find(x=>x.p===path),full=leaf?(d==='v'?leaf.w:leaf.h):0,min=1,max=full-F.t-1;if(!leaf||!Number.isFinite(+a)||+a<min||+a>max){notice('لا يمكن تنفيذ الفاصل في هذا المكان. اترك على الأقل سُمك لوح + 1 سم في كل خانة، أو حرّك الفاصل للداخل.');return false}return baseSplit(u,path,d,a)};
+  frSplitNode=function(u,path,d,a){const F=frLay(u),leaf=F.lv.find(x=>x.p===path),full=leaf?(d==='v'?leaf.w:leaf.h):0,min=5,max=full-F.t-5;if(!leaf||!Number.isFinite(+a)||+a<min||+a>max){notice('لا يمكن تنفيذ الفاصل هنا. اترك 5 سم على الأقل لكل خانة بعد خصم سُمك الفاصل، أو حرّك الخط للداخل.');return false}return baseSplit(u,path,d,a)};
  }
  const style=document.createElement('style');style.id='HW_AUTOMATIC_GROOVE_AND_CLEAR_GUIDANCE_STYLE';style.textContent='.hw-machining-guide{margin:12px 0;padding:12px;border:1px solid #d8cbb7;border-radius:12px;background:#faf8f3;color:#282722}.hw-machining-guide header{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}.hw-machining-guide header span,.hw-groove-note,.hw-layout-help{font-size:12px;color:#6b6255}.hw-groove-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.hw-groove-settings label{display:flex;flex-direction:column;gap:4px;font-size:12px}.hw-groove-settings input{min-width:0;width:100%;padding:7px;border:1px solid #d8d1c5;border-radius:7px;background:white;color:#242424}.hw-machining-guide table{width:100%;border-collapse:collapse;font-size:12px}.hw-machining-guide th,.hw-machining-guide td{padding:7px 5px;border-bottom:1px solid #e7dfd2;text-align:right}.hw-groove-alert{padding:8px;border-radius:7px;background:#fff0e8;color:#8a3518;font-size:12px}.hw-groove-note{margin:8px 0 0}.hw-layout-help{padding:8px;background:#f3eee5;border-radius:8px;line-height:1.8}@media(max-width:600px){.hw-groove-settings{grid-template-columns:1fr}.hw-machining-guide{overflow-x:auto}.hw-machining-guide table{min-width:540px}}';document.head.appendChild(style);
 })();
