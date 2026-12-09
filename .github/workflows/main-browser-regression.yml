@@ -41,6 +41,8 @@ jobs:
           open('/tmp/hammidi-main.js', 'w', encoding='utf-8').write(scripts[1])
           PY
           node --check /tmp/hammidi-main.js
+      - name: Verify mobile first-paint resource loading
+        run: node tests/performance-markup-regression.cjs
       - name: Run browser preview, catalog, cutting and groove regression
         run: node tests/preview-smoke.cjs
 
