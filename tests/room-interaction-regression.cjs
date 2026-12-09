@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
-  await page.waitForFunction(()=>typeof window.hwRoom3dMove==='function'&&typeof window.hwRoomWizardShape==='function',{timeout:20000});
+  await page.waitForFunction(()=>typeof window.hwRoom3dMove==='function'&&typeof window.hwRoomWizardShape==='function'&&typeof window.hwRoomPdfExport==='function',{timeout:20000});
   const audit=await page.evaluate(async()=>{
     S.tab='u';S.u=[];S.sel=0;
     S.room={W:500,L:400,H:300,p:{},openings:[],hwOpeningsInitialized:true,view:true};
