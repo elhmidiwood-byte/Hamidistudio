@@ -2212,6 +2212,24 @@ try {
       return requiredLength<=group.boardLength+1e-6&&requiredWidth<=group.boardWidth+1e-6;
     }).map(part=>({template:group.template,material:group.material,part:part.name,requiredLength:part.grainAlongL===false?part.width:part.length,requiredWidth:part.grainAlongL===false?part.length:part.width,boardLength:group.boardLength,boardWidth:group.boardWidth})));
     if(impossibleUnfit.length)throw new Error('Optimizer left grain-compatible parts unplaced: '+JSON.stringify(impossibleUnfit));
+    const visibleDoorLeafAudit=await page.evaluate(()=>{
+      const oldShowDoors=showDoors,oldSavedShowDoors=S.hwShowDoors;showDoors=true;S.hwShowDoors=true;
+      try{
+        const cases=[],names=['دولاب 3 ضلف',...Object.entries(TPL).filter(([,t])=>t?.sd).map(([name])=>name)];
+        for(const name of [...new Set(names)]){
+          const template=TPL[name];if(!template)continue;
+          const u=nu(name,template),model=window.hwGetDesignModel(u,{includeDoors:true});
+          const expected=model.parts.filter(p=>p.kind==='door'||p.kind==='glass'||/^door\\d+$/.test(p.id)||/^sliding\\d+$/.test(p.id)).length;
+          const svg=String(window.hwUnifiedThumbnailRenderer?.(u)||'');
+          const visible=(svg.match(/data-hw-door-leaf=/g)||[]).length;
+          cases.push({name,expected,visible});
+        }
+        return {cases,failures:cases.filter(x=>x.expected>0&&x.visible!==x.expected)};
+      }finally{showDoors=oldShowDoors;S.hwShowDoors=oldSavedShowDoors}
+    });
+    if(!visibleDoorLeafAudit.cases.length||visibleDoorLeafAudit.failures.length)
+      throw new Error('Unit preview must visibly render every modeled hinged/glass/sliding door leaf when doors are enabled: '+JSON.stringify(visibleDoorLeafAudit));
+    console.log('VISIBLE_UNIT_DOOR_LEAF_AUDIT '+JSON.stringify(visibleDoorLeafAudit));
     const slidingDoorAudit=await page.evaluate(()=>{
       const cases=[],failures=[],oldShowDoors=showDoors,oldSavedShowDoors=S.hwShowDoors;showDoors=false;S.hwShowDoors=false;
       for(const [name,template] of Object.entries(TPL).filter(([,t])=>t?.sd)){
@@ -2568,7 +2586,7 @@ try {
         const u=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);u.back=1;u.drawers=2;u.km=7;u.q=1;
         S.u=[u];S.sel=0;S.p.grooveAuto=1;S.p.grooveClearance=.05;S.p.grooveDepth=.8;S.p.grooveInset=1;S.cutMode='auto';S.cutStrategy='grain';
         const parts=gen(u,0),find=n=>parts.find(p=>p.n===n),side=find('جنب'),top=find('سقف/قاعدة'),back=find('ظهر'),drawerSide=find('جنب درج'),drawerInner=find('وش/ظهر درج داخلي'),drawerBottom=find('قاع درج');
-        const results=cutBuildResults(),board=results.find(x=>Number(x.id)===Number(u.bm)),grooveSheet=board?.result?.s?.find(sh=>sh.pl.some(x=>x.p.machining?.kind==='groove')),svg=grooveSheet?sheetSvg(grooveSheet,0,board.result):'';
+        const results=cutBuildResults(),board=results.find(x=>x.result.s?.some(sh=>sh.pl.some(x=>x.p.machining?.kind==='groove'))),grooveSheet=board?.result?.s?.find(sh=>sh.pl.some(x=>x.p.machining?.kind==='groove')),svg=grooveSheet?sheetSvg(grooveSheet,0,board.result):'';
         const markup=tCut();
         S.p.grooveDepth=2;const invalid=hwGrooveConfigErrors();S.p.grooveDepth=.8;S.mats.push({id:99,n:'لوح اختبار 18 مم',t:18,L:244,W:122,price:1,k:'k'});const thickStock=hwGrooveConfigErrors();S.u=[{...u,back:0,drawers:0,km:99}];const irrelevantStock=hwGrooveConfigErrors();
         return {thickStock,irrelevantStock,backBoardThickness:S.mats.find(m=>m.id===7)?.t,side:side?.machining,top:top?.machining,back:back?.machining,drawerSide:drawerSide?.machining,drawerInner:drawerInner?.machining,drawerBottom:drawerBottom?.machining,svgMarked:svg.includes('cut-groove-mark'),svgCode:svg.includes('BACK-6')||svg.includes('DRAWER-BOTTOM'),controls:markup.includes('تعليم المفاحير')&&markup.includes('خلوص المفحار')&&markup.includes('عمق المفحار'),invalid};
