@@ -1197,6 +1197,20 @@ try {
     });
     if(!additionsPlacement.stageFound||!additionsPlacement.menuFound||!additionsPlacement.stageBeforeMenu||!additionsPlacement.samePreview||!additionsPlacement.menuOutsideStage||!additionsPlacement.menuVisible||!additionsPlacement.toggleVisible||!additionsPlacement.gridAreas.includes('additions'))
       throw new Error('3D structural-edit actions must remain visible in a dedicated row below the unit preview on mobile and desktop: '+JSON.stringify(additionsPlacement));
+    const unitPreviewMobileViewport=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForTimeout(80);
+    const mobileTools=await page.evaluate(()=>{
+      const root=document.querySelector('#pv .hw3d-real'),groups=[...root.querySelectorAll(':scope>.hw3d-view-tools>.hw3d-tool-group')];
+      const buttons=[...root.querySelectorAll(':scope>.hw3d-view-tools button')].filter(b=>getComputedStyle(b).display!=='none');
+      const rects=buttons.map(b=>{const r=b.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,w:r.width,h:r.height,text:b.textContent.trim()}});
+      const overlaps=[];for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(Math.min(a.right,b.right)-Math.max(a.x,b.x)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)>1)overlaps.push([a.text,b.text])}
+      return {groupCount:groups.length,buttonCount:buttons.length,overlaps,offscreen:rects.filter(r=>r.x<0||r.right>innerWidth+1||r.w<28),columns:getComputedStyle(root.querySelector(':scope>.hw3d-view-tools')).gridTemplateColumns};
+    });
+    if(mobileTools.groupCount!==4||mobileTools.buttonCount<10||mobileTools.overlaps.length||mobileTools.offscreen.length)
+      throw new Error('Mobile unit workbench controls must be visible, separated and tappable without overlap: '+JSON.stringify(mobileTools));
+    await page.setViewportSize(unitPreviewMobileViewport);
+    await page.waitForTimeout(50);
 
     const previewToggleStyle=await page.locator('[data-hw-room-toggle]').evaluate(el=>({height:el.getBoundingClientRect().height,fontSize:getComputedStyle(el).fontSize}));
     if(previewToggleStyle.height>34||parseFloat(previewToggleStyle.fontSize)>11)throw new Error('Room preview toggle should remain compact and legible: '+JSON.stringify(previewToggleStyle));
