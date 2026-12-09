@@ -7,6 +7,7 @@ assert(appSource.includes('const dragTenth=value=>Math.round((Number(value)||0)*
 assert(!appSource.includes('if(cancelled||!d.validMove)setPlacement(d.g,d.original'), 'A browser pointercancel after a valid drag must not roll the unit back to its original location');
 assert(appSource.includes('Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>4'), 'A unit should respond to a short, deliberate pointer movement without requiring a large pickup gesture');
 assert(appSource.includes('for(let distance=.5;distance<=wallLimit;distance+=.5)') && appSource.includes('distance<coarseDistance-.001;distance+=.1'), 'Collision recovery should avoid expensive 1 mm full-wall scans while refining the chosen position back to 1 mm precision');
+assert(appSource.includes('if(!rmCanPlace(key,nextWall,x,z,rot))return;') && appSource.includes('function rmCanPlace(key,wall,x,z,rotation)') && appSource.includes('rmOpeningBlocks(wall,x,z,w,h,R)') && appSource.includes('rmBoxesOverlap(candidate,otherBox,same?0:2)'), 'Numeric/manual room movement must reject invalid positions in place and must check both openings and neighboring units without jumping the unit elsewhere');
 
 assert(appSource.includes('id="HW_NEUTRAL_DESIGN_SYSTEM_V2"'), 'The application must use the restrained beige/black/white design system instead of the green accent treatment');
 assert(appSource.includes('details>summary{cursor:pointer;min-height:34px') && appSource.includes('select{min-height:38px'), 'Native and collapsible dropdown controls must share consistent sizing and spacing');
@@ -42,8 +43,8 @@ assert(appSource.includes('const renderer=window.hwUnifiedThumbnailRenderer||cat
 assert(appSource.includes('HW_UNIFIED_REALISTIC_THUMBNAILS_V1') && appSource.includes('.hw-room-library-card svg{height:148px!important') && appSource.includes('.hw-rflow-preview svg{max-height:260px!important}'), 'Library, wizard, editor and saved-unit cards must display the enlarged canonical unit model');
 assert(appSource.includes('data-hw-visual-quality="premium"') && appSource.includes('feGaussianBlur') && appSource.includes('shape-rendering:geometricPrecision'), 'Shared unit previews must use premium depth shading and smooth geometry');
 assert(appSource.includes('window.hwGetCatalogUnit3dData=token=>unit3dDataFor(window.__hwCatalogUnitModels?.[token])') && appSource.includes('data-hw-unit-token=') && appSource.includes('renderer.domElement.toDataURL(\'image/png\')'), 'Catalog cards must render the same parametric unit model through the real Three.js material pipeline, not remain flat SVG-only thumbnails');
-assert(appSource.includes('function pumpCatalog()') && appSource.includes('new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting)') && appSource.includes('catalogBusy=false;pumpCatalog()'), 'Catalog 3D thumbnails must render lazily and sequentially so mobile devices do not exhaust WebGL contexts');
 assert(appSource.includes('isCatalog?1:1.65') && appSource.includes('renderer.shadowMap.enabled=!isCatalog'), 'Catalog snapshots must use a lightweight 1x render scale without shadow maps while interactive previews retain full quality');
+assert(appSource.includes('function pumpCatalog()') && appSource.includes('new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting)') && appSource.includes('catalogBusy=false;pumpCatalog()'), 'Catalog 3D thumbnails must render lazily and sequentially so mobile devices do not exhaust WebGL contexts');
 assert(appSource.includes('.hw3d-catalog-thumb>svg') && appSource.includes('.hw3d-catalog-canvas canvas,.hw3d-catalog-canvas img'), 'Catalog cards must retain an accessible SVG fallback until the realistic 3D snapshot is ready');
 assert(appSource.includes('.hw3d-catalog-canvas:empty{pointer-events:none!important}') && appSource.includes('.hw3d-catalog-canvas{background:transparent}'), 'An empty or failed WebGL canvas must never cover the SVG fallback on desktop or mobile');
 assert(appSource.includes('new THREE.MeshPhysicalMaterial({color:hexColor(baseColor') && appSource.includes('bumpScale:.0011') && appSource.includes('clearcoat:.14'), 'Interactive unit renderer must use refined physical wood materials with subtle surface relief');
@@ -694,21 +695,27 @@ try {
     const collisionGuardAudit=await page.evaluate(()=>{
       const state=window.hwRoom3dState?.(),items=state?.items||[],a=items.find(x=>!x.floor),b=items.find(x=>!x.floor&&x.key!==a?.key&&x.wall===a?.wall);
       if(!a||!b)return {skipped:true};
-      const before=window.hwRoom3dState().items.find(x=>x.key===a.key),attemptX=b.x+Math.max(0,Math.min(b.w,a.w))/2;
+      const before=window.hwRoom3dState().items.find(x=>x.key===a.key),attemptX=b.x;
       window.hwRoom3dMove(a.key,b.wall,attemptX,b.y);
       const after=window.hwRoom3dState().items.find(x=>x.key===a.key);
       return {before:{x:before.x,y:before.y},after:{x:after.x,y:after.y},rejected:Math.abs(after.x-before.x)<.001&&Math.abs(after.y-before.y)<.001};
     });
     if(!collisionGuardAudit.skipped&&!collisionGuardAudit.rejected)throw new Error('Room editor accepted an overlapping placement: '+JSON.stringify(collisionGuardAudit));
     const cornerClearanceAudit=await page.evaluate(()=>{
-      const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor);
+      const R=S.room,state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor);
       if(!item)return {skipped:true};
-      window.hwRoom3dMove(item.key,'back',0,0);
-      const after=window.hwRoom3dState().items.find(x=>x.key===item.key),limit=state.W,edge=Math.min(5,Math.max(0,(limit-after.w)/2));
-      return {x:after.x,edge,wall:after.wall,limit,width:after.w};
+      // Isolate the precision assertion from intentional door/window and
+      // neighboring-unit collision guards; those are tested independently.
+      const savedOpenings=R.openings,savedPlacements=JSON.parse(JSON.stringify(R.p||{}));
+      R.openings=[];
+      Object.keys(R.p||{}).forEach(key=>{if(key!==item.key)delete R.p[key]});
+      window.hwRoom3dMove(item.key,'back',0.1,0);
+      const after=window.hwRoom3dState().items.find(x=>x.key===item.key);
+      R.openings=savedOpenings;R.p=savedPlacements;
+      return {requestedX:0.1,x:after.x,wall:after.wall,limit:state.W,width:after.w};
     });
-    if(!cornerClearanceAudit.skipped&&cornerClearanceAudit.x<cornerClearanceAudit.edge-.01)
-      throw new Error('Wall-mounted unit must keep a 5 cm corner clearance when the wall allows it: '+JSON.stringify(cornerClearanceAudit));
+    if(!cornerClearanceAudit.skipped&&(cornerClearanceAudit.wall!=='back'||Math.abs(cornerClearanceAudit.x-cornerClearanceAudit.requestedX)>.001))
+      throw new Error('Manual wall placement must preserve a valid near-edge position to 0.1 cm precision without adding an unwanted 5 cm corner gap: '+JSON.stringify(cornerClearanceAudit));
     const floorPlacement=await page.evaluate(()=>{const item=window.hwRoom3dState?.()?.items?.[0];return item?item.y:null});
     if(floorPlacement!==0) throw new Error('Default room unit must be placed on the floor: '+floorPlacement);
     const floorMeshAudit=await page.evaluate(()=>typeof window.hwRoom3dAudit==='function'?window.hwRoom3dAudit():null);
@@ -919,9 +926,37 @@ try {
       throw new Error('Room drag must coalesce pointer updates by animation frame and persist the final pointer position: '+JSON.stringify({setup:realDragSetup,result:realDragResult}));
     // Keep the unit on the visible target wall for the following touch test.
     // Repeat the cross-wall move through the touch-pointer path used on phones.
-    const realTouchSetup=await page.evaluate(()=>{
-      const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor),audit=item&&window.hwRoom3dAudit?.().find(x=>x.key===item.key);
-      if(!item||!audit?.screenCenter?.visible)return {error:'no visible touch-drag unit'};
+    const realTouchSetup=await page.evaluate(async()=>{
+      let state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor),audit=item&&window.hwRoom3dAudit?.().find(x=>x.key===item.key);
+      if(!item)return {error:'no wall-mounted touch-drag unit',items:state?.items?.map(x=>({key:x.key,floor:x.floor,wall:x.wall}))||[]};
+      // The preceding mouse test deliberately moves the cabinet across the room.
+      // That destination wall may be behind the camera cutaway, so re-stage the
+      // same fixture on a visible, collision-free wall before testing touch input.
+      if(!audit?.screenCenter?.visible){
+        const visibleWalls=[...new Set((audit?.wallDropPoints||[]).map(p=>p.wall))];
+        const heights=[state.H*.55-item.h/2,state.H*.7-item.h/2,state.H*.4-item.h/2,0]
+          .map(y=>Math.max(0,Math.min(state.H-item.h,y))).filter((y,i,a)=>a.findIndex(v=>Math.abs(v-y)<.01)===i);
+        const attempts=[];
+        for(const wall of visibleWalls){
+          const limit=wall==='back'||wall==='front'?state.W:state.L;
+          for(const height of heights){
+            for(const fraction of [.2,.4,.6,.8]){
+              const along=Math.max(0,Math.min(limit-item.w,limit*fraction-item.w/2));
+              const can=window.hwRoom3dCanPlace?.(item.key,wall,along,height,item.rotation)!==false;
+              attempts.push({wall,along,height,can});
+              if(!can)continue;
+              window.hwRoom3dMove?.(item.key,wall,along,height,item.rotation);
+              await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+              state=window.hwRoom3dState?.();item=state?.items?.find(x=>x.key===item.key);
+              audit=item&&window.hwRoom3dAudit?.().find(x=>x.key===item.key);
+              if(audit?.screenCenter?.visible)break;
+            }
+            if(audit?.screenCenter?.visible)break;
+          }
+          if(audit?.screenCenter?.visible)break;
+        }
+        if(!audit?.screenCenter?.visible)return {error:'no visible touch-drag unit after re-staging',attempts,audit};
+      }
       const center=audit.screenCenter,rect=audit.canvasRect;let source=null;
       for(let radius=0;radius<=120&&!source;radius+=8)for(let dy=-radius;dy<=radius&&!source;dy+=8)for(let dx=-radius;dx<=radius&&!source;dx+=8){
         if(radius&&Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
