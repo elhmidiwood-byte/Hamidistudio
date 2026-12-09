@@ -305,7 +305,7 @@ const assert = require('node:assert/strict');
     };
     // Exercise every remaining unit-preview toolbar control against the live rendered interface.
     const waitUi=()=>new Promise(resolve=>setTimeout(resolve,180));
-    const toolUnit=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);S.tab='u';S.u=[toolUnit];S.sel=0;S.room={W:500,L:400,H:300,p:{},openings:[],hwOpeningsInitialized:true,view:false};rmSel='0:0';rmInit();r();await waitUi();
+    const toolUnit=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);S.tab='u';S.u=[toolUnit];S.sel=0;S.room={W:500,L:400,H:300,p:{},openings:[],hwOpeningsInitialized:true,designWorkspaceSeen:true,view:false};rmSel='0:0';rmInit();r();await waitUi();
     const angleText=()=>document.querySelector('#pv .hw3d-angle')?.textContent||'';
     const rotateStart=angleText();document.querySelector('#pv [data-hw-rotate="15"]')?.click();await waitUi();const rotateChanged=angleText()!==rotateStart;
     document.querySelector('#pv [data-hw-rotate="-15"]')?.click();await waitUi();
