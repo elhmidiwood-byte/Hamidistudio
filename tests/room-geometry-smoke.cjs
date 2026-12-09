@@ -61,7 +61,7 @@ const assert = require('node:assert/strict');
     const sweepUnit=nu(name,TPL[name]);sweepUnit.w=20;sweepUnit.h=20;sweepUnit.d=10;sweepUnit.q=1;
     for(const wall of ['back','front','left','right']){
       S.u=[sweepUnit];S.sel=0;S.room={W:120,L:100,H:200,p:{},openings:[],hwOpeningsInitialized:true};rmSel='0:0';rmInit();
-      const maxAlong=(wall==='back'||wall==='front')?100:80,edge=Math.min(5,Math.max(0,(maxAlong+20-20)/2)),maxHeight=180;
+      const maxAlong=(wall==='back'||wall==='front')?100:80,wallLimit=(wall==='back'||wall==='front')?120:100,edge=Math.min(5,Math.max(0,(wallLimit-20)/2)),maxHeight=180;
       let accepted=0;
       // Sweep every legal 1 cm position while preserving the intentional adaptive 5 cm corner safety margin.
       for(let along=edge;along<=maxAlong-edge;along++)for(let height=0;height<=maxHeight;height++){
