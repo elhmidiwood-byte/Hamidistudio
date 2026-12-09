@@ -3764,7 +3764,7 @@ function mount(root){
  const setDragFeedback=(g,valid)=>{g?.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(!m?.emissive)return;m.userData=m.userData||{};if(valid===null){if(m.userData.hwDragEmissive!==undefined){m.emissive.setHex(m.userData.hwDragEmissive);delete m.userData.hwDragEmissive}m.emissiveIntensity=m.userData.hwDragIntensity??0;delete m.userData.hwDragIntensity;return}if(m.userData.hwDragEmissive===undefined){m.userData.hwDragEmissive=m.emissive.getHex();m.userData.hwDragIntensity=m.emissiveIntensity||0}m.emissive.set(valid?'#b99a65':'#6d1b18');m.emissiveIntensity=valid ? 0.22 : 0.3})})};
  const dragTenth=value=>Math.round((Number(value)||0)*10)/10;
  const moveUnitDrag=e=>{
-  if(dragCandidate&&e.pointerId===dragCandidate.pointerId&&Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>7){
+  if(dragCandidate&&e.pointerId===dragCandidate.pointerId&&Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>4){
    dragging={...dragCandidate,moved:true,validMove:false};dragCandidate=null;
   }
   if(!dragging||e.pointerId!==dragging.pointerId)return false;
@@ -3787,15 +3787,29 @@ function mount(root){
   // along it. Never force an intersecting placement.
   if(!can){
    const maxAlong=Math.max(wallEdge,wallLimit-wallItem.w-wallEdge);
-   for(let distance=.1;distance<=wallLimit;distance+=.1){
+   // Coarse scan limits collision checks per animation frame; refine the nearest
+   // free point back to the same 1 mm precision used by manual placement.
+   let coarseDistance=null;
+   for(let distance=.5;distance<=wallLimit;distance+=.5){
     const candidates=[requestedAlong-distance,requestedAlong+distance];
     for(const candidate of candidates){
      const x=dragTenth(THREE.MathUtils.clamp(candidate,wallEdge,maxAlong));
      if(Math.abs(x-requestedAlong)<.001)continue;
-     if(window.hwRoom3dCanPlace?.(item.key,dragWall,x,dragHeight,item.rotation)!==false){dragAlong=x;can=true;autoAdjusted=true;break}
+     if(window.hwRoom3dCanPlace?.(item.key,dragWall,x,dragHeight,item.rotation)!==false){dragAlong=x;can=true;autoAdjusted=true;coarseDistance=distance;break}
     }
     if(can)break;
     if(requestedAlong-distance<=wallEdge&&requestedAlong+distance>=maxAlong)break;
+   }
+   if(can&&coarseDistance!==null){
+    for(let distance=Math.max(.1,coarseDistance-.4);distance<coarseDistance-.001;distance+=.1){
+     let refined=false;
+     for(const candidate of [requestedAlong-distance,requestedAlong+distance]){
+      const x=dragTenth(THREE.MathUtils.clamp(candidate,wallEdge,maxAlong));
+      if(Math.abs(x-requestedAlong)<.001)continue;
+      if(window.hwRoom3dCanPlace?.(item.key,dragWall,x,dragHeight,item.rotation)!==false){dragAlong=x;refined=true;break}
+     }
+     if(refined)break;
+    }
    }
   }
   setDragFeedback(dragging.g,can);
