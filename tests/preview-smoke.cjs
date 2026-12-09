@@ -2464,7 +2464,7 @@ try {
       rmInit();r();
       requestAnimationFrame(()=>window.hwRoom3dMount?.(document.querySelector('#pv [data-room-scene]')));
       const state=window.hwRoom3dState?.(),parts=state?.items?.[0]?.parts||[];
-      const doors=parts.filter(p=>p.kind==='door'||p.kind==='glass'||/^door\\d+$/.test(p.id));
+      const doors=parts.filter(p=>p.kind==='door'||p.kind==='glass'||/^door\d+$/.test(p.id));
       return {doorCount:doors.length,doorIds:doors.map(p=>p.id),savedInteriorHidden:S.hwShowDoors===false};
     });
     if(roomDoorVisibilityAudit.doorCount<1)throw new Error('Room model did not include doors while interior doors were hidden: '+JSON.stringify(roomDoorVisibilityAudit));
