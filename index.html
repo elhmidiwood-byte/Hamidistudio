@@ -1400,33 +1400,7 @@ function rm3dMarkup(){
 window.hwRoom3dState=()=>{const R=S.room||{W:400,L:300,H:270,p:{}},I=rmInit(),finish=window.hwGetRoomFinishData?.()||{key:'5085',texture:null,colors:['#a77b50','#735034','#d0a574']};return {W:R.W,L:R.L,H:R.H,wallColor:R.wallColor||'#e9e3d7',floorColor:R.floorColor||'#d7cdbb',openings:(Array.isArray(R.openings)?R.openings:[]).map(o=>({...o})),selected:rmSel,finish:{...finish,colors:Array.isArray(R.unitColors)&&R.unitColors.length===3?R.unitColors:finish.colors},items:I.map(it=>{const p=R.p[it.key]||{wall:'back',x:0,z:0},model=window.hwGetDesignModel?.(it.u,{includeDoors:S.hwRoomShowDoors!==false}),dims=model?.physical||model?.dimensions||{width:+it.u.w||60,height:+it.u.h||80,depth:+FD(it.u)||55};return {key:it.key,name:it.n,w:dims.width,h:dims.height,d:dims.depth,layoutW:rmLayoutDims(it,p.rot||0).w,layoutH:rmLayoutDims(it,p.rot||0).h,centerX:dims.centerX||0,centerZ:dims.centerZ||0,bottomY:Number.isFinite(+dims.minY)?+dims.minY:0,geometryWidth:dims.geometryWidth||model?.dimensions?.width||dims.width,geometryDepth:dims.geometryDepth||model?.dimensions?.depth||dims.depth,parts:model?.parts||[],floor:it.u.ty==='bed',sink:it.u.sink===true||/حوض/.test(String(it.n||it.u.n||it.u.tp||'')),sinkW:+it.u.sinkW||50,sinkD:+it.u.sinkD||40,applianceType:it.u.ap||null,hood:it.u.hood===true,wall:p.wall||'back',x:+p.x||0,y:+p.z||0,rotation:+p.rot||0,projectId:it.u.hwKitchenLayout?.projectId||null}})}};
 window.hwRoom3dSelect=key=>{rmSel=key;const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()};
 window.hwRoom3dCanPlace=(key,wall,along,height,rotation)=>rmCanPlace(key,wall,Math.max(0,+along||0),Math.max(0,+height||0),rotation);
-window.hwRoom3dMove=(key,wall,along,height,rotation)=>{const R=S.room||{},p=R.p?.[key],it=rmI().find(x=>x.key===key);if(!p||!it)return;const rot=Number.isFinite(+rotation)?((+rotation%360)+360)%360:(+p.rot||0),dims=rmLayoutDims(it,rot),floor=dims.floor,nextWall=floor?'floor':(['back','front','left','right'].includes(wall)?wall:'back');let x=+along||0,z=Number.isFinite(+height)?+height:(+p.z||0);if(floor){const bed=rmPhysicalDims(it),swap=Math.abs(rot%180)===90,w=swap?bed.h:bed.w,h=swap?bed.w:bed.h;x=rmClamp(x,R.W-w);z=rmClamp(z,R.L-h)}else{const limit=(nextWall==='back'||nextWall==='front')?R.W:R.L,edge=0;x=Math.max(edge,Math.min(Math.max(edge,limit-dims.w-edge),x));z=rmClamp(z,R.H-dims.h)}if(!rmCanPlace(key,nextWall,x,z,rot)){
-  if(floor)return;
-  const limit=(nextWall==='back'||nextWall==='front')?R.W:R.L,edge=0,maxX=Math.max(edge,limit-dims.w-edge),origin=x;let alternative=null;
-  // Match pointer dragging: coarse scan first, then refine the nearest valid
-  // position to 1 mm. rmCanPlace checks openings, wall bounds and other units.
-  for(let distance=.5;distance<=limit;distance+=.5){
-   for(const candidate of [origin-distance,origin+distance]){
-    const candidateX=Math.round(Math.max(edge,Math.min(maxX,candidate))*10)/10;
-    if(Math.abs(candidateX-origin)<.001)continue;
-    if(rmCanPlace(key,nextWall,candidateX,z,rot)){alternative=candidateX;break}
-   }
-   if(alternative!==null){
-    for(let distanceFine=Math.max(.1,distance-.4);distanceFine<distance-.001;distanceFine+=.1){
-     let refined=null;
-     for(const candidate of [origin-distanceFine,origin+distanceFine]){
-      const candidateX=Math.round(Math.max(edge,Math.min(maxX,candidate))*10)/10;
-      if(Math.abs(candidateX-origin)<.001)continue;
-      if(rmCanPlace(key,nextWall,candidateX,z,rot)){refined=candidateX;break}
-     }
-     if(refined!==null){alternative=refined;break}
-    }
-    break;
-   }
-   if(origin-distance<=edge&&origin+distance>=maxX)break;
-  }
-  if(alternative===null)return;x=alternative;
- }
+window.hwRoom3dMove=(key,wall,along,height,rotation)=>{const R=S.room||{},p=R.p?.[key],it=rmI().find(x=>x.key===key);if(!p||!it)return;const rot=Number.isFinite(+rotation)?((+rotation%360)+360)%360:(+p.rot||0),dims=rmLayoutDims(it,rot),floor=dims.floor,nextWall=floor?'floor':(['back','front','left','right'].includes(wall)?wall:'back');let x=+along||0,z=Number.isFinite(+height)?+height:(+p.z||0);if(floor){const bed=rmPhysicalDims(it),swap=Math.abs(rot%180)===90,w=swap?bed.h:bed.w,h=swap?bed.w:bed.h;x=rmClamp(x,R.W-w);z=rmClamp(z,R.L-h)}else{const limit=(nextWall==='back'||nextWall==='front')?R.W:R.L,edge=0;x=Math.max(edge,Math.min(Math.max(edge,limit-dims.w-edge),x));z=rmClamp(z,R.H-dims.h)}if(!rmCanPlace(key,nextWall,x,z,rot))return;
 p.rot=rot;p.wall=nextWall;p.x=x;p.z=z;p.manual=true;rmUpdatePlacement()};
 function rmUi(){return S.roomUi||(S.roomUi={step:'room',cat:0,name:'',draft:{}})}
 function rmUiGo(step){rmUi().step=step;sv();const p=document.querySelector('#pv .hw-room-panel');if(p)p.outerHTML=rmPanelHTML()}
