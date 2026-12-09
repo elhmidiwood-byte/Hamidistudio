@@ -1253,7 +1253,7 @@ function rmOpeningBlocks(wall,x,z,w,h,R){
 function rmPhysicalDims(it){const u=it?.u||{},floor=u.ty==='bed';let model=null;try{model=typeof window.hwGetDesignModel==='function'?window.hwGetDesignModel(u,{includeDoors:true}):null}catch{}const d=model?.physical||model?.dimensions||{},pos=(v,f)=>Number.isFinite(+v)&&+v>0?+v:f,width=pos(d.width,+u.w||60),height=pos(d.height,+u.h||80),depth=pos(d.depth,+FD(u)||+u.d||55);return {w:width,h:floor?depth:height,d:floor?height:depth,modelHeight:height,floor}};
 function rmLayoutDims(it,rotation){const physical=rmPhysicalDims(it),u=it?.u||{},kitchen=!!u.hwKitchenLayout?.projectId&&!physical.floor;let w=kitchen?Math.max(1,+u.w||60):physical.w,h=kitchen?Math.max(1,+u.h||80):physical.floor?physical.h:Math.max(physical.h,+u.h||80),d=kitchen?Math.max(1,+FD(u)||55):physical.floor?physical.d:Math.max(physical.d,+FD(u)||55);if(Math.abs((Number(rotation)||0)%180)===90)[w,h]=[h,w];return {w,h,d,modelHeight:physical.modelHeight,floor:physical.floor}};
 /* Do not reserve arbitrary space at wall ends. Legal edge positions are allowed; actual corner collisions are rejected by the shared 3D footprint checks, while openings retain their independent 1 mm clearance. */
-const rmCornerClearance=(limit,width)=>Math.min(5,Math.max(0,(limit-width)/2));
+const rmCornerClearance=()=>0;
 function rmCanPlace(key,wall,x,z,rotation){
  const R=S.room||{W:400,L:300,H:270,p:{}},items=rmI(),it=items.find(v=>v.key===key);if(!it)return false;
  const floor=it.u.ty==='bed',rot=((Number(rotation)||0)%360+360)%360,layout=rmLayoutDims(it,rot);
@@ -3655,7 +3655,7 @@ function mount(root){
   if(item.floor){const angle=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360),swap=Math.abs(Math.sin(angle))>.5,fw=swap?d:w,fd=swap?w:d,along=THREE.MathUtils.clamp((Number(item.x)||0)/100,0,Math.max(0,s.W/100-fw)),depth=THREE.MathUtils.clamp((Number(item.y)||0)/100,0,Math.max(0,s.L/100-fd));g.position.set(along+fw/2,0,depth+fd/2);g.rotation.y=angle;g.updateMatrixWorld(true);const floorBounds=new THREE.Box3().setFromObject(g);if(Number.isFinite(floorBounds.min.y))g.position.y+=-floorBounds.min.y;g.updateMatrixWorld(true);g.userData={...item,wall:'floor',x:along*100,y:depth*100};return}
   const wall=['back','front','left','right'].includes(item.wall)?item.wall:'back';
   const wallWidth=(item.layoutW||item.w)/100,wallHeight=(item.layoutH||item.h)/100;
-  const wallLength=(wall==='back'||wall==='front'?s.W:s.L)/100,edge=Math.min(.05,Math.max(0,(wallLength-wallWidth)/2));
+  const wallLength=(wall==='back'||wall==='front'?s.W:s.L)/100,edge=0;
   const along=THREE.MathUtils.clamp((Number(item.x)||0)/100,edge,Math.max(edge,wallLength-wallWidth-edge));
   const height=THREE.MathUtils.clamp((Number(item.y)||0)/100,0,Math.max(0,s.H/100-wallHeight));
   let x,z,baseYaw=0;
