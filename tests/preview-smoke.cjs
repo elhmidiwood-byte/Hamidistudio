@@ -3,6 +3,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+assert(appSource.includes('HW_AUTOMATIC_GROOVE_AND_CLEAR_GUIDANCE_V1'), 'The design preview must include automatic machining guidance');
+assert(appSource.includes("type:'back-dado'") && appSource.includes("type:'drawer-bottom-dado'"), 'The 6 mm back and drawer bottom must automatically generate groove operations on their receiving panels');
+assert(appSource.includes('hwGrooveSet') && appSource.includes('hwGrooveClearance') && appSource.includes('hwDrawerGrooveInset'), 'Groove width clearance and groove offsets must be adjustable and validated');
+assert(appSource.includes('role="alert"') && appSource.includes('لا يمكن تنفيذ الفاصل في هذا المكان'), 'Invalid internal partitions must be rejected with an actionable explanation');
+assert(appSource.includes('تقسيم الوحدة خطوة بخطوة'), 'The custom internal layout editor must explain its workflow in clear steps');
+
 assert(appSource.includes('const dragTenth=value=>Math.round((Number(value)||0)*10)/10;'), 'Pointer dragging must preserve 1 mm placement increments instead of rounding to whole centimeters');
 assert(!appSource.includes('if(cancelled||!d.validMove)setPlacement(d.g,d.original'), 'A browser pointercancel after a valid drag must not roll the unit back to its original location');
 assert(appSource.includes('Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>4'), 'A unit should respond to a short, deliberate pointer movement without requiring a large pickup gesture');
