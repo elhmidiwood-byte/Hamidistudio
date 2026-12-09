@@ -920,8 +920,8 @@ try {
     // Keep the unit on the visible target wall for the following touch test.
     // Repeat the cross-wall move through the touch-pointer path used on phones.
     const realTouchSetup=await page.evaluate(()=>{
-      const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor),audit=item&&window.hwRoom3dAudit?.().find(x=>x.key===item.key);
-      if(!item||!audit?.screenCenter?.visible)return {error:'no visible touch-drag unit'};
+      const state=window.hwRoom3dState?.(),audits=window.hwRoom3dAudit?.()||[],item=state?.items?.find(x=>!x.floor&&audits.some(a=>a.key===x.key&&a.screenCenter?.visible)),audit=item&&audits.find(x=>x.key===item.key);
+      if(!item||!audit?.screenCenter?.visible)return {error:'no visible touch-drag unit',candidates:state?.items?.filter(x=>!x.floor).map(x=>({key:x.key,wall:x.wall,visible:audits.find(a=>a.key===x.key)?.screenCenter?.visible||false}))};
       const center=audit.screenCenter,rect=audit.canvasRect;let source=null;
       for(let radius=0;radius<=120&&!source;radius+=8)for(let dy=-radius;dy<=radius&&!source;dy+=8)for(let dx=-radius;dx<=radius&&!source;dx+=8){
         if(radius&&Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
