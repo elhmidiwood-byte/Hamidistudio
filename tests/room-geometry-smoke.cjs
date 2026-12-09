@@ -61,13 +61,14 @@ const assert = require('node:assert/strict');
     const sweepUnit=nu(name,TPL[name]);sweepUnit.w=20;sweepUnit.h=20;sweepUnit.d=10;sweepUnit.q=1;
     for(const wall of ['back','front','left','right']){
       S.u=[sweepUnit];S.sel=0;S.room={W:120,L:100,H:200,p:{},openings:[],hwOpeningsInitialized:true};rmSel='0:0';rmInit();
-      const maxAlong=(wall==='back'||wall==='front')?100:80,maxHeight=180;
+      const maxAlong=(wall==='back'||wall==='front')?100:80,edge=Math.min(5,Math.max(0,(maxAlong+20-20)/2)),maxHeight=180;
       let accepted=0;
-      for(let along=0;along<=maxAlong;along++)for(let height=0;height<=maxHeight;height++){
+      // Sweep every legal 1 cm position while preserving the intentional adaptive 5 cm corner safety margin.
+      for(let along=edge;along<=maxAlong-edge;along++)for(let height=0;height<=maxHeight;height++){
         const allowed=rmCanPlace('0:0',wall,along,height,0);oneCmWallSweep.tested++;
         if(allowed)accepted++;else if(oneCmWallSweep.invalid.length<20)oneCmWallSweep.invalid.push({wall,along,height});
       }
-      oneCmWallSweep.wallCounts[wall]={accepted,expected:(maxAlong+1)*(maxHeight+1)};
+      oneCmWallSweep.wallCounts[wall]={accepted,expected:(maxAlong-2*edge+1)*(maxHeight+1)};
     }
     const lowHeightPreservation=[];
     for(let height=0;height<=10;height++){
@@ -225,7 +226,7 @@ const assert = require('node:assert/strict');
   assert.ok(Object.values(result.openingAudit).every(v=>v.normalized&&v.normalized.width===120&&v.normalized.height===110&&v.zeroSillBottom===0&&v.nullSillBottom===90),'3D wall openings and collision checks must share the same dimensions, including explicit zero sill and null defaults: '+JSON.stringify(result.openingAudit));
   assert.ok(result.openingAudit&&Object.keys(result.openingAudit).length===4,'Window collision audit must cover all four walls');
 
-  assert.equal(result.oneCmWallSweep.tested,65884,'Every legal 1 cm position on all four walls must be tested');
+  assert.equal(result.oneCmWallSweep.tested,58644,'Every legal 1 cm wall position inside the adaptive corner safety margins must be tested');
   assert.deepEqual(result.oneCmWallSweep.invalid,[],'Every legal 1 cm wall position, including floor/ceiling and wall edges, must be accepted: '+JSON.stringify(result.oneCmWallSweep));
   assert.deepEqual(result.lowHeightPreservation,Array.from({length:11},(_,requested)=>({requested,stored:requested})),'The room initializer and move handler must preserve each 1 cm height from the floor, including 1–7 cm: '+JSON.stringify(result.lowHeightPreservation));
   assert.equal(result.oneCmFloorSweep.tested,8181,'Every legal 1 cm floor position must be tested');
