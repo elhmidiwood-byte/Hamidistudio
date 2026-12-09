@@ -5321,3 +5321,80 @@ th{background:#eee5d6!important;color:#292825!important}
  #pv .hw3d-real:not(:has(.hw-room-panel))>.hw3d-dimension-strip{font-size:10px;gap:5px}
 }
 </style>
+
+
+<script id="HW_AUTOMATIC_GROOVE_AND_CLEAR_GUIDANCE_V1">
+(function(){
+ 'use strict';
+ const defaults={clearance:.3,depth:6,backInset:10,drawerInset:10};
+ function settings(){const p=(window.S&&S.p)||{};return{
+  clearance:Number.isFinite(+p.hwGrooveClearance)?+p.hwGrooveClearance:defaults.clearance,
+  depth:Number.isFinite(+p.hwGrooveDepth)?+p.hwGrooveDepth:defaults.depth,
+  backInset:Number.isFinite(+p.hwBackGrooveInset)?+p.hwBackGrooveInset:defaults.backInset,
+  drawerInset:Number.isFinite(+p.hwDrawerGrooveInset)?+p.hwDrawerGrooveInset:defaults.drawerInset
+ }}
+ function materialThickness(u){try{return Number(MT(u.km,'k').t)||6}catch(_){return 6}}
+ function bodyThickness(u){try{return Number(MT(u.bm,'b').t)||18}catch(_){return 18}}
+ function groove(u){const s=settings(),th=materialThickness(u);return{widthMm:Math.round((th+s.clearance)*10)/10,depthMm:s.depth,thicknessMm:th}}
+ function annotate(u,parts){
+  if(!Array.isArray(parts)||!u||u.ty==='door')return parts;
+  const g=groove(u),hasBack=!!u.back&&parts.some(p=>/^ظهر(?:\s|$|\()/.test(p.n||''));
+  if(hasBack){
+   parts.forEach(p=>{
+    if(['جنب','سقف/قاعدة'].includes(p.n)){
+     p.machining={type:'back-dado',label:'مفحار الظهر',edge:p.n==='جنب'?'الحافة الخلفية بطول الارتفاع':'الحافة الخلفية بطول العرض',widthMm:g.widthMm,depthMm:g.depthMm,insetMm:settings().backInset,panelThicknessMm:g.thicknessMm,qty:p.q};
+    }
+    if(/^ظهر(?:\s|$|\()/.test(p.n||''))p.machiningPanel={type:'back-panel',label:'ظهر 6 مم يدخل في المفحار',thicknessMm:g.thicknessMm};
+   });
+  }
+  const bottom=parts.find(p=>p.n==='قاع درج');
+  if(bottom){
+   const d=groove(u),drawerParts=parts.filter(p=>p.n==='جنب درج'||p.n==='وش/ظهر درج داخلي');
+   drawerParts.forEach(p=>p.machining={type:'drawer-bottom-dado',label:'مفحار قاع الدرج',edge:'من الحافة السفلية الداخلية',widthMm:d.widthMm,depthMm:d.depthMm,insetMm:settings().drawerInset,panelThicknessMm:d.thicknessMm,qty:p.q});
+   bottom.machiningPanel={type:'drawer-bottom-panel',label:'قاع الدرج يدخل في مفحار الجوانب والوش والظهر',thicknessMm:d.thicknessMm};
+  }
+  return parts;
+ }
+ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+ function notice(msg){if(window.S)S.hwGrooveNotice=msg;const box=document.getElementById('hw-groove-notice');if(box)box.textContent=msg;else if(typeof window.r==='function')window.r()}
+ window.hwGrooveSet=function(key,value){
+  const limits={clearance:[.1,1],depth:[3,12],backInset:[5,25],drawerInset:[5,25]},v=Number(value),lim=limits[key];
+  if(!lim||!Number.isFinite(v)||v<lim[0]||v>lim[1]){notice('القيمة غير مناسبة. '+(key==='clearance'?'الخلوص المسموح من 0.1 إلى 1 مم.':key==='depth'?'عمق المفحار المسموح من 3 إلى 12 مم.':'المسافة من الحافة المسموح بها من 5 إلى 25 مم.'));return false}
+  const p=S.p||(S.p={}),map={clearance:'hwGrooveClearance',depth:'hwGrooveDepth',backInset:'hwBackGrooveInset',drawerInset:'hwDrawerGrooveInset'};
+  p[map[key]]=v;S.hwGrooveNotice='';if(typeof window.sv==='function')sv();if(typeof window.r==='function')r();return true;
+ };
+ function guide(u,parts){
+  if(!u||!Array.isArray(parts))return '';
+  const rows=parts.filter(p=>p.machining||p.machiningPanel);
+  if(!rows.length)return '';
+  const s=settings(),g=groove(u),body=bodyThickness(u),warnings=[];
+  if(g.widthMm>=body)warnings.push('عرض المفحار أكبر من سُمك جسم الوحدة؛ راجع سُمك اللوح وإعداد الخلوص.');
+  if(s.depth>=body/2)warnings.push('عمق المفحار كبير بالنسبة لسُمك اللوح؛ قلّل العمق قبل التصنيع.');
+  const message=(S&&S.hwGrooveNotice)||'';
+  return '<section class="hw-machining-guide" aria-label="تعليمات المفاحير"><header><b>تعليم المفاحير تلقائياً</b><span>يتحدّث مع مقاس الوحدة وخامتها</span></header>'+
+   '<div class="hw-groove-settings"><label>خلوص المفحار (مم)<input type="number" min=".1" max="1" step=".1" value="'+s.clearance+'" onchange="hwGrooveSet(\'clearance\',this.value)"></label><label>عمق المفحار (مم)<input type="number" min="3" max="12" step=".5" value="'+s.depth+'" onchange="hwGrooveSet(\'depth\',this.value)"></label><label>بعد مفحار الظهر عن الحافة (مم)<input type="number" min="5" max="25" step="1" value="'+s.backInset+'" onchange="hwGrooveSet(\'backInset\',this.value)"></label><label>بعد مفحار قاع الدرج عن الحافة (مم)<input type="number" min="5" max="25" step="1" value="'+s.drawerInset+'" onchange="hwGrooveSet(\'drawerInset\',this.value)"></label></div>'+
+   (message?'<p class="hw-groove-alert" role="alert">'+esc(message)+'</p>':'')+
+   warnings.map(w=>'<p class="hw-groove-alert" role="alert">⚠ '+esc(w)+'</p>').join('')+
+   '<table><thead><tr><th>القطعة</th><th>التشغيل المطلوب</th><th>المقاس</th><th>العدد</th></tr></thead><tbody>'+
+   rows.map(p=>{const m=p.machining||p.machiningPanel,dim=p.machining?('عرض '+m.widthMm+' × عمق '+m.depthMm+' مم، إزاحة '+m.insetMm+' مم'):('لوح '+(m.thicknessMm||6)+' مم — يدخل داخل المجرى');return '<tr><td>'+esc(p.n)+'</td><td>'+esc(m.label)+' — '+esc(m.edge||'')+'</td><td>'+dim+'</td><td>'+esc(p.q)+'</td></tr>'}).join('')+
+   '</tbody></table><p class="hw-groove-note">المفحار يُحسب من سُمك الظهر/قاع الدرج الفعلي + الخلوص. راجع تجربة عيّنة على ماكينة الورشة قبل تشغيل كمية إنتاج.</p></section>';
+ }
+ if(typeof gen==='function'){
+  const baseGen=gen;
+  gen=function(u,i){return annotate(u,baseGen(u,i))};
+ }
+ if(typeof rp==='function'){
+  const baseRp=rp;
+  rp=function(){baseRp.apply(this,arguments);const el=document.getElementById('pv');if(!el||!S||!S.u||!S.u.length)return;const u=S.u[S.sel],parts=(u&&u.ty==='door')?gen0(u,S.sel):gen(u,S.sel);const html=guide(u,parts);if(html){const old=el.querySelector('.hw-machining-guide');if(old)old.remove();el.insertAdjacentHTML('beforeend',html)}};
+ }
+ if(typeof frCard==='function'){
+  const baseFrCard=frCard;
+  frCard=function(u){return baseFrCard(u).replace('<h3>المصمم الحر — قسّم الوحدة لخانات</h3>','<h3>تقسيم الوحدة خطوة بخطوة</h3><p class="hw-layout-help">١) اختار الخانة من الرسم. ٢) اسحب فاصل رأسي أو أفقي وثبّته. ٣) اختار محتوى كل خانة: رفوف أو أدراج أو ضلفة. ٤) راجع المقاسات والتحذيرات قبل اعتماد التقطيع.</p>')};
+ }
+ if(typeof frSplitNode==='function'){
+  const baseSplit=frSplitNode;
+  frSplitNode=function(u,path,d,a){const F=frLay(u),leaf=F.lv.find(x=>x.p===path),full=leaf?(d==='v'?leaf.w:leaf.h):0,min=1,max=full-F.t-1;if(!leaf||!Number.isFinite(+a)||+a<min||+a>max){notice('لا يمكن تنفيذ الفاصل في هذا المكان. اترك على الأقل سُمك لوح + 1 سم في كل خانة، أو حرّك الفاصل للداخل.');return false}return baseSplit(u,path,d,a)};
+ }
+ const style=document.createElement('style');style.id='HW_AUTOMATIC_GROOVE_AND_CLEAR_GUIDANCE_STYLE';style.textContent='.hw-machining-guide{margin:12px 0;padding:12px;border:1px solid #d8cbb7;border-radius:12px;background:#faf8f3;color:#282722}.hw-machining-guide header{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}.hw-machining-guide header span,.hw-groove-note,.hw-layout-help{font-size:12px;color:#6b6255}.hw-groove-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.hw-groove-settings label{display:flex;flex-direction:column;gap:4px;font-size:12px}.hw-groove-settings input{min-width:0;width:100%;padding:7px;border:1px solid #d8d1c5;border-radius:7px;background:white;color:#242424}.hw-machining-guide table{width:100%;border-collapse:collapse;font-size:12px}.hw-machining-guide th,.hw-machining-guide td{padding:7px 5px;border-bottom:1px solid #e7dfd2;text-align:right}.hw-groove-alert{padding:8px;border-radius:7px;background:#fff0e8;color:#8a3518;font-size:12px}.hw-groove-note{margin:8px 0 0}.hw-layout-help{padding:8px;background:#f3eee5;border-radius:8px;line-height:1.8}@media(max-width:600px){.hw-groove-settings{grid-template-columns:1fr}.hw-machining-guide{overflow-x:auto}.hw-machining-guide table{min-width:540px}}';document.head.appendChild(style);
+})();
+</script>
