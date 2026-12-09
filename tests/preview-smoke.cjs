@@ -1158,6 +1158,22 @@ try {
     if(turnedFaces.includes('front')||!turnedFaces.includes('back'))throw new Error('Hidden cabinet front face remained visible from the back: '+turnedFaces.join(','));
     await page.locator('[data-hw-home]').evaluate(el=>el.click());
     await page.evaluate(()=>{const name='وحدة أرضية ضلفتين';S.u=[nu(name,{...TPL[name],q:1})];S.sel=0;S.tab='u';sv();r()});
+
+    const workbench=await page.evaluate(()=>({
+      views:['front','side','iso'].every(v=>!!document.querySelector('[data-hw-view="'+v+'"]')),
+      grid:!!document.querySelector('[data-hw-grid-toggle]'),
+      dimensions:!!document.querySelector('[data-hw-dims-toggle]')&&!!document.querySelector('.hw3d-dimension-strip'),
+      dimensionText:document.querySelector('.hw3d-dimension-strip')?.textContent||''
+    }));
+    if(!workbench.views||!workbench.grid||!workbench.dimensions||!/العرض/.test(workbench.dimensionText))throw new Error('Unit preview workbench must expose camera presets, grid and live dimensions: '+JSON.stringify(workbench));
+    await page.locator('[data-hw-view="front"]').evaluate(el=>el.click());
+    if(!/0°/.test(await page.locator('.hw3d-angle').innerText()))throw new Error('Front camera preset did not reset the view to 0 degrees');
+    await page.locator('[data-hw-grid-toggle]').evaluate(el=>el.click());
+    if(!(await page.locator('.hw3d-real').evaluate(el=>el.classList.contains('hw-grid-on'))))throw new Error('Preview grid toggle did not activate the measurement grid');
+    await page.locator('[data-hw-grid-toggle]').evaluate(el=>el.click());
+    await page.locator('[data-hw-dims-toggle]').evaluate(el=>el.click());
+    if(await page.locator('.hw3d-dimension-strip').isVisible())throw new Error('Dimension strip toggle did not hide dimensions');
+    await page.locator('[data-hw-dims-toggle]').evaluate(el=>el.click());
     const addToggleStyle=await page.locator('[data-hw-add-toggle]').evaluate(el=>({height:el.getBoundingClientRect().height,fontSize:getComputedStyle(el).fontSize}));
     if(addToggleStyle.height>36||parseFloat(addToggleStyle.fontSize)>12)throw new Error('Additions toggle should be compact: '+JSON.stringify(addToggleStyle));
     const additionsPlacement=await page.evaluate(()=>{
@@ -1521,9 +1537,10 @@ try {
     const glassState=await page.evaluate(()=>({kind:window.hwGetDesignModel(U()).parts.find(p=>p.id==='door0')?.kind,glass:!!U().dg?.[0]}));
     if(glassState.kind!=='glass'||!glassState.glass)throw new Error('Glass action did not convert the clicked door: '+JSON.stringify(glassState));
 
-    await page.locator('[data-hw-interior-toggle]').evaluate(el=>el.click());
-    await page.waitForSelector('#pv .hw3d-interior-svg [data-hw-zone]',{state:'visible',timeout:10000});
     await page.locator('[data-hw-add="shelf"]').evaluate(el=>el.click());
+    await page.waitForSelector('#pv .hw3d-interior-svg [data-hw-zone]',{state:'visible',timeout:10000});
+    const addWorkflowMode=await page.evaluate(()=>({interior:!!document.querySelector('[data-hw-interior-toggle][aria-pressed="true"]'),selected:document.querySelector('[data-hw-add="shelf"]')?.getAttribute('aria-pressed')}));
+    if(!addWorkflowMode.interior||addWorkflowMode.selected!=='true')throw new Error('Choosing an addition must automatically enter the interior editing workspace and arm the selected tool: '+JSON.stringify(addWorkflowMode));
     const shelfHeightInput=page.locator('[data-hw-shelf-height]');
     if(!(await shelfHeightInput.count()))throw new Error('Shelf tool must expose a height input before selecting its compartment');
     const zoneHit=page.locator('#pv .hw3d-interior-svg [data-hw-cell][data-hw-zone]').first();
