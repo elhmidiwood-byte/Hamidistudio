@@ -2568,7 +2568,7 @@ try {
         const u=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);u.back=1;u.drawers=2;u.km=7;u.q=1;
         S.u=[u];S.sel=0;S.p.grooveAuto=1;S.p.grooveClearance=.05;S.p.grooveDepth=.8;S.p.grooveInset=1;S.cutMode='auto';S.cutStrategy='grain';
         const parts=gen(u,0),find=n=>parts.find(p=>p.n===n),side=find('جنب'),top=find('سقف/قاعدة'),back=find('ظهر'),drawerSide=find('جنب درج'),drawerInner=find('وش/ظهر درج داخلي'),drawerBottom=find('قاع درج');
-        const results=cutBuildResults(),board=results.find(x=>x.id===u.bm),grooveSheet=board?.result?.s?.find(sh=>sh.pl.some(x=>x.p.machining?.kind==='groove')),svg=grooveSheet?sheetSvg(grooveSheet,0,board.result):'';
+        const results=cutBuildResults(),board=results.find(x=>Number(x.id)===Number(u.bm)),grooveSheet=board?.result?.s?.find(sh=>sh.pl.some(x=>x.p.machining?.kind==='groove')),svg=grooveSheet?sheetSvg(grooveSheet,0,board.result):'';
         const markup=tCut();
         S.p.grooveDepth=2;const invalid=hwGrooveConfigErrors();S.p.grooveDepth=.8;S.mats.push({id:99,n:'لوح اختبار 18 مم',t:18,L:244,W:122,price:1,k:'k'});const thickStock=hwGrooveConfigErrors();S.u=[{...u,back:0,drawers:0,km:99}];const irrelevantStock=hwGrooveConfigErrors();
         return {thickStock,irrelevantStock,backBoardThickness:S.mats.find(m=>m.id===7)?.t,side:side?.machining,top:top?.machining,back:back?.machining,drawerSide:drawerSide?.machining,drawerInner:drawerInner?.machining,drawerBottom:drawerBottom?.machining,svgMarked:svg.includes('cut-groove-mark'),svgCode:svg.includes('BACK-6')||svg.includes('DRAWER-BOTTOM'),controls:markup.includes('تعليم المفاحير')&&markup.includes('خلوص المفحار')&&markup.includes('عمق المفحار'),invalid};
