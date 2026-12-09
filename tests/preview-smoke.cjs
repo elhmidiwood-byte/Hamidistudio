@@ -1183,13 +1183,14 @@ try {
       const model=window.hwGetDesignModel(U(),{includeDoors:true});
       const expected=model.parts.filter(p=>p.kind==='door'||p.kind==='glass'||/^door\\d+$/.test(p.id)||/^sliding\\d+$/.test(p.id)).length;
       const leaves=[...(stage?.querySelectorAll('[data-hw-door-leaf]')||[])].map(node=>{
-        const shape=node.querySelector('polygon'),rect=shape?.getBoundingClientRect(),style=getComputedStyle(node);
-        return {id:node.getAttribute('data-hw-door-leaf'),width:rect?.width||0,height:rect?.height||0,visibility:style.visibility,display:style.display,opacity:style.opacity};
+        const shape=node.querySelector('polygon'),rect=shape?.getBoundingClientRect(),style=getComputedStyle(node),fallback=node.closest('.hw3d-svg-fallback');
+        return {id:node.getAttribute('data-hw-door-leaf'),width:rect?.width||0,height:rect?.height||0,visibility:style.visibility,display:style.display,opacity:style.opacity,fallbackVisible:!!fallback&&getComputedStyle(fallback).display!=='none'&&getComputedStyle(fallback).visibility!=='hidden'};
       });
-      return {expected,actual:leaves.length,leaves,stageFound:!!stage};
+      const canvas=stage?.querySelector('.hw3d-unit-canvas'),engineReady=!!canvas?.classList.contains('hw-unit-3d-ready')&&!!canvas.querySelector('canvas'),actual3DMeshes=Number(canvas?.dataset.hwUnitDoorMeshes||0);
+      return {expected,actual:leaves.length,leaves,stageFound:!!stage,engineReady,actual3DMeshes,canvasFound:!!canvas};
     });
-    if(!renderedDoorAudit.stageFound||renderedDoorAudit.expected<1||renderedDoorAudit.actual!==renderedDoorAudit.expected||renderedDoorAudit.leaves.some(x=>x.width<2||x.height<2||x.visibility==='hidden'||x.display==='none'||Number(x.opacity)===0))
-      throw new Error('Actual 3D unit preview must visibly render every door leaf with a non-zero screen area: '+JSON.stringify(renderedDoorAudit));
+    if(!renderedDoorAudit.stageFound||!renderedDoorAudit.canvasFound||renderedDoorAudit.expected<1||renderedDoorAudit.actual!==renderedDoorAudit.expected||renderedDoorAudit.leaves.some(x=>x.width<2||x.height<2||x.visibility==='hidden'||x.display==='none'||Number(x.opacity)===0||!x.fallbackVisible)||(renderedDoorAudit.engineReady&&renderedDoorAudit.actual3DMeshes!==renderedDoorAudit.expected))
+      throw new Error('Actual 3D unit preview must render every door leaf in its active Three.js scene, or in the visible SVG fallback when Three.js is unavailable: '+JSON.stringify(renderedDoorAudit));
     console.log('ACTUAL_3D_DOOR_VISIBILITY_AUDIT '+JSON.stringify(renderedDoorAudit));
     for(const width of [390,1280]){
       await page.setViewportSize({width,height:900});
