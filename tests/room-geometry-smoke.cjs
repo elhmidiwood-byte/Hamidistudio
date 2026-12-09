@@ -142,8 +142,8 @@ const assert = require('node:assert/strict');
       };
     }
     window.hwGetDesignModel=originalGetDesignModel;
-    // Keep one valid cabinet to audit actual Three.js geometry.
-    S.u=[a];S.sel=0;S.room={W:300,L:250,H:260,p:{'0:0':{wall:'back',x:100,z:0}}};
+    // Keep one valid cabinet to audit actual Three.js geometry. Disable default openings so this wall-orientation test measures the renderer, not door/window collision rules.
+    S.u=[a];S.sel=0;S.room={W:300,L:250,H:260,p:{'0:0':{wall:'back',x:100,z:0}},openings:[],hwOpeningsInitialized:true};
     rmSel='0:0';rmInit();S.room.view=true;window.hwRoom3dRefresh();
     await new Promise(resolve=>setTimeout(resolve,1200));
     const geometry=window.hwRoom3dAudit?.()||[];
