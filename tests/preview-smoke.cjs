@@ -1177,6 +1177,7 @@ try {
     }));
     if(!workbench.views||!workbench.grid||!workbench.dimensions||!/العرض/.test(workbench.dimensionText))throw new Error('Unit preview workbench must expose camera presets, grid and live dimensions: '+JSON.stringify(workbench));
     // Audit the actual rendered unit stage, not only the catalog thumbnail.
+    await page.evaluate(()=>{showDoors=true;S.hwShowDoors=true;sv();r()});
     await page.waitForFunction(()=>{
       const host=document.querySelector('#pv [data-hw-stage] [data-hw-unit-canvas]');
       return !!host&&(host.classList.contains('hw-unit-3d-ready')||!!host.dataset.hwUnitError);
@@ -1184,7 +1185,6 @@ try {
       throw new Error('Unit preview Three.js renderer did not initialize after the stage was mounted: '+JSON.stringify(await page.evaluate(()=>{const host=document.querySelector('#pv [data-hw-stage] [data-hw-unit-canvas]');return {host:!!host,ready:host?.dataset.hwUnitReady,error:host?.dataset.hwUnitError,canvas:!!host?.querySelector('canvas'),moduleScripts:[...document.scripts].filter(x=>x.type==='module').map(x=>({id:x.id,src:x.src}))}})));
     });
     const renderedDoorAudit=await page.evaluate(()=>{
-      showDoors=true;S.hwShowDoors=true;sv();r();
       const stage=document.querySelector('#pv [data-hw-stage]');
       const model=window.hwGetDesignModel(U(),{includeDoors:true});
       const expected=model.parts.filter(p=>p.kind==='door'||p.kind==='glass'||/^door\\d+$/.test(p.id)||/^sliding\\d+$/.test(p.id)).length;
