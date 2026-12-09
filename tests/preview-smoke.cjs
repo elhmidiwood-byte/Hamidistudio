@@ -1177,6 +1177,12 @@ try {
     }));
     if(!workbench.views||!workbench.grid||!workbench.dimensions||!/العرض/.test(workbench.dimensionText))throw new Error('Unit preview workbench must expose camera presets, grid and live dimensions: '+JSON.stringify(workbench));
     // Audit the actual rendered unit stage, not only the catalog thumbnail.
+    await page.waitForFunction(()=>{
+      const host=document.querySelector('#pv [data-hw-stage] [data-hw-unit-canvas]');
+      return !!host&&(host.classList.contains('hw-unit-3d-ready')||!!host.dataset.hwUnitError);
+    },null,{timeout:15000}).catch(async()=>{
+      throw new Error('Unit preview Three.js renderer did not initialize after the stage was mounted: '+JSON.stringify(await page.evaluate(()=>{const host=document.querySelector('#pv [data-hw-stage] [data-hw-unit-canvas]');return {host:!!host,ready:host?.dataset.hwUnitReady,error:host?.dataset.hwUnitError,canvas:!!host?.querySelector('canvas'),moduleScripts:[...document.scripts].filter(x=>x.type==='module').map(x=>({id:x.id,src:x.src}))}})));
+    });
     const renderedDoorAudit=await page.evaluate(()=>{
       showDoors=true;S.hwShowDoors=true;sv();r();
       const stage=document.querySelector('#pv [data-hw-stage]');
@@ -1189,8 +1195,8 @@ try {
       const canvas=stage?.querySelector('.hw3d-unit-canvas'),engineReady=!!canvas?.classList.contains('hw-unit-3d-ready')&&!!canvas.querySelector('canvas'),actual3DMeshes=Number(canvas?.dataset.hwUnitDoorMeshes||0);
       return {expected,actual:leaves.length,leaves,stageFound:!!stage,engineReady,actual3DMeshes,canvasFound:!!canvas};
     });
-    if(!renderedDoorAudit.stageFound||!renderedDoorAudit.canvasFound||renderedDoorAudit.expected<1||renderedDoorAudit.actual!==renderedDoorAudit.expected||renderedDoorAudit.leaves.some(x=>x.width<2||x.height<2||x.visibility==='hidden'||x.display==='none'||Number(x.opacity)===0||!x.fallbackVisible)||(renderedDoorAudit.engineReady&&renderedDoorAudit.actual3DMeshes!==renderedDoorAudit.expected))
-      throw new Error('Actual 3D unit preview must render every door leaf in its active Three.js scene, or in the visible SVG fallback when Three.js is unavailable: '+JSON.stringify(renderedDoorAudit));
+    if(!renderedDoorAudit.stageFound||!renderedDoorAudit.canvasFound||!renderedDoorAudit.engineReady||renderedDoorAudit.actual3DMeshes!==renderedDoorAudit.expected||renderedDoorAudit.expected<1||renderedDoorAudit.actual!==renderedDoorAudit.expected||renderedDoorAudit.leaves.some(x=>x.width<2||x.height<2||x.visibility==='hidden'||x.display==='none'||Number(x.opacity)===0))
+      throw new Error('Actual 3D unit preview must render every door leaf as a Three.js mesh, not only as an SVG fallback: '+JSON.stringify(renderedDoorAudit));
     console.log('ACTUAL_3D_DOOR_VISIBILITY_AUDIT '+JSON.stringify(renderedDoorAudit));
     for(const width of [390,1280]){
       await page.setViewportSize({width,height:900});
