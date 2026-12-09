@@ -1197,7 +1197,7 @@ try {
     });
     if(!additionsPlacement.stageFound||!additionsPlacement.menuFound||!additionsPlacement.stageBeforeMenu||!additionsPlacement.samePreview||!additionsPlacement.menuOutsideStage||!additionsPlacement.menuVisible||!additionsPlacement.toggleVisible||!additionsPlacement.gridAreas.includes('additions'))
       throw new Error('3D structural-edit actions must remain visible in a dedicated row below the unit preview on mobile and desktop: '+JSON.stringify(additionsPlacement));
-    const originalViewport=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
+    const unitPreviewMobileViewport=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
     await page.setViewportSize({width:390,height:844});
     await page.waitForTimeout(80);
     const mobileTools=await page.evaluate(()=>{
@@ -1209,7 +1209,7 @@ try {
     });
     if(mobileTools.groupCount!==4||mobileTools.buttonCount<10||mobileTools.overlaps.length||mobileTools.offscreen.length)
       throw new Error('Mobile unit workbench controls must be visible, separated and tappable without overlap: '+JSON.stringify(mobileTools));
-    await page.setViewportSize(originalViewport);
+    await page.setViewportSize(unitPreviewMobileViewport);
     await page.waitForTimeout(50);
 
     const previewToggleStyle=await page.locator('[data-hw-room-toggle]').evaluate(el=>({height:el.getBoundingClientRect().height,fontSize:getComputedStyle(el).fontSize}));
