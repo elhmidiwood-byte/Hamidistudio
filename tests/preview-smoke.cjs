@@ -2562,6 +2562,20 @@ try {
     const shelfHeightPlacementAudit=await page.evaluate(()=>{const unit=S.u[0],model=window.hwGetDesignModel?.(unit),zone=model?.geometry?.zoneLookup?.[0]||model?.zones?.[0];if(!unit||!model||!zone)return {error:'standard unit compartment unavailable'};const rise=Math.min(35,Math.max(1,zone.h-model.geometry.t));unit.hw3dAdds=[{id:'height-audit',zone:zone.id,type:'shelf',heightFromBottom:rise}];const updated=window.hwGetDesignModel(unit),shelf=updated.parts.find(p=>p.id==='hwadd-height-audit');return {zone:zone.id,zoneBottom:zone.y,heightFromBottom:rise,actualY:shelf?.y,expectedY:zone.y+rise,partFound:!!shelf};});
     if(shelfHeightPlacementAudit.error||!shelfHeightPlacementAudit.partFound||Math.abs(shelfHeightPlacementAudit.actualY-shelfHeightPlacementAudit.expectedY)>.001)throw new Error('Custom shelf height must be measured from the selected compartment base: '+JSON.stringify(shelfHeightPlacementAudit));
     console.log('ROOM_SHELF_HEIGHT_PLACEMENT_AUDIT '+JSON.stringify(shelfHeightPlacementAudit));
+    const grooveMachiningAudit=await page.evaluate(()=>{
+      const original={units:S.u,sel:S.sel,params:{...S.p},cutMode:S.cutMode,cutStrategy:S.cutStrategy};
+      try{
+        const u=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);u.back=1;u.drawers=2;u.km=7;u.q=1;
+        S.u=[u];S.sel=0;S.p.grooveAuto=1;S.p.grooveClearance=.05;S.p.grooveDepth=.8;S.p.grooveInset=1;S.cutMode='auto';S.cutStrategy='grain';
+        const parts=gen(u,0),find=n=>parts.find(p=>p.n===n),side=find('جنب'),top=find('سقف/قاعدة'),back=find('ظهر'),drawerSide=find('جنب درج'),drawerInner=find('وش/ظهر درج داخلي'),drawerBottom=find('قاع درج');
+        const results=cutBuildResults(),board=results.find(x=>x.id===u.bm),svg=board?.result?.s?.[0]?sheetSvg(board.result.s[0],0,board.result):'';
+        const markup=tCut();
+        S.p.grooveDepth=2;const invalid=hwGrooveConfigErrors();
+        return {backBoardThickness:S.mats.find(m=>m.id===7)?.t,side:side?.machining,top:top?.machining,back:back?.machining,drawerSide:drawerSide?.machining,drawerInner:drawerInner?.machining,drawerBottom:drawerBottom?.machining,svgMarked:svg.includes('cut-groove-mark'),svgCode:svg.includes('BACK-6')||svg.includes('DRAWER-BOTTOM'),controls:markup.includes('تعليم المفاحير')&&markup.includes('خلوص المفحار')&&markup.includes('عمق المفحار'),invalid};
+      }finally{S.u=original.units;S.sel=original.sel;S.p=original.params;S.cutMode=original.cutMode;S.cutStrategy=original.cutStrategy;}
+    });
+    if(grooveMachiningAudit.backBoardThickness!==6||grooveMachiningAudit.side?.kind!=='groove'||grooveMachiningAudit.top?.kind!=='groove'||grooveMachiningAudit.back?.kind!=='insert'||grooveMachiningAudit.drawerSide?.kind!=='groove'||grooveMachiningAudit.drawerInner?.kind!=='groove'||grooveMachiningAudit.drawerBottom?.kind!=='insert'||!grooveMachiningAudit.svgMarked||!grooveMachiningAudit.controls||!grooveMachiningAudit.invalid.length)throw new Error('Automatic back/drawer groove machining audit failed: '+JSON.stringify(grooveMachiningAudit));
+    console.log('AUTOMATIC_GROOVE_MACHINING_AUDIT '+JSON.stringify(grooveMachiningAudit));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,automaticCuttingRefresh:true,finishPaletteSettingsOnly:true,previewOnlyOnUnits:true,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
