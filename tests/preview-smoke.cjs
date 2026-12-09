@@ -988,7 +988,7 @@ try {
           S.u=[u];S.sel=0;
           const model=window.hwGetDesignModel?.(u),dims=model?.dimensions||{width:+u.w||60,height:+u.h||80,depth:+FD(u)||55};
           const W=Math.max(500,dims.width+80),L=Math.max(500,dims.width+80),H=Math.max(320,dims.height+80);
-          S.room={W,L,H,p:{}};rmInit();
+          S.room={W,L,H,p:{},openings:[],hwOpeningsInitialized:true};rmInit();
           const key='0:0',bed=u.ty==='bed',sides=bed?['floor']:walls;
           for(const wall of sides){
             window.hwRoom3dMove?.(key,wall,999999,999999);
