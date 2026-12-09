@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 assert(appSource.includes('const dragTenth=value=>Math.round((Number(value)||0)*10)/10;'), 'Pointer dragging must preserve 1 mm placement increments instead of rounding to whole centimeters');
 assert(!appSource.includes('if(cancelled||!d.validMove)setPlacement(d.g,d.original'), 'A browser pointercancel after a valid drag must not roll the unit back to its original location');
+assert(appSource.includes('Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>4'), 'A unit should respond to a short, deliberate pointer movement without requiring a large pickup gesture');
+assert(appSource.includes('for(let distance=.5;distance<=wallLimit;distance+=.5)') && appSource.includes('distance<coarseDistance-.001;distance+=.1'), 'Collision recovery should avoid expensive 1 mm full-wall scans while refining the chosen position back to 1 mm precision');
 
 assert(appSource.includes('id="HW_NEUTRAL_DESIGN_SYSTEM_V2"'), 'The application must use the restrained beige/black/white design system instead of the green accent treatment');
 assert(appSource.includes('details>summary{cursor:pointer;min-height:34px') && appSource.includes('select{min-height:38px'), 'Native and collapsible dropdown controls must share consistent sizing and spacing');
@@ -2455,6 +2457,23 @@ try {
     await page.locator('#pv .hw-room-unit-row .hw-rflow-pen').first().click();
     await page.waitForFunction(()=>S.room?.uiStep==='edit'&&!!document.querySelector('#pv .hw-room-panel .hw-rflow-dims'));
     console.log('ROOM_UNIT_WIZARD_MOBILE_LAYOUT '+JSON.stringify({...wizardMobile,categoryToShapes:true,backdropCloseAfterInteraction:true,oneAddButton:true,unitNameSelects:true,editPencilOpensEditor:true}));
+
+    // Room preview must render unit doors even when the saved unit-interior toggle hid them.
+    const roomDoorVisibilityAudit=await page.evaluate(()=>{
+      const unit=nu('دولاب 3 ضلف',TPL['دولاب 3 ضلف']);
+      S.u=[unit];S.sel=0;S.tab='u';showDoors=false;S.hwShowDoors=false;
+      S.room={W:400,L:300,H:270,p:{},openings:[],hwOpeningsInitialized:true,view:true,uiStep:'room'};
+      rmInit();r();
+      requestAnimationFrame(()=>window.hwRoom3dMount?.(document.querySelector('#pv [data-room-scene]')));
+      const state=window.hwRoom3dState?.(),parts=state?.items?.[0]?.parts||[];
+      const doors=parts.filter(p=>p.kind==='door'||p.kind==='glass'||/^door\d+$/.test(p.id));
+      return {doorCount:doors.length,doorIds:doors.map(p=>p.id),savedInteriorHidden:S.hwShowDoors===false};
+    });
+    if(roomDoorVisibilityAudit.doorCount<1)throw new Error('Room model did not include doors while interior doors were hidden: '+JSON.stringify(roomDoorVisibilityAudit));
+    await page.waitForFunction(()=>typeof window.hwRoom3dTextureAudit==='function'&&window.hwRoom3dTextureAudit().doorMeshCount>=1,{timeout:15000});
+    const renderedRoomDoorAudit=await page.evaluate(()=>window.hwRoom3dTextureAudit());
+    if(renderedRoomDoorAudit.doorMeshCount<1)throw new Error('Three.js room preview did not render any door meshes: '+JSON.stringify(renderedRoomDoorAudit));
+    console.log('ROOM_DOOR_VISIBILITY_AUDIT '+JSON.stringify({model:roomDoorVisibilityAudit,rendered:renderedRoomDoorAudit}));
 
     // Keep the shelf-picking fixture last so it cannot disturb the earlier room drag/touch tests.
     await page.locator('#nv button').filter({hasText:'التصميم'}).click();
