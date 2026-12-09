@@ -3,6 +3,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+assert(appSource.includes('HW_AUTOMATIC_GROOVE_AND_CLEAR_GUIDANCE_V1'), 'The design preview must include automatic machining guidance');
+assert(appSource.includes("type:'back-dado'") && appSource.includes("type:'drawer-bottom-dado'"), 'The 6 mm back and drawer bottom must automatically generate groove operations on their receiving panels');
+assert(appSource.includes('hwGrooveSet') && appSource.includes('hwGrooveClearance') && appSource.includes('hwDrawerGrooveInset'), 'Groove width clearance and groove offsets must be adjustable and validated');
+assert(appSource.includes('role="alert"') && appSource.includes('لا يمكن تنفيذ الفاصل في هذا المكان'), 'Invalid internal partitions must be rejected with an actionable explanation');
+assert(appSource.includes('تقسيم الوحدة خطوة بخطوة'), 'The custom internal layout editor must explain its workflow in clear steps');
+
 assert(appSource.includes('const dragTenth=value=>Math.round((Number(value)||0)*10)/10;'), 'Pointer dragging must preserve 1 mm placement increments instead of rounding to whole centimeters');
 assert(!appSource.includes('if(cancelled||!d.validMove)setPlacement(d.g,d.original'), 'A browser pointercancel after a valid drag must not roll the unit back to its original location');
 assert(appSource.includes('Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>4'), 'A unit should respond to a short, deliberate pointer movement without requiring a large pickup gesture');
@@ -124,6 +130,24 @@ page.on('dialog',dialog=>dialog.accept());
 try {
     await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&document.querySelector('#hw-startup-splash')?.style.display==='none',null,{timeout:7000});
+    const machiningAudit=await page.evaluate(()=>{
+      const name=CAT[0][1][0],u=nu(name,TPL[name]);u.q=1;u.back=true;u.drawers=2;
+      const sixMm=(S.mats||[]).find(m=>m.k==='k'&&Number(m.t)===6);
+      if(sixMm)u.km=sixMm.id;
+      S.u=[u];S.sel=0;S.tab='u';S.room=S.room||{};S.room.view=false;
+      const parts=gen(u,0);rp();
+      return {
+        backSide:!!parts.find(p=>p.n==='جنب'&&p.machining?.type==='back-dado'),
+        backTop:!!parts.find(p=>p.n==='سقف/قاعدة'&&p.machining?.type==='back-dado'),
+        backPanel:!!parts.find(p=>/^ظهر/.test(p.n)&&p.machiningPanel?.type==='back-panel'),
+        drawerSide:!!parts.find(p=>p.n==='جنب درج'&&p.machining?.type==='drawer-bottom-dado'),
+        drawerFrontBack:!!parts.find(p=>p.n==='وش/ظهر درج داخلي'&&p.machining?.type==='drawer-bottom-dado'),
+        drawerBottom:!!parts.find(p=>p.n==='قاع درج'&&p.machiningPanel?.type==='drawer-bottom-panel'),
+        guide:!!document.querySelector('#pv .hw-machining-guide')
+      };
+    });
+    assert.ok(Object.values(machiningAudit).every(Boolean),'Automatic 6 mm back and drawer-bottom groove operations must be generated and shown in the unit preview: '+JSON.stringify(machiningAudit));
+
     const catalog3dFixture=await page.evaluate(()=>{
       const unit=nu('دولاب 3 ضلف',TPL['دولاب 3 ضلف']);
       const host=document.createElement('div');host.id='hw-catalog-3d-regression-fixture';
