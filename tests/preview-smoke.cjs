@@ -701,14 +701,21 @@ try {
     });
     if(!collisionGuardAudit.skipped&&!collisionGuardAudit.rejected)throw new Error('Room editor accepted an overlapping placement: '+JSON.stringify(collisionGuardAudit));
     const cornerClearanceAudit=await page.evaluate(()=>{
-      const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor);
-      if(!item)return {skipped:true};
-      window.hwRoom3dMove(item.key,'back',0,0);
-      const after=window.hwRoom3dState().items.find(x=>x.key===item.key),limit=state.W,edge=Math.min(5,Math.max(0,(limit-after.w)/2));
-      return {x:after.x,edge,wall:after.wall,limit,width:after.w};
+      const original={units:S.u,sel:S.sel,room:S.room};
+      try{
+        const unit=original.units?.find(u=>u&&u.ty!=='bed');
+        if(!unit)return {skipped:true};
+        S.u=[unit];S.sel=0;
+        S.room={W:500,L:400,H:260,p:{},openings:[],hwOpeningsInitialized:true};
+        rmInit();
+        const key='0:0',allowed=window.hwRoom3dCanPlace?.(key,'back',0,0,0);
+        if(allowed)window.hwRoom3dMove?.(key,'back',0,0,0);
+        const after=window.hwRoom3dState?.()?.items?.find(x=>x.key===key);
+        return {allowed,wall:after?.wall,x:after?.x,y:after?.y,width:after?.w,limit:500};
+      }finally{S.u=original.units;S.sel=original.sel;S.room=original.room;rmInit();}
     });
-    if(!cornerClearanceAudit.skipped&&cornerClearanceAudit.x<cornerClearanceAudit.edge-.01)
-      throw new Error('Wall-mounted unit must keep a 5 cm corner clearance when the wall allows it: '+JSON.stringify(cornerClearanceAudit));
+    if(!cornerClearanceAudit.skipped&&(!cornerClearanceAudit.allowed||cornerClearanceAudit.wall!=='back'||Math.abs(cornerClearanceAudit.x)>.01))
+      throw new Error('A collision-free wall-mounted unit must be placeable flush to the wall end without an arbitrary 5 cm margin: '+JSON.stringify(cornerClearanceAudit));
     const floorPlacement=await page.evaluate(()=>{const item=window.hwRoom3dState?.()?.items?.[0];return item?item.y:null});
     if(floorPlacement!==0) throw new Error('Default room unit must be placed on the floor: '+floorPlacement);
     const floorMeshAudit=await page.evaluate(()=>typeof window.hwRoom3dAudit==='function'?window.hwRoom3dAudit():null);
@@ -920,8 +927,8 @@ try {
     // Keep the unit on the visible target wall for the following touch test.
     // Repeat the cross-wall move through the touch-pointer path used on phones.
     const realTouchSetup=await page.evaluate(()=>{
-      const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor),audit=item&&window.hwRoom3dAudit?.().find(x=>x.key===item.key);
-      if(!item||!audit?.screenCenter?.visible)return {error:'no visible touch-drag unit'};
+      const state=window.hwRoom3dState?.(),audits=window.hwRoom3dAudit?.()||[],item=state?.items?.find(x=>!x.floor&&audits.some(a=>a.key===x.key&&a.screenCenter?.visible)),audit=item&&audits.find(x=>x.key===item.key);
+      if(!item||!audit?.screenCenter?.visible)return {error:'no visible touch-drag unit',candidates:state?.items?.filter(x=>!x.floor).map(x=>({key:x.key,wall:x.wall,visible:audits.find(a=>a.key===x.key)?.screenCenter?.visible||false}))};
       const center=audit.screenCenter,rect=audit.canvasRect;let source=null;
       for(let radius=0;radius<=120&&!source;radius+=8)for(let dy=-radius;dy<=radius&&!source;dy+=8)for(let dx=-radius;dx<=radius&&!source;dx+=8){
         if(radius&&Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
@@ -988,7 +995,7 @@ try {
           S.u=[u];S.sel=0;
           const model=window.hwGetDesignModel?.(u),dims=model?.dimensions||{width:+u.w||60,height:+u.h||80,depth:+FD(u)||55};
           const W=Math.max(500,dims.width+80),L=Math.max(500,dims.width+80),H=Math.max(320,dims.height+80);
-          S.room={W,L,H,p:{}};rmInit();
+          S.room={W,L,H,p:{},openings:[],hwOpeningsInitialized:true};rmInit();
           const key='0:0',bed=u.ty==='bed',sides=bed?['floor']:walls;
           for(const wall of sides){
             window.hwRoom3dMove?.(key,wall,999999,999999);
@@ -2212,6 +2219,24 @@ try {
       return requiredLength<=group.boardLength+1e-6&&requiredWidth<=group.boardWidth+1e-6;
     }).map(part=>({template:group.template,material:group.material,part:part.name,requiredLength:part.grainAlongL===false?part.width:part.length,requiredWidth:part.grainAlongL===false?part.length:part.width,boardLength:group.boardLength,boardWidth:group.boardWidth})));
     if(impossibleUnfit.length)throw new Error('Optimizer left grain-compatible parts unplaced: '+JSON.stringify(impossibleUnfit));
+    const visibleDoorLeafAudit=await page.evaluate(()=>{
+      const oldShowDoors=showDoors,oldSavedShowDoors=S.hwShowDoors;showDoors=true;S.hwShowDoors=true;
+      try{
+        const cases=[],names=['دولاب 3 ضلف',...Object.entries(TPL).filter(([,t])=>t?.sd).map(([name])=>name)];
+        for(const name of [...new Set(names)]){
+          const template=TPL[name];if(!template)continue;
+          const u=nu(name,template),model=window.hwGetDesignModel(u,{includeDoors:true});
+          const expected=model.parts.filter(p=>p.kind==='door'||p.kind==='glass'||/^door\\d+$/.test(p.id)||/^sliding\\d+$/.test(p.id)).length;
+          const svg=String(window.hwUnifiedThumbnailRenderer?.(u)||'');
+          const visible=(svg.match(/data-hw-door-leaf=/g)||[]).length;
+          cases.push({name,expected,visible});
+        }
+        return {cases,failures:cases.filter(x=>x.expected>0&&x.visible!==x.expected)};
+      }finally{showDoors=oldShowDoors;S.hwShowDoors=oldSavedShowDoors}
+    });
+    if(!visibleDoorLeafAudit.cases.length||visibleDoorLeafAudit.failures.length)
+      throw new Error('Unit preview must visibly render every modeled hinged/glass/sliding door leaf when doors are enabled: '+JSON.stringify(visibleDoorLeafAudit));
+    console.log('VISIBLE_UNIT_DOOR_LEAF_AUDIT '+JSON.stringify(visibleDoorLeafAudit));
     const slidingDoorAudit=await page.evaluate(()=>{
       const cases=[],failures=[],oldShowDoors=showDoors,oldSavedShowDoors=S.hwShowDoors;showDoors=false;S.hwShowDoors=false;
       for(const [name,template] of Object.entries(TPL).filter(([,t])=>t?.sd)){
@@ -2562,6 +2587,20 @@ try {
     const shelfHeightPlacementAudit=await page.evaluate(()=>{const unit=S.u[0],model=window.hwGetDesignModel?.(unit),zone=model?.geometry?.zoneLookup?.[0]||model?.zones?.[0];if(!unit||!model||!zone)return {error:'standard unit compartment unavailable'};const rise=Math.min(35,Math.max(1,zone.h-model.geometry.t));unit.hw3dAdds=[{id:'height-audit',zone:zone.id,type:'shelf',heightFromBottom:rise}];const updated=window.hwGetDesignModel(unit),shelf=updated.parts.find(p=>p.id==='hwadd-height-audit');return {zone:zone.id,zoneBottom:zone.y,heightFromBottom:rise,actualY:shelf?.y,expectedY:zone.y+rise,partFound:!!shelf};});
     if(shelfHeightPlacementAudit.error||!shelfHeightPlacementAudit.partFound||Math.abs(shelfHeightPlacementAudit.actualY-shelfHeightPlacementAudit.expectedY)>.001)throw new Error('Custom shelf height must be measured from the selected compartment base: '+JSON.stringify(shelfHeightPlacementAudit));
     console.log('ROOM_SHELF_HEIGHT_PLACEMENT_AUDIT '+JSON.stringify(shelfHeightPlacementAudit));
+    const grooveMachiningAudit=await page.evaluate(()=>{
+      const original={units:S.u,sel:S.sel,params:{...S.p},mats:S.mats.map(m=>({...m})),cutMode:S.cutMode,cutStrategy:S.cutStrategy};
+      try{
+        const u=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);u.back=1;u.drawers=2;u.km=7;u.q=1;
+        S.u=[u];S.sel=0;S.p.grooveAuto=1;S.p.grooveClearance=.05;S.p.grooveDepth=.8;S.p.grooveInset=1;S.cutMode='auto';S.cutStrategy='grain';
+        const parts=gen(u,0),find=n=>parts.find(p=>p.n===n),side=find('جنب'),top=find('سقف/قاعدة'),back=find('ظهر'),drawerSide=find('جنب درج'),drawerInner=find('وش/ظهر درج داخلي'),drawerBottom=find('قاع درج');
+        const results=cutBuildResults(),board=results.find(x=>x.result.s?.some(sh=>sh.pl.some(x=>x.p.machining?.kind==='groove'))),grooveSheet=board?.result?.s?.find(sh=>sh.pl.some(x=>x.p.machining?.kind==='groove')),svg=grooveSheet?sheetSvg(grooveSheet,0,board.result):'';
+        const markup=tCut();
+        S.p.grooveDepth=2;const invalid=hwGrooveConfigErrors();S.p.grooveDepth=.8;S.mats.push({id:99,n:'لوح اختبار 18 مم',t:18,L:244,W:122,price:1,k:'k'});const thickStock=hwGrooveConfigErrors();S.u=[{...u,back:0,drawers:0,km:99}];const irrelevantStock=hwGrooveConfigErrors();
+        return {thickStock,irrelevantStock,backBoardThickness:S.mats.find(m=>m.id===7)?.t,side:side?.machining,top:top?.machining,back:back?.machining,drawerSide:drawerSide?.machining,drawerInner:drawerInner?.machining,drawerBottom:drawerBottom?.machining,svgMarked:svg.includes('cut-groove-mark'),svgCode:svg.includes('BACK-6')||svg.includes('DRAWER-BOTTOM'),controls:markup.includes('تعليم المفاحير')&&markup.includes('خلوص المفحار')&&markup.includes('عمق المفحار'),invalid};
+      }finally{S.u=original.units;S.sel=original.sel;S.p=original.params;S.mats=original.mats;S.cutMode=original.cutMode;S.cutStrategy=original.cutStrategy;}
+    });
+    if(grooveMachiningAudit.backBoardThickness!==6||grooveMachiningAudit.side?.kind!=='groove'||grooveMachiningAudit.top?.kind!=='groove'||grooveMachiningAudit.back?.kind!=='insert'||grooveMachiningAudit.drawerSide?.kind!=='groove'||grooveMachiningAudit.drawerInner?.kind!=='groove'||grooveMachiningAudit.drawerBottom?.kind!=='insert'||!grooveMachiningAudit.svgMarked||!grooveMachiningAudit.controls||!grooveMachiningAudit.invalid.length||grooveMachiningAudit.thickStock.length||grooveMachiningAudit.irrelevantStock.length)throw new Error('Automatic back/drawer groove machining audit failed: '+JSON.stringify(grooveMachiningAudit));
+    console.log('AUTOMATIC_GROOVE_MACHINING_AUDIT '+JSON.stringify(grooveMachiningAudit));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,automaticCuttingRefresh:true,finishPaletteSettingsOnly:true,previewOnlyOnUnits:true,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
