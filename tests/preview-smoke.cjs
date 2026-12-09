@@ -2456,6 +2456,21 @@ try {
     await page.waitForFunction(()=>S.room?.uiStep==='edit'&&!!document.querySelector('#pv .hw-room-panel .hw-rflow-dims'));
     console.log('ROOM_UNIT_WIZARD_MOBILE_LAYOUT '+JSON.stringify({...wizardMobile,categoryToShapes:true,backdropCloseAfterInteraction:true,oneAddButton:true,unitNameSelects:true,editPencilOpensEditor:true}));
 
+    // Room preview must always include unit doors, even when the saved unit-interior toggle hid them.
+    const roomDoorVisibilityAudit=await page.evaluate(()=>{
+      const priorShow=showDoors,priorPref=S.hwShowDoors;
+      const unit=nu('دولاب 3 ضلف',TPL['دولاب 3 ضلف']);
+      S.u=[unit];S.sel=0;S.tab='u';showDoors=false;S.hwShowDoors=false;
+      S.room={W:400,L:300,H:270,p:{},openings:[],hwOpeningsInitialized:true,view:true,uiStep:'room'};
+      rmInit();
+      const state=window.hwRoom3dState?.(),parts=state?.items?.[0]?.parts||[];
+      const doors=parts.filter(p=>p.kind==='door'||p.kind==='glass'||/^door\\d+$/.test(p.id));
+      showDoors=priorShow;S.hwShowDoors=priorPref;
+      return {doorCount:doors.length,doorIds:doors.map(p=>p.id),savedInteriorHidden:priorPref===false};
+    });
+    if(roomDoorVisibilityAudit.doorCount<1)throw new Error('Room preview must retain unit door meshes even when the interior preview toggle is saved as hidden: '+JSON.stringify(roomDoorVisibilityAudit));
+    console.log('ROOM_DOOR_VISIBILITY_AUDIT '+JSON.stringify(roomDoorVisibilityAudit));
+
     // Keep the shelf-picking fixture last so it cannot disturb the earlier room drag/touch tests.
     await page.locator('#nv button').filter({hasText:'التصميم'}).click();
     await page.waitForSelector('#pv [data-room-scene]');
