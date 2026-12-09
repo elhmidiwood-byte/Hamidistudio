@@ -304,26 +304,27 @@ const assert = require('node:assert/strict');
       cutRows:gen(partitionUnit,0).filter(x=>x.hwPartId==='hwadd-9005-a'||x.hwPartId==='hwadd-9005-b').length
     };
     // Exercise every remaining unit-preview toolbar control against the live rendered interface.
-    const toolUnit=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);S.tab='u';S.u=[toolUnit];S.sel=0;S.room={W:500,L:400,H:300,p:{},openings:[],hwOpeningsInitialized:true,view:false};rmSel='0:0';rmInit();r();await waitRender();
+    const waitUi=()=>new Promise(resolve=>setTimeout(resolve,180));
+    const toolUnit=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);S.tab='u';S.u=[toolUnit];S.sel=0;S.room={W:500,L:400,H:300,p:{},openings:[],hwOpeningsInitialized:true,view:false};rmSel='0:0';rmInit();r();await waitUi();
     const angleText=()=>document.querySelector('#pv .hw3d-angle')?.textContent||'';
-    const rotateStart=angleText();document.querySelector('#pv [data-hw-rotate="15"]')?.click();await waitRender();const rotateChanged=angleText()!==rotateStart;
-    document.querySelector('#pv [data-hw-rotate="-15"]')?.click();await waitRender();
-    document.querySelector('#pv [data-hw-view="front"]')?.click();await waitRender();const frontView=angleText().includes('0°');
-    document.querySelector('#pv [data-hw-view="side"]')?.click();await waitRender();const sideView=angleText().includes('90°');
-    document.querySelector('#pv [data-hw-view="iso"]')?.click();await waitRender();const isoView=angleText().includes('332°');
-    const stageBeforeZoom=document.querySelector('#pv [data-hw-stage]')?.innerHTML||'';document.querySelector('#pv [data-hw-zoom="1"]')?.click();await waitRender();const zoomChanged=(document.querySelector('#pv [data-hw-stage]')?.innerHTML||'')!==stageBeforeZoom;
-    document.querySelector('#pv [data-hw-zoom="-1"]')?.click();await waitRender();document.querySelector('#pv [data-hw-home]')?.click();await waitRender();const homeReset=angleText().includes('332°');
-    const gridBefore=document.querySelector('#pv [data-hw-grid-toggle]')?.getAttribute('aria-pressed');document.querySelector('#pv [data-hw-grid-toggle]')?.click();await waitRender();const gridToggled=document.querySelector('#pv [data-hw-grid-toggle]')?.getAttribute('aria-pressed')!==gridBefore;document.querySelector('#pv [data-hw-grid-toggle]')?.click();await waitRender();
-    const dimsBefore=document.querySelector('#pv .hw3d-dimension-strip')?.hidden;document.querySelector('#pv [data-hw-dims-toggle]')?.click();await waitRender();const dimsToggled=document.querySelector('#pv .hw3d-dimension-strip')?.hidden!==dimsBefore;document.querySelector('#pv [data-hw-dims-toggle]')?.click();await waitRender();
-    document.querySelector('#pv [data-hw-parts-toggle]')?.click();await waitRender();const partsPanel=document.querySelector('#pv .hw3d-real-parts-panel'),partsPanelOpened=!!partsPanel&&!partsPanel.hidden;
-    const partButton=document.querySelector('#pv [data-hw-pick]'),selectedPartId=partButton?.dataset.hwPick;partButton?.click();await waitRender();
+    const rotateStart=angleText();document.querySelector('#pv [data-hw-rotate="15"]')?.click();await waitUi();const rotateChanged=angleText()!==rotateStart;
+    document.querySelector('#pv [data-hw-rotate="-15"]')?.click();await waitUi();
+    document.querySelector('#pv [data-hw-view="front"]')?.click();await waitUi();const frontView=angleText().includes('0°');
+    document.querySelector('#pv [data-hw-view="side"]')?.click();await waitUi();const sideView=angleText().includes('90°');
+    document.querySelector('#pv [data-hw-view="iso"]')?.click();await waitUi();const isoView=angleText().includes('332°');
+    const stageBeforeZoom=document.querySelector('#pv [data-hw-stage]')?.innerHTML||'';document.querySelector('#pv [data-hw-zoom="1"]')?.click();await waitUi();const zoomChanged=(document.querySelector('#pv [data-hw-stage]')?.innerHTML||'')!==stageBeforeZoom;
+    document.querySelector('#pv [data-hw-zoom="-1"]')?.click();await waitUi();document.querySelector('#pv [data-hw-home]')?.click();await waitUi();const homeReset=angleText().includes('332°');
+    const gridBefore=document.querySelector('#pv [data-hw-grid-toggle]')?.getAttribute('aria-pressed');document.querySelector('#pv [data-hw-grid-toggle]')?.click();await waitUi();const gridToggled=document.querySelector('#pv [data-hw-grid-toggle]')?.getAttribute('aria-pressed')!==gridBefore;document.querySelector('#pv [data-hw-grid-toggle]')?.click();await waitUi();
+    const dimsBefore=document.querySelector('#pv .hw3d-dimension-strip')?.hidden;document.querySelector('#pv [data-hw-dims-toggle]')?.click();await waitUi();const dimsToggled=document.querySelector('#pv .hw3d-dimension-strip')?.hidden!==dimsBefore;document.querySelector('#pv [data-hw-dims-toggle]')?.click();await waitUi();
+    document.querySelector('#pv [data-hw-parts-toggle]')?.click();await waitUi();const partsPanel=document.querySelector('#pv .hw3d-real-parts-panel'),partsPanelOpened=!!partsPanel&&!partsPanel.hidden;
+    const partButton=document.querySelector('#pv [data-hw-pick]'),selectedPartId=partButton?.dataset.hwPick;partButton?.click();await waitUi();
     const editPanelVisible=!!document.querySelector('#pv .hw3d-edit-panel [data-hw-apply-dims]');
-    let applyDimsWorked=false;if(editPanelVisible){const dim=document.querySelector('#pv .hw3d-edit-panel [data-hw-dim="width"]');if(dim){dim.value=String(Math.max(1,Number(dim.value)||1)+.1);dim.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#pv [data-hw-apply-dims]')?.click();await waitRender();applyDimsWorked=!!toolUnit.hw3dDims?.[selectedPartId]}}
-    const deleteButton=document.querySelector('#pv [data-hw-delete]'),deleteWasVisible=!!deleteButton&&!deleteButton.hidden;deleteButton?.click();await waitRender();const deletedPart=selectedPartId?!window.hwGetDesignModel(toolUnit,{includeDoors:true}).parts.some(p=>p.id===selectedPartId):false;
-    document.querySelector('#pv [data-hw-restore]')?.click();await waitRender();const restoredPart=selectedPartId?window.hwGetDesignModel(toolUnit,{includeDoors:true}).parts.some(p=>p.id===selectedPartId):false;
-    const interiorButton=document.querySelector('#pv [data-hw-interior-toggle]');interiorButton?.click();await waitRender();const interiorViewOpened=!!document.querySelector('#pv .hw3d-interior-stage');
-    const doorButton=document.querySelector('#pv [data-hw-door-toggle]'),doorBefore=doorButton?.getAttribute('aria-pressed');doorButton?.click();await waitRender();const doorVisibilityToggled=document.querySelector('#pv [data-hw-door-toggle]')?.getAttribute('aria-pressed')!==doorBefore;
-    document.querySelector('#pv [data-hw-interior-toggle]')?.click();await waitRender();
+    let applyDimsWorked=false;if(editPanelVisible){const dim=document.querySelector('#pv .hw3d-edit-panel [data-hw-dim="width"]');if(dim){dim.value=String(Math.max(1,Number(dim.value)||1)+.1);dim.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#pv [data-hw-apply-dims]')?.click();await waitUi();applyDimsWorked=!!toolUnit.hw3dDims?.[selectedPartId]}}
+    const deleteButton=document.querySelector('#pv [data-hw-delete]'),deleteWasVisible=!!deleteButton&&!deleteButton.hidden;deleteButton?.click();await waitUi();const deletedPart=selectedPartId?!window.hwGetDesignModel(toolUnit,{includeDoors:true}).parts.some(p=>p.id===selectedPartId):false;
+    document.querySelector('#pv [data-hw-restore]')?.click();await waitUi();const restoredPart=selectedPartId?window.hwGetDesignModel(toolUnit,{includeDoors:true}).parts.some(p=>p.id===selectedPartId):false;
+    const interiorButton=document.querySelector('#pv [data-hw-interior-toggle]');interiorButton?.click();await waitUi();const interiorViewOpened=!!document.querySelector('#pv .hw3d-interior-stage');
+    const doorButton=document.querySelector('#pv [data-hw-door-toggle]'),doorBefore=doorButton?.getAttribute('aria-pressed');doorButton?.click();await waitUi();const doorVisibilityToggled=document.querySelector('#pv [data-hw-door-toggle]')?.getAttribute('aria-pressed')!==doorBefore;
+    document.querySelector('#pv [data-hw-interior-toggle]')?.click();await waitUi();
     const toolbarControlsAudit={rotateChanged,frontView,sideView,isoView,zoomChanged,homeReset,gridToggled,dimsToggled,partsPanelOpened,editPanelVisible,applyDimsWorked,deleteWasVisible,deletedPart,restoredPart,interiorViewOpened,doorVisibilityToggled};
     // Verify the rendered 3D bounds are anchored to the exact wall centimetre after face-plane rotation.
     S.tab='u';S.u=[nu('دولاب ضلفتين',TPL['دولاب ضلفتين'])];S.sel=0;S.room={W:500,L:400,H:300,p:{'0:0':{wall:'back',x:100,z:50,rot:0}},openings:[],hwOpeningsInitialized:true,view:true};rmSel='0:0';rmInit();r();await new Promise(resolve=>setTimeout(resolve,250));window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,900));
