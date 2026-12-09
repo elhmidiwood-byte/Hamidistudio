@@ -2563,7 +2563,7 @@ try {
     if(shelfHeightPlacementAudit.error||!shelfHeightPlacementAudit.partFound||Math.abs(shelfHeightPlacementAudit.actualY-shelfHeightPlacementAudit.expectedY)>.001)throw new Error('Custom shelf height must be measured from the selected compartment base: '+JSON.stringify(shelfHeightPlacementAudit));
     console.log('ROOM_SHELF_HEIGHT_PLACEMENT_AUDIT '+JSON.stringify(shelfHeightPlacementAudit));
     const grooveMachiningAudit=await page.evaluate(()=>{
-      const original={units:S.u,sel:S.sel,params:{...S.p},mats:S.mats,cutMode:S.cutMode,cutStrategy:S.cutStrategy};
+      const original={units:S.u,sel:S.sel,params:{...S.p},mats:S.mats.map(m=>({...m})),cutMode:S.cutMode,cutStrategy:S.cutStrategy};
       try{
         const u=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);u.back=1;u.drawers=2;u.km=7;u.q=1;
         S.u=[u];S.sel=0;S.p.grooveAuto=1;S.p.grooveClearance=.05;S.p.grooveDepth=.8;S.p.grooveInset=1;S.cutMode='auto';S.cutStrategy='grain';
