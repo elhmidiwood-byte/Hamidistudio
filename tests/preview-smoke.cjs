@@ -41,6 +41,9 @@ assert(appSource.includes('thumbMode?280:200') && appSource.includes('thumbMode?
 assert(appSource.includes('const renderer=window.hwUnifiedThumbnailRenderer||catalogPreview') && appSource.includes('const currentRenderer=window.hwUnifiedThumbnailRenderer||catalogPreview') && appSource.includes('(window.hwUnifiedThumbnailRenderer||catalogPreview)(u)'), 'Library, wizard, saved-unit and quote thumbnails must use the canonical premium SVG renderer directly, with the original catalog renderer as fallback');
 assert(appSource.includes('HW_UNIFIED_REALISTIC_THUMBNAILS_V1') && appSource.includes('.hw-room-library-card svg{height:148px!important') && appSource.includes('.hw-rflow-preview svg{max-height:260px!important}'), 'Library, wizard, editor and saved-unit cards must display the enlarged canonical unit model');
 assert(appSource.includes('data-hw-visual-quality="premium"') && appSource.includes('feGaussianBlur') && appSource.includes('shape-rendering:geometricPrecision'), 'Shared unit previews must use premium depth shading and smooth geometry');
+assert(appSource.includes('window.hwGetCatalogUnit3dData=token=>unit3dDataFor(window.__hwCatalogUnitModels?.[token])') && appSource.includes('data-hw-unit-token=') && appSource.includes('renderer.domElement.toDataURL(\'image/png\')'), 'Catalog cards must render the same parametric unit model through the real Three.js material pipeline, not remain flat SVG-only thumbnails');
+assert(appSource.includes('function pumpCatalog()') && appSource.includes('new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting)') && appSource.includes('catalogBusy=false;pumpCatalog()'), 'Catalog 3D thumbnails must render lazily and sequentially so mobile devices do not exhaust WebGL contexts');
+assert(appSource.includes('.hw3d-catalog-thumb>svg') && appSource.includes('.hw3d-catalog-canvas canvas,.hw3d-catalog-canvas img'), 'Catalog cards must retain an accessible SVG fallback until the realistic 3D snapshot is ready');
 assert(appSource.includes('new THREE.MeshPhysicalMaterial({color:hexColor(baseColor') && appSource.includes('bumpScale:.0011') && appSource.includes('clearcoat:.14'), 'Interactive unit renderer must use refined physical wood materials with subtle surface relief');
 assert(appSource.includes('new THREE.MeshPhysicalMaterial({color,map,bumpMap:map,bumpScale:.001,roughness:Math.max(.56,rough-.08)') && appSource.includes("opacity:.3"), 'Room renderer must share the premium wood finish and board edge definition');
 assert(appSource.includes('alongSign(dragWall)*alongSign(hit.wall)'), 'Dragging between walls must preserve the grabbed point and avoid snapping the unit center to the pointer');
@@ -117,6 +120,19 @@ page.on('dialog',dialog=>dialog.accept());
 try {
     await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&document.querySelector('#hw-startup-splash')?.style.display==='none',null,{timeout:7000});
+    const catalog3dFixture=await page.evaluate(()=>{
+      const unit=nu('دولاب 3 ضلف',TPL['دولاب 3 ضلف']);
+      const host=document.createElement('div');host.id='hw-catalog-3d-regression-fixture';
+      Object.assign(host.style,{position:'fixed',top:'6px',right:'6px',width:'230px',height:'170px',zIndex:'100000',background:'#fff'});
+      host.innerHTML=qprev(unit);document.body.appendChild(host);
+      return {token:host.querySelector('[data-hw-unit-token]')?.dataset.hwUnitToken||'',fallback:!!host.querySelector('[data-hw-thumbnail]'),modelParts:hwGetDesignModel(unit).parts.length};
+    });
+    if(!catalog3dFixture.token||!catalog3dFixture.fallback||catalog3dFixture.modelParts<3)throw new Error('Catalog 3D fixture did not create its model/fallback: '+JSON.stringify(catalog3dFixture));
+    await page.waitForFunction(()=>{const host=document.querySelector('#hw-catalog-3d-regression-fixture [data-hw-unit-canvas]');return !!host?.querySelector('img')||host?.dataset.hwUnitError==='webgl-unavailable'},{timeout:20000});
+    const catalog3dAudit=await page.evaluate(()=>{const root=document.querySelector('#hw-catalog-3d-regression-fixture'),host=root?.querySelector('[data-hw-unit-canvas]'),img=host?.querySelector('img');const result={snapshotReady:!!img&&img.complete&&img.naturalWidth>0,webglError:host?.dataset.hwUnitError||null,fallbackPreserved:!!root?.querySelector('[data-hw-thumbnail]')&&!root?.querySelector('.hw3d-catalog-thumb')?.classList.contains('hw3d-thumb-ready'),readyClass:root?.querySelector('.hw3d-catalog-thumb')?.classList.contains('hw3d-thumb-ready')||false};root?.remove();return result});
+    if(!catalog3dAudit.snapshotReady&&!catalog3dAudit.webglError)throw new Error('Catalog thumbnail did not produce a real Three.js snapshot or an explicit WebGL fallback: '+JSON.stringify(catalog3dAudit));
+    console.log('REAL_3D_CATALOG_THUMBNAIL_AUDIT '+JSON.stringify(catalog3dAudit));
+
     const startupBrandAudit=await page.evaluate(()=>{const splash=document.querySelector('#hw-startup-splash'),splashLogo=splash?.querySelector('img'),headerLogo=document.querySelector('#hl'),style=splash?getComputedStyle(splash):null;return {splashExists:!!splash,splashIconCurrent:!!splashLogo&&splashLogo.getAttribute('src')==='./pwa-icon.svg?v=23',logoLoaded:!!splashLogo&&splashLogo.complete&&splashLogo.naturalWidth>0,oldIconRemoved:!splashLogo?.getAttribute('src')?.endsWith('/icon.svg')&&splashLogo?.getAttribute('src')!=='./icon.svg',background:style?.backgroundImage||'',title:splash?.querySelector('strong')?.textContent||'',tagline:splash?.querySelector('span')?.textContent||'',appReady:document.body.classList.contains('hw-app-ready'),splashHidden:splash?.classList.contains('hw-startup-hidden')||false,documentTitle:document.title}});
     if(!startupBrandAudit.splashExists||!startupBrandAudit.splashIconCurrent||!startupBrandAudit.logoLoaded||!startupBrandAudit.oldIconRemoved||!startupBrandAudit.background.startsWith('radial-gradient')||startupBrandAudit.title!=='الحميدي وود'||startupBrandAudit.tagline!=='اختيارك المظبوط'||!startupBrandAudit.appReady||!startupBrandAudit.splashHidden||startupBrandAudit.documentTitle!=='Hammidi Studio')throw new Error('Startup brand consistency/readiness/visual treatment failed: '+JSON.stringify(startupBrandAudit));
     console.log('STARTUP_BRAND_AUDIT '+JSON.stringify(startupBrandAudit));
@@ -1198,8 +1214,8 @@ try {
       const model=window.hwGetDesignModel(U()),sig=model.parts.map(p=>p.id).join(',');
       const stage=document.querySelector('#pv [data-hw-stage] svg');
       const orthos=[...document.querySelectorAll('#pv .hw3d-canonical-preview svg')];
-      const thumbText=qprev(U()),thumbDoc=new DOMParser().parseFromString(thumbText,'image/svg+xml'),thumb=thumbDoc.documentElement;
-      return {modelCount:model.parts.length,signature:sig,stageSig:stage?.dataset.hwModelSignature,orthoCount:orthos.length,orthoSigs:orthos.map(x=>x.dataset.hwModelSignature),thumbSig:thumb?.getAttribute('data-hw-model-signature'),thumbCount:thumb?.getAttribute('data-hw-part-count')};
+      const thumbText=qprev(U()),thumbDoc=new DOMParser().parseFromString(thumbText,'text/html'),thumb=thumbDoc.querySelector('svg[data-hw-thumbnail]');
+      return {modelCount:model.parts.length,signature:sig,stageSig:stage?.dataset.hwModelSignature,orthoCount:orthos.length,orthoSigs:orthos.map(x=>x.dataset.hwModelSignature),thumbSig:thumb?.getAttribute('data-hw-model-signature'),thumbCount:thumb?.getAttribute('data-hw-part-count'),catalogModelToken:thumbDoc.querySelector('[data-hw-unit-token]')?.getAttribute('data-hw-unit-token')};
     });
     if(synchronizedViews.orthoCount!==3||synchronizedViews.stageSig!==synchronizedViews.signature||synchronizedViews.orthoSigs.some(x=>x!==synchronizedViews.signature)||synchronizedViews.thumbSig!==synchronizedViews.signature||Number(synchronizedViews.thumbCount)!==synchronizedViews.modelCount)throw new Error('3D, lower orthographic preview and quote/catalog thumbnail are not using the same canonical model: '+JSON.stringify(synchronizedViews));
     const backSync=await page.evaluate(()=>{
