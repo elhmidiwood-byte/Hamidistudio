@@ -130,6 +130,24 @@ page.on('dialog',dialog=>dialog.accept());
 try {
     await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&document.querySelector('#hw-startup-splash')?.style.display==='none',null,{timeout:7000});
+    const machiningAudit=await page.evaluate(()=>{
+      const name=CAT[0][1][0],u=nu(name,TPL[name]);u.q=1;u.back=true;u.drawers=2;
+      const sixMm=(S.mats||[]).find(m=>m.k==='k'&&Number(m.t)===6);
+      if(sixMm)u.km=sixMm.id;
+      S.u=[u];S.sel=0;S.tab='u';S.room=S.room||{};S.room.view=false;
+      const parts=gen(u,0);rp();
+      return {
+        backSide:!!parts.find(p=>p.n==='جنب'&&p.machining?.type==='back-dado'),
+        backTop:!!parts.find(p=>p.n==='سقف/قاعدة'&&p.machining?.type==='back-dado'),
+        backPanel:!!parts.find(p=>/^ظهر/.test(p.n)&&p.machiningPanel?.type==='back-panel'),
+        drawerSide:!!parts.find(p=>p.n==='جنب درج'&&p.machining?.type==='drawer-bottom-dado'),
+        drawerFrontBack:!!parts.find(p=>p.n==='وش/ظهر درج داخلي'&&p.machining?.type==='drawer-bottom-dado'),
+        drawerBottom:!!parts.find(p=>p.n==='قاع درج'&&p.machiningPanel?.type==='drawer-bottom-panel'),
+        guide:!!document.querySelector('#pv .hw-machining-guide')
+      };
+    });
+    assert.ok(Object.values(machiningAudit).every(Boolean),'Automatic 6 mm back and drawer-bottom groove operations must be generated and shown in the unit preview: '+JSON.stringify(machiningAudit));
+
     const catalog3dFixture=await page.evaluate(()=>{
       const unit=nu('دولاب 3 ضلف',TPL['دولاب 3 ضلف']);
       const host=document.createElement('div');host.id='hw-catalog-3d-regression-fixture';
