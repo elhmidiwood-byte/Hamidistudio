@@ -5535,8 +5535,9 @@ const baseBuild=cutBuildResults,baseSheet=sheetSvg,baseTCut=tCut;
 function markFor(p){
  const key=p&&p.cutId;if(!key)return null;
  const store=S.cutMarks||(S.cutMarks={});
- S.cutMarkOverrides=store;
- if(!store[key])store[key]={edges:{...(p.edgeBandEdges||{})},groove:p.machining?{...p.machining}:null};
+ const legacy=S.cutMarkOverrides||(S.cutMarkOverrides={});
+ if(!store[key])store[key]=legacy[key]?{edges:{...(legacy[key].edges||{})},groove:legacy[key].groove?{...legacy[key].groove}:null}:{edges:{...(p.edgeBandEdges||{})},groove:p.machining?{...p.machining}:null};
+ legacy[key]=store[key];
  return store[key];
 }
 function applyMarks(results){
@@ -5550,7 +5551,17 @@ window.cutBuildResults=function(){return applyMarks(baseBuild())};
 window.cutSelectPiece=function(id){S.cutSelected=id;S.cutManualMarkMode=true;sv();r()};
 window.cutToggleManualMarks=function(){S.cutManualMarkMode=!S.cutManualMarkMode;if(!S.cutManualMarkMode)S.cutSelected='';sv();r()};
 window.cutMarkEdge=function(edge){
- const p=findSelected();if(!p)return;const m=markFor(p);m.edges=m.edges||{};m.edges[edge]=!m.edges[edge];applyMarks(S.cutOutput||[]);sv();r();
+ const p=findSelected();if(!p)return;
+ const m=markFor(p);if(!m)return;
+ m.edges=m.edges||{};
+ const next=!Boolean(m.edges[edge]);
+ m.edges[edge]=next;
+ p.edgeBandEdges={...(p.edgeBandEdges||{}),[edge]:next};
+ const key=p.cutId;
+ S.cutMarks[key]=m;
+ S.cutMarkOverrides[key]=m;
+ applyMarks(S.cutOutput||[]);
+ sv();r();
 };
 window.cutMarkGroove=function(on){
  const p=findSelected();if(!p)return;const m=markFor(p),unit=S.u?.[p.u],back=unit?MT(unit.km,'k'):null,thickness=(Number(back?.t)||6)/10;
