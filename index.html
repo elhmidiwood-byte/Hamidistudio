@@ -3111,7 +3111,15 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
  let interiorMode=false,partitionCount=1,doorsBeforeInterior=true,capturedInteriorCell=null;
  const selectedUnit=()=>U();
  const hwUnitMaterialColor=(material,fallback)=>{if(!material)return fallback;for(const key of ['hexColor','colorHex','hex','color']){const value=material[key];if(typeof value==='string'&&/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value))return value}const name=String(material.n||'').toLowerCase();if(/أسود|اسود|black|جرافيت|فحمي/.test(name))return '#34383b';if(/أبيض|ابيض|white|ivory|أوف وايت/.test(name))return '#eee8dc';if(/رمادي|grey|gray|فضي/.test(name))return '#aeb3b5';if(/جوز|walnut|بني داكن/.test(name))return '#674832';if(/بيج|رملي|sand|طبيعي فاتح/.test(name))return '#c5b49c';if(/خشب|ميلامين|hpl|mdf|كونتر|قشرة/.test(name))return '#a77b50';return fallback};
- const hwUnitFinishPalette=u=>{const body=(S.mats||[]).find(m=>String(m.id)===String(u?.bm))||null,door=(S.mats||[]).find(m=>String(m.id)===String(u?.fm))||body,base=hwUnitMaterialColor(body,'#a77b50'),front=hwUnitMaterialColor(door,base);return [base,base==='#34383b'?'#202326':'#735034',base==='#eee8dc'?'#f8f5ee':'#d0a574',front]};
+ const hwUnitFinishPalette=u=>{
+  const body=(S.mats||[]).find(m=>String(m.id)===String(u?.bm))||null,door=(S.mats||[]).find(m=>String(m.id)===String(u?.fm))||body;
+  let base=hwUnitMaterialColor(body,'#bca98f'),front=hwUnitMaterialColor(door,base);
+  const lightness=hex=>{const c=String(hex||'').replace('#','');if(c.length!==6)return 180;const r=parseInt(c.slice(0,2),16),g=parseInt(c.slice(2,4),16),b=parseInt(c.slice(4,6),16);return .2126*r+.7152*g+.0722*b};
+  if(lightness(base)<92)base='#c5b49c';
+  if(lightness(front)<92)front='#d0c1ad';
+  const side=lightness(base)<150?'#927c62':'#9a846a',light='#e8ddcd';
+  return [base,side,light,front]
+ }
  const unit3dDataFor=u=>{if(!u)return null;const model=designModel(u);return {version:1,dimensions:model.dimensions,parts:model.parts,finishColors:hwUnitFinishPalette(u),finishKey:S.hwFinish||'5085',finishTexture:TEX[S.hwFinish||'5085']||null,sink:u.sink===true,sinkW:+u.sinkW||50,sinkD:+u.sinkD||40,appliance:u.ap||null,applianceWidth:+u.apw||0,applianceHeight:+u.aph||0,applianceDepth:+u.apd||0,selected:selectedOwner===u?selected:null,interior:interiorMode,showDoors:true,angle:-28,zoom:.92,handle:u.handle||'normal'}};
 window.hwGetCurrentUnit3dData=()=>{const u=selectedUnit();if(!u)return null;const data=unit3dDataFor(u);data.selected=selectedOwner===u?selected:null;data.interior=interiorMode;data.showDoors=!!showDoors;data.angle=angle;data.zoom=zoom;return data};
 window.hwGetCatalogUnit3dData=token=>unit3dDataFor(window.__hwCatalogUnitModels?.[token]);
@@ -3310,16 +3318,16 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:isCatalog,powerPreference:'low-power'})}catch(error){if(isCatalog){catalogFallback(host,'webgl-unavailable',error);catalogBusy=false;pumpCatalog()}else{host.dataset.hwUnitError='webgl-unavailable'}return}
   const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight),scene=new THREE.Scene();
   scene.background=isCatalog?null:new THREE.Color('#eee8dc');
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isCatalog?1:1.65));if(isCatalog)renderer.setClearColor(0x000000,0);renderer.setSize(width,height,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=!isCatalog;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isCatalog?1:1.65));if(isCatalog)renderer.setClearColor(0x000000,0);renderer.setSize(width,height,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16;renderer.shadowMap.enabled=!isCatalog;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-label',host.getAttribute('aria-label')||'مجسم ثلاثي الأبعاد للوحدة');renderer.domElement.setAttribute('role','img');host.replaceChildren(renderer.domElement);
   const group=new THREE.Group();scene.add(group);
   const [baseColor,sideColor,lightColor]=data.finishColors||['#b99568','#806243','#dfc399'];
   const wood=woodTexture(data);
-  const bodyMat=new THREE.MeshPhysicalMaterial({color:hexColor(baseColor,'#b99568'),map:wood,bumpMap:wood,bumpScale:.0011,roughness:.64,metalness:0,clearcoat:.14,clearcoatRoughness:.62});
-  const sideMat=new THREE.MeshPhysicalMaterial({color:hexColor(sideColor,'#806243'),map:wood,bumpMap:wood,bumpScale:.0009,roughness:.68,metalness:0,clearcoat:.1,clearcoatRoughness:.68});
-  const shelfMat=new THREE.MeshPhysicalMaterial({color:hexColor(lightColor,'#dfc399'),map:wood,bumpMap:wood,bumpScale:.0009,roughness:.66,metalness:0,clearcoat:.12,clearcoatRoughness:.66});
+  const bodyMat=new THREE.MeshPhysicalMaterial({color:hexColor(baseColor,'#b99568'),map:wood,bumpMap:wood,bumpScale:.00045,roughness:.78,metalness:0,clearcoat:.035,clearcoatRoughness:.78});
+  const sideMat=new THREE.MeshPhysicalMaterial({color:hexColor(sideColor,'#806243'),map:wood,bumpMap:wood,bumpScale:.0004,roughness:.8,metalness:0,clearcoat:.025,clearcoatRoughness:.8});
+  const shelfMat=new THREE.MeshPhysicalMaterial({color:hexColor(lightColor,'#dfc399'),map:wood,bumpMap:wood,bumpScale:.0004,roughness:.8,metalness:0,clearcoat:.025,clearcoatRoughness:.8});
   const shelfEdgeMat=new THREE.MeshStandardMaterial({color:'#52351f',roughness:.58,metalness:0});
-  const doorColor=data.finishColors?.[3]||baseColor;const frontMaterial=part=>{const map=wood.clone(),span=80;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span));map.offset.set((part.x+data.dimensions.width/2)/span,part.y/span);map.needsUpdate=true;const baseColor=part.kind==='door'?doorColor:data.finishColors?.[0]||'#b99568';return new THREE.MeshPhysicalMaterial({color:hexColor(baseColor,'#b99568'),map,bumpMap:map,bumpScale:.001,roughness:.62,metalness:0,clearcoat:.16,clearcoatRoughness:.6})};
+  const doorColor=data.finishColors?.[3]||baseColor;const frontMaterial=part=>{const map=wood.clone(),span=80;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span));map.offset.set((part.x+data.dimensions.width/2)/span,part.y/span);map.needsUpdate=true;const baseColor=part.kind==='door'?doorColor:data.finishColors?.[0]||'#b99568';return new THREE.MeshPhysicalMaterial({color:hexColor(baseColor,'#b99568'),map,bumpMap:map,bumpScale:.0004,roughness:.78,metalness:0,clearcoat:.035,clearcoatRoughness:.78})};
   let shelfEdgeMeshCount=0,handlePostCount=0;
   const glassMat=new THREE.MeshPhysicalMaterial({color:'#b8d5df',transparent:true,opacity:.42,roughness:.18,metalness:.08,transmission:.22,thickness:.4});
   const steelMat=new THREE.MeshStandardMaterial({color:'#aeb8bf',metalness:.82,roughness:.27});
