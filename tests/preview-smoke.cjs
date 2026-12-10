@@ -8,6 +8,11 @@ assert(appSource.includes("catalogFallback(host,'catalog-data-unavailable')") &&
 assert(appSource.includes('.hw3d-catalog-thumb.hw3d-thumb-ready>svg{display:none!important') && appSource.includes('.hw3d-catalog-thumb.hw3d-thumb-fallback .hw3d-catalog-canvas{display:none!important'), 'Catalog cards must show exactly one large visual: the finished 3D image or the SVG fallback, never both');
 assert(appSource.includes('.shp .hw3d-catalog-thumb{height:164px!important') && appSource.includes('.hw-room-library-card .hw3d-catalog-thumb{height:154px!important'), 'Unit catalog thumbnails must occupy the card image area instead of shrinking to a small icon');
 
+assert(appSource.includes('class="fr-tools"') && appSource.includes('<summary>＋ إضافة</summary>') && appSource.includes('<summary>↔ المقاس</summary>'), 'Free design must use a compact horizontal toolbar with dropdown tools instead of stacked controls');
+assert(appSource.includes('function frRemoveSelected()') && appSource.includes('function frApplyDimension(axis,value)') && appSource.includes('function frSplitNode(u,path,d,a)'), 'Free design add, remove and dimension tools must update the existing unit tree');
+assert(appSource.includes("frApplyDimension(\\'d\\'") && appSource.includes("frDragBegin(\\'v\\'") && appSource.includes('frMerge()'), 'Free design depth editing, divider movement and divider removal must remain available');
+assert(appSource.includes('⚙ خصائص الجزء المحدد') && appSource.includes("frSet(\\'c\\',this.value)"), 'Free design properties must be contextual and only open when requested');
+assert(!appSource.includes('نسخ الجزء') && !appSource.includes('أداة نسخ'), 'The free design toolbar must not add a copy tool');
 assert(appSource.includes('const dragTenth=value=>Math.round((Number(value)||0)*10)/10;'), 'Pointer dragging must preserve 1 mm placement increments instead of rounding to whole centimeters');
 assert(!appSource.includes('if(cancelled||!d.validMove)setPlacement(d.g,d.original'), 'A browser pointercancel after a valid drag must not roll the unit back to its original location');
 assert(appSource.includes('Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>4'), 'A unit should respond to a short, deliberate pointer movement without requiring a large pickup gesture');
@@ -58,7 +63,7 @@ assert(appSource.includes('if(!S.cutManualMarkMode){') && appSource.includes('S.
 assert(appSource.includes('class="hw-cut-overlay"') && appSource.includes('تعليم الشريط') && appSource.includes('تعليم المفحار'), 'Cutting workspace must keep marking controls compact and show a focused marking mode only while active');
 assert(appSource.includes('.hw3d-catalog-thumb.hw3d-thumb-ready>svg{display:none!important;visibility:hidden!important;opacity:0!important}') && appSource.includes('.hw3d-catalog-canvas img{background:transparent!important}') && appSource.includes('distance=maxSize*(isCatalog?1.85:2.72)'), 'A completed catalog snapshot must replace the SVG fallback with one larger, tightly framed 3D image');
 assert(appSource.includes('.shp .hw3d-catalog-thumb{height:164px!important;min-height:164px!important}') && appSource.includes('.shp .hw3d-catalog-canvas img{width:100%!important;height:100%!important;object-fit:contain!important'), 'Unit catalog cards must give their single preview most of the card area without clipping');
-assert(appSource.includes('new THREE.MeshPhysicalMaterial({color:hexColor(baseColor') && appSource.includes('bumpScale:.0011') && appSource.includes('clearcoat:.14'), 'Interactive unit renderer must use refined physical wood materials with subtle surface relief');
+assert(appSource.includes('new THREE.MeshPhysicalMaterial({color:hexColor(baseColor') && appSource.includes('bumpScale:.00045') && appSource.includes('clearcoat:.035') && appSource.includes('roughness:.78') && appSource.includes("if(lightness(base)<92)base='#c5b49c'") && appSource.includes('renderer.toneMappingExposure=1.16'), 'Catalog units must use a lighter, matte wood finish with softened relief instead of near-black glossy surfaces');
 assert(appSource.includes('new THREE.MeshPhysicalMaterial({color,map,bumpMap:map,bumpScale:.001,roughness:Math.max(.56,rough-.08)') && appSource.includes("opacity:.3"), 'Room renderer must share the premium wood finish and board edge definition');
 assert(!appSource.includes("if(part.kind==='door'&&(item.parts||[]).some(p=>p.kind==='shelf')){faceMat.transparent=true;faceMat.opacity=.42"), 'Solid wood doors must never become transparent just because the unit contains shelves; only explicit glass parts may be transparent');
 assert(appSource.includes('alongSign(dragWall)*alongSign(hit.wall)'), 'Dragging between walls must preserve the grabbed point and avoid snapping the unit center to the pointer');
@@ -81,7 +86,7 @@ assert.deepEqual(appManifest.icons, [
 ], 'Android and desktop installs must receive the refreshed white-and-black brand icon');
 assert(appSource.includes('rel="icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"') && appSource.includes('rel="shortcut icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"'), 'Browser favicon links must use the current versioned beige-and-black brand icon');
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-worker.js'), 'utf8');
-assert(serviceWorkerSource.includes('hamidi-studio-v31') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
+assert(serviceWorkerSource.includes('hamidi-studio-v32') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
 assert(appSource.includes('HW_PWA_UPDATE_V12') && appSource.includes('addEventListener(\'controllerchange\'') && appSource.includes('hadControllerAtStartup=!!navigator.serviceWorker.controller') && appSource.includes('window.location.reload()'), 'Existing PWA tabs must reload after updates without forcing a redundant first-install reload');
 assert(appManifest.start_url === './?app_version=28', 'Installed app start URL must be versioned to refresh its launch entry');
 assert(appSource.includes('visibilitychange') && appSource.includes('addEventListener(\'focus\',checkForUpdate)'), 'PWA must recheck for updates when the app returns to the foreground');
@@ -276,6 +281,28 @@ try {
     if(!applianceDimensionsAudit.widthField||!applianceDimensionsAudit.heightField||!applianceDimensionsAudit.depthField||!applianceDimensionsAudit.widthWarning||!applianceDimensionsAudit.depthWarning)
       throw new Error('Appliance custom dimensions and fit validation must use entered values: '+JSON.stringify(applianceDimensionsAudit));
     console.log('CUSTOM_APPLIANCE_DIMENSIONS_AUDIT '+JSON.stringify(applianceDimensionsAudit));
+    const applianceVisualAudit=await page.evaluate(()=>{
+      const saved={units:S.u,sel:S.sel};
+      try{
+        return Object.keys(window.hwApplianceDimensions).map(key=>{
+          const u=nu('وحدة فرن بلت إن',TPL['وحدة فرن بلت إن']);
+          u.ap=key;u.apw=window.hwApplianceDimensions[key][1];u.aph=window.hwApplianceDimensions[key][2];u.apd=window.hwApplianceDimensions[key][4];
+          const model=window.hwGetDesignModel(u,{includeDoors:true}),svg=window.hwUnifiedThumbnailRenderer(u);
+          S.u=[u];S.sel=0;
+          const live=window.hwGetCurrentUnit3dData();
+          return {key,modelPart:model.parts.some(p=>p.kind==='appliance'&&p.id==='appliance'),
+            svgVisual:svg.includes('data-hw-appliance-visual="'+key+'"'),threeDData:live?.appliance===key};
+        });
+      }finally{S.u=saved.units;S.sel=saved.sel;sv();r()}
+    });
+    if(applianceVisualAudit.length!==5||applianceVisualAudit.some(x=>!x.modelPart||!x.svgVisual||!x.threeDData))
+      throw new Error('Every built-in appliance must have a canonical 3D part, a distinct visible preview and matching live 3D data: '+JSON.stringify(applianceVisualAudit));
+    if(!appSource.includes('applianceDetailMeshCount')||!appSource.includes('hwUnitApplianceDetailMeshes')||
+       !appSource.includes("kind==='micro'")||!appSource.includes("kind==='oven'")||
+       !appSource.includes("kind==='wash'")||!appSource.includes("kind==='dish'")||!appSource.includes("kind==='fridge'"))
+      throw new Error('The real 3D renderer must build distinct detailed models for microwave, oven, washer, dishwasher and refrigerator');
+    console.log('ALL_APPLIANCE_VISUAL_AUDIT '+JSON.stringify(applianceVisualAudit));
+
 
 
     const initialDesignAudit=await page.evaluate(()=>({tab:[...document.querySelectorAll('#nv button')].find(x=>x.classList.contains('on'))?.textContent.trim(),room:!!document.querySelector('#pv .hw-room-svg[data-room-scene]'),topbar:!!document.querySelector('.hw-design-topbar')}));
