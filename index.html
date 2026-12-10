@@ -3257,7 +3257,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   mounted.delete(host);
  }
  const catalogPending=new Set();let catalogBusy=false;
- function pumpCatalog(){if(catalogBusy)return;const host=[...catalogPending].find(h=>h.isConnected);if(!host){catalogPending.clear();return}catalogPending.delete(host);catalogBusy=true;build(host,true)}
+ function pumpCatalog(){if(catalogBusy)return;const host=[...catalogPending].find(h=>h.isConnected);if(!host){catalogPending.clear();return}catalogPending.delete(host);catalogBusy=true;try{build(host,true)}catch(error){host.dataset.hwUnitError='catalog-render-failed';console.warn('Catalog 3D thumbnail skipped after render error',error);catalogBusy=false;requestAnimationFrame(pumpCatalog)}}
  function queueCatalog(host){if(!host||mounted.has(host)||host.dataset.hwCatalogQueued)return;host.dataset.hwCatalogQueued='1';catalogPending.add(host);pumpCatalog()}
  function build(host,isCatalog=false){
   if(!host||mounted.has(host))return;
@@ -4852,6 +4852,7 @@ setTimeout(ui,0);setTimeout(ui,700);
 .shp .hw3d-catalog-canvas img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;padding:5px;box-sizing:border-box}
 .hw-wizard-shape .hw3d-catalog-thumb,.hw-room-library-card .hw3d-catalog-thumb{height:154px!important;min-height:154px!important}
 .hw-wizard-shape .hw3d-catalog-thumb>svg,.hw-room-library-card .hw3d-catalog-thumb>svg{width:100%!important;height:100%!important;max-height:none!important}
+.hw-wizard-shape .hw3d-catalog-thumb.hw3d-thumb-ready>svg,.hw-room-library-card .hw3d-catalog-thumb.hw3d-thumb-ready>svg{display:none!important;visibility:hidden!important;opacity:0!important}
 .hw-wizard-shape .hw3d-catalog-canvas img,.hw-room-library-card .hw3d-catalog-canvas img{width:100%!important;height:100%!important;object-fit:contain!important;padding:5px;box-sizing:border-box}
 @media(max-width:430px){.shp .hw3d-catalog-thumb{height:148px!important;min-height:148px!important}.hw-wizard-shape .hw3d-catalog-thumb,.hw-room-library-card .hw3d-catalog-thumb{height:142px!important;min-height:142px!important}}
 </style>
