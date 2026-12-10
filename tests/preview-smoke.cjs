@@ -2719,3 +2719,6 @@ try {
     await browser.close();
   }
 })().catch(e=>{console.error(e);process.exit(1)});
+assert(appSource.includes('id="HW_UNIT_PREVIEW_AND_TOOL_WORKSPACE_V1"'), 'Unit preview and design tools must use the rebuilt compact workspace styling');
+assert(appSource.includes('#pv .hw3d-real:not(:has(.hw-room-panel))>.hw3d-real-stage{height:clamp(330px,42vw,470px)') && appSource.includes('.shp .hw3d-catalog-thumb{height:184px!important'), 'The selected unit model and catalog thumbnails must occupy a useful, consistent visual area');
+assert(appSource.includes('#pv .hw3d-real:not(:has(.hw-room-panel)) .hw3d-real-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr))') && appSource.includes('#pv .hw3d-real:not(:has(.hw-room-panel)) .hw3d-add-tray button[aria-pressed=true]'), 'Design actions must be compact, grouped and visibly reflect the active tool');
