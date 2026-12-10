@@ -5617,13 +5617,18 @@ function applyMarks(results){
 window.cutBuildResults=function(){return applyMarks(baseBuild())};
 window.cutSelectPiece=function(id){S.cutSelected=id;sv();r()};
 window.cutStartMarkMode=function(kind){
- S.cutMarkDraft=JSON.stringify(S.cutMarks||{});
+ if(!S.cutManualMarkMode){
+  S.cutMarkDraft=JSON.stringify(S.cutMarks||{});
+  S.cutMarkOverridesDraft=JSON.stringify(S.cutMarkOverrides||{});
+ }
  S.cutManualMarkMode=true;S.cutMarkMode=kind;S.cutSelected='';
  sv();r();
 };
 window.cutFinishMarkMode=function(save){
- if(!save&&S.cutMarkDraft){try{S.cutMarks=JSON.parse(S.cutMarkDraft);S.cutMarkOverrides={...S.cutMarks}}catch(e){}}
- S.cutMarkDraft=null;S.cutManualMarkMode=false;S.cutMarkMode='';S.cutSelected='';
+ if(!save){
+  try{if(S.cutMarkDraft!==null&&S.cutMarkDraft!==undefined)S.cutMarks=JSON.parse(S.cutMarkDraft);if(S.cutMarkOverridesDraft!==null&&S.cutMarkOverridesDraft!==undefined)S.cutMarkOverrides=JSON.parse(S.cutMarkOverridesDraft)}catch(e){}
+ }
+ S.cutMarkDraft=null;S.cutMarkOverridesDraft=null;S.cutManualMarkMode=false;S.cutMarkMode='';S.cutSelected='';
  sv();r();
 };
 window.cutToggleManualMarks=function(){cutStartMarkMode('edge')};
