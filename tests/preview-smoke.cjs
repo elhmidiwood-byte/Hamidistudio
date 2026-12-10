@@ -10,8 +10,8 @@ assert(appSource.includes('.shp .hw3d-catalog-thumb{height:164px!important') && 
 
 assert(appSource.includes('class="fr-tools"') && appSource.includes('<summary>＋ إضافة</summary>') && appSource.includes('<summary>↔ المقاس</summary>'), 'Free design must use a compact horizontal toolbar with dropdown tools instead of stacked controls');
 assert(appSource.includes('function frRemoveSelected()') && appSource.includes('function frApplyDimension(axis,value)') && appSource.includes('function frSplitNode(u,path,d,a)'), 'Free design add, remove and dimension tools must update the existing unit tree');
-assert(appSource.includes('frApplyDimension(\\'d\\'') && appSource.includes('frDragBegin(\\'v\\')') && appSource.includes('frMerge()'), 'Free design depth editing, divider movement and divider removal must remain available');
-assert(appSource.includes('⚙ خصائص الجزء المحدد') && appSource.includes('frSet(\\'c\\',this.value)'), 'Free design properties must be contextual and only open when requested');
+assert(appSource.includes("frApplyDimension('d'") && appSource.includes("frDragBegin('v'") && appSource.includes('frMerge()'), 'Free design depth editing, divider movement and divider removal must remain available');
+assert(appSource.includes('⚙ خصائص الجزء المحدد') && appSource.includes("frSet('c',this.value)"), 'Free design properties must be contextual and only open when requested');
 assert(!appSource.includes('نسخ الجزء') && !appSource.includes('أداة نسخ'), 'The free design toolbar must not add a copy tool');
 assert(appSource.includes('const dragTenth=value=>Math.round((Number(value)||0)*10)/10;'), 'Pointer dragging must preserve 1 mm placement increments instead of rounding to whole centimeters');
 assert(!appSource.includes('if(cancelled||!d.validMove)setPlacement(d.g,d.original'), 'A browser pointercancel after a valid drag must not roll the unit back to its original location');
