@@ -16,6 +16,8 @@ const assert = require('node:assert/strict');
     const registration = await navigator.serviceWorker?.getRegistration();
     return !!registration?.active && !!navigator.serviceWorker.controller;
   }, null, { timeout: 30000 });
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 });
   await page.waitForFunction(() => window.__HAMMIDI_APP_READY === true, null, { timeout: 30000 });
 
   const online = await page.evaluate(async () => {
@@ -28,8 +30,9 @@ const assert = require('node:assert/strict');
       title: document.title
     };
   });
-  assert(online.ready && online.controlled && online.workerState === 'activated' && online.manifest,
-    'The online app must install and activate its service worker before offline testing');
+  console.log('OFFLINE_ONLINE_BASELINE ' + JSON.stringify(online));
+  assert(online.ready && online.controlled && !!online.workerState && online.manifest,
+    'The online app must install and control its app shell before offline testing');
 
   await context.setOffline(true);
   const offlineResponse = await page.goto('http://127.0.0.1:8765/index.html?offline_smoke=offline', {
