@@ -5666,13 +5666,13 @@ window.sheetSvg=function(sh,i,r){
  const hits=(sh.pl||[]).map(x=>{
  const id=String(x.p.cutId||'').replace(/['"<>]/g,'');
  const base='<rect class="hw-cut-board-hit '+(id===S.cutSelected?'selected':'')+'" x="'+x.x+'" y="'+x.y+'" width="'+x.w+'" height="'+x.h+'" onclick="cutSelectPiece(\''+id+'\')" role="button" tabindex="0" aria-pressed="'+(id===S.cutSelected)+'" aria-label="اختيار '+String(x.p.n||'قطعة').replace(/["<>]/g,'')+'"/>';
- if(!S.cutManualMarkMode)return base+'/>';
+ if(!S.cutManualMarkMode)return base;
  const t=Math.max(2,Math.min(7,Math.min(x.w,x.h)*.07)),edgeRects=[
  ['longFront',x.x,x.y,x.w,t],['longBack',x.x,x.y+x.h-t,x.w,t],
  ['shortLeft',x.x,x.y,t,x.h],['shortRight',x.x+x.w-t,x.y,t,x.h]
  ];
  const marks=markFor(x.p),edges=marks?.edges||{};
- return base+'/>'+edgeRects.map(([edge,ex,ey,ew,eh])=>'<rect class="hw-cut-edge-hit '+(edges[edge]?'marked':'')+'" x="'+ex+'" y="'+ey+'" width="'+ew+'" height="'+eh+'" onclick="event.stopPropagation();cutPickMarkEdge(\''+id+'\',\''+edge+'\')" style="fill:'+(edges[edge]?'#d97706':'#64748b')+';fill-opacity:'+(edges[edge]?'.85':'.22')+';stroke:#fff;stroke-width:1;cursor:pointer"/>').join('');
+ return base+edgeRects.map(([edge,ex,ey,ew,eh])=>'<rect class="hw-cut-edge-hit '+(edges[edge]?'marked':'')+'" x="'+ex+'" y="'+ey+'" width="'+ew+'" height="'+eh+'" onclick="event.stopPropagation();cutPickMarkEdge(\''+id+'\',\''+edge+'\')" style="fill:'+(edges[edge]?'#d97706':'#64748b')+';fill-opacity:'+(edges[edge]?'.85':'.22')+';stroke:#fff;stroke-width:1;cursor:pointer"/>').join('');
  }).join('');
  if(hits){const layer='<g '+(S.cutViewRotate?'transform="translate('+r.UW+',0) rotate(90)"':'')+'>'+hits+'</g>';svg=svg.replace('</svg>',layer+'</svg>')}
  return svg;
