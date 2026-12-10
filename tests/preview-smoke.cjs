@@ -139,7 +139,7 @@ page.on('dialog',dialog=>dialog.accept());
   page.on('pageerror',e=>errors.push('PAGE '+e.message+' '+e.stack));
    page.on('console',m=>{if(m.type()==='error')errors.push('CONSOLE '+m.text()+' '+JSON.stringify(m.location()))});
 try {
-    await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'domcontentloaded',timeout:60000});
+    await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&document.querySelector('#hw-startup-splash')?.style.display==='none',null,{timeout:7000});
     const catalog3dFixture=await page.evaluate(()=>{
       const unit=nu('دولاب 3 ضلف',TPL['دولاب 3 ضلف']);
@@ -363,7 +363,7 @@ try {
 
 
     // Reload after simulating the persisted legacy state so later wizard tests start from a clean page lifecycle.
-    await page.reload({waitUntil:'domcontentloaded',timeout:60000});
+    await page.reload({waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&!!document.querySelector('#pv [data-room-scene]')&&!!document.querySelector('.hw-design-topbar'),null,{timeout:15000});
     const emptyWorkspaceAudit=await page.evaluate(()=>({units:S.u.length,room:!!document.querySelector('#pv [data-room-scene]'),emptyMessage:document.querySelector('.hw-rflow-empty')?.textContent||'',unitLists:document.querySelectorAll('#pv .hw-room-unit-list').length,roomDims:document.querySelectorAll('#pv .hw-design-room-dims input[type="number"]').length,topbarAdd:!![...document.querySelectorAll('.hw-design-topbar button')].find(b=>b.textContent.includes('إضافة وحدة')),topbarDims:!![...document.querySelectorAll('.hw-design-topbar button')].find(b=>b.textContent.includes('المقاسات'))}));
     if(emptyWorkspaceAudit.units!==0||!emptyWorkspaceAudit.room||!emptyWorkspaceAudit.emptyMessage||emptyWorkspaceAudit.unitLists!==1||emptyWorkspaceAudit.roomDims!==0||emptyWorkspaceAudit.topbarAdd||emptyWorkspaceAudit.topbarDims)
@@ -398,7 +398,7 @@ try {
     await page.waitForTimeout(80);
     await page.locator('.hw-rflow-clear').click();
     await page.waitForFunction(()=>S.u.length===0&&document.querySelector('.hw-rflow-empty'));
-    await page.reload({waitUntil:'domcontentloaded',timeout:60000});
+    await page.reload({waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&document.querySelector('#pv [data-room-scene]'),null,{timeout:15000});
     const emptyAfterReload=await page.evaluate(()=>({count:S.u.length,empty:!!document.querySelector('.hw-rflow-empty'),room:!!document.querySelector('#pv [data-room-scene]')}));
     if(emptyAfterReload.count!==0||!emptyAfterReload.empty||!emptyAfterReload.room)
@@ -408,7 +408,7 @@ try {
       throw new Error('Adding a unit after deleting all units failed: '+JSON.stringify(secondAddAudit));
     await page.locator('.hw-room-unit-row .hw-rflow-delete').last().click();
     await page.waitForFunction(()=>S.u.length===0&&!!document.querySelector('.hw-rflow-empty'));
-    await page.reload({waitUntil:'domcontentloaded',timeout:60000});
+    await page.reload({waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&document.querySelector('#pv [data-room-scene]'),null,{timeout:15000});
     const lastUnitDeleteAudit=await page.evaluate(()=>({count:S.u.length,empty:!!document.querySelector('.hw-rflow-empty'),room:!!document.querySelector('#pv [data-room-scene]')}));
     if(lastUnitDeleteAudit.count!==0||!lastUnitDeleteAudit.empty||!lastUnitDeleteAudit.room)
@@ -1403,7 +1403,7 @@ try {
     });
     if(orthographicDimensions.error||orthographicDimensions.expected.some((e,i)=>!orthographicDimensions[['front','side'][i]]||Math.abs(orthographicDimensions[['front','side'][i]][0]-e[0])>.01||Math.abs(orthographicDimensions[['front','side'][i]][1]-e[1])>.01))throw new Error('Lower front/side/top previews do not share the edited 3D part dimensions: '+JSON.stringify(orthographicDimensions));
     const persistedBefore=await page.evaluate(()=>({dims:JSON.stringify(U().hw3dDims||{}),parts:gen(U(),S.sel).map(x=>({id:x.hwPartId||'',n:x.n,l:x.l,w:x.w,q:x.q}))}));
-    await page.reload({waitUntil:'domcontentloaded'});
+    await page.reload({waitUntil:'networkidle'});
     await page.waitForFunction(()=>!!document.querySelector('#pv .hw3d-unit-canvas.hw-unit-3d-ready canvas')||!!document.querySelector('#pv .hw3d-svg-fallback svg'),{timeout:15000});
     const persistedAfter=await page.evaluate(()=>({dims:JSON.stringify(U().hw3dDims||{}),parts:gen(U(),S.sel).map(x=>({id:x.hwPartId||'',n:x.n,l:x.l,w:x.w,q:x.q}))}));
     if(persistedBefore.dims!==persistedAfter.dims||JSON.stringify(persistedBefore.parts)!==JSON.stringify(persistedAfter.parts))throw new Error('3D edits were not preserved consistently after refresh: '+JSON.stringify({persistedBefore,persistedAfter}));
@@ -2263,7 +2263,7 @@ try {
     const desktopErrors=[];
     desktopPage.on('pageerror',e=>desktopErrors.push(e.message));
     desktopPage.on('console',m=>{if(m.type()==='error')desktopErrors.push(m.text())});
-    await desktopPage.goto('http://127.0.0.1:8765/index.html',{waitUntil:'domcontentloaded',timeout:60000});
+    await desktopPage.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
     await desktopPage.waitForFunction(()=>!!document.querySelector('#m')?.innerHTML.trim(),null,{timeout:15000});
     // The first-page startup audit already verifies the splash lifecycle. Reveal the independently opened
     // desktop test page after its app markup has rendered so the responsive checks measure the real layout.
