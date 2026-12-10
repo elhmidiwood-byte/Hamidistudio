@@ -286,7 +286,7 @@ try {
       try{
         return Object.keys(APD).map(key=>{
           const u=nu('وحدة فرن بلت إن',TPL['وحدة فرن بلت إن']);
-          u.ap=key;u.apw=APD[key][1];u.aph=APD[key][2];u.apd=APD[key][4];
+          u.ap=key;u.apw=window.hwApplianceDimensions[key][1];u.aph=window.hwApplianceDimensions[key][2];u.apd=window.hwApplianceDimensions[key][4];
           const model=window.hwGetDesignModel(u,{includeDoors:true}),svg=window.hwUnifiedThumbnailRenderer(u);
           S.u=[u];S.sel=0;
           const live=window.hwGetCurrentUnit3dData();
