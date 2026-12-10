@@ -3141,9 +3141,9 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   const side=lightness(base)<150?'#927c62':'#9a846a',light='#e8ddcd';
   return [base,side,light,front]
  }
- const unit3dDataFor=u=>{if(!u)return null;const model=designModel(u);return {version:1,dimensions:model.dimensions,parts:model.parts,finishColors:hwUnitFinishPalette(u),finishKey:S.hwFinish||'5085',finishTexture:TEX[S.hwFinish||'5085']||null,sink:u.sink===true,sinkW:+u.sinkW||50,sinkD:+u.sinkD||40,appliance:u.ap||null,applianceWidth:+u.apw||0,applianceHeight:+u.aph||0,applianceDepth:+u.apd||0,selected:selectedOwner===u?selected:null,interior:interiorMode,showDoors:true,angle:-28,zoom:.92,handle:u.handle||'normal'}};
+ const unit3dDataFor=(u,opts={})=>{if(!u)return null;const model=designModel(u,{includeDoors:opts.includeDoors===true?true:showDoors});const finishColors=hwUnitFinishPalette(u);return {version:1,dimensions:model.dimensions,parts:model.parts,finishColors,bodyColor:finishColors[0],doorColor:finishColors[3],finishKey:S.hwFinish||'5085',finishTexture:TEX[S.hwFinish||'5085']||null,sink:u.sink===true,sinkW:+u.sinkW||50,sinkD:+u.sinkD||40,appliance:u.ap||null,applianceWidth:+u.apw||0,applianceHeight:+u.aph||0,applianceDepth:+u.apd||0,selected:selectedOwner===u?selected:null,interior:interiorMode,showDoors:opts.includeDoors===true?true:!!showDoors,angle:-28,zoom:.92,handle:u.handle||'normal'}};
 window.hwGetCurrentUnit3dData=()=>{const u=selectedUnit();if(!u)return null;const data=unit3dDataFor(u);data.selected=selectedOwner===u?selected:null;data.interior=interiorMode;data.showDoors=!!showDoors;data.angle=angle;data.zoom=zoom;return data};
-window.hwGetCatalogUnit3dData=token=>unit3dDataFor(window.__hwCatalogUnitModels?.[token]);
+window.hwGetCatalogUnit3dData=token=>unit3dDataFor(window.__hwCatalogUnitModels?.[token],{includeDoors:true});
 
  const interiorSvg=u=>{
   const model=designModel(u),g=model.geometry,W=g.W,H=g.H,adds=Array.isArray(u.hw3dAdds)?u.hw3dAdds:[];
@@ -3523,7 +3523,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 .hw3d-catalog-canvas img{background:transparent}
 .hw3d-catalog-canvas canvas,.hw3d-catalog-canvas img{display:block;width:100%!important;height:100%!important;object-fit:contain}
 .hw3d-catalog-canvas img{background:transparent!important}
-.hw3d-catalog-thumb.hw3d-thumb-ready>svg{display:none!important;visibility:hidden!important;opacity:0!important}
+.hw3d-catalog-thumb.hw3d-thumb-ready>svg{display:block!important;visibility:visible!important;opacity:1!important;position:absolute!important;inset:0;z-index:0;pointer-events:none}.hw3d-catalog-canvas{z-index:1;background:transparent!important}
 .shp .hw3d-catalog-thumb{height:148px}
 @media(max-width:430px){.shp .hw3d-catalog-thumb{height:118px}}
 </style>
@@ -5833,3 +5833,5 @@ window.tCut=function(){
 .hw-wizard-shape .hw3d-catalog-thumb,.hw-room-library-card .hw3d-catalog-thumb{height:154px!important;min-height:154px!important}
 @media(max-width:430px){.shp .hw3d-catalog-thumb{height:148px!important;min-height:148px!important}.hw-wizard-shape .hw3d-catalog-thumb,.hw-room-library-card .hw3d-catalog-thumb{height:142px!important;min-height:142px!important}}
 </style>
+
+<style id="HW_CATALOG_DOORS_SAFETY_FALLBACK_V2">.hw3d-catalog-thumb>svg{display:block!important;visibility:visible!important;opacity:1!important}.hw3d-catalog-thumb .hw3d-catalog-canvas{background:transparent!important}.hw3d-catalog-thumb .hw3d-catalog-canvas canvas{background:transparent!important}</style>
