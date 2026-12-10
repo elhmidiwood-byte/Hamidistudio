@@ -3313,7 +3313,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
     }
    }
    if(part.kind==='appliance'){
-    const faceZ=part.z/100-.009,isFridge=data.appliance==='fridge',faceW=Math.max(.03,w*(isFridge?.94:.82)),faceH=Math.max(.03,h*(isFridge?.94:.7));
+    const faceZ=part.z/100-.009,isFridge=data.appliance==='fridge',faceW=Math.max(.03,w*(isFridge ? 0.94 : 0.82)),faceH=Math.max(.03,h*(isFridge ? 0.94 : 0.7));
     const front=new THREE.Mesh(new THREE.BoxGeometry(faceW,faceH,.009),isFridge?steelMat:darkMat);front.position.set(mesh.position.x,mesh.position.y,faceZ);front.userData.ignorePick=true;group.add(front);
     if(data.appliance==='oven'||data.appliance==='micro'){
      for(let i=0;i<3;i++){const dial=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.008,18),steelMat);dial.rotation.x=Math.PI/2;dial.position.set(mesh.position.x-w*.28+i*w*.12,mesh.position.y+h*.39,faceZ-.009);group.add(dial)}
