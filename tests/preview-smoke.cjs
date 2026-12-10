@@ -46,6 +46,11 @@ assert(appSource.includes('function pumpCatalog()') && appSource.includes('new I
 assert(appSource.includes('isCatalog?1:1.65') && appSource.includes('renderer.shadowMap.enabled=!isCatalog'), 'Catalog snapshots must use a lightweight 1x render scale without shadow maps while interactive previews retain full quality');
 assert(appSource.includes('.hw3d-catalog-thumb>svg') && appSource.includes('.hw3d-catalog-canvas canvas,.hw3d-catalog-canvas img'), 'Catalog cards must retain an accessible SVG fallback until the realistic 3D snapshot is ready');
 assert(appSource.includes('.hw3d-catalog-canvas:empty{pointer-events:none!important}') && appSource.includes('.hw3d-catalog-canvas{background:transparent}'), 'An empty or failed WebGL canvas must never cover the SVG fallback on desktop or mobile');
+assert(appSource.includes('alpha:isCatalog') && appSource.includes('if(isCatalog)renderer.setClearColor(0x000000,0)') && appSource.includes('if(!isCatalog){const ground='), 'Catalog 3D snapshots must preserve transparent backgrounds and the SVG card illustration beneath the model');
+assert(appSource.includes('cutStartMarkMode') && appSource.includes('cutFinishMarkMode') && appSource.includes('cutPickMarkEdge'), 'Manual edge marking must use an explicit enter/select/finish workflow with direct edge selection');
+assert(appSource.includes('if(!S.cutManualMarkMode){') && appSource.includes('S.cutMarkOverridesDraft=JSON.stringify(S.cutMarkOverrides||{})') && appSource.includes('S.cutMarkOverrides=JSON.parse(S.cutMarkOverridesDraft)'), 'Switching between edge and groove modes must preserve the original cancel snapshot for the whole marking session');
+assert(appSource.includes('class="hw-cut-overlay"') && appSource.includes('تعليم الشريط') && appSource.includes('تعليم المفحار'), 'Cutting workspace must keep marking controls compact and show a focused marking mode only while active');
+assert(appSource.includes('.hw3d-catalog-thumb.hw3d-thumb-ready>svg{visibility:visible!important}') && appSource.includes('.hw3d-catalog-canvas img{background:transparent!important}'), 'A completed but visually empty catalog snapshot must not erase the visible unit card illustration');
 assert(appSource.includes('new THREE.MeshPhysicalMaterial({color:hexColor(baseColor') && appSource.includes('bumpScale:.0011') && appSource.includes('clearcoat:.14'), 'Interactive unit renderer must use refined physical wood materials with subtle surface relief');
 assert(appSource.includes('new THREE.MeshPhysicalMaterial({color,map,bumpMap:map,bumpScale:.001,roughness:Math.max(.56,rough-.08)') && appSource.includes("opacity:.3"), 'Room renderer must share the premium wood finish and board edge definition');
 assert(!appSource.includes("if(part.kind==='door'&&(item.parts||[]).some(p=>p.kind==='shelf')){faceMat.transparent=true;faceMat.opacity=.42"), 'Solid wood doors must never become transparent just because the unit contains shelves; only explicit glass parts may be transparent');
@@ -2675,17 +2680,30 @@ try {
         const outputSheet=rebuilt[0]?.result.s.find(sh=>sh.pl.some(x=>x.p.cutId===id));
         const svg=outputSheet?sheetSvg(outputSheet,0,rebuilt[0].result):'';
         const markup=tCut();
+        // Capture the programmatic marking result before the separate UI interaction
+        // below mutates the same cutMarks entry and clears the selected piece on finish.
+        const programmatic={markEdge:!!mark?.edges?.longFront,foundEdge:!!found?.edgeBandEdges?.longFront,
+          overrideEdge:!!S.cutMarkOverrides?.[id]?.edges?.longFront,selected:S.cutSelected===id,
+          edgeChanged:!!mark?.edges?.longFront!==initial,
+          rebuiltEdge:!!found?.edgeBandEdges?.longFront===!!mark?.edges?.longFront,
+          rebuiltGroove:found?.machining?.code==='MANUAL'};
         S.cutSelected='';S.cutManualMarkMode=false;S.tab='c';S.cutCalculated=true;S.cutOutput=cutBuildResults();r();
-        const toggle=document.querySelector('#cut-print-area section.hw-cut-manual button');toggle?.click();
-        const hit=document.querySelector('#cut-print-area .cut-board-svg.hw-cut-manual-active .hw-cut-board-hit');
-        hit?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
-        const uiSelected=S.cutSelected,uiBefore=!!S.cutMarks?.[uiSelected]?.edges?.longFront;
-        const edgeButton=document.querySelector('#cut-print-area .hw-cut-manual .hw-cut-actions button');edgeButton?.click();
-        const uiEdge=!!S.cutMarks?.[uiSelected]?.edges?.longFront;
-        return {initialEdge:initial,markEdge:mark?.edges?.longFront,foundEdge:found?.edgeBandEdges?.longFront,overrideEdge:S.cutMarkOverrides?.[id]?.edges?.longFront,selected:S.cutSelected===id,edgeChanged:!!mark?.edges?.longFront!==initial,grooveAdded:mark?.groove?.kind==='groove',grooveEdge:mark?.groove?.edge,grooveOffset:mark?.groove?.offset,rebuiltEdge:!!found?.edgeBandEdges?.longFront===!!mark?.edges?.longFront,rebuiltGroove:found?.machining?.code==='MANUAL',svgClickTarget:svg.includes('cutSelectPiece'),svgGroove:svg.includes('data-groove="MANUAL"'),panel:markup.includes('تعليم الشريط والمفحار')&&markup.includes('إيقاف التعليم'),duplicatePanel:markup.includes('<div class="cut-manual-panel"')||markup.includes('<div class="cut-manual-hint"'),uiToggle:!!toggle,uiHit:!!hit&&!!uiSelected,uiEdge:!!uiSelected&&uiEdge!==uiBefore};
+        const toggle=[...document.querySelectorAll('#cut-print-area .cut-view-tools button')].find(b=>b.textContent.includes('تعليم الشريط'));
+        toggle?.click();
+        const overlay=document.querySelector('#cut-print-area .hw-cut-overlay');
+        const edgeHit=document.querySelector('#cut-print-area .cut-board-svg.hw-cut-manual-active .hw-cut-edge-hit');
+        const uiSelectedBefore=S.cutSelected;
+        const uiBefore=!!S.cutMarks?.[uiSelectedBefore]?.edges?.longFront;
+        edgeHit?.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+        const uiSelected=S.cutSelected,uiEdge=!!S.cutMarks?.[uiSelected]?.edges?.longFront;
+        const finish=overlay?.querySelector('footer button');
+        const modeWasActive=!!document.querySelector('#cut-print-area .hw-cut-overlay');
+        finish?.click();
+        const modeExited=!S.cutManualMarkMode&&!document.querySelector('#cut-print-area .hw-cut-overlay');
+        return {initialEdge:initial,...programmatic,grooveAdded:mark?.groove?.kind==='groove',grooveEdge:mark?.groove?.edge,grooveOffset:mark?.groove?.offset,svgClickTarget:svg.includes('cutSelectPiece'),svgGroove:svg.includes('data-groove="MANUAL"'),panel:markup.includes('وضع تعليم الشريط')&&markup.includes('تم وحفظ'),duplicatePanel:/class=[\"']([^\"']*\s)?(?:cut-manual-panel|cut-manual-hint)(\s[^\"']*)?[\"']/.test(markup),uiToggle:!!toggle,uiHit:!!edgeHit&&!!overlay,uiEdge:!!uiSelected&&uiEdge!==uiBefore,modeWasActive,modeExited};
       }finally{S.u=original.units;S.sel=original.sel;S.p=original.params;S.mats=original.mats;S.cutMode=original.cutMode;S.cutStrategy=original.cutStrategy;S.cutCalculated=original.cutCalculated;S.cutOutput=original.cutOutput;S.tab=original.tab;S.cutMarks=original.cutMarks;S.cutMarkOverrides=original.cutMarkOverrides;S.cutSelected=original.cutSelected;S.cutManualMarkMode=original.manualMode;sv()}
     });
-    if(manualCutMarkAudit.error||!manualCutMarkAudit.selected||!manualCutMarkAudit.edgeChanged||!manualCutMarkAudit.grooveAdded||manualCutMarkAudit.grooveEdge!=='rear'||manualCutMarkAudit.grooveOffset!==2.2||!manualCutMarkAudit.rebuiltEdge||!manualCutMarkAudit.rebuiltGroove||!manualCutMarkAudit.svgClickTarget||!manualCutMarkAudit.svgGroove||!manualCutMarkAudit.panel||manualCutMarkAudit.duplicatePanel||!manualCutMarkAudit.uiToggle||!manualCutMarkAudit.uiHit||!manualCutMarkAudit.uiEdge)throw new Error('Manual edge and groove marking regression failed: '+JSON.stringify(manualCutMarkAudit));
+    if(manualCutMarkAudit.error||!manualCutMarkAudit.selected||!manualCutMarkAudit.edgeChanged||!manualCutMarkAudit.grooveAdded||manualCutMarkAudit.grooveEdge!=='rear'||manualCutMarkAudit.grooveOffset!==2.2||!manualCutMarkAudit.rebuiltEdge||!manualCutMarkAudit.rebuiltGroove||!manualCutMarkAudit.svgClickTarget||!manualCutMarkAudit.svgGroove||!manualCutMarkAudit.panel||manualCutMarkAudit.duplicatePanel||!manualCutMarkAudit.uiToggle||!manualCutMarkAudit.uiHit||!manualCutMarkAudit.uiEdge||!manualCutMarkAudit.modeWasActive||!manualCutMarkAudit.modeExited)throw new Error('Manual edge and groove marking regression failed: '+JSON.stringify(manualCutMarkAudit));
     console.log('MANUAL_CUT_MARKING_AUDIT '+JSON.stringify(manualCutMarkAudit));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,automaticCuttingRefresh:true,finishPaletteSettingsOnly:true,previewOnlyOnUnits:true,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));

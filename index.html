@@ -1220,13 +1220,8 @@ function cutViewTools(){const rot=!!S.cutViewRotate,scale=S.cutLabelScale||1,col
 const cutPrintCss=`<style>
 .cut-summary{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#65583f;margin:5px 0}
 .cut-summary span{background:#f5f0e5;border-radius:7px;padding:5px 8px}
-.cut-manual-hint{font-size:12px;color:#756b5b;padding:7px 2px}.cut-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:7px 0;font-size:11px;color:#65583f}.cut-dot{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle}.cut-remain{background:#eee5d6;border:1px solid #b99a65}.cut-small{background:#ffe3ad;border:1px solid #bd8427}.cut-line{display:inline-block;width:20px;vertical-align:middle}.cut-edge{border-top:3px solid #d97706}.cut-groove{border-top:2px dashed #2563eb}.cut-manual-panel{box-shadow:0 2px 8px #3427180b}.cut-mark-grid input,.cut-groove-toggle input{accent-color:#a9792d}.cut-help{display:inline-block;vertical-align:middle;margin:4px 0}.cut-help summary{list-style:none;cursor:pointer;width:20px;height:20px;border:1px solid #b99a65;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#8a6a16}.cut-help summary::-webkit-details-marker{display:none}.cut-help>div{max-width:330px;padding:8px 10px;margin-top:5px;background:#fffdf8;border:1px solid #ddcfb4;border-radius:8px;font-size:12px;color:#65583f}
-.cut-manual-panel{margin-top:8px;padding:10px;border:1px solid #ddcfb4;border-radius:10px;background:#fffdf8;font-size:13px}
-.cut-mark-grid{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}
-.cut-mark-grid label,.cut-groove-toggle{display:flex;align-items:center;gap:5px}
-.cut-groove-fields{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.cut-groove-fields input{width:76px}
-@media print{.cut-manual-hint,.cut-view-tools,.cut-controls{display:none!important}.cut-summary{font-size:10px}}
+.cut-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:7px 0;font-size:11px;color:#65583f}.cut-dot{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle}.cut-remain{background:#eee5d6;border:1px solid #b99a65}.cut-small{background:#ffe3ad;border:1px solid #bd8427}.cut-line{display:inline-block;width:20px;vertical-align:middle}.cut-edge{border-top:3px solid #d97706}.cut-groove{border-top:2px dashed #2563eb}.cut-help{display:inline-block;vertical-align:middle;margin:4px 0}.cut-help summary{list-style:none;cursor:pointer;width:20px;height:20px;border:1px solid #b99a65;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#8a6a16}.cut-help summary::-webkit-details-marker{display:none}.cut-help>div{max-width:330px;padding:8px 10px;margin-top:5px;background:#fffdf8;border:1px solid #ddcfb4;border-radius:8px;font-size:12px;color:#65583f}
+@media print{.cut-view-tools,.cut-controls{display:none!important}.cut-summary{font-size:10px}}
 </style>`;
 function tCut(){
  S.cutMode=S.cutMode||'auto';if(!S.cutStrategyUserSet)S.cutStrategy='grain';else S.cutStrategy=S.cutStrategy||'grain';S.cutManual=S.cutManual||[{width:'',height:'',qty:1}];
@@ -3072,7 +3067,9 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
  const repaint=()=>{sv();r()};
  let interiorMode=false,partitionCount=1,doorsBeforeInterior=true,capturedInteriorCell=null;
  const selectedUnit=()=>U();
- const unit3dDataFor=u=>{if(!u)return null;const model=designModel(u);return {version:1,dimensions:model.dimensions,parts:model.parts,finishColors:mat(),finishKey:S.hwFinish||'5085',finishTexture:TEX[S.hwFinish||'5085']||null,sink:u.sink===true,sinkW:+u.sinkW||50,sinkD:+u.sinkD||40,appliance:u.ap||null,applianceWidth:+u.apw||0,applianceHeight:+u.aph||0,applianceDepth:+u.apd||0,selected:selectedOwner===u?selected:null,interior:interiorMode,showDoors:true,angle:-28,zoom:.92,handle:u.handle||'normal'}};
+ const hwUnitMaterialColor=(material,fallback)=>{if(!material)return fallback;for(const key of ['hexColor','colorHex','hex','color']){const value=material[key];if(typeof value==='string'&&/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value))return value}const name=String(material.n||'').toLowerCase();if(/أسود|اسود|black|جرافيت|فحمي/.test(name))return '#34383b';if(/أبيض|ابيض|white|ivory|أوف وايت/.test(name))return '#eee8dc';if(/رمادي|grey|gray|فضي/.test(name))return '#aeb3b5';if(/جوز|walnut|بني داكن/.test(name))return '#674832';if(/بيج|رملي|sand|طبيعي فاتح/.test(name))return '#c5b49c';if(/خشب|ميلامين|hpl|mdf|كونتر|قشرة/.test(name))return '#a77b50';return fallback};
+ const hwUnitFinishPalette=u=>{const body=(S.mats||[]).find(m=>String(m.id)===String(u?.bm))||null,door=(S.mats||[]).find(m=>String(m.id)===String(u?.fm))||body,base=hwUnitMaterialColor(body,'#a77b50'),front=hwUnitMaterialColor(door,base);return [base,base==='#34383b'?'#202326':'#735034',base==='#eee8dc'?'#f8f5ee':'#d0a574',front]};
+ const unit3dDataFor=u=>{if(!u)return null;const model=designModel(u);return {version:1,dimensions:model.dimensions,parts:model.parts,finishColors:hwUnitFinishPalette(u),finishKey:S.hwFinish||'5085',finishTexture:TEX[S.hwFinish||'5085']||null,sink:u.sink===true,sinkW:+u.sinkW||50,sinkD:+u.sinkD||40,appliance:u.ap||null,applianceWidth:+u.apw||0,applianceHeight:+u.aph||0,applianceDepth:+u.apd||0,selected:selectedOwner===u?selected:null,interior:interiorMode,showDoors:true,angle:-28,zoom:.92,handle:u.handle||'normal'}};
 window.hwGetCurrentUnit3dData=()=>{const u=selectedUnit();if(!u)return null;const data=unit3dDataFor(u);data.selected=selectedOwner===u?selected:null;data.interior=interiorMode;data.showDoors=!!showDoors;data.angle=angle;data.zoom=zoom;return data};
 window.hwGetCatalogUnit3dData=token=>unit3dDataFor(window.__hwCatalogUnitModels?.[token]);
 
@@ -3266,10 +3263,10 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   if(!host||mounted.has(host))return;
   const catalog=host.dataset.hwUnitToken||'';const data=catalog?window.hwGetCatalogUnit3dData?.(catalog):window.hwGetCurrentUnit3dData?.();if(!data?.parts?.length){if(catalog){catalogBusy=false;delete window.__hwCatalogUnitModels?.[catalog];pumpCatalog()}return;}
   let renderer;
-  try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'})}catch(error){host.dataset.hwUnitError='webgl-unavailable';if(isCatalog){catalogBusy=false;delete window.__hwCatalogUnitModels?.[host.dataset.hwUnitToken];pumpCatalog()}return}
+  try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:isCatalog,powerPreference:'low-power'})}catch(error){host.dataset.hwUnitError='webgl-unavailable';if(isCatalog){catalogBusy=false;delete window.__hwCatalogUnitModels?.[host.dataset.hwUnitToken];pumpCatalog()}return}
   const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight),scene=new THREE.Scene();
-  scene.background=new THREE.Color('#eee8dc');
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isCatalog?1:1.65));renderer.setSize(width,height,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=!isCatalog;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  scene.background=isCatalog?null:new THREE.Color('#eee8dc');
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isCatalog?1:1.65));if(isCatalog)renderer.setClearColor(0x000000,0);renderer.setSize(width,height,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=!isCatalog;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-label',host.getAttribute('aria-label')||'مجسم ثلاثي الأبعاد للوحدة');renderer.domElement.setAttribute('role','img');host.replaceChildren(renderer.domElement);
   const group=new THREE.Group();scene.add(group);
   const [baseColor,sideColor,lightColor]=data.finishColors||['#b99568','#806243','#dfc399'];
@@ -3278,7 +3275,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   const sideMat=new THREE.MeshPhysicalMaterial({color:hexColor(sideColor,'#806243'),map:wood,bumpMap:wood,bumpScale:.0009,roughness:.68,metalness:0,clearcoat:.1,clearcoatRoughness:.68});
   const shelfMat=new THREE.MeshPhysicalMaterial({color:hexColor(lightColor,'#dfc399'),map:wood,bumpMap:wood,bumpScale:.0009,roughness:.66,metalness:0,clearcoat:.12,clearcoatRoughness:.66});
   const shelfEdgeMat=new THREE.MeshStandardMaterial({color:'#52351f',roughness:.58,metalness:0});
-  const frontMaterial=part=>{const map=wood.clone(),span=80;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span));map.offset.set((part.x+data.dimensions.width/2)/span,part.y/span);map.needsUpdate=true;return new THREE.MeshPhysicalMaterial({color:hexColor(baseColor,'#b99568'),map,bumpMap:map,bumpScale:.001,roughness:.62,metalness:0,clearcoat:.16,clearcoatRoughness:.6})};
+  const doorColor=data.finishColors?.[3]||baseColor;const frontMaterial=part=>{const map=wood.clone(),span=80;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span));map.offset.set((part.x+data.dimensions.width/2)/span,part.y/span);map.needsUpdate=true;const baseColor=part.kind==='door'?doorColor:data.finishColors?.[0]||'#b99568';return new THREE.MeshPhysicalMaterial({color:hexColor(baseColor,'#b99568'),map,bumpMap:map,bumpScale:.001,roughness:.62,metalness:0,clearcoat:.16,clearcoatRoughness:.6})};
   let shelfEdgeMeshCount=0,handlePostCount=0;
   const glassMat=new THREE.MeshPhysicalMaterial({color:'#b8d5df',transparent:true,opacity:.42,roughness:.18,metalness:.08,transmission:.22,thickness:.4});
   const steelMat=new THREE.MeshStandardMaterial({color:'#aeb8bf',metalness:.82,roughness:.27});
@@ -3311,15 +3308,17 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
     }
    }
    if(part.kind==='appliance'){
-    const faceZ=part.z/100-.009,faceW=Math.max(.03,w*.82),faceH=Math.max(.03,h*.7);
-    const front=new THREE.Mesh(new THREE.BoxGeometry(faceW,faceH,.009),darkMat);front.position.set(mesh.position.x,mesh.position.y,faceZ);front.userData.ignorePick=true;group.add(front);
+    const faceZ=part.z/100-.009,isFridge=data.appliance==='fridge',faceW=Math.max(.03,w*(isFridge ? 0.94 : 0.82)),faceH=Math.max(.03,h*(isFridge ? 0.94 : 0.7));
+    const front=new THREE.Mesh(new THREE.BoxGeometry(faceW,faceH,.009),isFridge?steelMat:darkMat);front.position.set(mesh.position.x,mesh.position.y,faceZ);front.userData.ignorePick=true;group.add(front);
     if(data.appliance==='oven'||data.appliance==='micro'){
      for(let i=0;i<3;i++){const dial=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.008,18),steelMat);dial.rotation.x=Math.PI/2;dial.position.set(mesh.position.x-w*.28+i*w*.12,mesh.position.y+h*.39,faceZ-.009);group.add(dial)}
     }else if(data.appliance==='wash'||data.appliance==='dish'){
      const ring=new THREE.Mesh(new THREE.TorusGeometry(Math.min(w,h)*.19,.009,10,36),steelMat);ring.position.set(mesh.position.x,mesh.position.y-h*.05,faceZ-.012);group.add(ring);
      const glass=new THREE.Mesh(new THREE.CircleGeometry(Math.min(w,h)*.18,36),new THREE.MeshStandardMaterial({color:'#52636c',metalness:.3,roughness:.22}));glass.position.set(mesh.position.x,mesh.position.y-h*.05,faceZ-.015);group.add(glass);
     }else if(data.appliance==='fridge'){
-     const split=new THREE.Mesh(new THREE.BoxGeometry(faceW,.006,.008),steelMat);split.position.set(mesh.position.x,mesh.position.y,faceZ-.006);group.add(split);
+     const split=new THREE.Mesh(new THREE.BoxGeometry(faceW,.009,.012),darkMat);split.position.set(mesh.position.x,mesh.position.y+faceH*.12,faceZ-.008);group.add(split);
+     const handleH=Math.max(.055,faceH*.28),handleY=[mesh.position.y+faceH*.48,mesh.position.y-faceH*.22];
+     handleY.forEach(y=>{const handle=new THREE.Mesh(new THREE.BoxGeometry(.012,handleH,.014),steelMat);handle.position.set(mesh.position.x+faceW*.39,y,faceZ-.018);handle.castShadow=true;handle.userData.ignorePick=true;group.add(handle)});
     }
    }
   }
@@ -3344,7 +3343,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
    const faucetLever=new THREE.Mesh(new THREE.BoxGeometry(.008,.045,.008),steelMat);faucetLever.position.set(x-.025,H+.045,z+sd*.1);group.add(faucetLever);
   }
   const W=data.dimensions.width/100,H=data.dimensions.height/100,D=data.dimensions.depth/100,maxSize=Math.max(W,H,D,.35);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(maxSize*5,maxSize*5),new THREE.MeshStandardMaterial({color:'#eee8dc',roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.012;ground.receiveShadow=true;scene.add(ground);
+  if(!isCatalog){const ground=new THREE.Mesh(new THREE.PlaneGeometry(maxSize*5,maxSize*5),new THREE.MeshStandardMaterial({color:'#eee8dc',roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.012;ground.receiveShadow=true;scene.add(ground);}
   const hemi=new THREE.HemisphereLight(0xffffff,0x79694f,2.1);scene.add(hemi);
   const key=new THREE.DirectionalLight(0xfff2db,3.1);key.position.set(maxSize*2,maxSize*3,-maxSize*2.3);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.near=.1;key.shadow.camera.far=maxSize*9;key.shadow.bias=-.00015;scene.add(key);
   const fill=new THREE.DirectionalLight(0xffffff,1.15);fill.position.set(-maxSize*2,maxSize*1.4,maxSize*2);scene.add(fill);
@@ -3422,8 +3421,8 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 .hw3d-catalog-canvas{background:transparent}
 .hw3d-catalog-canvas img{background:transparent}
 .hw3d-catalog-canvas canvas,.hw3d-catalog-canvas img{display:block;width:100%!important;height:100%!important;object-fit:contain}
-.hw3d-catalog-canvas img{background:#eee8dc}
-.hw3d-catalog-thumb.hw3d-thumb-ready>svg{visibility:hidden}
+.hw3d-catalog-canvas img{background:transparent!important}
+.hw3d-catalog-thumb.hw3d-thumb-ready>svg{visibility:visible!important}
 .shp .hw3d-catalog-thumb{height:148px}
 @media(max-width:430px){.shp .hw3d-catalog-thumb{height:118px}}
 </style>
@@ -4806,6 +4805,69 @@ setTimeout(ui,0);setTimeout(ui,700);
 })();
 </script>
 
+
+<style id="HW_DESIGN_CARDS_FINISHES_CUTMARKS_FIX_V1">
+/* Library cards: keep the dependable illustrated preview visible even before WebGL starts. */
+.hw-wizard-shapes,.hw-room-library-grid{align-items:stretch}
+.hw-wizard-shape,.hw-room-library-card{min-width:0;overflow:hidden}
+.hw-wizard-shape .hw3d-catalog-thumb,.hw-room-library-card .hw3d-catalog-thumb{display:block!important;width:100%!important;min-width:0!important}
+.hw-wizard-shape .hw3d-catalog-thumb>svg,.hw-room-library-card .hw3d-catalog-thumb>svg{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:72px!important;max-height:72px!important}
+ .hw-wizard-shape .hw3d-catalog-canvas,.hw-room-library-card .hw3d-catalog-canvas{display:block!important}
+.hw-wizard-shape>span:last-child,.hw-room-library-card>span:last-child{display:block!important;min-height:2.4em;line-height:1.25}
+@media(max-width:600px){.hw-wizard-shape{min-height:106px!important}.hw-wizard-shape .hw3d-catalog-thumb>svg{height:68px!important;max-height:68px!important}}
+/* Finish controls: two essential choices stay visible; secondary options are tucked away. */
+.hw-wizard-options{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;margin:8px 0!important}
+.hw-wizard-option{display:grid!important;gap:4px!important;min-width:0!important;font-size:11px!important;line-height:1.35!important}
+.hw-wizard-option select{width:100%!important;min-width:0!important;min-height:36px!important;height:36px!important;padding:5px 7px!important;font-size:11px!important;border-radius:8px!important}
+.hw-wizard-options .hw-wizard-secondary{grid-column:1/-1!important}
+.hw-wizard-options .hw-wizard-secondary summary{padding:7px 9px;border:1px solid #e4ddd1;border-radius:8px;background:#f8f6f1;font-size:11px;font-weight:700;cursor:pointer}
+.hw-wizard-options .hw-wizard-secondary .hw-wizard-secondary-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:7px}
+@media(max-width:420px){.hw-wizard-options{grid-template-columns:repeat(2,minmax(0,1fr))!important}.hw-wizard-options .hw-wizard-secondary .hw-wizard-secondary-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Manual marking: compact selectable part chips and clear edge toggles. */
+.hw-cut-parts{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-height:190px;overflow:auto;padding:2px}
+.hw-cut-part{min-width:0!important;padding:7px 8px!important;font-size:11px!important;border-radius:8px!important}
+.hw-cut-actions{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;margin:7px 0!important}
+.hw-cut-actions button{min-width:0!important;padding:8px 3px!important;font-size:10px!important;white-space:normal!important;border-radius:8px!important}
+.hw-cut-actions button.on{background:#292825!important;color:#fff!important;border-color:#292825!important}
+.hw-cut-fields{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+.hw-cut-fields label{min-width:0!important;font-size:10px!important}
+.hw-cut-fields input,.hw-cut-fields select{width:100%!important;min-width:0!important;box-sizing:border-box!important}
+.hw-cut-manual{padding:9px!important;border-radius:10px!important}
+.hw-cut-overlay{position:sticky;top:6px;z-index:30;display:grid;gap:8px;padding:10px;margin:8px 0;background:#fff;border:1px solid #d9d1c4;border-radius:12px;box-shadow:0 5px 22px #29282520}
+.hw-cut-overlay header,.hw-cut-overlay footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hw-cut-overlay header small{display:block;color:#756b5b;font-size:11px;margin-top:3px}
+.hw-cut-overlay button{border:1px solid #d8d1c5;border-radius:8px;background:#f8f6f1;padding:8px 12px;font-weight:700}
+.hw-cut-mode-switch{display:flex;gap:7px}.hw-cut-mode-switch button{flex:1}.hw-cut-mode-switch button.on,.hw-cut-overlay footer button{background:#292825;color:#fff;border-color:#292825}
+.hw-cut-selected{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px}.hw-cut-selected small{color:#756b5b}
+.hw-cut-edge-hit{pointer-events:all}
+.hw-cut-board-hit{pointer-events:all}
+
+@media(max-width:420px){.hw-cut-actions button{font-size:9px!important;padding:7px 2px!important}.hw-cut-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+</style>
+<script id="HW_COMPACT_FINISH_OPTIONS_V1">
+(function(){
+ if(window.__HW_COMPACT_FINISH_OPTIONS_V1)return;window.__HW_COMPACT_FINISH_OPTIONS_V1=true;
+ const base=window.hwRoomWizardRender;
+ if(typeof base==='function')window.hwRoomWizardRender=function(){
+  base.apply(this,arguments);
+  const options=document.querySelector('.hw-room-wizard .hw-wizard-options');
+  if(!options||options.dataset.compactReady==='1')return;
+  const labels=Array.from(options.children).filter(el=>el.matches('label'));
+  if(labels.length<=2)return;
+  const details=document.createElement('details');details.className='hw-wizard-secondary';details.innerHTML='<summary>خيارات إضافية</summary><div class="hw-wizard-secondary-fields"></div>';
+  const fields=details.querySelector('.hw-wizard-secondary-fields');
+  labels.slice(2).forEach(label=>fields.appendChild(label));
+  options.appendChild(details);options.dataset.compactReady='1';
+ };
+ const oldCurrent=window.hwGetCurrentUnit3dData;
+ if(typeof oldCurrent==='function')window.hwGetCurrentUnit3dData=function(){const data=oldCurrent.apply(this,arguments),u=window.S?.u?.[window.S?.sel];if(data&&u&&window.S?.mats){const body=window.S.mats.find(m=>String(m.id)===String(u.bm)),door=window.S.mats.find(m=>String(m.id)===String(u.fm))||body;const pick=(m,f)=>{if(!m)return f;for(const k of ['hexColor','colorHex','hex','color'])if(typeof m[k]==='string'&&/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(m[k]))return m[k];const n=String(m.n||'').toLowerCase();if(/أسود|اسود|black|جرافيت|فحمي/.test(n))return '#34383b';if(/أبيض|ابيض|white|ivory|أوف وايت/.test(n))return '#eee8dc';if(/رمادي|grey|gray|فضي/.test(n))return '#aeb3b5';if(/جوز|walnut|بني داكن/.test(n))return '#674832';if(/بيج|رملي|sand/.test(n))return '#c5b49c';if(/خشب|ميلامين|hpl|mdf|كونتر|قشرة/.test(n))return '#a77b50';return f};const b=pick(body,'#a77b50'),d=pick(door,b);data.finishColors=[b,b==='#34383b'?'#202326':'#735034',b==='#eee8dc'?'#f8f5ee':'#d0a574',d]}return data};
+ const oldCatalog=window.hwGetCatalogUnit3dData;
+ if(typeof oldCatalog==='function')window.hwGetCatalogUnit3dData=function(token){const data=oldCatalog.call(this,token),u=window.__hwCatalogUnitModels?.[token];if(!data||!u)return data;const mats=window.S?.mats||[],body=mats.find(m=>String(m.id)===String(u.bm)),door=mats.find(m=>String(m.id)===String(u.fm))||body;const pick=(m,f)=>{if(!m)return f;for(const k of ['hexColor','colorHex','hex','color'])if(typeof m[k]==='string'&&/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(m[k]))return m[k];const n=String(m.n||'').toLowerCase();if(/أسود|اسود|black|جرافيت|فحمي/.test(n))return '#34383b';if(/أبيض|ابيض|white|ivory|أوف وايت/.test(n))return '#eee8dc';if(/رمادي|grey|gray|فضي/.test(n))return '#aeb3b5';if(/جوز|walnut|بني داكن/.test(n))return '#674832';if(/بيج|رملي|sand/.test(n))return '#c5b49c';if(/خشب|ميلامين|hpl|mdf|كونتر|قشرة/.test(n))return '#a77b50';return f};const b=pick(body,'#a77b50'),d=pick(door,b);data.finishColors=[b,b==='#34383b'?'#202326':'#735034',b==='#eee8dc'?'#f8f5ee':'#d0a574',d];return data};
+ const ready=()=>window.hwRoomWizardRender?.();
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else ready();
+})();
+</script>
+
 </body>
 
 </html>
@@ -5548,8 +5610,28 @@ function applyMarks(results){
  return results;
 }
 window.cutBuildResults=function(){return applyMarks(baseBuild())};
-window.cutSelectPiece=function(id){S.cutSelected=id;S.cutManualMarkMode=true;sv();r()};
-window.cutToggleManualMarks=function(){S.cutManualMarkMode=!S.cutManualMarkMode;if(!S.cutManualMarkMode)S.cutSelected='';sv();r()};
+window.cutSelectPiece=function(id){S.cutSelected=id;sv();r()};
+window.cutStartMarkMode=function(kind){
+ if(!S.cutManualMarkMode){
+  S.cutMarkDraft=JSON.stringify(S.cutMarks||{});
+  S.cutMarkOverridesDraft=JSON.stringify(S.cutMarkOverrides||{});
+ }
+ S.cutManualMarkMode=true;S.cutMarkMode=kind;S.cutSelected='';
+ sv();r();
+};
+window.cutFinishMarkMode=function(save){
+ if(!save){
+  try{if(S.cutMarkDraft!==null&&S.cutMarkDraft!==undefined)S.cutMarks=JSON.parse(S.cutMarkDraft);if(S.cutMarkOverridesDraft!==null&&S.cutMarkOverridesDraft!==undefined)S.cutMarkOverrides=JSON.parse(S.cutMarkOverridesDraft)}catch(e){}
+ }
+ S.cutMarkDraft=null;S.cutMarkOverridesDraft=null;S.cutManualMarkMode=false;S.cutMarkMode='';S.cutSelected='';
+ sv();r();
+};
+window.cutToggleManualMarks=function(){cutStartMarkMode('edge')};
+window.cutPickMarkEdge=function(id,edge){
+ S.cutSelected=id;
+ if(S.cutMarkMode==='groove'){cutMarkGroove(true);cutMarkGrooveEdge(({longFront:'front',longBack:'rear',shortLeft:'bottom',shortRight:'bottom'})[edge]||'front');}
+ else cutMarkEdge(edge);
+};
 window.cutMarkEdge=function(edge){
  const p=findSelected();if(!p||!p.cutId)return;
  const key=p.cutId;
@@ -5581,27 +5663,34 @@ function findSelected(){
 window.sheetSvg=function(sh,i,r){
  let svg=baseSheet(sh,i,r);
  if(S.cutManualMarkMode)svg=svg.replace('class="cut-board-svg"','class="cut-board-svg hw-cut-manual-active"');
- const hits=(sh.pl||[]).map(x=>'<rect class="hw-cut-board-hit '+(x.p.cutId===S.cutSelected?'selected':'')+'" x="'+x.x+'" y="'+x.y+'" width="'+x.w+'" height="'+x.h+'" onclick="cutSelectPiece(\''+x.p.cutId+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();cutSelectPiece(\''+x.p.cutId+'\')}" role="button" tabindex="0" aria-pressed="'+(x.p.cutId===S.cutSelected)+'" aria-label="اختيار '+String(x.p.n||'قطعة').replace(/["<>]/g,'')+'"/>').join('');
+ const hits=(sh.pl||[]).map(x=>{
+ const id=String(x.p.cutId||'').replace(/['"<>]/g,'');
+ const base='<rect class="hw-cut-board-hit '+(id===S.cutSelected?'selected':'')+'" x="'+x.x+'" y="'+x.y+'" width="'+x.w+'" height="'+x.h+'" onclick="cutSelectPiece(\''+id+'\')" role="button" tabindex="0" aria-pressed="'+(id===S.cutSelected)+'" aria-label="اختيار '+String(x.p.n||'قطعة').replace(/["<>]/g,'')+'"/>';
+ if(!S.cutManualMarkMode)return base;
+ const t=Math.max(2,Math.min(7,Math.min(x.w,x.h)*.07)),edgeRects=[
+ ['longFront',x.x,x.y,x.w,t],['longBack',x.x,x.y+x.h-t,x.w,t],
+ ['shortLeft',x.x,x.y,t,x.h],['shortRight',x.x+x.w-t,x.y,t,x.h]
+ ];
+ const marks=markFor(x.p),edges=marks?.edges||{};
+ return base+edgeRects.map(([edge,ex,ey,ew,eh])=>'<rect class="hw-cut-edge-hit '+(edges[edge]?'marked':'')+'" x="'+ex+'" y="'+ey+'" width="'+ew+'" height="'+eh+'" onclick="event.stopPropagation();cutPickMarkEdge(\''+id+'\',\''+edge+'\')" style="fill:'+(edges[edge]?'#d97706':'#64748b')+';fill-opacity:'+(edges[edge]?'.85':'.22')+';stroke:#fff;stroke-width:1;cursor:pointer"/>').join('');
+ }).join('');
  if(hits){const layer='<g '+(S.cutViewRotate?'transform="translate('+r.UW+',0) rotate(90)"':'')+'>'+hits+'</g>';svg=svg.replace('</svg>',layer+'</svg>')}
  return svg;
 };
 function help(t){return '<details class="hw-cut-help"><summary aria-label="مساعدة">؟</summary><p>'+t+'</p></details>'}
 function selectedPanel(){
- const p=findSelected();if(!p)return '<p class="hw-cut-tip">فعّل التعليم واختر قطعة.</p>';
- const m=markFor(p),edges=m.edges||{},names=[['longFront','أمامي'],['longBack','خلفي'],['shortLeft','يسار'],['shortRight','يمين']];
- return '<div class="hw-cut-manual" aria-label="تعليم القطعة المحددة"><b>'+p.n+' — '+(p.sourceName||'الوحدة')+'</b> <span class="mu">'+p.l+' × '+p.w+' سم</span><div class="hw-cut-actions">'+names.map(([k,n])=>'<button type="button" class="'+(edges[k]?'on':'')+'" onclick="cutMarkEdge(\''+k+'\')">شريط '+n+'</button>').join('')+'</div><div class="hw-cut-actions"><button type="button" class="'+(m.groove?'on':'')+'" onclick="cutMarkGroove('+(!m.groove)+')">'+(m.groove?'إزالة المفحار':'إضافة مفحار')+'</button></div>'+(m.groove?'<div class="hw-cut-fields"><label>جهة المفحار<select onchange="cutMarkGrooveEdge(this.value)"><option value="front" '+(m.groove.edge==='front'?'selected':'')+'>أمامي</option><option value="rear" '+(m.groove.edge==='rear'?'selected':'')+'>خلفي</option><option value="bottom" '+(m.groove.edge==='bottom'?'selected':'')+'>سفلي</option></select></label><label>البعد سم<input type="number" min=".1" step=".1" value="'+(m.groove.offset||1)+'" onchange="cutMarkGrooveOffset(this.value)"></label><label>العمق سم<input value="'+(m.groove.depth||.8)+'" disabled></label></div>':'')+'</div>';
+ const p=findSelected();if(!p)return '<p class="hw-cut-tip">اضغط على القطعة ثم علّم أضلاعها مباشرة من الرسم.</p>';
+ const m=markFor(p),edges=m.edges||{};
+ return '<div class="hw-cut-selected"><b>'+p.n+'</b><span>'+p.l+' × '+p.w+' سم</span><small>المحدد: '+Object.values(edges).filter(Boolean).length+' أضلاع شريط</small></div>';
 }
 function panel(){
- const groups=S.cutOutput||[],parts=[];groups.forEach(g=>g.result.s.forEach((sh,si)=>sh.pl.forEach(x=>parts.push({p:x.p,board:g.mt.n+' — لوح '+(si+1)}))));
- const unique=parts.filter((x,i)=>parts.findIndex(y=>y.p.cutId===x.p.cutId)===i);
- const content=S.cutManualMarkMode
-  ? '<div class="hw-cut-legend"><span><i></i> شريط الحواف</span><span><i class="groove"></i> مفحار</span><span>اختر قطعة من الرسم أو القائمة</span></div><div class="hw-cut-parts">'+unique.map(x=>'<button type="button" class="hw-cut-part" aria-pressed="'+(S.cutSelected===x.p.cutId)+'" onclick="cutSelectPiece(\''+x.p.cutId+'\')"><span>'+x.p.n+'<small style="display:block;color:#88795f">'+x.p.l+' × '+x.p.w+' سم</small></span><span>'+((x.p.edgeBandEdges&&Object.values(x.p.edgeBandEdges).filter(Boolean).length)||0)+' شريط</span></button>').join('')+'</div>'+selectedPanel()
-  : '<p class="hw-cut-tip">فعّل التعليم اليدوي، ثم اختر قطعة من الرسم.</p>';
- return '<section class="hw-cut-manual"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>تعليم الشريط والمفحار</b><button type="button" class="chip '+(S.cutManualMarkMode?'on':'')+'" onclick="cutToggleManualMarks()">'+(S.cutManualMarkMode?'إيقاف التعليم':'تعليم يدوي')+'</button></div>'+content+'</section>';
+ if(!S.cutManualMarkMode)return '';
+ const title=S.cutMarkMode==='groove'?'وضع تعليم المفحار':'وضع تعليم الشريط';
+ return '<section class="hw-cut-overlay" role="dialog" aria-label="'+title+'"><header><div><b>'+title+'</b><small>اضغط على الأضلاع المطلوبة في رسم القطع</small></div><button type="button" onclick="cutFinishMarkMode(false)">إلغاء</button></header><div class="hw-cut-mode-switch"><button type="button" class="'+(S.cutMarkMode==='edge'?'on':'')+'" onclick="cutStartMarkMode(\'edge\')">شريط</button><button type="button" class="'+(S.cutMarkMode==='groove'?'on':'')+'" onclick="cutStartMarkMode(\'groove\')">مفحار</button></div>'+selectedPanel()+'<footer><button type="button" onclick="cutFinishMarkMode(true)">تم وحفظ</button></footer></section>';
 }
 window.cutViewTools=function(){
  const rot=!!S.cutViewRotate,color=S.cutColorMode!==false;
- return '<div class="cut-view-tools np" role="toolbar" aria-label="أدوات عرض التقطيع"><button type="button" onclick="cutToggleBoard()">↻ '+(rot?'أفقي':'رأسي')+'</button><button type="button" onclick="cutToggleColors()">'+(color?'ألوان':'رمادي')+'</button></div><div class="hw-cut-legend"><span><i></i> شريط '+help('علّم الضلع المطلوب فقط.')+'</span><span><i class="groove"></i> مفحار '+help('حدد القطعة ثم أضف المفحار.')+'</span><span>القياس سم</span></div>';
+ return '<div class="cut-view-tools np" role="toolbar" aria-label="أدوات عرض التقطيع"><button type="button" onclick="cutToggleBoard()">↻ '+(rot?'أفقي':'رأسي')+'</button><button type="button" onclick="cutToggleColors()">'+(color?'ألوان':'رمادي')+'</button><button type="button" onclick="cutStartMarkMode(\'edge\')">تعليم الشريط</button><button type="button" onclick="cutStartMarkMode(\'groove\')">تعليم المفحار</button></div>';
 };
 window.tCut=function(){
  const html=baseTCut();
