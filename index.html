@@ -1998,33 +1998,64 @@ function frSize(v){const u=frUnit();if(!u||!frS)return;const F=frLay(u),pp=frS.s
 function frMerge(){const u=frUnit();if(!u||!frS)return;const pp=frS.split('.').slice(0,-1).join('.'),par=frGet(u,pp),me=frCp(frGet(u,frS));if(!par)return;
  Object.keys(par).forEach(k=>delete par[k]);Object.assign(par,me);frS=pp;sv();r()}
 function frReset(){const u=frUnit();if(!u||!confirm('تمسح كل التقسيم وترجع خانة واحدة؟'))return;u.tree=frNew();frS='';sv();r()}
-function frCard(u){const F=frLay(u);let l=F.lv.find(x=>x.p===frS);if(!l){l=F.lv[0];frS=l.p}
- const n=l.n,i=F.lv.indexOf(l),c=n.c,pp=frS?frS.split('.').slice(0,-1).join('.'):null,par=frS?frGet(u,pp):null,R=par?F.sp[pp]:null;
- const hr=(n.hd||'r')==='r',v=(k,x)=>`<option value="${k}" ${x===k?'selected':''}>`;
- let h=`<div class="cd" id="frc"><h3>المصمم الحر — قسّم الوحدة لخانات</h3><div class="mu">اضغط على أي خانة في الرسم تختارها، وبعدين قسّمها أو اختار محتواها. الخانة المختارة: <b>رقم ${i+1}</b> — صافي ${f1(l.w)}×${f1(l.h)} سم.</div><div class="row" style="margin:8px 0;flex-wrap:wrap"><b>إضافة سريعة للخانة:</b><button class="b" onclick="frSet('c','door')">＋ ضلفة</button><button class="b" onclick="frSet('c','open')">＋ رفوف</button><button class="b" onclick="frSet('c','drawers')">＋ أدراج</button><button class="b" onclick="frSet('c','glass')">＋ زجاج</button><button class="b" onclick="frSet('c','empty')">مسح المحتوى</button></div>`;
- h+=`<div class="cd" style="margin-top:10px;padding:10px">
- <b>إضافة فاصل بالمشاهدة المباشرة</b>
- <div class="row" style="align-items:end;margin-top:7px">
-  <label style="flex:1">نوع الفاصل<select id="fr-drag-axis"><option value="v">سواس رأسي — يمين / شمال</option><option value="h">رف أفقي — فوق / تحت</option></select></label>
-  <button class="b g2" type="button" onclick="frDragBegin(document.getElementById('fr-drag-axis').value)">＋ حدد مكانه على الرسم</button><label style="display:flex;align-items:center;gap:5px;font-size:12px"><input type="checkbox" checked onchange="frSnap=this.checked"> محاذاة كل 5 مم</label>
- </div>
- ${frDrag&&frDrag.path===frS?`<div class="mu" style="margin-top:8px">اسحب الخط الذهبي داخل الخانة حتى يصل للمكان المطلوب. <b id="fr-drag-distance">${f1(frDragDistance())} سم</b> ${frDrag.axis==='v'?'من الشمال':'من القاعدة'}.</div><div class="row" style="margin-top:8px"><button class="b g2" onclick="frDragCommit()">تثبيت الفاصل</button><button class="b" onclick="frDragCancel()">إلغاء</button></div>`:`<div class="mu" style="margin-top:7px">اختار الخانة من الرسم، وحدد نوع الفاصل، وبعدها اسحب الخط لمكانه وثبّته. كل فاصل يقسم الخانة فعليًا، وتقدر تكمل تقسيم أي باكية جديدة.</div>`}
- </div>`;
- h+=`<div class="g" style="margin-top:8px"><label>محتوى الخانة<select onchange="frSet('c',this.value)">${Object.keys(FRC).map(k=>v(k,c)+FRC[k]+'</option>').join('')}</select></label>`;
- if(c==='open'){
- const count=Math.max(0,Math.min(20,Math.round(+n.n||0))),d=frDD(l,F.t),levels=frShelfLevels(l,d,count,F.t,u,F),abs=frShelfAbsLevels(u,l,d,count,F.t,F),base=F.H-F.t-(d.y+d.h);
- h+=`<label>عدد الأرفف<input type="number" min="0" max="20" value="${count}" onchange="frSet('n',this.value)"></label>`;
- h+=Array.from({length:count},(_,j)=>{
-  const opts=frShelfAnchorOptions(u,l,j,j?abs[j-1]:null,F),refId=Array.isArray(n.shelfRefs)&&n.shelfRefs[j]||'base',ref=opts.find(x=>x.id===refId)||opts[0],legacy=n.shelfHeightVersion!==2,offset=legacy?abs[j]-ref.height:(Number.isFinite(+n.shelfOffsets?.[j])?+n.shelfOffsets[j]:abs[j]-ref.height),gap=Math.max(1,F.t+1),minAbs=base+(j?abs[j-1]-base+gap:gap),maxAbs=base+d.h-gap*(count-j),minOffset=minAbs-ref.height,maxOffset=maxAbs-ref.height;
-  return `<label>مرجع قياس الرف ${j+1}<select onchange="frSr(${j},this.value)">${opts.map(o=>`<option value="${o.id}" ${o.id===ref.id?'selected':''}>${o.label}</option>`).join('')}</select></label><label>المسافة من المرجع (سم)<input type="number" step="0.1" min="${f1(minOffset)}" max="${f1(maxOffset)}" value="${f1(offset)}" onchange="frSh(${j},this.value)"></label><div class="mu">ارتفاع سطح الرف الفعلي من قاعدة الوحدة: <b>${f1(abs[j])} سم</b></div>`
- }).join('')
+function frRemoveSelected(){
+ const u=frUnit();if(!u||!frS)return;const n=frGet(u,frS);if(!n||n.k!=='c')return;
+ n.c='empty';['n','dh','hs','shelfHeights','shelfRefs','shelfOffsets','aw','ah','ad','ap'].forEach(k=>delete n[k]);sv();r()
 }
- if(c==='door'||c==='glass')h+=`<label>نوع المقبض<select onchange="frSet('handle',this.value)"><option value="normal" ${(n.handle||'normal')==='normal'?'selected':''}>عادي</option><option value="builtin" ${n.handle==='builtin'?'selected':''}>بلت إن</option><option value="none" ${n.handle==='none'?'selected':''}>بدون مقبض</option></select></label><label>المفصلات ناحية<select onchange="frSet('hd',this.value)">${v('r',n.hd||'r')}يمين (الفتح ناحية الشمال)</option>${v('l',n.hd||'r')}شمال (الفتح ناحية اليمين)</option></select></label>`;
- if(c==='drawers')h+=`<label>نوع المقبض<select onchange="frSet('handle',this.value)"><option value="normal" ${(n.handle||'normal')==='normal'?'selected':''}>عادي</option><option value="builtin" ${n.handle==='builtin'?'selected':''}>بلت إن</option><option value="none" ${n.handle==='none'?'selected':''}>بدون مقبض</option></select></label><label>عدد الأدراج<input type="number" min="1" value="${n.n||0}" onchange="frSet('n',this.value)"></label><label>ارتفاع الدرج الموحّد سم (0 = يملأ الخانة)<input type="number" step="any" min="0" value="${n.dh||0}" onchange="frSet('dh',this.value)"></label>`+(()=>{const k=Math.max(0,Math.round(+n.n||0)),ps=frPit(l,frDD(l,F.t),k);return Array.from({length:k},(_,j)=>`<label>درج ${j+1} (من فوق) سم — 0 = تلقائي (فعلياً ${f1(ps[j])})<input type="number" step="any" min="0" value="${(n.hs&&n.hs[j])||0}" onchange="frDh(${j},this.value)"></label>`).join('')})();
- if(c==='app'){const a=APD[n.ap]||APD.micro;h+=`<label>الجهاز<select onchange="frSet('ap',this.value)">${Object.keys(APD).map(k=>v(k,n.ap)+APD[k][0]+'</option>').join('')}</select></label><label>عرض الجهاز (سم)<input type="number" min="1" step="0.1" value="${n.aw||a[1]}" onchange="frSet('aw',this.value)"></label><label>ارتفاع الجهاز (سم)<input type="number" min="1" step="0.1" value="${n.ah||a[2]}" onchange="frSet('ah',this.value)"></label><label>عمق الجهاز (سم)<input type="number" min="1" step="0.1" value="${n.ad||a[4]}" onchange="frSet('ad',this.value)"></label>`};
- if(R)h+=`<label>${R.v?'عرض':'ارتفاع'} هذه الخانة سم (صافي)<input type="number" step="any" value="${Math.round((R.v?l.w:l.h)*10)/10}" onchange="frSize(this.value)"></label>`;
- h+=`</div><div class="row" style="margin-top:8px">${par?`<button class="b" onclick="frMerge()">ادمج مع الجزء المجاور</button>`:''}<button class="b r" onclick="frReset()">مسح التصميم</button></div>`;
- h+=`<div class="mu" style="margin-top:6px">الضلف والأدراج بتغطي الخانة من برّه، والأرفف والفواصل سمكها سمك خامة الجسم. كل تعديل بيتحسب في القطع والتقطيع والتكلفة وعرض السعر.</div></div>`;return h}
+function frApplyDimension(axis,value){
+ const u=frUnit();if(!u)return;const z=Number(value);if(!Number.isFinite(z)||z<=0){alert('اكتب مقاساً صحيحاً أكبر من صفر');return}
+ if(axis==='d'){u.d=z;sv();r();return}
+ const F=frLay(u),leaf=F.lv.find(x=>x.p===frS);if(!leaf)return;
+ const pp=frS?frS.split('.').slice(0,-1).join('.'):null,R=pp!==null?F.sp[pp]:null;
+ if(R){frSize(z);return}if(axis==='w')u.w=z;else u.h=z;sv();r()
+}
+function frCard(u){
+ const F=frLay(u);let l=F.lv.find(x=>x.p===frS);if(!l){l=F.lv[0];frS=l.p}
+ const n=l.n,i=F.lv.indexOf(l),c=n.c,pp=frS?frS.split('.').slice(0,-1).join('.'):null,R=pp!==null?F.sp[pp]:null;
+ const v=(k,x)=>'<option value="'+k+'" '+(x===k?'selected':'')+'>';
+ const sizeValue=R?(R.v?l.w:l.h):u.w;
+ let h='<div class="cd fr-work" id="frc"><style>'+
+ '#frc.fr-work{padding:12px;overflow:visible}#frc .fr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}'+
+ '#frc .fr-title{font-size:15px;font-weight:700}#frc .fr-sub,#frc .fr-note{font-size:11px;color:#81745e}#frc .fr-tools{display:flex;gap:5px;flex-wrap:wrap}'+
+ '#frc .fr-menu{position:relative}#frc .fr-menu>summary{list-style:none;cursor:pointer;border:1px solid #e3d8c4;border-radius:9px;background:#fffdf8;padding:8px 10px;font-size:12px;font-weight:650;white-space:nowrap}'+
+ '#frc .fr-menu>summary::-webkit-details-marker{display:none}#frc .fr-menu[open]>summary{background:#f1e8d8;border-color:#bda77c}'+
+ '#frc .fr-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:30;min-width:190px;padding:9px;background:#fffdf8;border:1px solid #e3d8c4;border-radius:11px;box-shadow:0 8px 24px #3d30201c;display:grid;gap:7px}'+
+ '#frc .fr-wide{min-width:min(260px,82vw)}#frc .fr-grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}#frc .fr-field{display:grid;gap:4px;font-size:11px;color:#65583f}'+
+ '#frc .fr-field input,#frc .fr-field select{width:100%;min-width:0}#frc .fr-selected{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 9px;background:#f8f4ec;border-radius:8px;margin:8px 0;font-size:11px}'+
+ '#frc .fr-canvas{min-height:180px;display:flex;align-items:center;justify-content:center;padding:8px 2px}@media(max-width:600px){#frc .fr-menu>summary{padding:7px 8px;font-size:11px}}'+
+ '</style><div class="fr-head"><div><div class="fr-title">التصميم الحر</div><div class="fr-sub">حدد أي جزء من الرسم وعدّله مباشرة</div></div><div class="fr-tools">'+
+ '<details class="fr-menu"><summary>＋ إضافة</summary><div class="fr-pop"><div class="fr-grid2">'+
+ '<button class="b" onclick="frSet(\'c\',\'door\')">ضلفة</button><button class="b" onclick="frSet(\'c\',\'door2\')">ضلفتين</button>'+
+ '<button class="b" onclick="frSet(\'c\',\'open\')">رفوف</button><button class="b" onclick="frSet(\'c\',\'drawers\')">أدراج</button>'+
+ '<button class="b" onclick="frSet(\'c\',\'glass\')">زجاج</button><button class="b" onclick="frSet(\'c\',\'app\')">جهاز</button></div>'+
+ '<button class="b g2" onclick="frSplitNode(frUnit(),frS,\'v\',Math.max(1,(frLay(frUnit()).lv.find(x=>x.p===frS).w-frLay(frUnit()).t)/2))">فاصل رأسي</button>'+
+ '<button class="b g2" onclick="frSplitNode(frUnit(),frS,\'h\',Math.max(1,(frLay(frUnit()).lv.find(x=>x.p===frS).h-frLay(frUnit()).t)/2))">فاصل أفقي</button></div></details>'+
+ '<details class="fr-menu"><summary>↔ المقاس</summary><div class="fr-pop fr-wide">'+
+ '<label class="fr-field">'+(R?(R.v?'عرض الجزء (سم)':'ارتفاع الجزء (سم)'):'عرض الوحدة (سم)')+'<input id="fr-size-main" type="number" min="1" step="0.1" value="'+f1(sizeValue)+'"></label>'+
+ '<div class="fr-grid2"><label class="fr-field">عمق الوحدة (سم)<input id="fr-size-depth" type="number" min="1" step="0.1" value="'+f1(u.d)+'"></label>'+
+ '<label class="fr-field">'+(R?(R.v?'ارتفاع الخانة':'عرض الخانة'):'ارتفاع الوحدة')+' (سم)<input id="fr-size-other" type="number" min="1" step="0.1" value="'+f1(R?(R.v?l.h:l.w):u.h)+'"></label></div>'+
+ '<button class="b g2" onclick="frApplyDimension(\''+(R?(R.v?'w':'h'):'w')+'\',document.getElementById(\'fr-size-main\').value)">تطبيق المقاس</button>'+
+ '<button class="b" onclick="frApplyDimension(\'d\',document.getElementById(\'fr-size-depth\').value)">تطبيق العمق</button></div></details>'+
+ '<details class="fr-menu"><summary>⌫ إزالة</summary><div class="fr-pop"><button class="b r" onclick="frRemoveSelected()">إزالة محتوى الجزء</button>'+
+ '<button class="b r" '+(pp!==null?'':'disabled')+' onclick="frMerge()">إزالة الفاصل المحدد</button><span class="fr-note">الحذف يخص الجزء المختار فقط.</span></div></details>'+
+ '<details class="fr-menu"><summary>⚙ أدوات</summary><div class="fr-pop"><button class="b" onclick="frDragBegin(\'v\')">تحريك فاصل رأسي</button>'+
+ '<button class="b" onclick="frDragBegin(\'h\')">تحريك فاصل أفقي</button><button class="b" onclick="frReset()">إعادة الوحدة لخانة واحدة</button>'+
+ '<label class="fr-field">دقة تحريك الفاصل<select onchange="frSnap=this.value===\'1\'"><option value="1" '+(frSnap?'selected':'')+'>كل 5 مم</option><option value="0" '+(!frSnap?'selected':'')+'>حر</option></select></label></div></details></div></div>'+
+ '<div class="fr-selected"><b>الجزء '+(i+1)+'</b><span>'+f1(l.w)+' × '+f1(l.h)+' سم</span><span>العمق '+f1(u.d)+' سم</span><span>'+(FRC[c]||'جزء فارغ')+'</span></div>';
+ if(frDrag&&frDrag.path===frS)h+='<div class="fr-selected"><span>اسحب الخط في الرسم ثم ثبّت مكانه.</span><b id="fr-drag-distance">'+f1(frDragDistance())+' سم</b><button class="b g2" onclick="frDragCommit()">تثبيت</button><button class="b" onclick="frDragCancel()">إلغاء</button></div>';
+ h+='<div class="fr-canvas">'+frPrev(u)+'</div><details class="fr-menu"><summary>⚙ خصائص الجزء المحدد</summary><div class="fr-pop fr-wide" style="position:relative;top:auto;right:auto;box-shadow:none;margin-top:8px">'+
+ '<label class="fr-field">نوع الجزء<select onchange="frSet(\'c\',this.value)">'+Object.keys(FRC).map(k=>v(k,c)+FRC[k]+'</option>').join('')+'</select></label>';
+ if(c==='open'){const count=Math.max(0,Math.min(20,Math.round(+n.n||0))),d=frDD(l,F.t),abs=frShelfAbsLevels(u,l,d,count,F.t,F);
+ h+='<label class="fr-field">عدد الأرفف<input type="number" min="0" max="20" value="'+count+'" onchange="frSet(\'n\',this.value)"></label>'+
+ Array.from({length:count},(_,j)=>'<label class="fr-field">ارتفاع الرف '+(j+1)+' من قاعدة الوحدة (سم)<input type="number" step="0.1" value="'+f1(abs[j])+'" onchange="frSh('+j+',this.value)"></label>').join('')}
+ if(c==='drawers')h+='<label class="fr-field">عدد الأدراج<input type="number" min="1" max="20" value="'+(n.n||3)+'" onchange="frSet(\'n\',this.value)"></label><label class="fr-field">ارتفاع واجهة الدرج (0 تلقائي)<input type="number" min="0" step="0.1" value="'+(n.dh||0)+'" onchange="frSet(\'dh\',this.value)"></label>';
+ if(c==='door'||c==='door2'||c==='glass'||c==='drawers')h+='<label class="fr-field">المقبض<select onchange="frSet(\'handle\',this.value)"><option value="normal" '+((n.handle||'normal')==='normal'?'selected':'')+'>عادي</option><option value="builtin" '+(n.handle==='builtin'?'selected':'')+'>بلت إن</option><option value="none" '+(n.handle==='none'?'selected':'')+'>بدون</option></select></label>';
+ if(c==='app'){const a=APD[n.ap]||APD.micro;h+='<label class="fr-field">الجهاز<select onchange="frSet(\'ap\',this.value)">'+Object.keys(APD).map(k=>v(k,n.ap)+APD[k][0]+'</option>').join('')+'</select></label>'+
+ '<div class="fr-grid2"><label class="fr-field">العرض<input type="number" step="0.1" value="'+(n.aw||a[1])+'" onchange="frSet(\'aw\',this.value)"></label><label class="fr-field">الارتفاع<input type="number" step="0.1" value="'+(n.ah||a[2])+'" onchange="frSet(\'ah\',this.value)"></label></div>'+
+ '<label class="fr-field">العمق<input type="number" step="0.1" value="'+(n.ad||a[4])+'" onchange="frSet(\'ad\',this.value)"></label>'}
+ h+='<div class="fr-note">التعديلات مرتبطة بحساب الخامات والتقطيع والتكلفة.</div></div></details><div class="fr-note">القوائم تظهر عند الحاجة فقط، ومش بتفضل مفتوحة تحت بعض.</div></div>';
+ return h
+}}
 const frX=u=>{const s=frStat(u);if(!s.gl.length)return'';const sel=(lab,k,kind)=>`<label>${lab}<select onchange="upd('${k}',this.value);r()">${opt2(kind,u[k])}</select></label>`;
  return `<div class="cd"><h3>ألومنيوم وزجاج — "${rmSafe(u.n)}"</h3><div class="g">${sel('قطاع الألومنيوم (إطار ضلف الزجاج)','am','a')+sel('الزجاج','gm','g')}</div><p class="mu">عندك ${s.gl.length} ضلفة زجاج: الإطار ألومنيوم بالمتر الطولي والزجاج بالمتر المربع.</p></div>`};
 const frT0=tUnits;tUnits=function(){const u=U(),h=frT0();return u&&(u.ty==='free'||u.tree)?h.replace('<div class="two">',frCard(u)+'<div class="two">'):h};
