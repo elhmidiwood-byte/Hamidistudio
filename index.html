@@ -1220,13 +1220,8 @@ function cutViewTools(){const rot=!!S.cutViewRotate,scale=S.cutLabelScale||1,col
 const cutPrintCss=`<style>
 .cut-summary{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#65583f;margin:5px 0}
 .cut-summary span{background:#f5f0e5;border-radius:7px;padding:5px 8px}
-.cut-manual-hint{font-size:12px;color:#756b5b;padding:7px 2px}.cut-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:7px 0;font-size:11px;color:#65583f}.cut-dot{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle}.cut-remain{background:#eee5d6;border:1px solid #b99a65}.cut-small{background:#ffe3ad;border:1px solid #bd8427}.cut-line{display:inline-block;width:20px;vertical-align:middle}.cut-edge{border-top:3px solid #d97706}.cut-groove{border-top:2px dashed #2563eb}.cut-manual-panel{box-shadow:0 2px 8px #3427180b}.cut-mark-grid input,.cut-groove-toggle input{accent-color:#a9792d}.cut-help{display:inline-block;vertical-align:middle;margin:4px 0}.cut-help summary{list-style:none;cursor:pointer;width:20px;height:20px;border:1px solid #b99a65;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#8a6a16}.cut-help summary::-webkit-details-marker{display:none}.cut-help>div{max-width:330px;padding:8px 10px;margin-top:5px;background:#fffdf8;border:1px solid #ddcfb4;border-radius:8px;font-size:12px;color:#65583f}
-.cut-manual-panel{margin-top:8px;padding:10px;border:1px solid #ddcfb4;border-radius:10px;background:#fffdf8;font-size:13px}
-.cut-mark-grid{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}
-.cut-mark-grid label,.cut-groove-toggle{display:flex;align-items:center;gap:5px}
-.cut-groove-fields{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.cut-groove-fields input{width:76px}
-@media print{.cut-manual-hint,.cut-view-tools,.cut-controls{display:none!important}.cut-summary{font-size:10px}}
+.cut-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:7px 0;font-size:11px;color:#65583f}.cut-dot{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle}.cut-remain{background:#eee5d6;border:1px solid #b99a65}.cut-small{background:#ffe3ad;border:1px solid #bd8427}.cut-line{display:inline-block;width:20px;vertical-align:middle}.cut-edge{border-top:3px solid #d97706}.cut-groove{border-top:2px dashed #2563eb}.cut-help{display:inline-block;vertical-align:middle;margin:4px 0}.cut-help summary{list-style:none;cursor:pointer;width:20px;height:20px;border:1px solid #b99a65;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#8a6a16}.cut-help summary::-webkit-details-marker{display:none}.cut-help>div{max-width:330px;padding:8px 10px;margin-top:5px;background:#fffdf8;border:1px solid #ddcfb4;border-radius:8px;font-size:12px;color:#65583f}
+@media print{.cut-view-tools,.cut-controls{display:none!important}.cut-summary{font-size:10px}}
 </style>`;
 function tCut(){
  S.cutMode=S.cutMode||'auto';if(!S.cutStrategyUserSet)S.cutStrategy='grain';else S.cutStrategy=S.cutStrategy||'grain';S.cutManual=S.cutManual||[{width:'',height:'',qty:1}];
