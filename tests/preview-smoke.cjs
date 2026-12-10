@@ -6,7 +6,7 @@ const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8')
 assert(appSource.includes("const isKitchen=()=>typeof CAT!=='undefined'&&CAT[S?.cat]?.[0]==='مطابخ'") && appSource.includes('data-hw-body-white') && appSource.includes('u.hwBodyWhite=true'), 'The optional white body finish must be available only while designing kitchen units and must persist on the selected unit');
 assert(!appSource.includes('data-hw-color') && !appSource.includes('Object.entries(colors)') && !appSource.includes('تشطيب الأبواب والضلف') && !appSource.includes('استعادة الأبيض + البلوط'), 'The old always-visible multi-color body/door palette must be removed, not merely hidden');
 assert(appSource.includes("u?.hwBodyWhite===true&&typeof CAT!=='undefined'&&CAT[S?.cat]?.[0]==='مطابخ'") && appSource.includes("base='#f2f0e9'"), 'The white-body option must reach the shared 3D material palette only for kitchen previews');
-assert(appSource.includes("if(u.hwBodyWhite===true&&typeof CAT!=='undefined'&&CAT[S?.cat]?.[0]==='مطابخ')data.finishColors[0]='#f2f0e9'"), 'The active 3D material override must preserve the optional white kitchen body color');
+assert(appSource.includes("const whiteBody=u.hwBodyWhite===true&&typeof CAT!=='undefined'&&CAT[S?.cat]?.[0]==='مطابخ';data.whiteBody=whiteBody;data.finishColors=whiteBody?['#f2f0e9','#d8d5cc','#f2f0e9',d]") && appSource.includes('const bodyTexture=data.whiteBody?null:wood') && appSource.includes('data.whiteBody&&!isDoor?null:wood.clone()'), 'The optional white kitchen body must be a solid white material across all body faces while doors retain their selected wood finish');
 assert(appSource.includes('id="HW_KITCHEN_BODY_WHITE_CONTROL_V1"') && appSource.includes('#hw-finish-workspace .hw-body-white-control'), 'The single kitchen-only white-body option must use compact styling');
 assert(appSource.includes('.shp .hw3d-catalog-thumb>svg{width:100%!important;height:100%!important;max-height:none!important;padding:0!important;}') && appSource.includes('.shp .hw3d-catalog-thumb{height:148px!important;}') && appSource.includes('@media(max-width:430px){.shp .hw3d-catalog-thumb{height:118px!important;}}'), 'Catalog unit previews must fill the card height on desktop and mobile instead of being shrunk by the generic card SVG rule');
 assert(appSource.includes('id="HW_COMPACT_ADDITIONS_TRAY_V2"') && appSource.includes('grid-template-columns:repeat(auto-fit,minmax(76px,1fr))') && appSource.includes('grid-template-columns:repeat(4,minmax(0,1fr))'), 'Structural additions must use a compact responsive icon grid instead of a tall wrapped button list');
@@ -159,12 +159,12 @@ try {
       kitchenBodyWhiteAudit=await page.evaluate(()=>{
         const input=document.querySelector('#hw-finish-workspace [data-hw-body-white]');
         const controlVisible=!!input;
-        const before=hwGetCurrentUnit3dData()?.finishColors?.[0]||null;
+        const beforeData=hwGetCurrentUnit3dData()||{},before=beforeData.finishColors?.[0]||null;
         input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}));
         const white=hwGetCurrentUnit3dData()?.finishColors?.[0]||null;
         const saved=S.u[S.sel].hwBodyWhite===true;
         S.cat=1;r();
-        return {controlVisible,before,white,saved,doorPalette:!!document.querySelector('[data-hw-color="door"]')};
+        const after=hwGetCurrentUnit3dData()||{};return {controlVisible,before,white:after.finishColors?.[0]||null,side:after.finishColors?.[1]||null,light:after.finishColors?.[2]||null,doorColorPreserved:after.finishColors?.[3]===beforeData.finishColors?.[3],whiteBody:after.whiteBody===true,saved,doorPalette:!!document.querySelector('[data-hw-color="door"]')};
       });
       await page.waitForFunction(()=>!document.querySelector('#hw-finish-workspace [data-hw-body-white]'),null,{timeout:5000});
       kitchenBodyWhiteAudit.nonKitchenControlHidden=true;
@@ -174,7 +174,7 @@ try {
         S.cat=old.cat;S.tab=old.tab;S.u=old.u;S.sel=old.sel;S.room=old.room;delete window.__hwBodyWhiteTestRestore;sv();r();
       });
     }
-    if(!kitchenBodyWhiteAudit?.controlVisible||!kitchenBodyWhiteAudit.saved||kitchenBodyWhiteAudit.white!=='#f2f0e9'||kitchenBodyWhiteAudit.before==='#f2f0e9'||!kitchenBodyWhiteAudit.nonKitchenControlHidden||kitchenBodyWhiteAudit.doorPalette)
+    if(!kitchenBodyWhiteAudit?.controlVisible||!kitchenBodyWhiteAudit.saved||kitchenBodyWhiteAudit.white!=='#f2f0e9'||kitchenBodyWhiteAudit.side!=='#d8d5cc'||kitchenBodyWhiteAudit.light!=='#f2f0e9'||!kitchenBodyWhiteAudit.whiteBody||!kitchenBodyWhiteAudit.doorColorPreserved||kitchenBodyWhiteAudit.before==='#f2f0e9'||!kitchenBodyWhiteAudit.nonKitchenControlHidden||kitchenBodyWhiteAudit.doorPalette)
       throw new Error('Kitchen-only white body finish behavior failed: '+JSON.stringify(kitchenBodyWhiteAudit));
     console.log('KITCHEN_BODY_WHITE_ONLY_AUDIT '+JSON.stringify(kitchenBodyWhiteAudit));
 
