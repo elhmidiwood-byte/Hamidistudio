@@ -1221,7 +1221,7 @@ function cutBuildResults(){
   const mt=MT(S.cutMat||S.mats.find(m=>m.k==='b')?.id,'b');
   (S.cutManual||[]).forEach((row,i)=>{const w=+row.width,h=+row.height,n=Math.max(0,Math.floor(+row.qty||0));if(w>0&&h>0&&n>0)for(let q=0;q<n;q++)sourcePieces.push({n:'قطعة '+(i+1),l:Math.max(w,h),w:Math.min(w,h),grainAlongL:true,q:1,u:null,mid:mt.id,sourceName:'إدخال يدوي'})});
  }
- sourcePieces.forEach((part,index)=>{part.cutId='cut-'+index;const ov=(S.cutMarkOverrides||{})[part.cutId];if(ov){part.edgeBandEdges={...(part.edgeBandEdges||{}),...(ov.edges||{})};if(ov.groove===false)delete part.machining;else if(ov.groove===true&&!part.machining)part.machining={kind:'groove',code:'MANUAL',label:'مفحار يدوي',width:Number(ov.width)||.6,depth:Number(ov.depth)||.8,offset:Number(ov.offset)||1,edge:ov.edge||'rear'};}const id=part.mid;if(!groups[id])groups[id]=[];groups[id].push(part)});
+ sourcePieces.forEach((part,index)=>{part.cutId='cut-'+index;const ov=(S.cutMarkOverrides||{})[part.cutId];if(ov){part.edgeBandEdges={...(part.edgeBandEdges||{}),...(ov.edges||{})};if(ov.groove===false)delete part.machining;else if(ov.groove===true&&!part.machining)part.machining={kind:'groove',code:'MANUAL',label:'مفحار يدوي',width:.6,depth:.8,offset:1,edge:'rear'};if(part.machining){['width','depth','offset'].forEach(k=>{if(Number.isFinite(Number(ov[k])))part.machining[k]=Number(ov[k])})}}const id=part.mid;if(!groups[id])groups[id]=[];groups[id].push(part)});
  const allowRotate=(S.cutStrategy||'grain')==='waste';
  return Object.keys(groups).map(id=>{const mt=MT(+id);if(!mt)return null;const choices=opt(groups[id],mt,allowRotate);const result=Array.isArray(choices)?choices[0]:choices;if(!result||!Array.isArray(result.s))return null;return{id:+id,mt,result}}).filter(Boolean);
 }
@@ -1245,7 +1245,7 @@ function tCut(){
  S.cutMode=S.cutMode||'auto';if(!S.cutStrategyUserSet)S.cutStrategy='grain';else S.cutStrategy=S.cutStrategy||'grain';S.cutManual=S.cutManual||[{width:'',height:'',qty:1}];
  const mats=S.mats.filter(m=>m.k==='b'||m.k==='k'),manual=S.cutMode==='manual',chosen=MT(S.cutMat||mats[0]?.id,'b');
  if(!S.cutMat&&chosen)S.cutMat=chosen.id;
- let h=`<div class="cd np" id="cut-controls"><h3>إعداد التقطيع</h3><div class="g">
+ let h=cutPrintCss+`<div class="cd np" id="cut-controls"><h3>إعداد التقطيع</h3><div class="g">
  <label>مصدر القطع<select value="${S.cutMode}" onchange="cutSetMode(this.value)"><option value="auto" ${!manual?'selected':''}>تلقائي من تصميم الوحدات</option><option value="manual" ${manual?'selected':''}>إدخال يدوي</option></select></label>
  <label>طريقة التقطيع<select value="${S.cutStrategy}" onchange="cutSetStrategy(this.value)"><option value="waste" ${S.cutStrategy==='waste'?'selected':''}>أقل هالك</option><option value="grain" ${S.cutStrategy==='grain'?'selected':''}>أقل هالك مع الحفاظ التلقائي على العروق</option></select></label>
  </div>
