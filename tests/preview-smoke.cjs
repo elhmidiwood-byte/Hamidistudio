@@ -2660,7 +2660,7 @@ try {
       const original={units:S.u,sel:S.sel,params:{...S.p},mats:S.mats,cutMode:S.cutMode,cutStrategy:S.cutStrategy,cutCalculated:S.cutCalculated,cutOutput:S.cutOutput,tab:S.tab,cutMarks:S.cutMarks,cutSelected:S.cutSelected,manualMode:S.cutManualMarkMode};
       try{
         const u=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);u.back=0;u.drawers=0;u.q=1;
-        S.u=[u];S.sel=0;S.cutMode='auto';S.cutStrategy='grain';S.cutCalculated=true;S.cutMarks={};S.cutSelected='';S.cutManualMarkMode=false;S.tab='cut';
+        S.u=[u];S.sel=0;S.cutMode='auto';S.cutStrategy='grain';S.cutCalculated=true;S.cutMarks={};S.cutSelected='';S.cutManualMarkMode=false;S.tab='c';
         S.cutOutput=cutBuildResults();
         const group=S.cutOutput[0],sheet=group?.result?.s?.find(x=>x.pl.length),part=sheet?.pl[0]?.p;
         if(!part)return {error:'No generated part available for manual marking'};
