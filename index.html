@@ -5598,6 +5598,7 @@ th{background:#eee5d6!important;color:#292825!important}
 .hw-cut-board-hit{fill:transparent;stroke:transparent;stroke-width:1.2;cursor:pointer;pointer-events:none}
 .cut-board-svg.hw-cut-manual-active .hw-cut-board-hit{pointer-events:all}
 .hw-cut-board-hit.selected{stroke:#c27d13;stroke-width:1.8;stroke-dasharray:2 1}
+.hw-cut-edge-hit.groove-selected{fill:#2563eb!important;fill-opacity:.95!important;stroke:#fff!important;stroke-width:1.8;stroke-dasharray:2 1}
 .hw-cut-tip{font-size:12px;color:#75664d;margin:6px 0}
 @media(max-width:560px){#cut-print-area .cut-board-svg{max-height:none;padding:4px}.hw-cut-parts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{.hw-cut-manual,.hw-cut-actions,.hw-cut-help{display:none!important}#cut-print-area .cut-sheet>div.mu{display:none!important}}
@@ -5641,7 +5642,7 @@ window.cutFinishMarkMode=function(save){
 window.cutToggleManualMarks=function(){cutStartMarkMode('edge')};
 window.cutPickMarkEdge=function(id,edge){
  S.cutSelected=id;
- if(S.cutMarkMode==='groove'){cutMarkGroove(true);cutMarkGrooveEdge(({longFront:'front',longBack:'rear',shortLeft:'bottom',shortRight:'bottom'})[edge]||'front');}
+ if(S.cutMarkMode==='groove'){const p=findSelected();if(!p)return;const m=markFor(p);m.pickedEdge=edge;cutMarkGroove(true);cutMarkGrooveEdge(({longFront:'front',longBack:'rear',shortLeft:'bottom',shortRight:'bottom'})[edge]||'front');}
  else cutMarkEdge(edge);
 };
 window.cutMarkEdge=function(edge){
@@ -5683,8 +5684,8 @@ window.sheetSvg=function(sh,i,r){
  ['longFront',x.x,x.y,x.w,t],['longBack',x.x,x.y+x.h-t,x.w,t],
  ['shortLeft',x.x,x.y,t,x.h],['shortRight',x.x+x.w-t,x.y,t,x.h]
  ];
- const marks=markFor(x.p),edges=marks?.edges||{};
- return base+edgeRects.map(([edge,ex,ey,ew,eh])=>'<rect class="hw-cut-edge-hit '+(edges[edge]?'marked':'')+'" x="'+ex+'" y="'+ey+'" width="'+ew+'" height="'+eh+'" onclick="event.stopPropagation();cutPickMarkEdge(\''+id+'\',\''+edge+'\')" style="fill:'+(edges[edge]?'#d97706':'#64748b')+';fill-opacity:'+(edges[edge]?'.85':'.22')+';stroke:#fff;stroke-width:1;cursor:pointer"/>').join('');
+ const marks=markFor(x.p),edges=marks?.edges||{},groovePick=marks?.pickedEdge;
+ return base+edgeRects.map(([edge,ex,ey,ew,eh])=>'<rect class="hw-cut-edge-hit '+(edges[edge]?'marked':'')+(S.cutMarkMode==='groove'&&groovePick===edge?' groove-selected':'')+'" x="'+ex+'" y="'+ey+'" width="'+ew+'" height="'+eh+'" onclick="event.stopPropagation();cutPickMarkEdge(\''+id+'\',\''+edge+'\')" style="fill:'+(edges[edge]?'#d97706':'#64748b')+';fill-opacity:'+(edges[edge]?'.85':'.22')+';stroke:#fff;stroke-width:1;cursor:pointer"/>').join('');
  }).join('');
  if(hits){const layer='<g '+(S.cutViewRotate?'transform="translate('+r.UW+',0) rotate(90)"':'')+'>'+hits+'</g>';svg=svg.replace('</svg>',layer+'</svg>')}
  return svg;
