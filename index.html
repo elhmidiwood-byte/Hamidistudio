@@ -4876,7 +4876,7 @@ function ui(){
  if(!host||!document.body.classList.contains('hw-design-page')||S?.tab!=='u'||!isKitchen()||!u){old?.remove();return}
  let panel=old;
  if(!panel){panel=document.createElement('div');panel.id='hw-finish-workspace';host.appendChild(panel)}
- panel.innerHTML='<label class="hw-body-white-control"><input type="checkbox" data-hw-body-white '+(u.hwBodyWhite===true?'checked':'')+'> جسم أبيض</label>';
+ if(!panel.querySelector('[data-hw-body-white]'))panel.innerHTML='<label class="hw-body-white-control"><input type="checkbox" data-hw-body-white '+(u.hwBodyWhite===true?'checked':'')+'> جسم أبيض</label>';
  host.querySelectorAll('.hw3d-real svg').forEach(applySvg);
 }
 document.addEventListener('change',ev=>{
