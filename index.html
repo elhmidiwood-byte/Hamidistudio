@@ -1230,7 +1230,7 @@ function cutToggleBoard(){S.cutViewRotate=!S.cutViewRotate;sv();r()}
 function cutChangeLabel(delta){S.cutLabelScale=Math.max(.65,Math.min(2,(S.cutLabelScale||1)+delta));sv();r()}
 function cutToggleColors(){S.cutColorMode=S.cutColorMode===false?true:false;sv();r()}
 function cutViewTools(){const rot=!!S.cutViewRotate,scale=S.cutLabelScale||1,color=S.cutColorMode!==false;return `<div class="cut-view-tools np" role="toolbar" aria-label="أدوات عرض التقطيع"><button type="button" onclick="cutToggleBoard()" title="تدوير اتجاه عرض الألواح" aria-label="تدوير الألواح"><span class="cut-tool-icon">↻</span><small>${rot?'أفقي':'رأسي'}</small></button><div class="cut-tool-zoom"><button type="button" onclick="cutChangeLabel(-.15)" title="تصغير كتابة القطع" aria-label="تصغير الكتابة">−</button><b>حجم الكتابة</b><button type="button" onclick="cutChangeLabel(.15)" title="تكبير كتابة القطع" aria-label="تكبير الكتابة">+</button></div><button type="button" onclick="cutToggleColors()" title="تبديل الألوان والأبيض والأسود" aria-label="تبديل ألوان القطع"><span class="cut-tool-icon">${color?'🎨':'◐'}</span><small>${color?'ألوان':'رمادي'}</small></button></div><div class="mu" style="display:flex;gap:12px;flex-wrap:wrap;margin:7px 0"><span><i style="display:inline-block;width:11px;height:11px;background:#eee5d6;border:1px solid #b99a65;border-radius:2px"></i> بيج: متبقي قابل للاستغلال (10×10 سم فأكثر)</span><span><i style="display:inline-block;width:11px;height:11px;background:#ffe3ad;border:1px solid #bd8427;border-radius:2px"></i> برتقالي: باقي صغير</span><span>الأبعاد المكتوبة على اللوح هي المساحة الصافية بعد خصم هامش الحواف.</span><span><i style="display:inline-block;width:22px;border-top:3px solid #d97706;vertical-align:middle"></i> ضلع برتقالي = شريط حواف مطلوب</span><span><i style="display:inline-block;width:22px;border-top:2px dashed #2563eb;vertical-align:middle"></i> خط أزرق متقطع = مسار المفحار</span></div>`}
-const cutPrintCss='<style>
+const cutPrintCss=`<style>
 .cut-summary{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#65583f;margin:5px 0}
 .cut-summary span{background:#f5f0e5;border-radius:7px;padding:5px 8px}
 .cut-manual-hint{font-size:12px;color:#756b5b;padding:7px 2px}.cut-help{display:inline-block;vertical-align:middle;margin:4px 0}.cut-help summary{list-style:none;cursor:pointer;width:20px;height:20px;border:1px solid #b99a65;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#8a6a16}.cut-help summary::-webkit-details-marker{display:none}.cut-help>div{max-width:330px;padding:8px 10px;margin-top:5px;background:#fffdf8;border:1px solid #ddcfb4;border-radius:8px;font-size:12px;color:#65583f}
@@ -1240,7 +1240,7 @@ const cutPrintCss='<style>
 .cut-groove-fields{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .cut-groove-fields input{width:76px}
 @media print{.cut-manual-panel,.cut-manual-hint,.cut-view-tools,.cut-controls{display:none!important}.cut-summary{font-size:10px}}
-</style>';
+</style>`;
 function tCut(){
  S.cutMode=S.cutMode||'auto';if(!S.cutStrategyUserSet)S.cutStrategy='grain';else S.cutStrategy=S.cutStrategy||'grain';S.cutManual=S.cutManual||[{width:'',height:'',qty:1}];
  const mats=S.mats.filter(m=>m.k==='b'||m.k==='k'),manual=S.cutMode==='manual',chosen=MT(S.cutMat||mats[0]?.id,'b');
