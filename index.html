@@ -2066,7 +2066,7 @@ function frCard(u){
  '<label class="fr-field">العمق<input type="number" step="0.1" value="'+(n.ad||a[4])+'" onchange="frSet(\'ad\',this.value)"></label>'}
  h+='<div class="fr-note">التعديلات مرتبطة بحساب الخامات والتقطيع والتكلفة.</div></div></details><div class="fr-note">القوائم تظهر عند الحاجة فقط، ومش بتفضل مفتوحة تحت بعض.</div></div>';
  return h
-}}
+}
 const frX=u=>{const s=frStat(u);if(!s.gl.length)return'';const sel=(lab,k,kind)=>`<label>${lab}<select onchange="upd('${k}',this.value);r()">${opt2(kind,u[k])}</select></label>`;
  return `<div class="cd"><h3>ألومنيوم وزجاج — "${rmSafe(u.n)}"</h3><div class="g">${sel('قطاع الألومنيوم (إطار ضلف الزجاج)','am','a')+sel('الزجاج','gm','g')}</div><p class="mu">عندك ${s.gl.length} ضلفة زجاج: الإطار ألومنيوم بالمتر الطولي والزجاج بالمتر المربع.</p></div>`};
 const frT0=tUnits;tUnits=function(){const u=U(),h=frT0();return u&&(u.ty==='free'||u.tree)?h.replace('<div class="two">',frCard(u)+'<div class="two">'):h};
