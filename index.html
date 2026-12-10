@@ -4877,6 +4877,7 @@ function ui(){
  let panel=old;
  if(!panel){panel=document.createElement('div');panel.id='hw-finish-workspace';host.appendChild(panel)}
  if(!panel.querySelector('[data-hw-body-white]'))panel.innerHTML='<label class="hw-body-white-control"><input type="checkbox" data-hw-body-white '+(u.hwBodyWhite===true?'checked':'')+'> جسم أبيض</label>';
+ const control=panel.querySelector('[data-hw-body-white]');if(control)control.checked=u.hwBodyWhite===true;
  host.querySelectorAll('.hw3d-real svg').forEach(applySvg);
 }
 document.addEventListener('change',ev=>{
