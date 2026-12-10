@@ -3138,10 +3138,12 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
   const lightness=hex=>{const c=String(hex||'').replace('#','');if(c.length!==6)return 180;const r=parseInt(c.slice(0,2),16),g=parseInt(c.slice(2,4),16),b=parseInt(c.slice(4,6),16);return .2126*r+.7152*g+.0722*b};
   if(lightness(base)<92)base='#c5b49c';
   if(lightness(front)<92)front='#d0c1ad';
-  const side=lightness(base)<150?'#927c62':'#9a846a',light='#e8ddcd';
+  let side=lightness(base)<150?'#927c62':'#9a846a',light='#e8ddcd';
+  const whiteBody=u?.hwBodyWhite===true&&typeof CAT!=='undefined'&&CAT[S?.cat]?.[0]==='مطابخ';
+  if(whiteBody){base='#f2f0e9';side='#d8d5cc';light='#f2f0e9'}
   return [base,side,light,front]
  }
- const unit3dDataFor=(u,opts={})=>{if(!u)return null;const model=designModel(u,{includeDoors:opts.includeDoors===true?true:showDoors});const finishColors=hwUnitFinishPalette(u);return {version:1,dimensions:model.dimensions,parts:model.parts,finishColors,bodyColor:finishColors[0],doorColor:finishColors[3],finishKey:S.hwFinish||'5085',finishTexture:TEX[S.hwFinish||'5085']||null,sink:u.sink===true,sinkW:+u.sinkW||50,sinkD:+u.sinkD||40,appliance:u.ap||null,applianceWidth:+u.apw||0,applianceHeight:+u.aph||0,applianceDepth:+u.apd||0,selected:selectedOwner===u?selected:null,interior:interiorMode,showDoors:opts.includeDoors===true?true:!!showDoors,angle:-28,zoom:.92,handle:u.handle||'normal'}};
+ const unit3dDataFor=(u,opts={})=>{if(!u)return null;const model=designModel(u,{includeDoors:opts.includeDoors===true?true:showDoors});const finishColors=hwUnitFinishPalette(u),whiteBody=u?.hwBodyWhite===true&&typeof CAT!=='undefined'&&CAT[S?.cat]?.[0]==='مطابخ';return {version:1,dimensions:model.dimensions,parts:model.parts,finishColors,whiteBody,bodyColor:finishColors[0],doorColor:finishColors[3],finishKey:S.hwFinish||'5085',finishTexture:TEX[S.hwFinish||'5085']||null,sink:u.sink===true,sinkW:+u.sinkW||50,sinkD:+u.sinkD||40,appliance:u.ap||null,applianceWidth:+u.apw||0,applianceHeight:+u.aph||0,applianceDepth:+u.apd||0,selected:selectedOwner===u?selected:null,interior:interiorMode,showDoors:opts.includeDoors===true?true:!!showDoors,angle:-28,zoom:.92,handle:u.handle||'normal'}};
 window.hwGetCurrentUnit3dData=()=>{const u=selectedUnit();if(!u)return null;const data=unit3dDataFor(u);data.selected=selectedOwner===u?selected:null;data.interior=interiorMode;data.showDoors=!!showDoors;data.angle=angle;data.zoom=zoom;return data};
 window.hwGetCatalogUnit3dData=token=>unit3dDataFor(window.__hwCatalogUnitModels?.[token],{includeDoors:true});
 
@@ -3343,12 +3345,12 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   renderer.domElement.setAttribute('aria-label',host.getAttribute('aria-label')||'مجسم ثلاثي الأبعاد للوحدة');renderer.domElement.setAttribute('role','img');host.replaceChildren(renderer.domElement);
   const group=new THREE.Group();scene.add(group);
   const [baseColor,sideColor,lightColor]=data.finishColors||['#b99568','#806243','#dfc399'];
-  const wood=woodTexture(data);
-  const bodyMat=new THREE.MeshPhysicalMaterial({color:hexColor(baseColor,'#b99568'),map:wood,bumpMap:wood,bumpScale:.00045,roughness:.78,metalness:0,clearcoat:.035,clearcoatRoughness:.78});
-  const sideMat=new THREE.MeshPhysicalMaterial({color:hexColor(sideColor,'#806243'),map:wood,bumpMap:wood,bumpScale:.0004,roughness:.8,metalness:0,clearcoat:.025,clearcoatRoughness:.8});
-  const shelfMat=new THREE.MeshPhysicalMaterial({color:hexColor(lightColor,'#dfc399'),map:wood,bumpMap:wood,bumpScale:.0004,roughness:.8,metalness:0,clearcoat:.025,clearcoatRoughness:.8});
+  const wood=woodTexture(data),bodyTexture=data.whiteBody?null:wood;
+  const bodyMat=new THREE.MeshPhysicalMaterial({color:hexColor(baseColor,'#b99568'),map:bodyTexture,bumpMap:bodyTexture,bumpScale:.00045,roughness:.78,metalness:0,clearcoat:.035,clearcoatRoughness:.78});
+  const sideMat=new THREE.MeshPhysicalMaterial({color:hexColor(sideColor,'#806243'),map:bodyTexture,bumpMap:bodyTexture,bumpScale:.0004,roughness:.8,metalness:0,clearcoat:.025,clearcoatRoughness:.8});
+  const shelfMat=new THREE.MeshPhysicalMaterial({color:hexColor(lightColor,'#dfc399'),map:bodyTexture,bumpMap:bodyTexture,bumpScale:.0004,roughness:.8,metalness:0,clearcoat:.025,clearcoatRoughness:.8});
   const shelfEdgeMat=new THREE.MeshStandardMaterial({color:'#52351f',roughness:.58,metalness:0});
-  const doorColor=data.finishColors?.[3]||baseColor;const frontMaterial=part=>{const map=wood.clone(),span=80;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span));map.offset.set((part.x+data.dimensions.width/2)/span,part.y/span);map.needsUpdate=true;const baseColor=part.kind==='door'?doorColor:data.finishColors?.[0]||'#b99568';return new THREE.MeshPhysicalMaterial({color:hexColor(baseColor,'#b99568'),map,bumpMap:map,bumpScale:.0004,roughness:.78,metalness:0,clearcoat:.035,clearcoatRoughness:.78})};
+  const doorColor=data.finishColors?.[3]||baseColor;const frontMaterial=part=>{const isDoor=part.kind==='door',map=data.whiteBody&&!isDoor?null:wood.clone(),span=80;if(map){map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span));map.offset.set((part.x+data.dimensions.width/2)/span,part.y/span);map.needsUpdate=true}const baseColor=isDoor?doorColor:data.finishColors?.[0]||'#b99568';return new THREE.MeshPhysicalMaterial({color:hexColor(baseColor,'#b99568'),map,bumpMap:map,bumpScale:.0004,roughness:.78,metalness:0,clearcoat:.035,clearcoatRoughness:.78})};
   let shelfEdgeMeshCount=0,handlePostCount=0,applianceDetailMeshCount=0;
   const glassMat=new THREE.MeshPhysicalMaterial({color:'#b8d5df',transparent:true,opacity:.42,roughness:.18,metalness:.08,transmission:.22,thickness:.4});
   const steelMat=new THREE.MeshStandardMaterial({color:'#aeb8bf',metalness:.82,roughness:.27});
@@ -4855,52 +4857,39 @@ body.hw-design-page .hw3d-real{border:0;background:transparent;padding:0}
 <script id="HW_SKETCHLIKE_WORKSPACE_V1">
 (()=>{'use strict';
 if(window.__HW_SKETCHLIKE_WORKSPACE_V1)return;window.__HW_SKETCHLIKE_WORKSPACE_V1=true;
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const colors={white:{name:'أبيض',hex:'#f2f0e9'},ivory:{name:'أوف وايت',hex:'#e8dfd0'},gray:{name:'رمادي فاتح',hex:'#b9b7b1'},black:{name:'فحمي',hex:'#393a38'},oak:{name:'بلوط طبيعي',hex:'#b98b59'},oakLight:{name:'بلوط فاتح',hex:'#d0aa78'},walnut:{name:'جوزي',hex:'#765238'},grayWood:{name:'خشبي رمادي',hex:'#8c8377'}};
+const isKitchen=()=>typeof CAT!=='undefined'&&CAT[S?.cat]?.[0]==='مطابخ';
 const selected=()=>{try{return typeof U==='function'?U():null}catch(_){return null}};
-const ensure=()=>{const u=selected();if(!u)return null;u.hwBodyColor=u.hwBodyColor||'white';u.hwDoorColor=u.hwDoorColor||'oak';return u};
-const bodyKinds=new Set(['panel','side','bottom','top','shelf','partition','back','body','divider']);
-const partMap=()=>{try{const m=window.hwGetDesignModel?.(selected());return new Map((m?.parts||[]).map(p=>[String(p.id),p]))}catch(_){return new Map()}};
 function applySvg(svg){
- const u=ensure();if(!u||!svg)return;
- const map=partMap(),body=colors[u.hwBodyColor]||colors.white,door=colors[u.hwDoorColor]||colors.oak;
- if(!svg.querySelector('[data-hw-part]'))return;
- const id='hwFinish_'+Math.random().toString(36).slice(2);
- let defs=svg.querySelector('defs');if(!defs){defs=document.createElementNS('http://www.w3.org/2000/svg','defs');svg.insertBefore(defs,svg.firstChild)}
- const pattern=document.createElementNS('http://www.w3.org/2000/svg','pattern');pattern.setAttribute('id',id);pattern.setAttribute('patternUnits','userSpaceOnUse');pattern.setAttribute('width','90');pattern.setAttribute('height','180');
- const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');rect.setAttribute('width','90');rect.setAttribute('height','180');rect.setAttribute('fill',door.hex);pattern.appendChild(rect);
- const grain=document.createElementNS('http://www.w3.org/2000/svg','path');grain.setAttribute('d','M8 0 C18 35 2 70 13 110 S18 150 8 180 M31 0 C24 45 43 78 30 120 S40 160 29 180 M58 0 C68 32 49 67 62 100 S56 150 66 180 M78 0 C72 45 86 80 76 130 S82 160 79 180');grain.setAttribute('fill','none');grain.setAttribute('stroke','#62452d');grain.setAttribute('stroke-width','2');grain.setAttribute('opacity','.22');pattern.appendChild(grain);defs.appendChild(pattern);
+ const u=selected();if(!u||!u.hwBodyWhite||!isKitchen()||!svg)return;
+ const model=window.hwGetDesignModel?.(u),parts=new Map((model?.parts||[]).map(p=>[String(p.id),p]));
  svg.querySelectorAll('[data-hw-part]').forEach(g=>{
-  const p=map.get(g.getAttribute('data-hw-part'));if(!p)return;
-  const isDoor=['door','glass'].includes(String(p.kind))||/^door/i.test(String(p.id));
-  const c=isDoor?door:body;
-  const front=g.getAttribute('data-hw-face')==='front';
+  const p=parts.get(g.getAttribute('data-hw-part'));if(!p)return;
+  if(['door','glass'].includes(String(p.kind))||/^door/i.test(String(p.id)))return;
   const poly=g.querySelector('polygon');if(!poly)return;
-  if(isDoor&&front){poly.setAttribute('fill','url(#'+id+')');poly.setAttribute('fill-opacity','1')}
-  else if(front){poly.setAttribute('fill',c.hex);poly.setAttribute('fill-opacity','1')}
-  else {const shade=isDoor?'#6f4d30':'#c9c6bd';poly.setAttribute('fill',shade);poly.setAttribute('fill-opacity','1')}
+  if(g.getAttribute('data-hw-face')==='front'){poly.setAttribute('fill','#f2f0e9');poly.setAttribute('fill-opacity','1')}
+  else{poly.setAttribute('fill','#c9c6bd');poly.setAttribute('fill-opacity','1')}
  });
- svg.dataset.hwFinishApplied=u.hwBodyColor+'|'+u.hwDoorColor;
+ svg.dataset.hwBodyWhiteApplied='1';
 }
 function ui(){
- if(!document.body.classList.contains('hw-design-page')||typeof S==='undefined'||S.tab!=='u')return;
- const host=document.querySelector('#pv');if(!host)return;
- let panel=document.getElementById('hw-finish-workspace');if(!panel){panel=document.createElement('section');panel.id='hw-finish-workspace';host.appendChild(panel)}
- const u=ensure();if(!u)return;
- const sw=(key,group)=>Object.entries(colors).map(([id,c])=>'<button type="button" class="hw-fw-swatch" data-hw-color="'+group+'" data-hw-value="'+id+'" title="'+c.name+'" aria-label="'+c.name+'" aria-pressed="'+(u[key]===id)+'" style="background:'+c.hex+'"></button>').join('');
- const bm=typeof MT==='function'?MT(u.bm,'b'):null,km=typeof MT==='function'?MT(u.km,'k'):null;
- panel.innerHTML='<div class="hw-fw-panel"><h3>تشطيب جسم الوحدة</h3><div class="hw-fw-row"><span class="hw-fw-label">لون الجسم</span><b>'+esc(colors[u.hwBodyColor]?.name||'أبيض')+'</b></div><div class="hw-fw-swatches">'+sw('hwBodyColor','body')+'</div><div class="hw-fw-material"><span>خامة الجسم المختارة</span><b>'+esc(bm?.n||'حسب إعدادات الوحدة')+'</b></div><div class="hw-fw-note">اللون يغيّر المظهر فقط؛ نوع اللوح والسمك والسعر يظل كما اخترته في إعدادات الخامات.</div></div><div class="hw-fw-panel"><h3>تشطيب الأبواب والضلف</h3><div class="hw-fw-row"><span class="hw-fw-label">لون الواجهة</span><b>'+esc(colors[u.hwDoorColor]?.name||'بلوط طبيعي')+'</b></div><div class="hw-fw-swatches">'+sw('hwDoorColor','door')+'</div><div class="hw-fw-material"><span>خامة الضلف المختارة</span><b>'+esc(km?.n||'حسب إعدادات الوحدة')+'</b></div><div class="hw-fw-note">اختيار لون مستقل للضلف، مع الحفاظ على خامتها وسعرها وإظهار العروق الخشبية في المعاينة.</div><div class="hw-fw-actions"><button type="button" data-hw-reset-colors>استعادة الأبيض + البلوط</button></div></div>';
- host.querySelectorAll('#hw-global-finish').forEach(x=>x.remove());
+ const host=document.querySelector('#pv'),old=document.getElementById('hw-finish-workspace');
+ const u=selected();
+ if(!host||!document.body.classList.contains('hw-design-page')||S?.tab!=='u'||!isKitchen()||!u){old?.remove();return}
+ let panel=old;
+ if(!panel){panel=document.createElement('div');panel.id='hw-finish-workspace';host.appendChild(panel)}
+ if(!panel.querySelector('[data-hw-body-white]'))panel.innerHTML='<label class="hw-body-white-control"><input type="checkbox" data-hw-body-white '+(u.hwBodyWhite===true?'checked':'')+'> جسم أبيض</label>';
+ const control=panel.querySelector('[data-hw-body-white]');if(control)control.checked=u.hwBodyWhite===true;
  host.querySelectorAll('.hw3d-real svg').forEach(applySvg);
 }
-document.addEventListener('click',ev=>{
- const b=ev.target.closest('[data-hw-color]');if(b){const u=ensure();if(!u)return;const k=b.dataset.hwColor==='body'?'hwBodyColor':'hwDoorColor';if(!colors[b.dataset.hwValue])return;u[k]=b.dataset.hwValue;if(typeof sv==='function')sv();ui();if(typeof r==='function')r();return}
- const reset=ev.target.closest('[data-hw-reset-colors]');if(reset){const u=ensure();if(!u)return;u.hwBodyColor='white';u.hwDoorColor='oak';if(typeof sv==='function')sv();if(typeof r==='function')r()}
-},true);
-const observer=new MutationObserver(()=>{if(!document.body.classList.contains('hw-design-page'))return;document.querySelectorAll('#pv .hw3d-real svg').forEach(svg=>{const u=selected(),sig=u?u.hwBodyColor+'|'+u.hwDoorColor:'';if(svg.dataset.hwFinishApplied!==sig)applySvg(svg)});if(document.querySelector('#pv')&&!document.getElementById('hw-finish-workspace'))ui()});
+document.addEventListener('change',ev=>{
+ const input=ev.target.closest('[data-hw-body-white]');if(!input)return;
+ const u=selected();if(!u||!isKitchen())return;
+ if(input.checked)u.hwBodyWhite=true;else delete u.hwBodyWhite;
+ if(typeof sv==='function')sv();
+ if(typeof r==='function')r();
+});
+const observer=new MutationObserver(()=>{if(document.body.classList.contains('hw-design-page'))ui()});
 observer.observe(document.body,{childList:true,subtree:true});
-const oldSync=window.hwSyncFinishPalette;
-window.hwSyncFinishPalette=function(){if(typeof S!=='undefined'&&S.tab==='u'){ui();return}if(oldSync)oldSync()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ui()});
 setTimeout(ui,0);setTimeout(ui,700);
 })();
@@ -4972,9 +4961,9 @@ setTimeout(ui,0);setTimeout(ui,700);
   options.appendChild(details);options.dataset.compactReady='1';
  };
  const oldCurrent=window.hwGetCurrentUnit3dData;
- if(typeof oldCurrent==='function')window.hwGetCurrentUnit3dData=function(){const data=oldCurrent.apply(this,arguments),u=window.S?.u?.[window.S?.sel];if(data&&u&&window.S?.mats){const body=window.S.mats.find(m=>String(m.id)===String(u.bm)),door=window.S.mats.find(m=>String(m.id)===String(u.fm))||body;const pick=(m,f)=>{if(!m)return f;for(const k of ['hexColor','colorHex','hex','color'])if(typeof m[k]==='string'&&/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(m[k]))return m[k];const n=String(m.n||'').toLowerCase();if(/أسود|اسود|black|جرافيت|فحمي/.test(n))return '#34383b';if(/أبيض|ابيض|white|ivory|أوف وايت/.test(n))return '#eee8dc';if(/رمادي|grey|gray|فضي/.test(n))return '#aeb3b5';if(/جوز|walnut|بني داكن/.test(n))return '#674832';if(/بيج|رملي|sand/.test(n))return '#c5b49c';if(/خشب|ميلامين|hpl|mdf|كونتر|قشرة/.test(n))return '#a77b50';return f};const b=pick(body,'#a77b50'),d=pick(door,b);data.finishColors=[b,b==='#34383b'?'#202326':'#735034',b==='#eee8dc'?'#f8f5ee':'#d0a574',d]}return data};
+ if(typeof oldCurrent==='function')window.hwGetCurrentUnit3dData=function(){const data=oldCurrent.apply(this,arguments),u=window.S?.u?.[window.S?.sel];if(data&&u&&window.S?.mats){const body=window.S.mats.find(m=>String(m.id)===String(u.bm)),door=window.S.mats.find(m=>String(m.id)===String(u.fm))||body;const pick=(m,f)=>{if(!m)return f;for(const k of ['hexColor','colorHex','hex','color'])if(typeof m[k]==='string'&&/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(m[k]))return m[k];const n=String(m.n||'').toLowerCase();if(/أسود|اسود|black|جرافيت|فحمي/.test(n))return '#34383b';if(/أبيض|ابيض|white|ivory|أوف وايت/.test(n))return '#eee8dc';if(/رمادي|grey|gray|فضي/.test(n))return '#aeb3b5';if(/جوز|walnut|بني داكن/.test(n))return '#674832';if(/بيج|رملي|sand/.test(n))return '#c5b49c';if(/خشب|ميلامين|hpl|mdf|كونتر|قشرة/.test(n))return '#a77b50';return f};const b=pick(body,'#a77b50'),d=pick(door,b),whiteBody=u.hwBodyWhite===true&&typeof CAT!=='undefined'&&CAT[S?.cat]?.[0]==='مطابخ';data.whiteBody=whiteBody;data.finishColors=whiteBody?['#f2f0e9','#d8d5cc','#f2f0e9',d]:[b,b==='#34383b'?'#202326':'#735034',b==='#eee8dc'?'#f8f5ee':'#d0a574',d]}return data};
  const oldCatalog=window.hwGetCatalogUnit3dData;
- if(typeof oldCatalog==='function')window.hwGetCatalogUnit3dData=function(token){const data=oldCatalog.call(this,token),u=window.__hwCatalogUnitModels?.[token];if(!data||!u)return data;const mats=window.S?.mats||[],body=mats.find(m=>String(m.id)===String(u.bm)),door=mats.find(m=>String(m.id)===String(u.fm))||body;const pick=(m,f)=>{if(!m)return f;for(const k of ['hexColor','colorHex','hex','color'])if(typeof m[k]==='string'&&/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(m[k]))return m[k];const n=String(m.n||'').toLowerCase();if(/أسود|اسود|black|جرافيت|فحمي/.test(n))return '#34383b';if(/أبيض|ابيض|white|ivory|أوف وايت/.test(n))return '#eee8dc';if(/رمادي|grey|gray|فضي/.test(n))return '#aeb3b5';if(/جوز|walnut|بني داكن/.test(n))return '#674832';if(/بيج|رملي|sand/.test(n))return '#c5b49c';if(/خشب|ميلامين|hpl|mdf|كونتر|قشرة/.test(n))return '#a77b50';return f};const b=pick(body,'#a77b50'),d=pick(door,b);data.finishColors=[b,b==='#34383b'?'#202326':'#735034',b==='#eee8dc'?'#f8f5ee':'#d0a574',d];return data};
+ if(typeof oldCatalog==='function')window.hwGetCatalogUnit3dData=function(token){const data=oldCatalog.call(this,token),u=window.__hwCatalogUnitModels?.[token];if(!data||!u)return data;const mats=window.S?.mats||[],body=mats.find(m=>String(m.id)===String(u.bm)),door=mats.find(m=>String(m.id)===String(u.fm))||body;const pick=(m,f)=>{if(!m)return f;for(const k of ['hexColor','colorHex','hex','color'])if(typeof m[k]==='string'&&/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(m[k]))return m[k];const n=String(m.n||'').toLowerCase();if(/أسود|اسود|black|جرافيت|فحمي/.test(n))return '#34383b';if(/أبيض|ابيض|white|ivory|أوف وايت/.test(n))return '#eee8dc';if(/رمادي|grey|gray|فضي/.test(n))return '#aeb3b5';if(/جوز|walnut|بني داكن/.test(n))return '#674832';if(/بيج|رملي|sand/.test(n))return '#c5b49c';if(/خشب|ميلامين|hpl|mdf|كونتر|قشرة/.test(n))return '#a77b50';return f};const b=pick(body,'#a77b50'),d=pick(door,b),whiteBody=u.hwBodyWhite===true&&typeof CAT!=='undefined'&&CAT[S?.cat]?.[0]==='مطابخ';data.whiteBody=whiteBody;data.finishColors=whiteBody?['#f2f0e9','#d8d5cc','#f2f0e9',d]:[b,b==='#34383b'?'#202326':'#735034',b==='#eee8dc'?'#f8f5ee':'#d0a574',d];return data};
  const ready=()=>window.hwRoomWizardRender?.();
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else ready();
 })();
@@ -5024,6 +5013,11 @@ setTimeout(ui,0);setTimeout(ui,700);
 .shp .hw3d-catalog-thumb>svg{width:100%!important;height:100%!important;max-height:none!important;padding:0!important;}
 .shp .hw3d-catalog-thumb{height:148px!important;}
 @media(max-width:430px){.shp .hw3d-catalog-thumb{height:118px!important;}}
+</style>
+<style id="HW_KITCHEN_BODY_WHITE_CONTROL_V1">
+#hw-finish-workspace{display:flex!important;grid-template-columns:none!important;gap:0!important;margin:6px 0 8px!important}
+#hw-finish-workspace .hw-body-white-control{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:6px 10px;border:1px solid #ddd5c8;border-radius:8px;background:#fffdf9;color:#39352e;font-size:12px;font-weight:600}
+#hw-finish-workspace .hw-body-white-control input{width:16px;height:16px;margin:0;accent-color:#8d795e}
 </style>
 </body>
 
