@@ -2056,7 +2056,7 @@ function frCard(u){
  '<div class="fr-selected"><b>الجزء '+(i+1)+'</b><span>'+f1(l.w)+' × '+f1(l.h)+' سم</span><span>العمق '+f1(u.d)+' سم</span><span>'+(FRC[c]||'جزء فارغ')+'</span></div>';
  if(frDrag&&frDrag.path===frS)h+='<div class="fr-selected"><span>اسحب الخط في الرسم ثم ثبّت مكانه.</span><b id="fr-drag-distance">'+f1(frDragDistance())+' سم</b><button class="b g2" onclick="frDragCommit()">تثبيت</button><button class="b" onclick="frDragCancel()">إلغاء</button></div>';
  h+='<div class="fr-canvas">'+frPrev(u)+'</div><details class="fr-menu"><summary>⚙ خصائص الجزء المحدد</summary><div class="fr-pop fr-wide" style="position:relative;top:auto;right:auto;box-shadow:none;margin-top:8px">'+
- h+='<label class="fr-field">نوع الجزء<select onchange="frSet(\'c\',this.value)">'+Object.keys(FRC).map(k=>v(k,c)+FRC[k]+'</option>').join('')+'</select></label>';
+ '<label class="fr-field">نوع الجزء<select onchange="frSet(\'c\',this.value)">'+Object.keys(FRC).map(k=>v(k,c)+FRC[k]+'</option>').join('')+'</select></label>';
  if(c==='open'){const count=Math.max(0,Math.min(20,Math.round(+n.n||0))),d=frDD(l,F.t),abs=frShelfAbsLevels(u,l,d,count,F.t,F);
  h+='<label class="fr-field">عدد الأرفف<input type="number" min="0" max="20" value="'+count+'" onchange="frSet(\'n\',this.value)"></label>'+
  Array.from({length:count},(_,j)=>'<label class="fr-field">ارتفاع الرف '+(j+1)+' من قاعدة الوحدة (سم)<input type="number" step="0.1" value="'+f1(abs[j])+'" onchange="frSh('+j+',this.value)"></label>').join('')}
