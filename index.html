@@ -5581,8 +5581,8 @@ function findSelected(){
 window.sheetSvg=function(sh,i,r){
  let svg=baseSheet(sh,i,r);
  if(S.cutManualMarkMode)svg=svg.replace('class="cut-board-svg"','class="cut-board-svg hw-cut-manual-active"');
- const hits=(sh.pl||[]).map(x=>'<rect class="hw-cut-board-hit '+(x.p.cutId===S.cutSelected?'selected':'')+'" x="'+x.x+'" y="'+x.y+'" width="'+x.w+'" height="'+x.h+'" onclick="cutSelectPiece(\''+x.p.cutId+'\')" aria-label="اختيار '+String(x.p.n||'قطعة').replace(/["<>]/g,'')+'"/>').join('');
- if(hits){const layer='<g '+(S.cutViewRotate?'transform="translate('+r.UW+',0) rotate(90)"':'')+'>'+hits+'</g>';svg=svg.replace('</svg>',layer+'</svg>');
+ const hits=(sh.pl||[]).map(x=>'<rect class="hw-cut-board-hit '+(x.p.cutId===S.cutSelected?'selected':'')+'" x="'+x.x+'" y="'+x.y+'" width="'+x.w+'" height="'+x.h+'" onclick="cutSelectPiece(\\''+x.p.cutId+'\\')" aria-label="اختيار '+String(x.p.n||'قطعة').replace(/["<>]/g,'')+'"/>').join('');
+ if(hits){const layer='<g '+(S.cutViewRotate?'transform="translate('+r.UW+',0) rotate(90)"':'')+'>'+hits+'</g>';svg=svg.replace('</svg>',layer+'</svg>');}
  return svg;
 };
 function help(t){return '<details class="hw-cut-help"><summary aria-label="مساعدة">؟</summary><p>'+t+'</p></details>'}
