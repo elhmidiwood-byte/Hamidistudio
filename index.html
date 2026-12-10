@@ -2057,9 +2057,15 @@ function frCard(u){
  if(frDrag&&frDrag.path===frS)h+='<div class="fr-selected"><span>اسحب الخط في الرسم ثم ثبّت مكانه.</span><b id="fr-drag-distance">'+f1(frDragDistance())+' سم</b><button class="b g2" onclick="frDragCommit()">تثبيت</button><button class="b" onclick="frDragCancel()">إلغاء</button></div>';
  h+='<div class="fr-canvas">'+frPrev(u)+'</div><details class="fr-menu"><summary>⚙ خصائص الجزء المحدد</summary><div class="fr-pop fr-wide" style="position:relative;top:auto;right:auto;box-shadow:none;margin-top:8px">'+
  '<label class="fr-field">نوع الجزء<select onchange="frSet(\'c\',this.value)">'+Object.keys(FRC).map(k=>v(k,c)+FRC[k]+'</option>').join('')+'</select></label>';
- if(c==='open'){const count=Math.max(0,Math.min(20,Math.round(+n.n||0))),d=frDD(l,F.t),abs=frShelfAbsLevels(u,l,d,count,F.t,F);
- h+='<label class="fr-field">عدد الأرفف<input type="number" min="0" max="20" value="'+count+'" onchange="frSet(\'n\',this.value)"></label>'+
- Array.from({length:count},(_,j)=>'<label class="fr-field">ارتفاع الرف '+(j+1)+' من قاعدة الوحدة (سم)<input type="number" step="0.1" value="'+f1(abs[j])+'" onchange="frSh('+j+',this.value)"></label>').join('')}
+ if(c==='open'){
+ const count=Math.max(0,Math.min(20,Math.round(+n.n||0))),d=frDD(l,F.t),abs=frShelfAbsLevels(u,l,d,count,F.t,F),base=F.H-F.t-(d.y+d.h);
+ h+='<label class="fr-field">عدد الأرفف<input type="number" min="0" max="20" value="'+count+'" onchange="frSet(\\'n\\',this.value)"></label>'+
+ Array.from({length:count},(_,j)=>{
+  const opts=frShelfAnchorOptions(u,l,j,j?abs[j-1]:null,F),refId=Array.isArray(n.shelfRefs)&&n.shelfRefs[j]||'base',ref=opts.find(x=>x.id===refId)||opts[0],legacy=n.shelfHeightVersion!==2,offset=legacy?abs[j]-ref.height:(Number.isFinite(+n.shelfOffsets?.[j])?+n.shelfOffsets[j]:abs[j]-ref.height),gap=Math.max(1,F.t+1),minAbs=base+(j?abs[j-1]-base+gap:gap),maxAbs=base+d.h-gap*(count-j),minOffset=minAbs-ref.height,maxOffset=maxAbs-ref.height;
+  return '<label class="fr-field">مرجع قياس الرف '+(j+1)+'<select onchange="frSr('+j+',this.value)">'+opts.map(o=>'<option value="'+o.id+'" '+(o.id===ref.id?'selected':'')+'>'+o.label+'</option>').join('')+'</select></label>'+
+   '<label class="fr-field">المسافة من المرجع (سم)<input type="number" step="0.1" min="'+f1(minOffset)+'" max="'+f1(maxOffset)+'" value="'+f1(offset)+'" onchange="frSh('+j+',this.value)"></label>'+
+   '<div class="fr-note">ارتفاع الرف الفعلي من قاعدة الوحدة: <b>'+f1(abs[j])+' سم</b></div>';
+ }).join('')}
  if(c==='drawers')h+='<label class="fr-field">عدد الأدراج<input type="number" min="1" max="20" value="'+(n.n||3)+'" onchange="frSet(\'n\',this.value)"></label><label class="fr-field">ارتفاع واجهة الدرج (0 تلقائي)<input type="number" min="0" step="0.1" value="'+(n.dh||0)+'" onchange="frSet(\'dh\',this.value)"></label>';
  if(c==='door'||c==='door2'||c==='glass'||c==='drawers')h+='<label class="fr-field">المقبض<select onchange="frSet(\'handle\',this.value)"><option value="normal" '+((n.handle||'normal')==='normal'?'selected':'')+'>عادي</option><option value="builtin" '+(n.handle==='builtin'?'selected':'')+'>بلت إن</option><option value="none" '+(n.handle==='none'?'selected':'')+'>بدون</option></select></label>';
  if(c==='app'){const a=APD[n.ap]||APD.micro;h+='<label class="fr-field">الجهاز<select onchange="frSet(\'ap\',this.value)">'+Object.keys(APD).map(k=>v(k,n.ap)+APD[k][0]+'</option>').join('')+'</select></label>'+
