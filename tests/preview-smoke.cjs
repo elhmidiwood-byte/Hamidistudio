@@ -3,6 +3,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+assert(appSource.includes('function catalogFallback(host,reason,error)') && appSource.includes("host.closest('.hw3d-catalog-thumb');thumb?.classList.add('hw3d-thumb-fallback')"), 'A failed catalog 3D render must keep a visible SVG fallback and release the card instead of leaving a blank canvas');
+assert(appSource.includes("catalogFallback(host,'catalog-data-unavailable')") && !appSource.includes('delete window.__hwCatalogUnitModels?.[catalog]'), 'A temporary missing catalog model must not be deleted before its thumbnail can recover');
+assert(appSource.includes('.hw3d-catalog-thumb.hw3d-thumb-ready>svg{display:none!important') && appSource.includes('.hw3d-catalog-thumb.hw3d-thumb-fallback .hw3d-catalog-canvas{display:none!important'), 'Catalog cards must show exactly one large visual: the finished 3D image or the SVG fallback, never both');
+assert(appSource.includes('.shp .hw3d-catalog-thumb{height:164px!important') && appSource.includes('.hw-room-library-card .hw3d-catalog-thumb{height:154px!important'), 'Unit catalog thumbnails must occupy the card image area instead of shrinking to a small icon');
+
 assert(appSource.includes('const dragTenth=value=>Math.round((Number(value)||0)*10)/10;'), 'Pointer dragging must preserve 1 mm placement increments instead of rounding to whole centimeters');
 assert(!appSource.includes('if(cancelled||!d.validMove)setPlacement(d.g,d.original'), 'A browser pointercancel after a valid drag must not roll the unit back to its original location');
 assert(appSource.includes('Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>4'), 'A unit should respond to a short, deliberate pointer movement without requiring a large pickup gesture');
