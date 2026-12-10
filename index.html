@@ -2020,6 +2020,7 @@ function frApplyDimension(axis,value){
  }
  if(axis==='w')u.w=z;else u.h=z;sv();r()
 }
+function frApplyOtherDimension(value){const u=frUnit();if(!u)return;const F=frLay(u),pp=frS?frS.split('.').slice(0,-1).join('.'):null,R=pp!==null?F.sp[pp]:null;frApplyDimension(R?(R.v?'h':'w'):'h',value)}
 function frCard(u){
  const F=frLay(u);let l=F.lv.find(x=>x.p===frS);if(!l){l=F.lv[0];frS=l.p}
  const n=l.n,i=F.lv.indexOf(l),c=n.c,pp=frS?frS.split('.').slice(0,-1).join('.'):null,R=pp!==null?F.sp[pp]:null;
@@ -2045,7 +2046,7 @@ function frCard(u){
  '<label class="fr-field">'+(R?(R.v?'عرض الجزء (سم)':'ارتفاع الجزء (سم)'):'عرض الوحدة (سم)')+'<input id="fr-size-main" type="number" min="1" step="0.1" value="'+f1(sizeValue)+'"></label>'+
  '<div class="fr-grid2"><label class="fr-field">عمق الوحدة (سم)<input id="fr-size-depth" type="number" min="1" step="0.1" value="'+f1(u.d)+'"></label>'+
  '<label class="fr-field">'+(R?(R.v?'ارتفاع الخانة':'عرض الخانة'):'ارتفاع الوحدة')+' (سم)<input id="fr-size-other" type="number" min="1" step="0.1" value="'+f1(R?(R.v?l.h:l.w):u.h)+'"></label></div>'+
- '<button class="b g2" onclick="frApplyDimension(\''+(R?(R.v?'w':'h'):'w')+'\',document.getElementById(\'fr-size-main\').value)">تطبيق المقاس</button><button class="b" onclick="frApplyDimension((R?(R.v?'h':'w'):'h'),document.getElementById('fr-size-other').value)">تطبيق البعد الآخر</button>'+
+ '<button class="b g2" onclick="frApplyDimension(\''+(R?(R.v?'w':'h'):'w')+'\',document.getElementById(\'fr-size-main\').value)">تطبيق المقاس</button><button class="b" onclick="frApplyOtherDimension(document.getElementById(\'fr-size-other\').value)">تطبيق البعد الآخر</button>'+
  '<button class="b" onclick="frApplyDimension(\'d\',document.getElementById(\'fr-size-depth\').value)">تطبيق العمق</button></div></details>'+
  '<details class="fr-menu"><summary>⌫ إزالة</summary><div class="fr-pop"><button class="b r" onclick="frRemoveSelected()">إزالة محتوى الجزء</button>'+
  '<button class="b r" '+(pp!==null?'':'disabled')+' onclick="frMerge()">إزالة الفاصل المحدد</button><span class="fr-note">الحذف يخص الجزء المختار فقط.</span></div></details>'+
