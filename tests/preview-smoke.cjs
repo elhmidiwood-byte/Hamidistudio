@@ -2657,10 +2657,10 @@ try {
     console.log('AUTOMATIC_GROOVE_MACHINING_AUDIT '+JSON.stringify(grooveMachiningAudit));
 
     const manualCutMarkAudit=await page.evaluate(()=>{
-      const original={units:S.u,sel:S.sel,params:{...S.p},mats:S.mats,cutMode:S.cutMode,cutStrategy:S.cutStrategy,cutCalculated:S.cutCalculated,cutOutput:S.cutOutput,tab:S.tab,cutMarks:S.cutMarks,cutSelected:S.cutSelected,manualMode:S.cutManualMarkMode};
+      const original={units:S.u,sel:S.sel,params:{...S.p},mats:S.mats,cutMode:S.cutMode,cutStrategy:S.cutStrategy,cutCalculated:S.cutCalculated,cutOutput:S.cutOutput,tab:S.tab,cutMarks:S.cutMarks,cutMarkOverrides:S.cutMarkOverrides,cutSelected:S.cutSelected,manualMode:S.cutManualMarkMode};
       try{
         const u=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);u.back=0;u.drawers=0;u.q=1;
-        S.u=[u];S.sel=0;S.cutMode='auto';S.cutStrategy='grain';S.cutCalculated=true;S.cutMarks={};S.cutSelected='';S.cutManualMarkMode=false;S.tab='c';
+        S.u=[u];S.sel=0;S.cutMode='auto';S.cutStrategy='grain';S.cutCalculated=true;S.cutMarks={};S.cutMarkOverrides={};S.cutSelected='';S.cutManualMarkMode=false;S.tab='c';
         S.cutOutput=cutBuildResults();
         const group=S.cutOutput[0],sheet=group?.result?.s?.find(x=>x.pl.length),part=sheet?.pl[0]?.p;
         if(!part)return {error:'No generated part available for manual marking'};
@@ -2683,7 +2683,7 @@ try {
         const edgeButton=document.querySelector('#cut-print-area .hw-cut-manual .hw-cut-actions button');edgeButton?.click();
         const uiEdge=!!S.cutMarks?.[uiSelected]?.edges?.longFront;
         return {selected:S.cutSelected===id,edgeChanged:!!mark?.edges?.longFront!==initial,grooveAdded:mark?.groove?.kind==='groove',grooveEdge:mark?.groove?.edge,grooveOffset:mark?.groove?.offset,rebuiltEdge:!!found?.edgeBandEdges?.longFront===!!mark?.edges?.longFront,rebuiltGroove:found?.machining?.code==='MANUAL',svgClickTarget:svg.includes('cutSelectPiece'),svgGroove:svg.includes('data-groove="MANUAL"'),panel:markup.includes('تعليم الشريط والمفحار')&&markup.includes('إيقاف التعليم'),duplicatePanel:markup.includes('<div class="cut-manual-panel"')||markup.includes('<div class="cut-manual-hint"'),uiToggle:!!toggle,uiHit:!!hit&&!!uiSelected,uiEdge:!!uiSelected&&uiEdge!==uiBefore};
-      }finally{S.u=original.units;S.sel=original.sel;S.p=original.params;S.mats=original.mats;S.cutMode=original.cutMode;S.cutStrategy=original.cutStrategy;S.cutCalculated=original.cutCalculated;S.cutOutput=original.cutOutput;S.tab=original.tab;S.cutMarks=original.cutMarks;S.cutSelected=original.cutSelected;S.cutManualMarkMode=original.manualMode;sv()}
+      }finally{S.u=original.units;S.sel=original.sel;S.p=original.params;S.mats=original.mats;S.cutMode=original.cutMode;S.cutStrategy=original.cutStrategy;S.cutCalculated=original.cutCalculated;S.cutOutput=original.cutOutput;S.tab=original.tab;S.cutMarks=original.cutMarks;S.cutMarkOverrides=original.cutMarkOverrides;S.cutSelected=original.cutSelected;S.cutManualMarkMode=original.manualMode;sv()}
     });
     if(manualCutMarkAudit.error||!manualCutMarkAudit.selected||!manualCutMarkAudit.edgeChanged||!manualCutMarkAudit.grooveAdded||manualCutMarkAudit.grooveEdge!=='rear'||manualCutMarkAudit.grooveOffset!==2.2||!manualCutMarkAudit.rebuiltEdge||!manualCutMarkAudit.rebuiltGroove||!manualCutMarkAudit.svgClickTarget||!manualCutMarkAudit.svgGroove||!manualCutMarkAudit.panel||manualCutMarkAudit.duplicatePanel||!manualCutMarkAudit.uiToggle||!manualCutMarkAudit.uiHit||!manualCutMarkAudit.uiEdge)throw new Error('Manual edge and groove marking regression failed: '+JSON.stringify(manualCutMarkAudit));
     console.log('MANUAL_CUT_MARKING_AUDIT '+JSON.stringify(manualCutMarkAudit));
