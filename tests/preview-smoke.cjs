@@ -1217,6 +1217,7 @@ try {
       dimensionText:document.querySelector('.hw3d-dimension-strip')?.textContent||''
     }));
     if(!workbench.views||!workbench.grid||!workbench.dimensions||!/العرض/.test(workbench.dimensionText))throw new Error('Unit preview workbench must expose camera presets, grid and live dimensions: '+JSON.stringify(workbench));
+    assert(appSource.includes('<details class="hw3d-edit-panel">') && appSource.includes('class="hw3d-part-delete" data-hw-delete'), 'Part sizing and deletion must live in one compact expandable editor');
     // Audit the actual rendered unit stage, not only the catalog thumbnail.
     await page.evaluate(()=>{showDoors=true;S.hwShowDoors=true;sv();r()});
     await page.waitForFunction(()=>{
@@ -1307,6 +1308,9 @@ try {
     await page.evaluate(()=>{const name='وحدة أرضية ضلفتين';S.u[S.sel]=nu(name,{...TPL[name]});S.tab='u';sv();r()});
     await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
     await page.locator('[data-hw-pick="left"]').evaluate(el=>el.click());
+    const partEditor=page.locator('.hw3d-edit-panel');
+    if(!(await partEditor.count())||await partEditor.evaluate(el=>el.open))throw new Error('Part dimensions must stay collapsed until the user opens the compact editor');
+    await partEditor.locator('summary').click();
     const originalSideHeight=Number(await page.locator('[data-hw-dim="height"]').inputValue());
     const originalCutSideHeight=await page.evaluate(()=>gen(U(),S.sel).find(x=>x.n==='جنب').l);
     const editedSideHeight=Math.max(20,originalSideHeight-7);
