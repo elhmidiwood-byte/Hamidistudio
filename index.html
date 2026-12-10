@@ -5574,7 +5574,10 @@ function panel(){
 }
 window.tCut=function(){
  const html=baseTCut();
- const compact=html.replace(/<div class="mu" style="margin-top:7px"><b>شريط الحواف حسب القطعة:<\/b>[\s\S]*?<\/div><\/div>/g,'</div>');
+ let compact=html;
+ const noisy='<div class="mu" style="margin-top:7px"><b>شريط الحواف حسب القطعة:';
+ let noisyAt=compact.indexOf(noisy);
+ while(noisyAt>=0){const noisyEnd=compact.indexOf('</div></div>',noisyAt);if(noisyEnd<0)break;compact=compact.slice(0,noisyAt)+'</div>'+compact.slice(noisyEnd+12);noisyAt=compact.indexOf(noisy,noisyAt+6)}
  let out=compact;
  const cfgStart=out.indexOf('<div class="g" style="margin-top:9px"><label>تعليم المفاحير');
  if(cfgStart>=0){const cfgEnd=out.indexOf('</p>',cfgStart);if(cfgEnd>=0){const chunk=out.slice(cfgStart,cfgEnd+4);out=out.slice(0,cfgStart)+'<details class="hw-cut-manual" style="padding:8px 12px"><summary style="cursor:pointer;font-weight:700">إعدادات المفحار ؟</summary>'+chunk+'</details>'+out.slice(cfgEnd+4)}}
