@@ -3268,10 +3268,10 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   if(!host||mounted.has(host))return;
   const catalog=host.dataset.hwUnitToken||'';const data=catalog?window.hwGetCatalogUnit3dData?.(catalog):window.hwGetCurrentUnit3dData?.();if(!data?.parts?.length){if(catalog){catalogBusy=false;delete window.__hwCatalogUnitModels?.[catalog];pumpCatalog()}return;}
   let renderer;
-  try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'})}catch(error){host.dataset.hwUnitError='webgl-unavailable';if(isCatalog){catalogBusy=false;delete window.__hwCatalogUnitModels?.[host.dataset.hwUnitToken];pumpCatalog()}return}
+  try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:isCatalog,powerPreference:'low-power'})}catch(error){host.dataset.hwUnitError='webgl-unavailable';if(isCatalog){catalogBusy=false;delete window.__hwCatalogUnitModels?.[host.dataset.hwUnitToken];pumpCatalog()}return}
   const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight),scene=new THREE.Scene();
-  scene.background=new THREE.Color('#eee8dc');
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isCatalog?1:1.65));renderer.setSize(width,height,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=!isCatalog;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  scene.background=isCatalog?null:new THREE.Color('#eee8dc');
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isCatalog?1:1.65));if(isCatalog)renderer.setClearColor(0x000000,0);renderer.setSize(width,height,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=!isCatalog;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-label',host.getAttribute('aria-label')||'مجسم ثلاثي الأبعاد للوحدة');renderer.domElement.setAttribute('role','img');host.replaceChildren(renderer.domElement);
   const group=new THREE.Group();scene.add(group);
   const [baseColor,sideColor,lightColor]=data.finishColors||['#b99568','#806243','#dfc399'];
@@ -3348,7 +3348,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
    const faucetLever=new THREE.Mesh(new THREE.BoxGeometry(.008,.045,.008),steelMat);faucetLever.position.set(x-.025,H+.045,z+sd*.1);group.add(faucetLever);
   }
   const W=data.dimensions.width/100,H=data.dimensions.height/100,D=data.dimensions.depth/100,maxSize=Math.max(W,H,D,.35);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(maxSize*5,maxSize*5),new THREE.MeshStandardMaterial({color:'#eee8dc',roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.012;ground.receiveShadow=true;scene.add(ground);
+  if(!isCatalog){const ground=new THREE.Mesh(new THREE.PlaneGeometry(maxSize*5,maxSize*5),new THREE.MeshStandardMaterial({color:'#eee8dc',roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.012;ground.receiveShadow=true;scene.add(ground);}
   const hemi=new THREE.HemisphereLight(0xffffff,0x79694f,2.1);scene.add(hemi);
   const key=new THREE.DirectionalLight(0xfff2db,3.1);key.position.set(maxSize*2,maxSize*3,-maxSize*2.3);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.near=.1;key.shadow.camera.far=maxSize*9;key.shadow.bias=-.00015;scene.add(key);
   const fill=new THREE.DirectionalLight(0xffffff,1.15);fill.position.set(-maxSize*2,maxSize*1.4,maxSize*2);scene.add(fill);
@@ -3426,8 +3426,8 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 .hw3d-catalog-canvas{background:transparent}
 .hw3d-catalog-canvas img{background:transparent}
 .hw3d-catalog-canvas canvas,.hw3d-catalog-canvas img{display:block;width:100%!important;height:100%!important;object-fit:contain}
-.hw3d-catalog-canvas img{background:#eee8dc}
-.hw3d-catalog-thumb.hw3d-thumb-ready>svg{visibility:hidden}
+.hw3d-catalog-canvas img{background:transparent!important}
+.hw3d-catalog-thumb.hw3d-thumb-ready>svg{visibility:visible!important}
 .shp .hw3d-catalog-thumb{height:148px}
 @media(max-width:430px){.shp .hw3d-catalog-thumb{height:118px}}
 </style>
