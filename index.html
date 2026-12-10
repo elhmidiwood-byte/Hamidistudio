@@ -3257,7 +3257,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   mounted.delete(host);
  }
  const catalogPending=new Set();let catalogBusy=false;
- function pumpCatalog(){if(catalogBusy)return;const host=[...catalogPending].find(h=>h.isConnected);if(!host){catalogPending.clear();return}catalogPending.delete(host);catalogBusy=true;build(host,true)}
+ function pumpCatalog(){if(catalogBusy)return;const host=[...catalogPending].find(h=>h.isConnected);if(!host){catalogPending.clear();return}catalogPending.delete(host);catalogBusy=true;try{build(host,true)}catch(error){host.dataset.hwUnitError='catalog-render-failed';console.warn('Catalog 3D thumbnail skipped after render error',error);catalogBusy=false;requestAnimationFrame(pumpCatalog)}}
  function queueCatalog(host){if(!host||mounted.has(host)||host.dataset.hwCatalogQueued)return;host.dataset.hwCatalogQueued='1';catalogPending.add(host);pumpCatalog()}
  function build(host,isCatalog=false){
   if(!host||mounted.has(host))return;
@@ -3347,7 +3347,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   const hemi=new THREE.HemisphereLight(0xffffff,0x79694f,2.1);scene.add(hemi);
   const key=new THREE.DirectionalLight(0xfff2db,3.1);key.position.set(maxSize*2,maxSize*3,-maxSize*2.3);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.near=.1;key.shadow.camera.far=maxSize*9;key.shadow.bias=-.00015;scene.add(key);
   const fill=new THREE.DirectionalLight(0xffffff,1.15);fill.position.set(-maxSize*2,maxSize*1.4,maxSize*2);scene.add(fill);
-  const camera=new THREE.PerspectiveCamera(38,width/height,.01,100);const target=new THREE.Vector3(0,H*.48,D*.5),angleValue=Number(data.angle),zoomValue=Number(data.zoom),azimuth=(65.5+(Number.isFinite(angleValue)?angleValue:-28))*Math.PI/180,distance=maxSize*2.72/(Number.isFinite(zoomValue)?Math.max(.55,Math.min(1.8,zoomValue)):1);camera.position.set(Math.sin(azimuth)*distance,distance*(1.12/2.72),-Math.cos(azimuth)*distance);camera.lookAt(target);
+  const camera=new THREE.PerspectiveCamera(38,width/height,.01,100);const target=new THREE.Vector3(0,H*.48,D*.5),angleValue=Number(data.angle),zoomValue=Number(data.zoom),azimuth=(65.5+(Number.isFinite(angleValue)?angleValue:-28))*Math.PI/180,distance=maxSize*(isCatalog?1.85:2.72)/(Number.isFinite(zoomValue)?Math.max(.55,Math.min(1.8,zoomValue)):1);camera.position.set(Math.sin(azimuth)*distance,distance*(1.12/2.72),-Math.cos(azimuth)*distance);camera.lookAt(target);
   const controls=new OrbitControls(camera,renderer.domElement);controls.target.copy(target);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=maxSize*.75;controls.maxDistance=maxSize*5;controls.maxPolarAngle=Math.PI*.49;controls.update();
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let down=null;
   renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
@@ -3418,11 +3418,12 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 .hw3d-catalog-canvas{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;background:#eee8dc}
 /* Keep the SVG thumbnail visible whenever the WebGL renderer has no usable frame. */
 .hw3d-catalog-canvas:empty{pointer-events:none!important}
+.hw3d-catalog-thumb:not(.hw3d-thumb-ready) .hw3d-catalog-canvas{visibility:hidden!important}
 .hw3d-catalog-canvas{background:transparent}
 .hw3d-catalog-canvas img{background:transparent}
 .hw3d-catalog-canvas canvas,.hw3d-catalog-canvas img{display:block;width:100%!important;height:100%!important;object-fit:contain}
 .hw3d-catalog-canvas img{background:transparent!important}
-.hw3d-catalog-thumb.hw3d-thumb-ready>svg{visibility:visible!important}
+.hw3d-catalog-thumb.hw3d-thumb-ready>svg{display:none!important;visibility:hidden!important;opacity:0!important}
 .shp .hw3d-catalog-thumb{height:148px}
 @media(max-width:430px){.shp .hw3d-catalog-thumb{height:118px}}
 </style>
@@ -4843,6 +4844,17 @@ setTimeout(ui,0);setTimeout(ui,700);
 .hw-cut-board-hit{pointer-events:all}
 
 @media(max-width:420px){.hw-cut-actions button{font-size:9px!important;padding:7px 2px!important}.hw-cut-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+</style><style id="HW_CATALOG_SINGLE_LARGE_PREVIEW_V1">
+/* One visual per card: SVG is only the loading fallback; the finished 3D snapshot takes over. */
+.shp .hw3d-catalog-thumb{height:164px!important;min-height:164px!important}
+.shp .hw3d-catalog-thumb>svg{width:100%!important;height:100%!important;max-height:none!important;object-fit:contain}
+.shp .hw3d-catalog-canvas{inset:0!important;width:100%!important;height:100%!important}
+.shp .hw3d-catalog-canvas img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;padding:5px;box-sizing:border-box}
+.hw-wizard-shape .hw3d-catalog-thumb,.hw-room-library-card .hw3d-catalog-thumb{height:154px!important;min-height:154px!important}
+.hw-wizard-shape .hw3d-catalog-thumb>svg,.hw-room-library-card .hw3d-catalog-thumb>svg{width:100%!important;height:100%!important;max-height:none!important}
+.hw-wizard-shape .hw3d-catalog-thumb.hw3d-thumb-ready>svg,.hw-room-library-card .hw3d-catalog-thumb.hw3d-thumb-ready>svg{display:none!important;visibility:hidden!important;opacity:0!important}
+.hw-wizard-shape .hw3d-catalog-canvas img,.hw-room-library-card .hw3d-catalog-canvas img{width:100%!important;height:100%!important;object-fit:contain!important;padding:5px;box-sizing:border-box}
+@media(max-width:430px){.shp .hw3d-catalog-thumb{height:148px!important;min-height:148px!important}.hw-wizard-shape .hw3d-catalog-thumb,.hw-room-library-card .hw3d-catalog-thumb{height:142px!important;min-height:142px!important}}
 </style>
 <script id="HW_COMPACT_FINISH_OPTIONS_V1">
 (function(){
