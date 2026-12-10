@@ -2655,6 +2655,31 @@ try {
     });
     if(grooveMachiningAudit.backBoardThickness!==6||grooveMachiningAudit.side?.kind!=='groove'||grooveMachiningAudit.top?.kind!=='groove'||grooveMachiningAudit.back?.kind!=='insert'||grooveMachiningAudit.drawerSide?.kind!=='groove'||grooveMachiningAudit.drawerInner?.kind!=='groove'||grooveMachiningAudit.drawerBottom?.kind!=='insert'||!grooveMachiningAudit.svgMarked||!grooveMachiningAudit.controls||!grooveMachiningAudit.invalid.length||grooveMachiningAudit.thickStock.length||grooveMachiningAudit.irrelevantStock.length)throw new Error('Automatic back/drawer groove machining audit failed: '+JSON.stringify(grooveMachiningAudit));
     console.log('AUTOMATIC_GROOVE_MACHINING_AUDIT '+JSON.stringify(grooveMachiningAudit));
+
+    const manualCutMarkAudit=await page.evaluate(()=>{
+      const original={units:S.u,sel:S.sel,params:{...S.p},mats:S.mats,cutMode:S.cutMode,cutStrategy:S.cutStrategy,cutCalculated:S.cutCalculated,cutOutput:S.cutOutput,tab:S.tab,cutMarks:S.cutMarks,cutSelected:S.cutSelected,manualMode:S.cutManualMarkMode};
+      try{
+        const u=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);u.back=0;u.drawers=0;u.q=1;
+        S.u=[u];S.sel=0;S.cutMode='auto';S.cutStrategy='grain';S.cutCalculated=true;S.cutMarks={};S.cutSelected='';S.cutManualMarkMode=false;S.tab='cut';
+        S.cutOutput=cutBuildResults();
+        const group=S.cutOutput[0],sheet=group?.result?.s?.find(x=>x.pl.length),part=sheet?.pl[0]?.p;
+        if(!part)return {error:'No generated part available for manual marking'};
+        const id=part.cutId,initial=!!part.edgeBandEdges?.longFront;
+        S.cutSelected=id;S.cutManualMarkMode=true;
+        cutMarkEdge('longFront');
+        cutMarkGroove(true);
+        cutMarkGrooveEdge('rear');
+        cutMarkGrooveOffset(2.2);
+        const mark=S.cutMarks[id],rebuilt=cutBuildResults();
+        const found=rebuilt.flatMap(x=>x.result.s.flatMap(sh=>sh.pl)).find(x=>x.p.cutId===id)?.p;
+        const outputSheet=rebuilt[0]?.result.s.find(sh=>sh.pl.some(x=>x.p.cutId===id));
+        const svg=outputSheet?sheetSvg(outputSheet,0,rebuilt[0].result):'';
+        const markup=tCut();
+        return {selected:S.cutSelected===id,edgeChanged:!!mark?.edges?.longFront!==initial,grooveAdded:mark?.groove?.kind==='groove',grooveEdge:mark?.groove?.edge,grooveOffset:mark?.groove?.offset,rebuiltEdge:!!found?.edgeBandEdges?.longFront===!!mark?.edges?.longFront,rebuiltGroove:found?.machining?.code==='MANUAL',svgClickTarget:svg.includes('cutSelectPiece'),svgGroove:svg.includes('data-groove="MANUAL"'),panel:markup.includes('تعليم الشريط والمفحار')&&markup.includes('تعليم يدوي'),duplicatePanel:markup.includes('cut-manual-panel')};
+      }finally{S.u=original.units;S.sel=original.sel;S.p=original.params;S.mats=original.mats;S.cutMode=original.cutMode;S.cutStrategy=original.cutStrategy;S.cutCalculated=original.cutCalculated;S.cutOutput=original.cutOutput;S.tab=original.tab;S.cutMarks=original.cutMarks;S.cutSelected=original.cutSelected;S.cutManualMarkMode=original.manualMode;sv()}
+    });
+    if(manualCutMarkAudit.error||!manualCutMarkAudit.selected||!manualCutMarkAudit.edgeChanged||!manualCutMarkAudit.grooveAdded||manualCutMarkAudit.grooveEdge!=='rear'||manualCutMarkAudit.grooveOffset!==2.2||!manualCutMarkAudit.rebuiltEdge||!manualCutMarkAudit.rebuiltGroove||!manualCutMarkAudit.svgClickTarget||!manualCutMarkAudit.svgGroove||!manualCutMarkAudit.panel||manualCutMarkAudit.duplicatePanel)throw new Error('Manual edge and groove marking regression failed: '+JSON.stringify(manualCutMarkAudit));
+    console.log('MANUAL_CUT_MARKING_AUDIT '+JSON.stringify(manualCutMarkAudit));
     if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
     console.log(JSON.stringify({ok:true,finishSamples:6,automaticCuttingRefresh:true,finishPaletteSettingsOnly:true,previewOnlyOnUnits:true,emptyUnitRecovery:true,cuttingCases:cuttingPropertyAudit.cases,templateCount:allTemplateGrainAudit.templateCount,templatePieces:allTemplateGrainAudit.pieceCount,cornerParts:cornerAudit.ids.length,standardPanels:true,myUnitsLibrary:myUnitsLibraryAudit,bedPanelChecks:bedPanelGrainAudit.tested.length,dividedTopPanelChecks:dividedTopPanelAudit.tested.length,incompleteQuoteGuard:incompleteQuoteGuardAudit,unfitPieces:allTemplateGrainAudit.unfitCount,templatesWithUnfit:allTemplateGrainAudit.summary.filter(x=>x.unfit>0),unfitDetails:allTemplateGrainAudit.unfitDetails,browserErrors:errors.length}));
   } finally {
