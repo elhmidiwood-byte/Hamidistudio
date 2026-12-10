@@ -5534,8 +5534,8 @@ if(window.__hwCutWorkshopV1)return;window.__hwCutWorkshopV1=true;
 const baseBuild=cutBuildResults,baseSheet=sheetSvg,baseTCut=tCut;
 function markFor(p){
  const key=p&&p.cutId;if(!key)return null;
- const store=S.cutMarkOverrides||(S.cutMarkOverrides=S.cutMarks||{});
- S.cutMarks=store;
+ const store=S.cutMarks||(S.cutMarks={});
+ S.cutMarkOverrides=store;
  if(!store[key])store[key]={edges:{...(p.edgeBandEdges||{})},groove:p.machining?{...p.machining}:null};
  return store[key];
 }
