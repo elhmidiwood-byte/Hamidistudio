@@ -2059,7 +2059,7 @@ function frCard(u){
  '<label class="fr-field">نوع الجزء<select onchange="frSet(\'c\',this.value)">'+Object.keys(FRC).map(k=>v(k,c)+FRC[k]+'</option>').join('')+'</select></label>';
  if(c==='open'){
  const count=Math.max(0,Math.min(20,Math.round(+n.n||0))),d=frDD(l,F.t),abs=frShelfAbsLevels(u,l,d,count,F.t,F),base=F.H-F.t-(d.y+d.h);
- h+='<label class="fr-field">عدد الأرفف<input type="number" min="0" max="20" value="'+count+'" onchange="frSet(\\'n\\',this.value)"></label>'+
+ h+='<label class="fr-field">عدد الأرفف<input type="number" min="0" max="20" value="'+count+'" onchange="frSet(\'n\',this.value)"></label>'+
  Array.from({length:count},(_,j)=>{
   const opts=frShelfAnchorOptions(u,l,j,j?abs[j-1]:null,F),refId=Array.isArray(n.shelfRefs)&&n.shelfRefs[j]||'base',ref=opts.find(x=>x.id===refId)||opts[0],legacy=n.shelfHeightVersion!==2,offset=legacy?abs[j]-ref.height:(Number.isFinite(+n.shelfOffsets?.[j])?+n.shelfOffsets[j]:abs[j]-ref.height),gap=Math.max(1,F.t+1),minAbs=base+(j?abs[j-1]-base+gap:gap),maxAbs=base+d.h-gap*(count-j),minOffset=minAbs-ref.height,maxOffset=maxAbs-ref.height;
   return '<label class="fr-field">مرجع قياس الرف '+(j+1)+'<select onchange="frSr('+j+',this.value)">'+opts.map(o=>'<option value="'+o.id+'" '+(o.id===ref.id?'selected':'')+'>'+o.label+'</option>').join('')+'</select></label>'+
