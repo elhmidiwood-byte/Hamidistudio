@@ -5400,7 +5400,7 @@ th{background:#eee5d6!important;color:#292825!important}
 .hw-cut-fields label{font-size:12px;color:#66563b}
 .hw-cut-fields input,.hw-cut-fields select{width:100%;margin-top:4px}
 .hw-cut-board-hit{fill:transparent;stroke:transparent;stroke-width:1.2;cursor:pointer;pointer-events:none}
-.hw-cut-manual-active .hw-cut-board-hit{pointer-events:all}
+.cut-board-svg.hw-cut-manual-active .hw-cut-board-hit{pointer-events:all}
 .hw-cut-board-hit.selected{stroke:#c27d13;stroke-width:1.8;stroke-dasharray:2 1}
 .hw-cut-tip{font-size:12px;color:#75664d;margin:6px 0}
 @media(max-width:560px){#cut-print-area .cut-board-svg{max-height:none;padding:4px}.hw-cut-parts{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -5443,6 +5443,7 @@ function findSelected(){
 }
 window.sheetSvg=function(sh,i,r){
  let svg=baseSheet(sh,i,r);
+ if(S.cutManualMarkMode)svg=svg.replace('class="cut-board-svg"','class="cut-board-svg hw-cut-manual-active"');
  const hits=(sh.pl||[]).map(x=>'<rect class="hw-cut-board-hit '+(x.p.cutId===S.cutSelected?'selected':'')+'" x="'+x.x+'" y="'+x.y+'" width="'+x.w+'" height="'+x.h+'" onclick="cutSelectPiece(\''+x.p.cutId+'\')" aria-label="اختيار '+String(x.p.n||'قطعة').replace(/["<>]/g,'')+'"/>').join('');
  if(hits){const layer='<g class="hw-cut-hit-layer">'+hits+'</g>';svg=svg.replace('</g></svg>',layer+'</g></svg>').replace('</svg>',layer+'</svg>');}
  return svg;
@@ -5462,6 +5463,7 @@ window.tCut=function(){
  const html=baseTCut();
  const compact=html.replace(/<div class="mu" style="margin-top:7px"><b>شريط الحواف حسب القطعة:<\/b>[\s\S]*?<\/div><\/div>/g,'</div>');
  let out=compact;
+ out=out.replace(/<div class="g" style="margin-top:9px"><label>تعليم المفاحير[\\s\\S]*?<\\/p>/,m=>'<details class="hw-cut-manual" style="padding:8px 12px"><summary style="cursor:pointer;font-weight:700">إعدادات المفحار ؟</summary>'+m+'</details>');
  if(out.includes('<div id="cut-print-area">'))out=out.replace('<div id="cut-print-area">','<div id="cut-print-area">'+panel());
  return out;
 };
