@@ -4774,7 +4774,7 @@ function applySvg(svg){
 function ui(){
  if(!document.body.classList.contains('hw-design-page')||typeof S==='undefined'||S.tab!=='u')return;
  const host=document.querySelector('#pv');if(!host)return;
- let panel=document.getElementById('hw-finish-workspace');if(!panel){panel=document.createElement('section');panel.id='hw-finish-workspace';host.insertBefore(panel,host.firstChild)}
+ let panel=document.getElementById('hw-finish-workspace');if(!panel){panel=document.createElement('section');panel.id='hw-finish-workspace';host.appendChild(panel)}
  const u=ensure();if(!u)return;
  const sw=(key,group)=>Object.entries(colors).map(([id,c])=>'<button type="button" class="hw-fw-swatch" data-hw-color="'+group+'" data-hw-value="'+id+'" title="'+c.name+'" aria-label="'+c.name+'" aria-pressed="'+(u[key]===id)+'" style="background:'+c.hex+'"></button>').join('');
  const bm=typeof MT==='function'?MT(u.bm,'b'):null,km=typeof MT==='function'?MT(u.km,'k'):null;
