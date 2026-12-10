@@ -3257,13 +3257,14 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   mounted.delete(host);
  }
  const catalogPending=new Set();let catalogBusy=false;
- function pumpCatalog(){if(catalogBusy)return;const host=[...catalogPending].find(h=>h.isConnected);if(!host){catalogPending.clear();return}catalogPending.delete(host);catalogBusy=true;try{build(host,true)}catch(error){host.dataset.hwUnitError='catalog-render-failed';console.warn('Catalog 3D thumbnail skipped after render error',error);catalogBusy=false;requestAnimationFrame(pumpCatalog)}}
+ function catalogFallback(host,reason,error){if(!host)return;host.dataset.hwUnitError=reason;host.dataset.hwCatalogQueued='fallback';const thumb=host.closest('.hw3d-catalog-thumb');thumb?.classList.add('hw3d-thumb-fallback');host.replaceChildren();if(error)console.warn('Catalog thumbnail kept its SVG fallback:',reason,error)}
+ function pumpCatalog(){if(catalogBusy)return;const host=[...catalogPending].find(h=>h.isConnected);if(!host){catalogPending.clear();return}catalogPending.delete(host);catalogBusy=true;try{build(host,true)}catch(error){catalogFallback(host,'catalog-render-failed',error);catalogBusy=false;requestAnimationFrame(pumpCatalog)}}
  function queueCatalog(host){if(!host||mounted.has(host)||host.dataset.hwCatalogQueued)return;host.dataset.hwCatalogQueued='1';catalogPending.add(host);pumpCatalog()}
  function build(host,isCatalog=false){
   if(!host||mounted.has(host))return;
-  const catalog=host.dataset.hwUnitToken||'';const data=catalog?window.hwGetCatalogUnit3dData?.(catalog):window.hwGetCurrentUnit3dData?.();if(!data?.parts?.length){if(catalog){catalogBusy=false;delete window.__hwCatalogUnitModels?.[catalog];pumpCatalog()}return;}
+  const catalog=host.dataset.hwUnitToken||'';const data=catalog?window.hwGetCatalogUnit3dData?.(catalog):window.hwGetCurrentUnit3dData?.();if(!data?.parts?.length){if(catalog){catalogFallback(host,'catalog-data-unavailable');catalogBusy=false;pumpCatalog()}return;}
   let renderer;
-  try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:isCatalog,powerPreference:'low-power'})}catch(error){host.dataset.hwUnitError='webgl-unavailable';if(isCatalog){catalogBusy=false;delete window.__hwCatalogUnitModels?.[host.dataset.hwUnitToken];pumpCatalog()}return}
+  try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:isCatalog,powerPreference:'low-power'})}catch(error){if(isCatalog){catalogFallback(host,'webgl-unavailable',error);catalogBusy=false;pumpCatalog()}else{host.dataset.hwUnitError='webgl-unavailable'}return}
   const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight),scene=new THREE.Scene();
   scene.background=isCatalog?null:new THREE.Color('#eee8dc');
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isCatalog?1:1.65));if(isCatalog)renderer.setClearColor(0x000000,0);renderer.setSize(width,height,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=!isCatalog;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -3359,9 +3360,9 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   if(isCatalog){
    controls.enabled=false;renderer.render(scene,camera);
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    try{const img=document.createElement('img');img.alt=host.getAttribute('aria-label')||'معاينة ثلاثية الأبعاد للوحدة';img.src=renderer.domElement.toDataURL('image/png');host.replaceChildren(img);host.closest('.hw3d-catalog-thumb')?.classList.add('hw3d-thumb-ready');}
-    catch(error){host.dataset.hwUnitError='snapshot-failed';console.warn('Catalog 3D snapshot failed',error)}
-    dispose(host,record);delete window.__hwCatalogUnitModels?.[host.dataset.hwUnitToken];host.dataset.hwCatalogQueued='done';catalogBusy=false;pumpCatalog();
+    try{const img=document.createElement('img');img.alt=host.getAttribute('aria-label')||'معاينة ثلاثية الأبعاد للوحدة';img.decoding='async';img.src=renderer.domElement.toDataURL('image/png');host.replaceChildren(img);host.closest('.hw3d-catalog-thumb')?.classList.add('hw3d-thumb-ready');}
+    catch(error){catalogFallback(host,'snapshot-failed',error)}
+    dispose(host,record);delete window.__hwCatalogUnitModels?.[host.dataset.hwUnitToken];host.dataset.hwCatalogQueued=host.dataset.hwUnitError?'fallback':'done';catalogBusy=false;pumpCatalog();
    }));
   }else{window.hwUnit3dProjectPart=(id,scope='#pv')=>{const target=document.querySelector(scope+' [data-hw-unit-canvas]')||document.querySelector('[data-hw-unit-canvas]');return mounted.get(target)?.projectPart?.(id)||null};render()}
 
@@ -5719,3 +5720,17 @@ window.tCut=function(){
 };
 })();
 </script>
+
+<style id="HW_CATALOG_THUMBNAIL_SINGLE_IMAGE_RECOVERY_V1">
+/* A card has exactly one visible visual: SVG while loading/failing, captured 3D after success. */
+.hw3d-catalog-thumb{position:relative!important;display:block!important;width:100%!important;min-width:0!important;overflow:hidden!important}
+.hw3d-catalog-thumb>svg{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important;object-position:center!important}
+.hw3d-catalog-thumb.hw3d-thumb-ready>svg{display:none!important;visibility:hidden!important;opacity:0!important}
+.hw3d-catalog-thumb.hw3d-thumb-ready .hw3d-catalog-canvas{display:block!important;visibility:visible!important}
+.hw3d-catalog-thumb.hw3d-thumb-fallback>svg{display:block!important;visibility:visible!important;opacity:1!important}
+.hw3d-catalog-thumb.hw3d-thumb-fallback .hw3d-catalog-canvas{display:none!important;visibility:hidden!important}
+.hw3d-catalog-canvas img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;padding:4px!important;box-sizing:border-box!important}
+.shp .hw3d-catalog-thumb{height:164px!important;min-height:164px!important}
+.hw-wizard-shape .hw3d-catalog-thumb,.hw-room-library-card .hw3d-catalog-thumb{height:154px!important;min-height:154px!important}
+@media(max-width:430px){.shp .hw3d-catalog-thumb{height:148px!important;min-height:148px!important}.hw-wizard-shape .hw3d-catalog-thumb,.hw-room-library-card .hw3d-catalog-thumb{height:142px!important;min-height:142px!important}}
+</style>
