@@ -4704,7 +4704,98 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 </script>
 <style id="HW_INTERIOR_EDITOR_V2">.hw3d-interior-svg{display:block;width:100%;height:100%;min-height:260px;max-height:460px;background:linear-gradient(145deg,#f5f0e7,#e9e1d4);border-radius:10px;touch-action:pan-y}.hw3d-interior-svg [data-hw-part]{cursor:pointer}.hw3d-partition-count{display:flex;align-items:center;gap:6px;font-size:11px}.hw3d-partition-count input{width:54px;padding:6px;border:1px solid #cbb994;border-radius:7px}.hw3d-real-controls [data-hw-interior-toggle]{background:#292825;color:#fff;border-color:#292825;min-height:34px;border-radius:8px;padding:7px 10px;font-size:11px}@media(max-width:600px){.hw3d-interior-svg{min-height:245px}.hw3d-real-controls [data-hw-interior-toggle]{font-size:10px;padding:6px 7px}}</style><style id="HW_EQUAL_TOOL_BUTTONS_FINAL_V1">
 #pv .hw3d-additions .hw3d-add-tray>[data-hw-add]{box-sizing:border-box;width:100%;min-width:0;height:72px!important;min-height:72px!important;max-height:72px!important;display:flex;align-items:center;justify-content:center}
-</style><style id="HW_UNIFIED_REALISTIC_THUMBNAILS_V1">.hw-room-library-card{min-height:190px!important}.hw-room-library-card svg{height:148px!important;max-height:148px!important;shape-rendering:geometricPrecision!important}.hw-wizard-shape svg{height:148px!important;max-width:100%!important}.hw-rflow-preview{max-height:280px!important}.hw-rflow-preview svg{max-height:260px!important}.hw-my-unit-card .shp svg,.shp svg{height:138px!important;max-height:138px!important;shape-rendering:geometricPrecision!important}@media(max-width:480px){.hw-room-library-card{min-height:168px!important}.hw-room-library-card svg,.hw-wizard-shape svg{height:126px!important;max-height:126px!important}.hw-rflow-preview{max-height:240px!important}.hw-rflow-preview svg{max-height:220px!important}}</style></body>
+</style><style id="HW_UNIFIED_REALISTIC_THUMBNAILS_V1">.hw-room-library-card{min-height:190px!important}.hw-room-library-card svg{height:148px!important;max-height:148px!important;shape-rendering:geometricPrecision!important}.hw-wizard-shape svg{height:148px!important;max-width:100%!important}.hw-rflow-preview{max-height:280px!important}.hw-rflow-preview svg{max-height:260px!important}.hw-my-unit-card .shp svg,.shp svg{height:138px!important;max-height:138px!important;shape-rendering:geometricPrecision!important}@media(max-width:480px){.hw-room-library-card{min-height:168px!important}.hw-room-library-card svg,.hw-wizard-shape svg{height:126px!important;max-height:126px!important}.hw-rflow-preview{max-height:240px!important}.hw-rflow-preview svg{max-height:220px!important}}</style>
+<style id="HW_SKETCHLIKE_WORKSPACE_V1">
+:root{--hw-work-bg:#f3efe7;--hw-work-panel:#fffdf9;--hw-work-line:#ddd3c3;--hw-work-ink:#292820;--hw-work-gold:#a9792d}
+body.hw-design-page #m .hw-units-scroll{max-width:100%;overflow-x:hidden}
+body.hw-design-page #m .hw-units-canvas{max-width:100%;min-width:0}
+body.hw-design-page #m .hw-design-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border:1px solid var(--hw-work-line);border-radius:13px;background:var(--hw-work-panel);margin:8px 0}
+body.hw-design-page #m .hw-design-topbar b{font-size:17px;color:var(--hw-work-ink)}
+body.hw-design-page #m .hw-room-only-preview{border:1px solid var(--hw-work-line);border-radius:16px;background:linear-gradient(145deg,#fffefa,#eee7dc);padding:clamp(8px,1.5vw,16px);min-width:0;overflow:hidden}
+#hw-finish-workspace{direction:rtl;display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,285px);gap:10px;margin:0 0 12px}
+#hw-finish-workspace .hw-fw-panel{background:#fffdf9;border:1px solid var(--hw-work-line);border-radius:13px;padding:12px;min-width:0}
+#hw-finish-workspace h3{font-size:13px;margin:0 0 10px;color:#342d22}
+#hw-finish-workspace .hw-fw-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+#hw-finish-workspace .hw-fw-label{font-size:12px;color:#625848}
+#hw-finish-workspace .hw-fw-swatches{display:flex;gap:7px;flex-wrap:wrap}
+#hw-finish-workspace button{font:600 12px inherit;cursor:pointer}
+#hw-finish-workspace .hw-fw-swatch{width:31px;height:31px;border-radius:9px;border:1px solid #bdb3a4;box-shadow:inset 0 0 0 2px #fff}
+#hw-finish-workspace .hw-fw-swatch[aria-pressed=true]{outline:2px solid var(--hw-work-gold);outline-offset:2px}
+#hw-finish-workspace .hw-fw-material{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 9px;border:1px solid #e4ddd2;border-radius:9px;background:#faf8f3;font-size:12px}
+#hw-finish-workspace .hw-fw-note{font-size:10px;color:#817765;margin-top:7px;line-height:1.5}
+#hw-finish-workspace .hw-fw-actions{display:flex;gap:6px;flex-wrap:wrap}
+#hw-finish-workspace .hw-fw-actions button{border:1px solid #d9cbb5;border-radius:8px;background:#fff;padding:7px 10px;color:#493b29}
+#hw-fw-context{position:fixed;z-index:10020;display:none;gap:5px;padding:6px;background:#fffdf9;border:1px solid #d7c7ad;border-radius:10px;box-shadow:0 8px 28px #21180e26}
+#hw-fw-context button{border:1px solid #e0d5c4;border-radius:7px;background:#fff;padding:7px 9px;color:#332b20;font-size:11px}
+body.hw-design-page .hw3d-real-stage{min-height:280px;height:clamp(280px,48vw,520px);background:radial-gradient(ellipse at 50% 42%,#fff 0,#f5f1e9 62%,#e7dfd2 100%)}
+body.hw-design-page .hw3d-real{border:0;background:transparent;padding:0}
+@media(max-width:720px){
+ #hw-finish-workspace{grid-template-columns:minmax(0,1fr);gap:7px}
+ #hw-finish-workspace .hw-fw-panel{padding:10px}
+ #hw-finish-workspace .hw-fw-swatch{width:28px;height:28px}
+ body.hw-design-page #m .hw-design-topbar{padding:8px 10px}
+ body.hw-design-page .hw3d-real-stage{height:300px;min-height:260px}
+}
+@media(min-width:1100px){
+ body.hw-design-page #m .hw-units-canvas{max-width:1500px;margin-inline:auto}
+ body.hw-design-page .hw-room-only-preview{padding:16px}
+}
+</style>
+<script id="HW_SKETCHLIKE_WORKSPACE_V1">
+(()=>{'use strict';
+if(window.__HW_SKETCHLIKE_WORKSPACE_V1)return;window.__HW_SKETCHLIKE_WORKSPACE_V1=true;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const colors={white:{name:'أبيض',hex:'#f2f0e9'},ivory:{name:'أوف وايت',hex:'#e8dfd0'},gray:{name:'رمادي فاتح',hex:'#b9b7b1'},black:{name:'فحمي',hex:'#393a38'},oak:{name:'بلوط طبيعي',hex:'#b98b59'},oakLight:{name:'بلوط فاتح',hex:'#d0aa78'},walnut:{name:'جوزي',hex:'#765238'},grayWood:{name:'خشبي رمادي',hex:'#8c8377'}};
+const selected=()=>{try{return typeof U==='function'?U():null}catch(_){return null}};
+const ensure=()=>{const u=selected();if(!u)return null;u.hwBodyColor=u.hwBodyColor||'white';u.hwDoorColor=u.hwDoorColor||'oak';return u};
+const bodyKinds=new Set(['panel','side','bottom','top','shelf','partition','back','body','divider']);
+const partMap=()=>{try{const m=window.hwGetDesignModel?.(selected());return new Map((m?.parts||[]).map(p=>[String(p.id),p]))}catch(_){return new Map()}};
+function applySvg(svg){
+ const u=ensure();if(!u||!svg)return;
+ const map=partMap(),body=colors[u.hwBodyColor]||colors.white,door=colors[u.hwDoorColor]||colors.oak;
+ if(!svg.querySelector('[data-hw-part]'))return;
+ const id='hwFinish_'+Math.random().toString(36).slice(2);
+ let defs=svg.querySelector('defs');if(!defs){defs=document.createElementNS('http://www.w3.org/2000/svg','defs');svg.insertBefore(defs,svg.firstChild)}
+ const pattern=document.createElementNS('http://www.w3.org/2000/svg','pattern');pattern.setAttribute('id',id);pattern.setAttribute('patternUnits','userSpaceOnUse');pattern.setAttribute('width','90');pattern.setAttribute('height','180');
+ const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');rect.setAttribute('width','90');rect.setAttribute('height','180');rect.setAttribute('fill',door.hex);pattern.appendChild(rect);
+ const grain=document.createElementNS('http://www.w3.org/2000/svg','path');grain.setAttribute('d','M8 0 C18 35 2 70 13 110 S18 150 8 180 M31 0 C24 45 43 78 30 120 S40 160 29 180 M58 0 C68 32 49 67 62 100 S56 150 66 180 M78 0 C72 45 86 80 76 130 S82 160 79 180');grain.setAttribute('fill','none');grain.setAttribute('stroke','#62452d');grain.setAttribute('stroke-width','2');grain.setAttribute('opacity','.22');pattern.appendChild(grain);defs.appendChild(pattern);
+ svg.querySelectorAll('[data-hw-part]').forEach(g=>{
+  const p=map.get(g.getAttribute('data-hw-part'));if(!p)return;
+  const isDoor=['door','glass'].includes(String(p.kind))||/^door/i.test(String(p.id));
+  const c=isDoor?door:body;
+  const front=g.getAttribute('data-hw-face')==='front';
+  const poly=g.querySelector('polygon');if(!poly)return;
+  if(isDoor&&front){poly.setAttribute('fill','url(#'+id+')');poly.setAttribute('fill-opacity','1')}
+  else if(front){poly.setAttribute('fill',c.hex);poly.setAttribute('fill-opacity','1')}
+  else {const shade=isDoor?'#6f4d30':'#c9c6bd';poly.setAttribute('fill',shade);poly.setAttribute('fill-opacity','1')}
+ });
+ svg.dataset.hwFinishApplied=u.hwBodyColor+'|'+u.hwDoorColor;
+}
+function ui(){
+ if(!document.body.classList.contains('hw-design-page')||typeof S==='undefined'||S.tab!=='u')return;
+ const host=document.querySelector('#pv');if(!host)return;
+ let panel=document.getElementById('hw-finish-workspace');if(!panel){panel=document.createElement('section');panel.id='hw-finish-workspace';host.insertBefore(panel,host.firstChild)}
+ const u=ensure();if(!u)return;
+ const sw=(key,group)=>Object.entries(colors).map(([id,c])=>'<button type="button" class="hw-fw-swatch" data-hw-color="'+group+'" data-hw-value="'+id+'" title="'+c.name+'" aria-label="'+c.name+'" aria-pressed="'+(u[key]===id)+'" style="background:'+c.hex+'"></button>').join('');
+ const bm=typeof MT==='function'?MT(u.bm,'b'):null,km=typeof MT==='function'?MT(u.km,'k'):null;
+ panel.innerHTML='<div class="hw-fw-panel"><h3>تشطيب جسم الوحدة</h3><div class="hw-fw-row"><span class="hw-fw-label">لون الجسم</span><b>'+esc(colors[u.hwBodyColor]?.name||'أبيض')+'</b></div><div class="hw-fw-swatches">'+sw('hwBodyColor','body')+'</div><div class="hw-fw-material"><span>خامة الجسم المختارة</span><b>'+esc(bm?.n||'حسب إعدادات الوحدة')+'</b></div><div class="hw-fw-note">اللون يغيّر المظهر فقط؛ نوع اللوح والسمك والسعر يظل كما اخترته في إعدادات الخامات.</div></div><div class="hw-fw-panel"><h3>تشطيب الأبواب والضلف</h3><div class="hw-fw-row"><span class="hw-fw-label">لون الواجهة</span><b>'+esc(colors[u.hwDoorColor]?.name||'بلوط طبيعي')+'</b></div><div class="hw-fw-swatches">'+sw('hwDoorColor','door')+'</div><div class="hw-fw-material"><span>خامة الضلف المختارة</span><b>'+esc(km?.n||'حسب إعدادات الوحدة')+'</b></div><div class="hw-fw-note">اختيار لون مستقل للضلف، مع الحفاظ على خامتها وسعرها وإظهار العروق الخشبية في المعاينة.</div><div class="hw-fw-actions"><button type="button" data-hw-reset-colors>استعادة الأبيض + البلوط</button></div></div>';
+ host.querySelectorAll('#hw-global-finish').forEach(x=>x.remove());
+ host.querySelectorAll('.hw3d-real svg').forEach(applySvg);
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-hw-color]');if(b){const u=ensure();if(!u)return;const k=b.dataset.hwColor==='body'?'hwBodyColor':'hwDoorColor';if(!colors[b.dataset.hwValue])return;u[k]=b.dataset.hwValue;if(typeof sv==='function')sv();ui();if(typeof r==='function')r();return}
+ const reset=ev.target.closest('[data-hw-reset-colors]');if(reset){const u=ensure();if(!u)return;u.hwBodyColor='white';u.hwDoorColor='oak';if(typeof sv==='function')sv();if(typeof r==='function')r()}
+},true);
+const observer=new MutationObserver(()=>{if(!document.body.classList.contains('hw-design-page'))return;document.querySelectorAll('#pv .hw3d-real svg').forEach(svg=>{const u=selected(),sig=u?u.hwBodyColor+'|'+u.hwDoorColor:'';if(svg.dataset.hwFinishApplied!==sig)applySvg(svg)});if(document.querySelector('#pv')&&!document.getElementById('hw-finish-workspace'))ui()});
+observer.observe(document.body,{childList:true,subtree:true});
+const oldSync=window.hwSyncFinishPalette;
+window.hwSyncFinishPalette=function(){if(typeof S!=='undefined'&&S.tab==='u'){ui();return}if(oldSync)oldSync()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)ui()});
+setTimeout(ui,0);setTimeout(ui,700);
+})();
+</script>
+
+</body>
 
 </html>
 
