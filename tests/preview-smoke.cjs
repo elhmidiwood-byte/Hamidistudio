@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
-assert(appSource.includes('const isKitchen=()=>typeof CAT!==\\'undefined\\'&&CAT[S?.cat]?.[0]===\\'مطابخ\\'') && appSource.includes('data-hw-body-white') && appSource.includes('u.hwBodyWhite=true'), 'The optional white body finish must be available only while designing kitchen units and must persist on the selected unit');
+assert(appSource.includes("const isKitchen=()=>typeof CAT!=='undefined'&&CAT[S?.cat]?.[0]==='مطابخ'") && appSource.includes('data-hw-body-white') && appSource.includes('u.hwBodyWhite=true'), 'The optional white body finish must be available only while designing kitchen units and must persist on the selected unit');
 assert(!appSource.includes('data-hw-color') && !appSource.includes('Object.entries(colors)') && !appSource.includes('تشطيب الأبواب والضلف') && !appSource.includes('استعادة الأبيض + البلوط'), 'The old always-visible multi-color body/door palette must be removed, not merely hidden');
 assert(appSource.includes("u?.hwBodyWhite===true&&typeof CAT!=='undefined'&&CAT[S?.cat]?.[0]==='مطابخ'") && appSource.includes("base='#f2f0e9'"), 'The white-body option must reach the shared 3D material palette only for kitchen previews');
 assert(appSource.includes('id="HW_KITCHEN_BODY_WHITE_CONTROL_V1"') && appSource.includes('#hw-finish-workspace .hw-body-white-control'), 'The single kitchen-only white-body option must use compact styling');
