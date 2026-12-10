@@ -59,6 +59,9 @@ jobs:
       - name: Run browser preview, catalog, cutting and groove regression
         timeout-minutes: 25
         run: node tests/preview-smoke.cjs
+      - name: Verify offline app shell and room SVG fallback
+        timeout-minutes: 3
+        run: node tests/offline-smoke.cjs
 
   room-geometry-regression:
     runs-on: ubuntu-24.04
