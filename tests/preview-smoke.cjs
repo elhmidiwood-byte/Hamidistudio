@@ -154,12 +154,13 @@ try {
       await page.waitForSelector('#hw-finish-workspace [data-hw-body-white]',{timeout:7000});
       kitchenBodyWhiteAudit=await page.evaluate(()=>{
         const input=document.querySelector('#hw-finish-workspace [data-hw-body-white]');
+        const controlVisible=!!input;
         const before=hwGetCurrentUnit3dData()?.finishColors?.[0]||null;
         input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}));
         const white=hwGetCurrentUnit3dData()?.finishColors?.[0]||null;
         const saved=S.u[S.sel].hwBodyWhite===true;
         S.cat=1;r();
-        return {controlVisible:!!input.isConnected,before,white,saved,doorPalette:!!document.querySelector('[data-hw-color="door"]')};
+        return {controlVisible,before,white,saved,doorPalette:!!document.querySelector('[data-hw-color="door"]')};
       });
       await page.waitForFunction(()=>!document.querySelector('#hw-finish-workspace [data-hw-body-white]'),null,{timeout:5000});
       kitchenBodyWhiteAudit.nonKitchenControlHidden=true;
