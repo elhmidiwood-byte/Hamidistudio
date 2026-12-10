@@ -5,9 +5,9 @@ const assert = require('node:assert/strict');
   const browser=await chromium.launch({headless:true});
   const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
   const errors=[];
-  page.on('pageerror',e=>errors.push(e.message));
+  page.on('pageerror',e=>{errors.push(e.message);console.error('PAGEERROR',e.stack||e.message)});
   await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
-  await page.waitForFunction(()=>typeof window.hwRoom3dMove==='function'&&typeof window.hwRoomWizardShape==='function'&&typeof window.hwRoomPdfExport==='function',{timeout:20000});
+  await page.waitForTimeout(3000); console.log('RUNTIME_EXPORTS',await page.evaluate(()=>({roomMove:typeof window.hwRoom3dMove,wizard:typeof window.hwRoomWizardShape,pdf:typeof window.hwRoomPdfExport,ready:window.__HAMMIDI_APP_READY,errors:[]}))); console.log('PAGE_ERRORS',errors); await page.waitForFunction(()=>typeof window.hwRoom3dMove==='function'&&typeof window.hwRoomWizardShape==='function'&&typeof window.hwRoomPdfExport==='function',{timeout:20000});
   const audit=await page.evaluate(async()=>{
     S.tab='u';S.u=[];S.sel=0;
     S.room={W:500,L:400,H:300,p:{},openings:[],hwOpeningsInitialized:true,view:true};

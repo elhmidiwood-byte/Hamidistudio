@@ -1208,7 +1208,7 @@ function cutBuildResults(){
   const mt=MT(S.cutMat||S.mats.find(m=>m.k==='b')?.id,'b');
   (S.cutManual||[]).forEach((row,i)=>{const w=+row.width,h=+row.height,n=Math.max(0,Math.floor(+row.qty||0));if(w>0&&h>0&&n>0)for(let q=0;q<n;q++)sourcePieces.push({n:'قطعة '+(i+1),l:Math.max(w,h),w:Math.min(w,h),grainAlongL:true,q:1,u:null,mid:mt.id,sourceName:'إدخال يدوي'})});
  }
- sourcePieces.forEach((part,index)=>{part.cutId='cut-'+index;const id=part.mid;if(!groups[id])groups[id]=[];groups[id].push(part)});
+ sourcePieces.forEach((part,index)=>{part.cutId='cut-'+index;const ov=(S.cutMarkOverrides||{})[part.cutId];if(ov){part.edgeBandEdges={...(part.edgeBandEdges||{}),...(ov.edges||{})};if(ov.groove===false)delete part.machining;else if(ov.groove===true&&!part.machining)part.machining={kind:'groove',code:'MANUAL',label:'مفحار يدوي',width:.6,depth:.8,offset:1,edge:'rear'};if(part.machining){['width','depth','offset'].forEach(k=>{if(Number.isFinite(Number(ov[k])))part.machining[k]=Number(ov[k])})}}const id=part.mid;if(!groups[id])groups[id]=[];groups[id].push(part)});
  const allowRotate=(S.cutStrategy||'grain')==='waste';
  return Object.keys(groups).map(id=>{const mt=MT(+id);if(!mt)return null;const choices=opt(groups[id],mt,allowRotate);const result=Array.isArray(choices)?choices[0]:choices;if(!result||!Array.isArray(result.s))return null;return{id:+id,mt,result}}).filter(Boolean);
 }
@@ -1216,16 +1216,27 @@ function cutCalculate(){const errors=hwGrooveConfigErrors();if(errors.length){S.
 function cutToggleBoard(){S.cutViewRotate=!S.cutViewRotate;sv();r()}
 function cutChangeLabel(delta){S.cutLabelScale=Math.max(.65,Math.min(2,(S.cutLabelScale||1)+delta));sv();r()}
 function cutToggleColors(){S.cutColorMode=S.cutColorMode===false?true:false;sv();r()}
-function cutViewTools(){const rot=!!S.cutViewRotate,scale=S.cutLabelScale||1,color=S.cutColorMode!==false;return `<div class="cut-view-tools np" role="toolbar" aria-label="أدوات عرض التقطيع"><button type="button" onclick="cutToggleBoard()" title="تدوير اتجاه عرض الألواح" aria-label="تدوير الألواح"><span class="cut-tool-icon">↻</span><small>${rot?'أفقي':'رأسي'}</small></button><div class="cut-tool-zoom"><button type="button" onclick="cutChangeLabel(-.15)" title="تصغير كتابة القطع" aria-label="تصغير الكتابة">−</button><b>حجم الكتابة</b><button type="button" onclick="cutChangeLabel(.15)" title="تكبير كتابة القطع" aria-label="تكبير الكتابة">+</button></div><button type="button" onclick="cutToggleColors()" title="تبديل الألوان والأبيض والأسود" aria-label="تبديل ألوان القطع"><span class="cut-tool-icon">${color?'🎨':'◐'}</span><small>${color?'ألوان':'رمادي'}</small></button></div><div class="mu" style="display:flex;gap:12px;flex-wrap:wrap;margin:7px 0"><span><i style="display:inline-block;width:11px;height:11px;background:#eee5d6;border:1px solid #b99a65;border-radius:2px"></i> بيج: متبقي قابل للاستغلال (10×10 سم فأكثر)</span><span><i style="display:inline-block;width:11px;height:11px;background:#ffe3ad;border:1px solid #bd8427;border-radius:2px"></i> برتقالي: باقي صغير</span><span>الأبعاد المكتوبة على اللوح هي المساحة الصافية بعد خصم هامش الحواف.</span><span><i style="display:inline-block;width:22px;border-top:3px solid #d97706;vertical-align:middle"></i> ضلع برتقالي = شريط حواف مطلوب</span><span><i style="display:inline-block;width:22px;border-top:2px dashed #2563eb;vertical-align:middle"></i> خط أزرق متقطع = مسار المفحار</span></div>`}
+function cutViewTools(){const rot=!!S.cutViewRotate,scale=S.cutLabelScale||1,color=S.cutColorMode!==false;return `<div class="cut-view-tools np" role="toolbar" aria-label="أدوات عرض التقطيع"><button type="button" onclick="cutToggleBoard()" title="تدوير اتجاه عرض الألواح" aria-label="تدوير الألواح"><span class="cut-tool-icon">↻</span><small>${rot?'أفقي':'رأسي'}</small></button><div class="cut-tool-zoom"><button type="button" onclick="cutChangeLabel(-.15)" title="تصغير كتابة القطع" aria-label="تصغير الكتابة">−</button><b>حجم الكتابة</b><button type="button" onclick="cutChangeLabel(.15)" title="تكبير كتابة القطع" aria-label="تكبير الكتابة">+</button></div><button type="button" onclick="cutToggleColors()" title="تبديل الألوان والأبيض والأسود" aria-label="تبديل ألوان القطع"><span class="cut-tool-icon">${color?'🎨':'◐'}</span><small>${color?'ألوان':'رمادي'}</small></button></div><div class="cut-legend"><span><i class="cut-dot cut-remain"></i> باقي صالح</span><span><i class="cut-dot cut-small"></i> باقي صغير</span><span><i class="cut-line cut-edge"></i> شريط</span><span><i class="cut-line cut-groove"></i> مفحار</span><details class="cut-help"><summary>؟</summary><div>البرتقالي يحدد ضلع الشريط. الأزرق يحدد مسار المفحار. اضغط على القطعة لتعديل العلامات يدويًا.</div></details></div>`}
+const cutPrintCss=`<style>
+.cut-summary{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#65583f;margin:5px 0}
+.cut-summary span{background:#f5f0e5;border-radius:7px;padding:5px 8px}
+.cut-manual-hint{font-size:12px;color:#756b5b;padding:7px 2px}.cut-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:7px 0;font-size:11px;color:#65583f}.cut-dot{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle}.cut-remain{background:#eee5d6;border:1px solid #b99a65}.cut-small{background:#ffe3ad;border:1px solid #bd8427}.cut-line{display:inline-block;width:20px;vertical-align:middle}.cut-edge{border-top:3px solid #d97706}.cut-groove{border-top:2px dashed #2563eb}.cut-manual-panel{box-shadow:0 2px 8px #3427180b}.cut-mark-grid input,.cut-groove-toggle input{accent-color:#a9792d}.cut-help{display:inline-block;vertical-align:middle;margin:4px 0}.cut-help summary{list-style:none;cursor:pointer;width:20px;height:20px;border:1px solid #b99a65;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#8a6a16}.cut-help summary::-webkit-details-marker{display:none}.cut-help>div{max-width:330px;padding:8px 10px;margin-top:5px;background:#fffdf8;border:1px solid #ddcfb4;border-radius:8px;font-size:12px;color:#65583f}
+.cut-manual-panel{margin-top:8px;padding:10px;border:1px solid #ddcfb4;border-radius:10px;background:#fffdf8;font-size:13px}
+.cut-mark-grid{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}
+.cut-mark-grid label,.cut-groove-toggle{display:flex;align-items:center;gap:5px}
+.cut-groove-fields{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cut-groove-fields input{width:76px}
+@media print{.cut-manual-hint,.cut-view-tools,.cut-controls{display:none!important}.cut-summary{font-size:10px}}
+</style>`;
 function tCut(){
  S.cutMode=S.cutMode||'auto';if(!S.cutStrategyUserSet)S.cutStrategy='grain';else S.cutStrategy=S.cutStrategy||'grain';S.cutManual=S.cutManual||[{width:'',height:'',qty:1}];
  const mats=S.mats.filter(m=>m.k==='b'||m.k==='k'),manual=S.cutMode==='manual',chosen=MT(S.cutMat||mats[0]?.id,'b');
  if(!S.cutMat&&chosen)S.cutMat=chosen.id;
- let h=`<div class="cd np" id="cut-controls"><h3>إعداد التقطيع</h3><div class="g">
+ let h=cutPrintCss+`<div class="cd np" id="cut-controls"><h3>إعداد التقطيع</h3><div class="g">
  <label>مصدر القطع<select value="${S.cutMode}" onchange="cutSetMode(this.value)"><option value="auto" ${!manual?'selected':''}>تلقائي من تصميم الوحدات</option><option value="manual" ${manual?'selected':''}>إدخال يدوي</option></select></label>
- <label>طريقة التقطيع<select value="${S.cutStrategy}" onchange="cutSetStrategy(this.value)"><option value="waste" ${S.cutStrategy==='waste'?'selected':''}>أقل هالك</option><option value="grain" ${S.cutStrategy==='grain'?'selected':''}>أقل هالك مع الحفاظ التلقائي على العروق</option></select></label>
+ <label>طريقة التقطيع<select value="${S.cutStrategy}" onchange="cutSetStrategy(this.value)"><option value="waste" ${S.cutStrategy==='waste'?'selected':''}>أقل هالك</option><option value="grain" ${S.cutStrategy==='grain'?'selected':''}>حفظ العروق</option></select></label>
  </div>
- <div class="g" style="margin-top:9px"><label>تعليم المفاحير<select value="${S.p.grooveAuto===0?'0':'1'}" onchange="cutSetGroove('grooveAuto',this.value)"><option value="1">تلقائي — مفحار الظهر وقاع الأدراج</option><option value="0">إيقاف التعليم التلقائي</option></select></label><label>خلوص المفحار سم<input type="number" min="0" max="0.2" step="0.01" value="${S.p.grooveClearance??.05}" onchange="cutSetGroove('grooveClearance',this.value)"></label><label>عمق المفحار سم<input type="number" min="0.3" max="1.5" step="0.1" value="${S.p.grooveDepth??.8}" onchange="cutSetGroove('grooveDepth',this.value)"></label><label>بعد المفحار عن الحافة سم<input type="number" min="0.3" max="3" step="0.1" value="${S.p.grooveInset??1}" onchange="cutSetGroove('grooveInset',this.value)"></label></div><p class="mu">المقاس الافتراضي للوح الظهر 6 مم. عرض المفحار = سمك اللوح + خلوص التركيب، والبرنامج يعلّم مكانه تلقائياً على جوانب الوحدة وقاع الدرج.</p>${S.cutGrooveError?`<p class="er" role="alert">${S.cutGrooveError}</p>`:''}
+ <div class="g" style="margin-top:9px"><label>تعليم المفاحير<select value="${S.p.grooveAuto===0?'0':'1'}" onchange="cutSetGroove('grooveAuto',this.value)"><option value="1">تلقائي — مفحار الظهر وقاع الأدراج</option><option value="0">إيقاف التعليم التلقائي</option></select></label><label>خلوص المفحار سم<input type="number" min="0" max="0.2" step="0.01" value="${S.p.grooveClearance??.05}" onchange="cutSetGroove('grooveClearance',this.value)"></label><label>عمق المفحار سم<input type="number" min="0.3" max="1.5" step="0.1" value="${S.p.grooveDepth??.8}" onchange="cutSetGroove('grooveDepth',this.value)"></label><label>بعد المفحار عن الحافة سم<input type="number" min="0.3" max="3" step="0.1" value="${S.p.grooveInset??1}" onchange="cutSetGroove('grooveInset',this.value)"></label></div><details class="cut-help"><summary>؟</summary><div>ظهر 6 مم افتراضيًا. عرض المفحار = سمك اللوح + خلوص التركيب. العلامات التلقائية للظهر وقاع الدرج.</div></details>${S.cutGrooveError?`<p class="er" role="alert">${S.cutGrooveError}</p>`:''}
  ${manual?`<div class="g" style="margin-top:9px"><label>الخامة ومقاس اللوح<select onchange="cutSetMat(this.value)">${mats.map(m=>`<option value="${m.id}" ${chosen&&chosen.id===m.id?'selected':''}>${m.n} — ${m.L}×${m.W} سم</option>`).join('')}</select></label><div class="mu" style="align-self:end">العروق تُحفظ تلقائيًا مع طول اللوح دون اختيار اتجاه يدوي. سُمك المنشار ${f1(S.p.kerf)} سم — هامش الحافة ${f1(S.p.trim)} سم</div></div>
  <div class="w" style="margin-top:8px"><table><thead><tr><th>العرض سم</th><th>الارتفاع سم</th><th>العدد</th><th></th></tr></thead><tbody>${S.cutManual.map((row,i)=>`<tr><td><input type="number" min="0" step="0.1" placeholder="عرض" value="${row.width??''}" oninput="cutSetRow(${i},'width',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();cutAddRow()}"></td><td><input type="number" min="0" step="0.1" placeholder="ارتفاع" value="${row.height??''}" oninput="cutSetRow(${i},'height',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();cutAddRow()}"></td><td><input type="number" min="1" step="1" value="${row.qty??1}" oninput="cutSetRow(${i},'qty',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();cutAddRow()}"></td><td><button class="chip" type="button" onclick="cutRemoveRow(${i})">×</button></td></tr>`).join('')}</tbody></table></div><button class="chip" type="button" onclick="cutAddRow()">+ إضافة سطر</button>`: `<p class="mu">هيتم سحب كل القطع والخامات ومقاسات الألواح من الوحدات المصممة تلقائيًا، وتجميع كل خامة في خطة تقطيع مستقلة.</p><div class="mu">سُمك المنشار ${f1(S.p.kerf)} سم — هامش الحافة ${f1(S.p.trim)} سم</div>`}
  <div class="row" style="margin-top:10px"><button class="b g2" type="button" onclick="cutCalculate()">احسب التقطيع</button><button class="b" type="button" onclick="window.print()">حفظ PDF / طباعة</button></div></div>`;
@@ -1234,8 +1245,8 @@ function tCut(){
  if(!results.length)return h+`<div class="cd"><p class="er">${manual?'مفيش قطع بمقاسات صحيحة. راجع العرض والارتفاع والعدد.':'لا توجد قطع ناتجة من تصميم الوحدات حتى الآن.'}</p></div>`;
  h+=`<div id="cut-print-area">${cutViewTools()}<div class="cd"><h3>نتيجة التقطيع — ${manual?'إدخال يدوي':'من تصميم الوحدات'}</h3><div class="k"><span>طريقة التقطيع</span><b>${S.cutStrategy==='grain'?'الحفاظ التلقائي على العروق':'أقل هالك مع السماح بالتدوير'}</b></div></div>`;
  results.forEach(({id,mt,result})=>{const r=result,total=r.s.length*r.UL*r.UW,used=r.s.reduce((sum,sh)=>sum+sh.pl.reduce((a,p)=>a+p.w*p.h,0),0),v=verify(r);
-  h+=`<div class="cd"><h3>${mt.n} — اللوح ${mt.L}×${mt.W} سم</h3><div class="k"><span>عدد الألواح</span><b>${r.s.length}</b></div><div class="k"><span>نسبة استغلال الألواح</span><b>${f1(total?used/total*100:0)}%</b></div><div class="k"><span>نسبة الهالك</span><b>${f1(total?100-used/total*100:0)}%</b></div><div class="k"><span>فحص العروق والتداخل والخلوص والحدود وعدد القطع</span><b class="${v?'er':'ok'}">${v?v+' خطأ':'✓ سليم'}</b></div>${r.un.length?`<p class="er">قطع لم تتسع على اللوح: ${r.un.map(x=>x.n+' '+f1(x.l)+'×'+f1(x.w)).join('، ')}</p>`:''}</div>`;
-  r.s.forEach((sh,i)=>{const area=sh.pl.reduce((a,p)=>a+p.w*p.h,0),reusable=sh.f.filter(q=>q.w>=10&&q.h>=10).sort((a,b)=>b.w*b.h-a.w*a.h),small=sh.f.filter(q=>q.w<10||q.h<10);h+=`<div class="cd cut-sheet"><b>لوح ${i+1}</b> — استغلال ${f1(area/(r.UL*r.UW)*100)}% — ${sh.pl.length} قطعة${sheetSvg(sh,i,r)}<div class="mu" style="margin-top:7px"><b>شريط الحواف حسب القطعة:</b> ${sh.pl.map(x=>{const edges=edgeBandNames(x.p);return (x.p.n||'قطعة')+' '+f1(x.w)+'×'+f1(x.h)+' سم: '+(edges.length?edges.join('، '):'بدون شريط')}).join(' · ')}<br><b>تعليم المفاحير:</b> ${sh.pl.filter(x=>x.p.machining).map(x=>x.p.n+': '+x.p.machining.label+' ('+(x.p.machining.kind==='groove'?'عرض '+f1(x.p.machining.width)+' سم، عمق '+f1(x.p.machining.depth)+' سم، بعد '+f1(x.p.machining.offset)+' سم':'تركيب داخل المفحار')+')').join(' · ')||'لا توجد مفاحير مطلوبة في هذا اللوح'}<br><b>المتبقي القابل للاستغلال (${reusable.length}):</b> ${reusable.length?reusable.map(q=>f1(q.w)+'×'+f1(q.h)+' سم').join(' · '):'لا يوجد'}<br><b>البواقي الصغيرة (${small.length}):</b> ${small.length?small.map(q=>f1(q.w)+'×'+f1(q.h)+' سم').join(' · '):'لا يوجد'}</div></div>`})
+  h+=`<div class="cd"><h3>${mt.n} — اللوح ${mt.L}×${mt.W} سم</h3><div class="k"><span>عدد الألواح</span><b>${r.s.length}</b></div><div class="k"><span>نسبة استغلال الألواح</span><b>${f1(total?used/total*100:0)}%</b></div><div class="k"><span>نسبة الهالك</span><b>${f1(total?100-used/total*100:0)}%</b></div><div class="k"><span>فحص الخطة</span><b class="${v?'er':'ok'}">${v?v+' خطأ':'✓ سليم'}</b></div>${r.un.length?`<p class="er">قطع لم تتسع على اللوح: ${r.un.map(x=>x.n+' '+f1(x.l)+'×'+f1(x.w)).join('، ')}</p>`:''}</div>`;
+  r.s.forEach((sh,i)=>{const area=sh.pl.reduce((a,p)=>a+p.w*p.h,0),reusable=sh.f.filter(q=>q.w>=10&&q.h>=10).sort((a,b)=>b.w*b.h-a.w*a.h),small=sh.f.filter(q=>q.w<10||q.h<10);h+=`<div class="cd cut-sheet"><b>لوح ${i+1}</b> — استغلال ${f1(area/(r.UL*r.UW)*100)}% — ${sh.pl.length} قطعة${sheetSvg(sh,i,r)}<div class="cut-summary"><span>شريط: ${sh.pl.filter(x=>edgeBandNames(x.p).length).length} قطع</span><span>مفحار: ${sh.pl.filter(x=>x.p.machining).length} قطع</span><span>باقي صالح: ${reusable.length}</span><span>باقي صغير: ${small.length}</span></div></div>`})
  });
  return h+'</div>';
 }
@@ -4704,7 +4715,98 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 </script>
 <style id="HW_INTERIOR_EDITOR_V2">.hw3d-interior-svg{display:block;width:100%;height:100%;min-height:260px;max-height:460px;background:linear-gradient(145deg,#f5f0e7,#e9e1d4);border-radius:10px;touch-action:pan-y}.hw3d-interior-svg [data-hw-part]{cursor:pointer}.hw3d-partition-count{display:flex;align-items:center;gap:6px;font-size:11px}.hw3d-partition-count input{width:54px;padding:6px;border:1px solid #cbb994;border-radius:7px}.hw3d-real-controls [data-hw-interior-toggle]{background:#292825;color:#fff;border-color:#292825;min-height:34px;border-radius:8px;padding:7px 10px;font-size:11px}@media(max-width:600px){.hw3d-interior-svg{min-height:245px}.hw3d-real-controls [data-hw-interior-toggle]{font-size:10px;padding:6px 7px}}</style><style id="HW_EQUAL_TOOL_BUTTONS_FINAL_V1">
 #pv .hw3d-additions .hw3d-add-tray>[data-hw-add]{box-sizing:border-box;width:100%;min-width:0;height:72px!important;min-height:72px!important;max-height:72px!important;display:flex;align-items:center;justify-content:center}
-</style><style id="HW_UNIFIED_REALISTIC_THUMBNAILS_V1">.hw-room-library-card{min-height:190px!important}.hw-room-library-card svg{height:148px!important;max-height:148px!important;shape-rendering:geometricPrecision!important}.hw-wizard-shape svg{height:148px!important;max-width:100%!important}.hw-rflow-preview{max-height:280px!important}.hw-rflow-preview svg{max-height:260px!important}.hw-my-unit-card .shp svg,.shp svg{height:138px!important;max-height:138px!important;shape-rendering:geometricPrecision!important}@media(max-width:480px){.hw-room-library-card{min-height:168px!important}.hw-room-library-card svg,.hw-wizard-shape svg{height:126px!important;max-height:126px!important}.hw-rflow-preview{max-height:240px!important}.hw-rflow-preview svg{max-height:220px!important}}</style></body>
+</style><style id="HW_UNIFIED_REALISTIC_THUMBNAILS_V1">.hw-room-library-card{min-height:190px!important}.hw-room-library-card svg{height:148px!important;max-height:148px!important;shape-rendering:geometricPrecision!important}.hw-wizard-shape svg{height:148px!important;max-width:100%!important}.hw-rflow-preview{max-height:280px!important}.hw-rflow-preview svg{max-height:260px!important}.hw-my-unit-card .shp svg,.shp svg{height:138px!important;max-height:138px!important;shape-rendering:geometricPrecision!important}@media(max-width:480px){.hw-room-library-card{min-height:168px!important}.hw-room-library-card svg,.hw-wizard-shape svg{height:126px!important;max-height:126px!important}.hw-rflow-preview{max-height:240px!important}.hw-rflow-preview svg{max-height:220px!important}}</style>
+<style id="HW_SKETCHLIKE_WORKSPACE_V1">
+:root{--hw-work-bg:#f3efe7;--hw-work-panel:#fffdf9;--hw-work-line:#ddd3c3;--hw-work-ink:#292820;--hw-work-gold:#a9792d}
+body.hw-design-page #m .hw-units-scroll{max-width:100%;overflow-x:hidden}
+body.hw-design-page #m .hw-units-canvas{max-width:100%;min-width:0}
+body.hw-design-page #m .hw-design-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border:1px solid var(--hw-work-line);border-radius:13px;background:var(--hw-work-panel);margin:8px 0}
+body.hw-design-page #m .hw-design-topbar b{font-size:17px;color:var(--hw-work-ink)}
+body.hw-design-page #m .hw-room-only-preview{border:1px solid var(--hw-work-line);border-radius:16px;background:linear-gradient(145deg,#fffefa,#eee7dc);padding:clamp(8px,1.5vw,16px);min-width:0;overflow:hidden}
+#hw-finish-workspace{direction:rtl;display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,285px);gap:10px;margin:0 0 12px}
+#hw-finish-workspace .hw-fw-panel{background:#fffdf9;border:1px solid var(--hw-work-line);border-radius:13px;padding:12px;min-width:0}
+#hw-finish-workspace h3{font-size:13px;margin:0 0 10px;color:#342d22}
+#hw-finish-workspace .hw-fw-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+#hw-finish-workspace .hw-fw-label{font-size:12px;color:#625848}
+#hw-finish-workspace .hw-fw-swatches{display:flex;gap:7px;flex-wrap:wrap}
+#hw-finish-workspace button{font:600 12px inherit;cursor:pointer}
+#hw-finish-workspace .hw-fw-swatch{width:31px;height:31px;border-radius:9px;border:1px solid #bdb3a4;box-shadow:inset 0 0 0 2px #fff}
+#hw-finish-workspace .hw-fw-swatch[aria-pressed=true]{outline:2px solid var(--hw-work-gold);outline-offset:2px}
+#hw-finish-workspace .hw-fw-material{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 9px;border:1px solid #e4ddd2;border-radius:9px;background:#faf8f3;font-size:12px}
+#hw-finish-workspace .hw-fw-note{font-size:10px;color:#817765;margin-top:7px;line-height:1.5}
+#hw-finish-workspace .hw-fw-actions{display:flex;gap:6px;flex-wrap:wrap}
+#hw-finish-workspace .hw-fw-actions button{border:1px solid #d9cbb5;border-radius:8px;background:#fff;padding:7px 10px;color:#493b29}
+#hw-fw-context{position:fixed;z-index:10020;display:none;gap:5px;padding:6px;background:#fffdf9;border:1px solid #d7c7ad;border-radius:10px;box-shadow:0 8px 28px #21180e26}
+#hw-fw-context button{border:1px solid #e0d5c4;border-radius:7px;background:#fff;padding:7px 9px;color:#332b20;font-size:11px}
+body.hw-design-page .hw3d-real-stage{min-height:280px;height:clamp(280px,48vw,520px);background:radial-gradient(ellipse at 50% 42%,#fff 0,#f5f1e9 62%,#e7dfd2 100%)}
+body.hw-design-page .hw3d-real{border:0;background:transparent;padding:0}
+@media(max-width:720px){
+ #hw-finish-workspace{grid-template-columns:minmax(0,1fr);gap:7px}
+ #hw-finish-workspace .hw-fw-panel{padding:10px}
+ #hw-finish-workspace .hw-fw-swatch{width:28px;height:28px}
+ body.hw-design-page #m .hw-design-topbar{padding:8px 10px}
+ body.hw-design-page .hw3d-real-stage{height:300px;min-height:260px}
+}
+@media(min-width:1100px){
+ body.hw-design-page #m .hw-units-canvas{max-width:1500px;margin-inline:auto}
+ body.hw-design-page .hw-room-only-preview{padding:16px}
+}
+</style>
+<script id="HW_SKETCHLIKE_WORKSPACE_V1">
+(()=>{'use strict';
+if(window.__HW_SKETCHLIKE_WORKSPACE_V1)return;window.__HW_SKETCHLIKE_WORKSPACE_V1=true;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const colors={white:{name:'أبيض',hex:'#f2f0e9'},ivory:{name:'أوف وايت',hex:'#e8dfd0'},gray:{name:'رمادي فاتح',hex:'#b9b7b1'},black:{name:'فحمي',hex:'#393a38'},oak:{name:'بلوط طبيعي',hex:'#b98b59'},oakLight:{name:'بلوط فاتح',hex:'#d0aa78'},walnut:{name:'جوزي',hex:'#765238'},grayWood:{name:'خشبي رمادي',hex:'#8c8377'}};
+const selected=()=>{try{return typeof U==='function'?U():null}catch(_){return null}};
+const ensure=()=>{const u=selected();if(!u)return null;u.hwBodyColor=u.hwBodyColor||'white';u.hwDoorColor=u.hwDoorColor||'oak';return u};
+const bodyKinds=new Set(['panel','side','bottom','top','shelf','partition','back','body','divider']);
+const partMap=()=>{try{const m=window.hwGetDesignModel?.(selected());return new Map((m?.parts||[]).map(p=>[String(p.id),p]))}catch(_){return new Map()}};
+function applySvg(svg){
+ const u=ensure();if(!u||!svg)return;
+ const map=partMap(),body=colors[u.hwBodyColor]||colors.white,door=colors[u.hwDoorColor]||colors.oak;
+ if(!svg.querySelector('[data-hw-part]'))return;
+ const id='hwFinish_'+Math.random().toString(36).slice(2);
+ let defs=svg.querySelector('defs');if(!defs){defs=document.createElementNS('http://www.w3.org/2000/svg','defs');svg.insertBefore(defs,svg.firstChild)}
+ const pattern=document.createElementNS('http://www.w3.org/2000/svg','pattern');pattern.setAttribute('id',id);pattern.setAttribute('patternUnits','userSpaceOnUse');pattern.setAttribute('width','90');pattern.setAttribute('height','180');
+ const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');rect.setAttribute('width','90');rect.setAttribute('height','180');rect.setAttribute('fill',door.hex);pattern.appendChild(rect);
+ const grain=document.createElementNS('http://www.w3.org/2000/svg','path');grain.setAttribute('d','M8 0 C18 35 2 70 13 110 S18 150 8 180 M31 0 C24 45 43 78 30 120 S40 160 29 180 M58 0 C68 32 49 67 62 100 S56 150 66 180 M78 0 C72 45 86 80 76 130 S82 160 79 180');grain.setAttribute('fill','none');grain.setAttribute('stroke','#62452d');grain.setAttribute('stroke-width','2');grain.setAttribute('opacity','.22');pattern.appendChild(grain);defs.appendChild(pattern);
+ svg.querySelectorAll('[data-hw-part]').forEach(g=>{
+  const p=map.get(g.getAttribute('data-hw-part'));if(!p)return;
+  const isDoor=['door','glass'].includes(String(p.kind))||/^door/i.test(String(p.id));
+  const c=isDoor?door:body;
+  const front=g.getAttribute('data-hw-face')==='front';
+  const poly=g.querySelector('polygon');if(!poly)return;
+  if(isDoor&&front){poly.setAttribute('fill','url(#'+id+')');poly.setAttribute('fill-opacity','1')}
+  else if(front){poly.setAttribute('fill',c.hex);poly.setAttribute('fill-opacity','1')}
+  else {const shade=isDoor?'#6f4d30':'#c9c6bd';poly.setAttribute('fill',shade);poly.setAttribute('fill-opacity','1')}
+ });
+ svg.dataset.hwFinishApplied=u.hwBodyColor+'|'+u.hwDoorColor;
+}
+function ui(){
+ if(!document.body.classList.contains('hw-design-page')||typeof S==='undefined'||S.tab!=='u')return;
+ const host=document.querySelector('#pv');if(!host)return;
+ let panel=document.getElementById('hw-finish-workspace');if(!panel){panel=document.createElement('section');panel.id='hw-finish-workspace';host.appendChild(panel)}
+ const u=ensure();if(!u)return;
+ const sw=(key,group)=>Object.entries(colors).map(([id,c])=>'<button type="button" class="hw-fw-swatch" data-hw-color="'+group+'" data-hw-value="'+id+'" title="'+c.name+'" aria-label="'+c.name+'" aria-pressed="'+(u[key]===id)+'" style="background:'+c.hex+'"></button>').join('');
+ const bm=typeof MT==='function'?MT(u.bm,'b'):null,km=typeof MT==='function'?MT(u.km,'k'):null;
+ panel.innerHTML='<div class="hw-fw-panel"><h3>تشطيب جسم الوحدة</h3><div class="hw-fw-row"><span class="hw-fw-label">لون الجسم</span><b>'+esc(colors[u.hwBodyColor]?.name||'أبيض')+'</b></div><div class="hw-fw-swatches">'+sw('hwBodyColor','body')+'</div><div class="hw-fw-material"><span>خامة الجسم المختارة</span><b>'+esc(bm?.n||'حسب إعدادات الوحدة')+'</b></div><div class="hw-fw-note">اللون يغيّر المظهر فقط؛ نوع اللوح والسمك والسعر يظل كما اخترته في إعدادات الخامات.</div></div><div class="hw-fw-panel"><h3>تشطيب الأبواب والضلف</h3><div class="hw-fw-row"><span class="hw-fw-label">لون الواجهة</span><b>'+esc(colors[u.hwDoorColor]?.name||'بلوط طبيعي')+'</b></div><div class="hw-fw-swatches">'+sw('hwDoorColor','door')+'</div><div class="hw-fw-material"><span>خامة الضلف المختارة</span><b>'+esc(km?.n||'حسب إعدادات الوحدة')+'</b></div><div class="hw-fw-note">اختيار لون مستقل للضلف، مع الحفاظ على خامتها وسعرها وإظهار العروق الخشبية في المعاينة.</div><div class="hw-fw-actions"><button type="button" data-hw-reset-colors>استعادة الأبيض + البلوط</button></div></div>';
+ host.querySelectorAll('#hw-global-finish').forEach(x=>x.remove());
+ host.querySelectorAll('.hw3d-real svg').forEach(applySvg);
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-hw-color]');if(b){const u=ensure();if(!u)return;const k=b.dataset.hwColor==='body'?'hwBodyColor':'hwDoorColor';if(!colors[b.dataset.hwValue])return;u[k]=b.dataset.hwValue;if(typeof sv==='function')sv();ui();if(typeof r==='function')r();return}
+ const reset=ev.target.closest('[data-hw-reset-colors]');if(reset){const u=ensure();if(!u)return;u.hwBodyColor='white';u.hwDoorColor='oak';if(typeof sv==='function')sv();if(typeof r==='function')r()}
+},true);
+const observer=new MutationObserver(()=>{if(!document.body.classList.contains('hw-design-page'))return;document.querySelectorAll('#pv .hw3d-real svg').forEach(svg=>{const u=selected(),sig=u?u.hwBodyColor+'|'+u.hwDoorColor:'';if(svg.dataset.hwFinishApplied!==sig)applySvg(svg)});if(document.querySelector('#pv')&&!document.getElementById('hw-finish-workspace'))ui()});
+observer.observe(document.body,{childList:true,subtree:true});
+const oldSync=window.hwSyncFinishPalette;
+window.hwSyncFinishPalette=function(){if(typeof S!=='undefined'&&S.tab==='u'){ui();return}if(oldSync)oldSync()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)ui()});
+setTimeout(ui,0);setTimeout(ui,700);
+})();
+</script>
+
+</body>
 
 </html>
 
@@ -5286,7 +5388,7 @@ th{background:#eee5d6!important;color:#292825!important}
   const plan='<svg viewBox="0 0 '+W+' '+L+'" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="'+(W-2)+'" height="'+(L-2)+'" fill="none" stroke="#111" stroke-width="2"/>'+items.map((u,i)=>{if(u.ty==='door')return '';const p=R.p?.[i+':0']||{},ww=+u.w||1,dd=+u.d||1;let x=+p.x||0,y=+p.z||0,pw=ww,ph=dd;if(u.ty!=='bed'&&p.wall==='front')y=L-dd;else if(u.ty!=='bed'&&p.wall==='left'){x=0;y=+p.x||0;pw=dd;ph=ww}else if(u.ty!=='bed'&&p.wall==='right'){x=W-dd;y=+p.x||0;pw=dd;ph=ww}else if(u.ty!=='bed'&&p.wall==='back')y=0;x=Math.max(0,Math.min(W-pw,x));y=Math.max(0,Math.min(L-ph,y));return '<g><rect x="'+x+'" y="'+y+'" width="'+Math.min(W,pw)+'" height="'+Math.min(L,ph)+'" fill="#e9e1d2" stroke="#111" stroke-width="1.4"/><text x="'+(x+2)+'" y="'+(y+Math.min(12,ph/2))+'" font-size="8">'+esc(u.n||i+1)+'</text></g>'}).join('')+'</svg>';
   const wallViews=['back','front','left','right'].map(wall=>{const span=(wall==='back'||wall==='front')?W:L;const title={back:'الحائط الخلفي',front:'الحائط الأمامي',left:'الحائط الأيسر',right:'الحائط الأيمن'}[wall];const blocks=items.map((u,i)=>{const p=R.p?.[i+':0'];if(u.ty==='door'||!p||p.wall!==wall)return '';const along=Math.max(0,Math.min(span-(+u.w||1),+p.x||0)),height=Math.max(0,Math.min(H-(+u.h||1),+p.z||0)),width=Math.min(span,+u.w||1),hh=Math.min(H,+u.h||1);return '<g><rect x="'+along+'" y="'+(H-height-hh)+'" width="'+width+'" height="'+hh+'" fill="#e9e1d2" stroke="#111" stroke-width="1.5"/><text x="'+(along+width/2)+'" y="'+(H-height-hh+Math.min(12,hh/2))+'" font-size="8" text-anchor="middle">'+esc(u.n||i+1)+'</text></g>'}).join('');return '<section class="elevation-page"><h2>'+title+' — واجهة '+title+'</h2><svg viewBox="0 0 '+span+' '+H+'" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="'+(span-2)+'" height="'+(H-2)+'" fill="none" stroke="#111" stroke-width="2"/>'+blocks+'</svg><p>عرض الحائط '+span+' سم · ارتفاع '+H+' سم</p></section>'}).join('');
   const win=window.open('','_blank');if(!win){alert('اسمح بفتح نافذة الطباعة لإخراج ملف PDF.');return}
-  const roomPage=roomShot?'<section class="room-photo-page"><h1>المطبخ — المعاينة الواقعية</h1><img src="'+roomShot+'" alt="معاينة ثلاثية الأبعاد للمطبخ"><p>Hammidi Studio · مخطط المشروع</p></section>':'';win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملف تصنيع المطبخ - Hammidi Studio</title><style>@page{size:A4 landscape;margin:7mm}body{font:10px Tahoma,Arial;color:#111}.room-photo-page{page-break-after:always;break-after:page;height:185mm;display:flex;flex-direction:column;align-items:center;justify-content:center}.room-photo-page img{width:100%;height:160mm;object-fit:contain}.room-photo-page h1{font-size:18px}.room-photo-page p{font-size:9px}h1,h2{margin:0 0 10px}.unit-sheet{min-height:185mm;box-sizing:border-box;overflow:visible;page-break-after:always;break-after:page;display:block;gap:5px;padding:2px}.unit-sheet:last-child{page-break-after:auto;break-after:auto}.sheet-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #333;padding:4px 6px;font-size:11px}.sheet-head b{font-size:15px}.sheet-visual{display:grid;grid-template-columns:34% 66%;gap:6px;min-height:70mm;max-height:78mm}.sheet-preview,.sheet-drawings{border:1px solid #777;padding:5px;min-width:0;overflow:hidden}.sheet-preview h3,.sheet-drawings h3,.sheet-parts h3{font-size:9px;margin:0 0 4px}.sheet-preview svg{width:100%;height:62mm;object-fit:contain}.sheet-drawings .hw-cad-views{margin:0;gap:3px}.sheet-drawings .hw-cad-view{padding:3px}.sheet-drawings .hw-cad-view h4{font-size:8px}.sheet-drawings .hw-cad-view svg{max-height:57mm}.sheet-parts{min-height:0;overflow:visible}.sheet-parts table{width:100%;border-collapse:collapse;font-size:7px;line-height:1.1}.sheet-parts thead{display:table-header-group}.sheet-parts tr{break-inside:avoid;page-break-inside:avoid}.sheet-parts th,.sheet-parts td{border:1px solid #777;padding:2px 3px;text-align:center}.sheet-parts th{background:#eee8dc}.sheet-accessories{flex:0 0 auto;max-height:24mm;overflow:hidden}.sheet-accessories h3{font-size:8px;margin:2px 0}.sheet-accessories table{width:100%;border-collapse:collapse;font-size:7px}.sheet-accessories th,.sheet-accessories td{border:1px solid #777;padding:2px 3px;text-align:center}.sheet-footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid #555;padding-top:4px;font-size:8px}.sheet-footer div{display:flex;flex-direction:column;gap:2px}.sheet-footer b{font-size:9px}.cover{page-break-after:always;break-after:page}.unit-page{page-break-after:always;break-after:page;display:block;vertical-align:top;width:100%;box-sizing:border-box;break-inside:avoid;page-break-inside:avoid;padding:8px;margin:0 0 10px}.elevation-page{display:none!important}.plan{width:100%;max-height:230mm}.plan svg,.elevation-page svg{width:100%;height:auto;max-height:110mm}.views svg{width:100%;height:auto;max-height:62mm}.dims{border-top:1px solid #999;padding:5px;margin-top:6px;font-size:11px}.meta{display:flex;gap:20px;flex-wrap:wrap}.views{padding:8px;border:1px solid #aaa;margin:6px 0}.unit-page h2,.elevation-page h2{font-size:15px;margin-bottom:4px}.unit-page p,.elevation-page p{font-size:10px;margin:4px 0}small{color:#555}.technical-page{display:block;width:100%;box-sizing:border-box;page-break-before:auto;break-before:auto;page-break-after:always;break-after:page;padding:8px}.technical-page:last-child{page-break-after:auto;break-after:auto}.technical-page table{width:100%;border-collapse:collapse;font-size:10px}.technical-page th,.technical-page td{border:1px solid #777;padding:5px;text-align:right}.technical-page th{background:#eee8dc}.part-diagram{display:block;width:100%;max-height:90mm;border:1px solid #bbb;margin:8px 0}.hw-cad-views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start;margin:10px 0;break-inside:avoid}.hw-cad-view{border:1px solid #777;padding:6px;min-width:0;break-inside:avoid}.hw-cad-view h4{font-size:11px;text-align:center;margin:0 0 4px}.hw-cad-view svg{display:block;width:100%;height:auto;max-height:76mm}.hw-cad-view small{display:block;text-align:center;font-size:8px}.hw-cad-titleblock{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:5px;border:1.4px solid #222;padding:7px;margin:8px 0;font-size:9px;break-inside:avoid}.hw-cad-titleblock b{grid-column:1/-1;font-size:12px;border-bottom:1px solid #555;padding-bottom:4px}.technical-page h3{margin:12px 0 5px}@media print{button{display:none}}</style><body>'+roomPage+unitCards+'</body></html>');
+  const roomPage=roomShot?'<section class="room-photo-page"><h1>المطبخ — المعاينة الواقعية</h1><img src="'+roomShot+'" alt="معاينة ثلاثية الأبعاد للمطبخ"><p>Hammidi Studio · مخطط المشروع</p></section>':'';win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملف تصنيع المطبخ - Hammidi Studio</title><style>@page{size:A4 landscape;margin:7mm}body{font:10px Tahoma,Arial;color:#111}.room-photo-page{page-break-after:always;break-after:page;height:185mm;display:flex;flex-direction:column;align-items:center;justify-content:center}.room-photo-page img{width:100%;height:160mm;object-fit:contain}.room-photo-page h1{font-size:18px}.room-photo-page p{font-size:9px}h1,h2{margin:0 0 10px}.unit-sheet{min-height:185mm;box-sizing:border-box;overflow:visible;page-break-after:always;break-after:page;display:block;gap:5px;padding:2px}.unit-sheet:last-child{page-break-after:auto;break-after:auto}.sheet-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #333;padding:4px 6px;font-size:11px}.sheet-head b{font-size:15px}.sheet-visual{display:grid;grid-template-columns:34% 66%;gap:6px;min-height:70mm;max-height:78mm}.sheet-preview,.sheet-drawings{border:1px solid #777;padding:5px;min-width:0;overflow:hidden}.sheet-preview h3,.sheet-drawings h3,.sheet-parts h3{font-size:9px;margin:0 0 4px}.sheet-preview svg{width:100%;height:62mm;object-fit:contain}.sheet-drawings .hw-cad-views{margin:0;gap:3px}.sheet-drawings .hw-cad-view{padding:3px}.sheet-drawings .hw-cad-view h4{font-size:8px}.sheet-drawings .hw-cad-view svg{max-height:57mm}.sheet-parts{min-height:0;overflow:visible}.sheet-parts table{width:100%;border-collapse:collapse;font-size:7px;line-height:1.1}.sheet-parts thead{display:table-header-group}.sheet-parts tr{break-inside:avoid;page-break-inside:avoid}.sheet-parts th,.sheet-parts td{border:1px solid #777;padding:2px 3px;text-align:center}.sheet-parts th{background:#eee8dc}.sheet-accessories{flex:0 0 auto;max-height:24mm;overflow:hidden}.sheet-accessories h3{font-size:8px;margin:2px 0}.sheet-accessories table{width:100%;border-collapse:collapse;font-size:7px}.sheet-accessories th,.sheet-accessories td{border:1px solid #777;padding:2px 3px;text-align:center}.sheet-footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid #555;padding-top:4px;font-size:8px}.sheet-footer div{display:flex;flex-direction:column;gap:2px}.sheet-footer b{font-size:9px}.cover{page-break-after:always;break-after:page}.unit-page{page-break-after:always;break-after:page;display:block;vertical-align:top;width:100%;box-sizing:border-box;break-inside:avoid;page-break-inside:avoid;padding:8px;margin:0 0 10px}.elevation-page{display:none!important}.plan{width:100%;max-height:230mm}.plan svg,.elevation-page svg{width:100%;height:auto;max-height:110mm}.views svg{width:100%;height:auto;max-height:62mm}.dims{border-top:1px solid #999;padding:5px;margin-top:6px;font-size:11px}.meta{display:flex;gap:20px;flex-wrap:wrap}.views{padding:8px;border:1px solid #aaa;margin:6px 0}.unit-page h2,.elevation-page h2{font-size:15px;margin-bottom:4px}.unit-page p,.elevation-page p{font-size:10px;margin:4px 0}small{color:#555}.technical-page{display:block;width:100%;box-sizing:border-box;page-break-before:auto;break-before:auto;page-break-after:always;break-after:page;padding:8px}.technical-page:last-child{page-break-after:auto;break-after:auto}.technical-page table{width:100%;border-collapse:collapse;font-size:10px}.technical-page th,.technical-page td{border:1px solid #777;padding:5px;text-align:right}.technical-page th{background:#eee8dc}.part-diagram{display:block;width:100%;max-height:90mm;border:1px solid #bbb;margin:8px 0}.hw-cad-views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start;margin:10px 0;break-inside:avoid}.hw-cad-view{border:1px solid #777;padding:6px;min-width:0;break-inside:avoid}.hw-cad-view h4{font-size:11px;text-align:center;margin:0 0 4px}.hw-cad-view svg{display:block;width:100%;height:auto;max-height:76mm}.hw-cad-view small{display:block;text-align:center;font-size:8px}.hw-cad-titleblock{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:5px;border:1.4px solid #222;padding:7px;margin:8px 0;font-size:9px;break-inside:avoid}.hw-cad-titleblock b{grid-column:1/-1;font-size:12px;border-bottom:1px solid #555;padding-bottom:4px}.technical-page h3{margin:12px 0 5px}@media print{button{display:none}}</style><body>'+roomPage+unitCards+'\n\n</body></html>');
   win.document.close();win.focus();setTimeout(()=>win.print(),500);
  };
  function injectSettingsButton(){if(S.tab!=='s')return;const m=document.getElementById('m');if(!m||m.querySelector('#hw-room-pdf-export'))return;const card=document.createElement('section');card.className='cd';card.innerHTML='<h3>تصدير مخطط الغرفة</h3><p class="mu">ملف PDF متعدد الصفحات: مسقط الغرفة، ورسومات واجهات الوحدات ومقاساتها، مع تفاصيل الحوض والأجهزة إن وجدت.</p><button id="hw-room-pdf-export" class="b g2" type="button" onclick="hwRoomPdfExport()">حفظ مخطط الغرفة PDF</button>';m.appendChild(card)}
@@ -5397,3 +5499,121 @@ th{background:#eee5d6!important;color:#292825!important}
  #pv .hw3d-real:not(:has(.hw-room-panel))>.hw3d-dimension-strip{font-size:10px;gap:5px}
 }
 </style>
+
+<style id="HW_CUT_WORKSHOP_SIMPLIFY_V1">
+#cut-print-area .cut-sheet{padding:12px!important;border-radius:14px!important;margin:12px 0!important}
+#cut-print-area .cut-sheet>div.mu{display:none!important}
+#cut-print-area .cut-board-svg{width:100%;max-height:76vh;background:#fffdf8;border:1px solid #e5dac5;border-radius:10px;padding:8px;touch-action:pan-y}
+.hw-cut-legend{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:10px 12px;background:#fbf8f1;border:1px solid #e8ddc8;border-radius:12px;color:#514633;font-size:12px}
+.hw-cut-legend i{display:inline-block;width:22px;border-top:3px solid #d97706;vertical-align:middle;margin-inline-end:5px}
+.hw-cut-legend i.groove{border-top:2px dashed #2563eb}
+.hw-cut-manual{margin:12px 0;padding:12px;background:#fffdf8;border:1px solid #dfcfad;border-radius:14px}
+.hw-cut-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px;margin-top:9px}
+.hw-cut-part{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border:1px solid #e6dccb;border-radius:10px;background:#fff;color:#302a20;text-align:right;font:inherit;font-size:12px}
+.hw-cut-part[aria-pressed=true]{border-color:#bd8b32;background:#f8edd6;box-shadow:0 0 0 2px #bd8b3222}
+.hw-cut-help{display:inline-flex;position:relative;vertical-align:middle;margin-inline-start:5px}
+.hw-cut-help summary{list-style:none;cursor:pointer;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;border:1px solid #b89a61;color:#8a6a2b;font-size:12px;font-weight:800}
+.hw-cut-help summary::-webkit-details-marker{display:none}
+.hw-cut-help p{position:absolute;z-index:9;inset-inline-end:0;top:22px;width:min(250px,75vw);margin:0;padding:10px;background:#211d16;color:#fff;border-radius:9px;font-size:12px;line-height:1.7;box-shadow:0 5px 18px #0003}
+.hw-cut-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.hw-cut-actions button{border:1px solid #dfcfad;background:#fff;border-radius:9px;padding:8px 11px;font:inherit;font-size:12px;color:#403522}
+.hw-cut-actions button.on{background:#f2e2bd;border-color:#b58a37}
+.hw-cut-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.hw-cut-fields label{font-size:12px;color:#66563b}
+.hw-cut-fields input,.hw-cut-fields select{width:100%;margin-top:4px}
+.hw-cut-board-hit{fill:transparent;stroke:transparent;stroke-width:1.2;cursor:pointer;pointer-events:none}
+.cut-board-svg.hw-cut-manual-active .hw-cut-board-hit{pointer-events:all}
+.hw-cut-board-hit.selected{stroke:#c27d13;stroke-width:1.8;stroke-dasharray:2 1}
+.hw-cut-tip{font-size:12px;color:#75664d;margin:6px 0}
+@media(max-width:560px){#cut-print-area .cut-board-svg{max-height:none;padding:4px}.hw-cut-parts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{.hw-cut-manual,.hw-cut-actions,.hw-cut-help{display:none!important}#cut-print-area .cut-sheet>div.mu{display:none!important}}
+</style>
+<script>
+(function(){
+if(window.__hwCutWorkshopV1)return;window.__hwCutWorkshopV1=true;
+const baseBuild=cutBuildResults,baseSheet=sheetSvg,baseTCut=tCut;
+function markFor(p){
+ const key=p&&p.cutId;if(!key)return null;
+ const store=S.cutMarks||(S.cutMarks={});
+ const legacy=S.cutMarkOverrides||(S.cutMarkOverrides={});
+ if(!store[key])store[key]=legacy[key]?{edges:{...(legacy[key].edges||{})},groove:legacy[key].groove?{...legacy[key].groove}:null}:{edges:{...(p.edgeBandEdges||{})},groove:p.machining?{...p.machining}:null};
+ legacy[key]=store[key];
+ return store[key];
+}
+function applyMarks(results){
+ (results||[]).forEach(group=>(group.result?.s||[]).forEach(sh=>(sh.pl||[]).forEach(x=>{
+  const m=S.cutMarks&&S.cutMarks[x.p.cutId];if(!m)return;
+  x.p.edgeBandEdges={...(m.edges||{})};x.p.machining=m.groove?{...m.groove}:null;
+ })));
+ return results;
+}
+window.cutBuildResults=function(){return applyMarks(baseBuild())};
+window.cutSelectPiece=function(id){S.cutSelected=id;S.cutManualMarkMode=true;sv();r()};
+window.cutToggleManualMarks=function(){S.cutManualMarkMode=!S.cutManualMarkMode;if(!S.cutManualMarkMode)S.cutSelected='';sv();r()};
+window.cutMarkEdge=function(edge){
+ const p=findSelected();if(!p||!p.cutId)return;
+ const key=p.cutId;
+ const store=S.cutMarks||(S.cutMarks={});
+ const overrides=S.cutMarkOverrides||(S.cutMarkOverrides={});
+ const saved=overrides[key]||store[key]||{};
+ const edges={...(saved.edges||p.edgeBandEdges||{})};
+ const next=!Boolean(p.edgeBandEdges?.[edge]??edges[edge]);
+ edges[edge]=next;
+ const m={...saved,edges,groove:saved.groove?{...saved.groove}:null};
+ store[key]=m;
+ overrides[key]=m;
+ p.edgeBandEdges={...(p.edgeBandEdges||{}),[edge]:next};
+ applyMarks(S.cutOutput||[]);
+ sv();r();
+};
+window.cutMarkGroove=function(on){
+ const p=findSelected();if(!p)return;const m=markFor(p),unit=S.u?.[p.u],back=unit?MT(unit.km,'k'):null,thickness=(Number(back?.t)||6)/10;
+ m.groove=on?{kind:'groove',code:'MANUAL',label:'مفحار يدوي',width:thickness+Number(S.p.grooveClearance??.05),depth:Number(S.p.grooveDepth??.8),offset:Number(S.p.grooveInset??1),edge:'front'}:null;
+ applyMarks(S.cutOutput||[]);sv();r();
+};
+window.cutMarkGrooveEdge=function(v){const p=findSelected();if(!p)return;const m=markFor(p);if(m.groove)m.groove.edge=v;applyMarks(S.cutOutput||[]);sv();r()};
+window.cutMarkGrooveOffset=function(v){const p=findSelected();if(!p)return;const m=markFor(p);if(m.groove)m.groove.offset=Math.max(.1,Math.min(Math.min(p.l,p.w)/3,Number(v)||1));applyMarks(S.cutOutput||[]);sv();r()};
+function findSelected(){
+ const id=S.cutSelected;if(!id)return null;
+ for(const g of (S.cutOutput||[]))for(const sh of g.result.s||[])for(const x of sh.pl||[])if(x.p.cutId===id)return x.p;
+ return null;
+}
+window.sheetSvg=function(sh,i,r){
+ let svg=baseSheet(sh,i,r);
+ if(S.cutManualMarkMode)svg=svg.replace('class="cut-board-svg"','class="cut-board-svg hw-cut-manual-active"');
+ const hits=(sh.pl||[]).map(x=>'<rect class="hw-cut-board-hit '+(x.p.cutId===S.cutSelected?'selected':'')+'" x="'+x.x+'" y="'+x.y+'" width="'+x.w+'" height="'+x.h+'" onclick="cutSelectPiece(\''+x.p.cutId+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();cutSelectPiece(\''+x.p.cutId+'\')}" role="button" tabindex="0" aria-pressed="'+(x.p.cutId===S.cutSelected)+'" aria-label="اختيار '+String(x.p.n||'قطعة').replace(/["<>]/g,'')+'"/>').join('');
+ if(hits){const layer='<g '+(S.cutViewRotate?'transform="translate('+r.UW+',0) rotate(90)"':'')+'>'+hits+'</g>';svg=svg.replace('</svg>',layer+'</svg>')}
+ return svg;
+};
+function help(t){return '<details class="hw-cut-help"><summary aria-label="مساعدة">؟</summary><p>'+t+'</p></details>'}
+function selectedPanel(){
+ const p=findSelected();if(!p)return '<p class="hw-cut-tip">فعّل التعليم واختر قطعة.</p>';
+ const m=markFor(p),edges=m.edges||{},names=[['longFront','أمامي'],['longBack','خلفي'],['shortLeft','يسار'],['shortRight','يمين']];
+ return '<div class="hw-cut-manual" aria-label="تعليم القطعة المحددة"><b>'+p.n+' — '+(p.sourceName||'الوحدة')+'</b> <span class="mu">'+p.l+' × '+p.w+' سم</span><div class="hw-cut-actions">'+names.map(([k,n])=>'<button type="button" class="'+(edges[k]?'on':'')+'" onclick="cutMarkEdge(\''+k+'\')">شريط '+n+'</button>').join('')+'</div><div class="hw-cut-actions"><button type="button" class="'+(m.groove?'on':'')+'" onclick="cutMarkGroove('+(!m.groove)+')">'+(m.groove?'إزالة المفحار':'إضافة مفحار')+'</button></div>'+(m.groove?'<div class="hw-cut-fields"><label>جهة المفحار<select onchange="cutMarkGrooveEdge(this.value)"><option value="front" '+(m.groove.edge==='front'?'selected':'')+'>أمامي</option><option value="rear" '+(m.groove.edge==='rear'?'selected':'')+'>خلفي</option><option value="bottom" '+(m.groove.edge==='bottom'?'selected':'')+'>سفلي</option></select></label><label>البعد سم<input type="number" min=".1" step=".1" value="'+(m.groove.offset||1)+'" onchange="cutMarkGrooveOffset(this.value)"></label><label>العمق سم<input value="'+(m.groove.depth||.8)+'" disabled></label></div>':'')+'</div>';
+}
+function panel(){
+ const groups=S.cutOutput||[],parts=[];groups.forEach(g=>g.result.s.forEach((sh,si)=>sh.pl.forEach(x=>parts.push({p:x.p,board:g.mt.n+' — لوح '+(si+1)}))));
+ const unique=parts.filter((x,i)=>parts.findIndex(y=>y.p.cutId===x.p.cutId)===i);
+ const content=S.cutManualMarkMode
+  ? '<div class="hw-cut-legend"><span><i></i> شريط الحواف</span><span><i class="groove"></i> مفحار</span><span>اختر قطعة من الرسم أو القائمة</span></div><div class="hw-cut-parts">'+unique.map(x=>'<button type="button" class="hw-cut-part" aria-pressed="'+(S.cutSelected===x.p.cutId)+'" onclick="cutSelectPiece(\''+x.p.cutId+'\')"><span>'+x.p.n+'<small style="display:block;color:#88795f">'+x.p.l+' × '+x.p.w+' سم</small></span><span>'+((x.p.edgeBandEdges&&Object.values(x.p.edgeBandEdges).filter(Boolean).length)||0)+' شريط</span></button>').join('')+'</div>'+selectedPanel()
+  : '<p class="hw-cut-tip">فعّل التعليم اليدوي، ثم اختر قطعة من الرسم.</p>';
+ return '<section class="hw-cut-manual"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>تعليم الشريط والمفحار</b><button type="button" class="chip '+(S.cutManualMarkMode?'on':'')+'" onclick="cutToggleManualMarks()">'+(S.cutManualMarkMode?'إيقاف التعليم':'تعليم يدوي')+'</button></div>'+content+'</section>';
+}
+window.cutViewTools=function(){
+ const rot=!!S.cutViewRotate,color=S.cutColorMode!==false;
+ return '<div class="cut-view-tools np" role="toolbar" aria-label="أدوات عرض التقطيع"><button type="button" onclick="cutToggleBoard()">↻ '+(rot?'أفقي':'رأسي')+'</button><button type="button" onclick="cutToggleColors()">'+(color?'ألوان':'رمادي')+'</button></div><div class="hw-cut-legend"><span><i></i> شريط '+help('علّم الضلع المطلوب فقط.')+'</span><span><i class="groove"></i> مفحار '+help('حدد القطعة ثم أضف المفحار.')+'</span><span>القياس سم</span></div>';
+};
+window.tCut=function(){
+ const html=baseTCut();
+ let compact=html;
+ const noisy='<div class="mu" style="margin-top:7px"><b>شريط الحواف حسب القطعة:';
+ let noisyAt=compact.indexOf(noisy);
+ while(noisyAt>=0){const noisyEnd=compact.indexOf('</div></div>',noisyAt);if(noisyEnd<0)break;compact=compact.slice(0,noisyAt)+'</div>'+compact.slice(noisyEnd+12);noisyAt=compact.indexOf(noisy,noisyAt+6)}
+ let out=compact;
+ const cfgStart=out.indexOf('<div class="g" style="margin-top:9px"><label>تعليم المفاحير');
+ if(cfgStart>=0){const cfgEnd=out.indexOf('</p>',cfgStart);if(cfgEnd>=0){const chunk=out.slice(cfgStart,cfgEnd+4);out=out.slice(0,cfgStart)+'<details class="hw-cut-manual" style="padding:8px 12px"><summary style="cursor:pointer;font-weight:700">إعدادات المفحار ؟</summary>'+chunk+'</details>'+out.slice(cfgEnd+4)}}
+ if(out.includes('<div id="cut-print-area">'))out=out.replace('<div id="cut-print-area">','<div id="cut-print-area">'+panel());
+ return out;
+};
+})();
+</script>
