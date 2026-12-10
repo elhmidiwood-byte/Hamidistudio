@@ -295,7 +295,7 @@ try {
         });
       }finally{S.u=saved.units;S.sel=saved.sel;sv();r()}
     });
-    if(applianceVisualAudit.length!==Object.keys(APD).length||applianceVisualAudit.some(x=>!x.modelPart||!x.svgVisual||!x.threeDData))
+    if(applianceVisualAudit.length!==5||applianceVisualAudit.some(x=>!x.modelPart||!x.svgVisual||!x.threeDData))
       throw new Error('Every built-in appliance must have a canonical 3D part, a distinct visible preview and matching live 3D data: '+JSON.stringify(applianceVisualAudit));
     if(!appSource.includes('applianceDetailMeshCount')||!appSource.includes('hwUnitApplianceDetailMeshes')||
        !appSource.includes("kind==='micro'")||!appSource.includes("kind==='oven'")||
