@@ -3328,7 +3328,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   const shelfMat=new THREE.MeshPhysicalMaterial({color:hexColor(lightColor,'#dfc399'),map:wood,bumpMap:wood,bumpScale:.0004,roughness:.8,metalness:0,clearcoat:.025,clearcoatRoughness:.8});
   const shelfEdgeMat=new THREE.MeshStandardMaterial({color:'#52351f',roughness:.58,metalness:0});
   const doorColor=data.finishColors?.[3]||baseColor;const frontMaterial=part=>{const map=wood.clone(),span=80;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span));map.offset.set((part.x+data.dimensions.width/2)/span,part.y/span);map.needsUpdate=true;const baseColor=part.kind==='door'?doorColor:data.finishColors?.[0]||'#b99568';return new THREE.MeshPhysicalMaterial({color:hexColor(baseColor,'#b99568'),map,bumpMap:map,bumpScale:.0004,roughness:.78,metalness:0,clearcoat:.035,clearcoatRoughness:.78})};
-  let shelfEdgeMeshCount=0,handlePostCount=0;
+  let shelfEdgeMeshCount=0,handlePostCount=0,applianceDetailMeshCount=0;
   const glassMat=new THREE.MeshPhysicalMaterial({color:'#b8d5df',transparent:true,opacity:.42,roughness:.18,metalness:.08,transmission:.22,thickness:.4});
   const steelMat=new THREE.MeshStandardMaterial({color:'#aeb8bf',metalness:.82,roughness:.27});
   const darkMat=new THREE.MeshStandardMaterial({color:'#242a2e',metalness:.35,roughness:.25});
@@ -3360,21 +3360,48 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
     }
    }
    if(part.kind==='appliance'){
-    const faceZ=part.z/100-.009,isFridge=data.appliance==='fridge',faceW=Math.max(.03,w*(isFridge ? 0.94 : 0.82)),faceH=Math.max(.03,h*(isFridge ? 0.94 : 0.7));
-    const front=new THREE.Mesh(new THREE.BoxGeometry(faceW,faceH,.009),isFridge?steelMat:darkMat);front.position.set(mesh.position.x,mesh.position.y,faceZ);front.userData.ignorePick=true;group.add(front);
-    if(data.appliance==='oven'||data.appliance==='micro'){
-     for(let i=0;i<3;i++){const dial=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.008,18),steelMat);dial.rotation.x=Math.PI/2;dial.position.set(mesh.position.x-w*.28+i*w*.12,mesh.position.y+h*.39,faceZ-.009);group.add(dial)}
-    }else if(data.appliance==='wash'||data.appliance==='dish'){
-     const ring=new THREE.Mesh(new THREE.TorusGeometry(Math.min(w,h)*.19,.009,10,36),steelMat);ring.position.set(mesh.position.x,mesh.position.y-h*.05,faceZ-.012);group.add(ring);
-     const glass=new THREE.Mesh(new THREE.CircleGeometry(Math.min(w,h)*.18,36),new THREE.MeshStandardMaterial({color:'#52636c',metalness:.3,roughness:.22}));glass.position.set(mesh.position.x,mesh.position.y-h*.05,faceZ-.015);group.add(glass);
-    }else if(data.appliance==='fridge'){
-     const split=new THREE.Mesh(new THREE.BoxGeometry(faceW,.009,.012),darkMat);split.position.set(mesh.position.x,mesh.position.y+faceH*.12,faceZ-.008);group.add(split);
-     const handleH=Math.max(.055,faceH*.28),handleY=[mesh.position.y+faceH*.48,mesh.position.y-faceH*.22];
-     handleY.forEach(y=>{const handle=new THREE.Mesh(new THREE.BoxGeometry(.012,handleH,.014),steelMat);handle.position.set(mesh.position.x+faceW*.39,y,faceZ-.018);handle.castShadow=true;handle.userData.ignorePick=true;group.add(handle)});
+    const kind=data.appliance||'oven',cx=mesh.position.x,cy=mesh.position.y,faceZ=part.z/100-.009;
+    const isFridge=kind==='fridge',faceW=Math.max(.03,w*(isFridge?.94:.84)),faceH=Math.max(.03,h*(isFridge?.94:.78));
+    const glassApplianceMat=new THREE.MeshPhysicalMaterial({color:'#17232b',metalness:.22,roughness:.2,clearcoat:.75,clearcoatRoughness:.16});
+    const displayMat=new THREE.MeshStandardMaterial({color:'#243a43',emissive:'#10242b',emissiveIntensity:.28,metalness:.25,roughness:.24});
+    const addDetail=(bw,bh,bd,px,py,pz,material)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd),material);m.position.set(px,py,pz);m.castShadow=true;m.userData.ignorePick=true;group.add(m);applianceDetailMeshCount++;return m};
+    const addDial=(px,py,r=.009)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.009,20),steelMat);m.rotation.x=Math.PI/2;m.position.set(px,py,faceZ-.02);m.userData.ignorePick=true;group.add(m);applianceDetailMeshCount++;return m};
+    const addRing=(radius,tube,px,py,material=steelMat)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,10,40),material);m.position.set(px,py,faceZ-.022);m.userData.ignorePick=true;group.add(m);applianceDetailMeshCount++;return m};
+    const addGlass=(radius,px,py)=>{const m=new THREE.Mesh(new THREE.CircleGeometry(radius,40),glassApplianceMat);m.position.set(px,py,faceZ-.025);m.userData.ignorePick=true;group.add(m);applianceDetailMeshCount++;return m};
+    const front=addDetail(faceW,faceH,.009,cx,cy,faceZ,isFridge?steelMat:darkMat);
+    if(kind==='oven'){
+     addDetail(faceW*.82,faceH*.58,.008,cx,cy-h*.035,faceZ-.012,steelMat);
+     addDetail(faceW*.75,faceH*.51,.008,cx,cy-h*.035,faceZ-.019,glassApplianceMat);
+     addDetail(faceW*.68,.012,.018,cx,cy-h*.36,faceZ-.028,steelMat);
+     for(let i=0;i<3;i++)addDial(cx-w*.25+i*w*.25,cy+h*.36,.009);
+     addDetail(faceW*.18,.012,.006,cx+faceW*.31,cy+h*.36,faceZ-.02,displayMat);
+    }else if(kind==='micro'){
+     addDetail(faceW*.64,faceH*.72,.008,cx-faceW*.14,cy,faceZ-.014,steelMat);
+     addDetail(faceW*.59,faceH*.66,.008,cx-faceW*.14,cy,faceZ-.021,glassApplianceMat);
+     addDetail(.009,faceH*.5,.014,cx+faceW*.24,cy,faceZ-.026,steelMat);
+     addDetail(faceW*.17,.018,.006,cx+faceW*.29,cy+faceH*.34,faceZ-.02,displayMat);
+     for(let row=0;row<3;row++)for(let col=0;col<2;col++)addDetail(.009,.009,.006,cx+faceW*(.24+col*.1),cy+faceH*(.13-row*.12),faceZ-.022,steelMat);
+    }else if(kind==='wash'){
+     const radius=Math.min(faceW,faceH)*.255,doorY=cy-h*.045;
+     addRing(radius,.012,cx,doorY,steelMat);addRing(radius*.78,.004,cx,doorY,new THREE.MeshStandardMaterial({color:'#687b83',metalness:.48,roughness:.25}));addGlass(radius*.73,cx,doorY);
+     addDetail(faceW*.9,.012,.008,cx,cy+faceH*.39,faceZ-.018,steelMat);
+     for(let i=0;i<3;i++)addDial(cx-faceW*.28+i*faceW*.25,cy+faceH*.39,.006);
+    }else if(kind==='dish'){
+     addDetail(faceW*.94,faceH*.17,.012,cx,cy+faceH*.39,faceZ-.018,steelMat);
+     addDetail(faceW*.28,.025,.008,cx-faceW*.24,cy+faceH*.39,faceZ-.027,displayMat);
+     for(let i=0;i<4;i++)addDial(cx+faceW*(.12+i*.12),cy+faceH*.39,.005);
+     addDetail(faceW*.62,.012,.018,cx,cy+faceH*.2,faceZ-.028,steelMat);
+     addDetail(faceW*.88,faceH*.62,.006,cx,cy-faceH*.08,faceZ-.016,new THREE.MeshStandardMaterial({color:'#89969b',metalness:.62,roughness:.3}));
+    }else if(kind==='fridge'){
+     addDetail(faceW,.009,.012,cx,cy-faceH*.08,faceZ-.012,darkMat);
+     addDetail(faceW*.78,.006,.006,cx,cy+faceH*.39,faceZ-.014,steelMat);
+     const handleH=Math.max(.055,faceH*.3),handleX=cx+faceW*.38;
+     for(const yy of [cy+faceH*.22,cy-faceH*.38])addDetail(.012,handleH,.016,handleX,yy,faceZ-.024,steelMat);
+     addDetail(faceW*.12,.006,.004,cx-faceW*.32,cy+faceH*.42,faceZ-.02,displayMat);
     }
    }
   }
-  host.dataset.hwUnitDoorMeshes=String(visibleDoorMeshes);host.dataset.hwUnitFinishKey=String(data.finishKey||'5085');host.dataset.hwUnitFinishTexture=data.finishTexture?'selected':'procedural';host.dataset.hwUnitShelfEdgeMeshes=String(shelfEdgeMeshCount);host.dataset.hwUnitHandlePosts=String(handlePostCount);
+  host.dataset.hwUnitDoorMeshes=String(visibleDoorMeshes);host.dataset.hwUnitFinishKey=String(data.finishKey||'5085');host.dataset.hwUnitFinishTexture=data.finishTexture?'selected':'procedural';host.dataset.hwUnitShelfEdgeMeshes=String(shelfEdgeMeshCount);host.dataset.hwUnitHandlePosts=String(handlePostCount);host.dataset.hwUnitApplianceDetailMeshes=String(applianceDetailMeshCount);
   // A stainless basin, drain and raised faucet sit above the cabinet top.
   if(data.sink){
    const sw=Math.max(.2,Math.min(data.dimensions.width-8,data.sinkW))/100,sd=Math.max(.2,Math.min(data.dimensions.depth-8,data.sinkD))/100,H=data.dimensions.height/100,D=data.dimensions.depth/100;
