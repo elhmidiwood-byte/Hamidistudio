@@ -281,6 +281,28 @@ try {
     if(!applianceDimensionsAudit.widthField||!applianceDimensionsAudit.heightField||!applianceDimensionsAudit.depthField||!applianceDimensionsAudit.widthWarning||!applianceDimensionsAudit.depthWarning)
       throw new Error('Appliance custom dimensions and fit validation must use entered values: '+JSON.stringify(applianceDimensionsAudit));
     console.log('CUSTOM_APPLIANCE_DIMENSIONS_AUDIT '+JSON.stringify(applianceDimensionsAudit));
+    const applianceVisualAudit=await page.evaluate(()=>{
+      const saved={units:S.u,sel:S.sel};
+      try{
+        return Object.keys(APD).map(key=>{
+          const u=nu('وحدة فرن بلت إن',TPL['وحدة فرن بلت إن']);
+          u.ap=key;u.apw=APD[key][1];u.aph=APD[key][2];u.apd=APD[key][4];
+          const model=window.hwGetDesignModel(u,{includeDoors:true}),svg=window.hwUnifiedThumbnailRenderer(u);
+          S.u=[u];S.sel=0;
+          const live=window.hwGetCurrentUnit3dData();
+          return {key,modelPart:model.parts.some(p=>p.kind==='appliance'&&p.id==='appliance'),
+            svgVisual:svg.includes('data-hw-appliance-visual="'+key+'"'),threeDData:live?.appliance===key};
+        });
+      }finally{S.u=saved.units;S.sel=saved.sel;sv();r()}
+    });
+    if(applianceVisualAudit.length!==Object.keys(APD).length||applianceVisualAudit.some(x=>!x.modelPart||!x.svgVisual||!x.threeDData))
+      throw new Error('Every built-in appliance must have a canonical 3D part, a distinct visible preview and matching live 3D data: '+JSON.stringify(applianceVisualAudit));
+    if(!appSource.includes('applianceDetailMeshCount')||!appSource.includes('hwUnitApplianceDetailMeshes')||
+       !appSource.includes("kind==='micro'")||!appSource.includes("kind==='oven'")||
+       !appSource.includes("kind==='wash'")||!appSource.includes("kind==='dish'")||!appSource.includes("kind==='fridge'"))
+      throw new Error('The real 3D renderer must build distinct detailed models for microwave, oven, washer, dishwasher and refrigerator');
+    console.log('ALL_APPLIANCE_VISUAL_AUDIT '+JSON.stringify(applianceVisualAudit));
+
 
 
     const initialDesignAudit=await page.evaluate(()=>({tab:[...document.querySelectorAll('#nv button')].find(x=>x.classList.contains('on'))?.textContent.trim(),room:!!document.querySelector('#pv .hw-room-svg[data-room-scene]'),topbar:!!document.querySelector('.hw-design-topbar')}));
