@@ -5572,6 +5572,10 @@ function panel(){
  const unique=parts.filter((x,i)=>parts.findIndex(y=>y.p.cutId===x.p.cutId)===i);
  return '<section class="hw-cut-manual"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>تعليم القطع</b><button type="button" class="chip '+(S.cutManualMarkMode?'on':'')+'" onclick="cutToggleManualMarks()">'+(S.cutManualMarkMode?'إيقاف التعليم':'تعليم يدوي')+'</button></div><div class="hw-cut-legend"><span><i></i> شريط الحواف</span><span><i class="groove"></i> مفحار</span><span>اضغط على القطعة لتحديدها</span></div><div class="hw-cut-parts">'+unique.map(x=>'<button type="button" class="hw-cut-part" aria-pressed="'+(S.cutSelected===x.p.cutId)+'" onclick="cutSelectPiece(\''+x.p.cutId+'\')"><span>'+x.p.n+'<small style="display:block;color:#88795f">'+x.p.l+' × '+x.p.w+' سم</small></span><span>'+((x.p.edgeBandEdges&&Object.values(x.p.edgeBandEdges).filter(Boolean).length)||0)+' شريط</span></button>').join('')+'</div>'+selectedPanel()+'</section>';
 }
+window.cutViewTools=function(){
+ const rot=!!S.cutViewRotate,color=S.cutColorMode!==false;
+ return '<div class="cut-view-tools np" role="toolbar" aria-label="أدوات عرض التقطيع"><button type="button" onclick="cutToggleBoard()">↻ '+(rot?'أفقي':'رأسي')+'</button><button type="button" onclick="cutToggleColors()">'+(color?'ألوان':'رمادي')+'</button></div><div class="hw-cut-legend"><span><i></i> شريط '+help('علّم الضلع المطلوب فقط.')+'</span><span><i class="groove"></i> مفحار '+help('حدد القطعة ثم أضف المفحار.')+'</span><span>القياس سم</span></div>';
+};
 window.tCut=function(){
  const html=baseTCut();
  let compact=html;
