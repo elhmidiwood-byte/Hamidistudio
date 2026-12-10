@@ -3072,9 +3072,9 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
  const repaint=()=>{sv();r()};
  let interiorMode=false,partitionCount=1,doorsBeforeInterior=true,capturedInteriorCell=null;
  const selectedUnit=()=>U();
- const unit3dDataFor=u=>{if(!u)return null;const model=designModel(u);return {version:1,dimensions:model.dimensions,parts:model.parts,finishColors:mat(),finishKey:S.hwFinish||'5085',finishTexture:TEX[S.hwFinish||'5085']||null,sink:u.sink===true,sinkW:+u.sinkW||50,sinkD:+u.sinkD||40,appliance:u.ap||null,applianceWidth:+u.apw||0,applianceHeight:+u.aph||0,applianceDepth:+u.apd||0,selected:selectedOwner===u?selected:null,interior:interiorMode,showDoors:true,angle:-28,zoom:.92,handle:u.handle||'normal'}};
+ const unit3dDataFor=(u,opts={})=>{if(!u)return null;const model=designModel(u,{includeDoors:opts.includeDoors===true?true:showDoors});return {version:1,dimensions:model.dimensions,parts:model.parts,finishColors:mat(),bodyColor:u.hwBodyColor||'white',doorColor:u.hwDoorColor||'oak',finishKey:S.hwFinish||'5085',finishTexture:TEX[S.hwFinish||'5085']||null,sink:u.sink===true,sinkW:+u.sinkW||50,sinkD:+u.sinkD||40,appliance:u.ap||null,applianceWidth:+u.apw||0,applianceHeight:+u.aph||0,applianceDepth:+u.apd||0,selected:selectedOwner===u?selected:null,interior:interiorMode,showDoors:opts.includeDoors===true?true:!!showDoors,angle:-28,zoom:.92,handle:u.handle||'normal'}};
 window.hwGetCurrentUnit3dData=()=>{const u=selectedUnit();if(!u)return null;const data=unit3dDataFor(u);data.selected=selectedOwner===u?selected:null;data.interior=interiorMode;data.showDoors=!!showDoors;data.angle=angle;data.zoom=zoom;return data};
-window.hwGetCatalogUnit3dData=token=>unit3dDataFor(window.__hwCatalogUnitModels?.[token]);
+window.hwGetCatalogUnit3dData=token=>unit3dDataFor(window.__hwCatalogUnitModels?.[token],{includeDoors:true});
 
  const interiorSvg=u=>{
   const model=designModel(u),g=model.geometry,W=g.W,H=g.H,adds=Array.isArray(u.hw3dAdds)?u.hw3dAdds:[];
@@ -3278,7 +3278,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   const sideMat=new THREE.MeshPhysicalMaterial({color:hexColor(sideColor,'#806243'),map:wood,bumpMap:wood,bumpScale:.0009,roughness:.68,metalness:0,clearcoat:.1,clearcoatRoughness:.68});
   const shelfMat=new THREE.MeshPhysicalMaterial({color:hexColor(lightColor,'#dfc399'),map:wood,bumpMap:wood,bumpScale:.0009,roughness:.66,metalness:0,clearcoat:.12,clearcoatRoughness:.66});
   const shelfEdgeMat=new THREE.MeshStandardMaterial({color:'#52351f',roughness:.58,metalness:0});
-  const frontMaterial=part=>{const map=wood.clone(),span=80;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span));map.offset.set((part.x+data.dimensions.width/2)/span,part.y/span);map.needsUpdate=true;return new THREE.MeshPhysicalMaterial({color:hexColor(baseColor,'#b99568'),map,bumpMap:map,bumpScale:.001,roughness:.62,metalness:0,clearcoat:.16,clearcoatRoughness:.6})};
+  const frontMaterial=part=>{const map=wood.clone(),span=80;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span));map.offset.set((part.x+data.dimensions.width/2)/span,part.y/span);map.needsUpdate=true;const isDoor=part.kind==='door'||part.kind==='glass';return new THREE.MeshPhysicalMaterial({color:hexColor(isDoor?(data.doorColor||'#b98b59'):(data.bodyColor||baseColor),isDoor?'#b98b59':'#b99568'),map,bumpMap:map,bumpScale:.001,roughness:.62,metalness:0,clearcoat:.16,clearcoatRoughness:.6})};
   let shelfEdgeMeshCount=0,handlePostCount=0;
   const glassMat=new THREE.MeshPhysicalMaterial({color:'#b8d5df',transparent:true,opacity:.42,roughness:.18,metalness:.08,transmission:.22,thickness:.4});
   const steelMat=new THREE.MeshStandardMaterial({color:'#aeb8bf',metalness:.82,roughness:.27});
@@ -3312,14 +3312,18 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
    }
    if(part.kind==='appliance'){
     const faceZ=part.z/100-.009,faceW=Math.max(.03,w*.82),faceH=Math.max(.03,h*.7);
-    const front=new THREE.Mesh(new THREE.BoxGeometry(faceW,faceH,.009),darkMat);front.position.set(mesh.position.x,mesh.position.y,faceZ);front.userData.ignorePick=true;group.add(front);
+    const front=new THREE.Mesh(new THREE.BoxGeometry(faceW,faceH,.009),data.appliance==='fridge'?steelMat:darkMat);front.position.set(mesh.position.x,mesh.position.y,faceZ);front.userData.ignorePick=true;group.add(front);
     if(data.appliance==='oven'||data.appliance==='micro'){
      for(let i=0;i<3;i++){const dial=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.008,18),steelMat);dial.rotation.x=Math.PI/2;dial.position.set(mesh.position.x-w*.28+i*w*.12,mesh.position.y+h*.39,faceZ-.009);group.add(dial)}
     }else if(data.appliance==='wash'||data.appliance==='dish'){
      const ring=new THREE.Mesh(new THREE.TorusGeometry(Math.min(w,h)*.19,.009,10,36),steelMat);ring.position.set(mesh.position.x,mesh.position.y-h*.05,faceZ-.012);group.add(ring);
      const glass=new THREE.Mesh(new THREE.CircleGeometry(Math.min(w,h)*.18,36),new THREE.MeshStandardMaterial({color:'#52636c',metalness:.3,roughness:.22}));glass.position.set(mesh.position.x,mesh.position.y-h*.05,faceZ-.015);group.add(glass);
     }else if(data.appliance==='fridge'){
-     const split=new THREE.Mesh(new THREE.BoxGeometry(faceW,.006,.008),steelMat);split.position.set(mesh.position.x,mesh.position.y,faceZ-.006);group.add(split);
+     const split=new THREE.Mesh(new THREE.BoxGeometry(faceW,.008,.008),darkMat);split.position.set(mesh.position.x,mesh.position.y+h*.12,faceZ-.006);group.add(split);
+     const handleMat=new THREE.MeshStandardMaterial({color:'#59636a',metalness:.72,roughness:.3});
+     const handleH=Math.max(.08,h*.19),handleX=mesh.position.x+w*.34;
+     for(const yy of [mesh.position.y-h*.22,mesh.position.y+h*.31]){const handle=new THREE.Mesh(new THREE.BoxGeometry(.009,handleH,.012),handleMat);handle.position.set(handleX,yy,faceZ-.014);handle.userData.ignorePick=true;group.add(handle)}
+     const badge=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.025,w*.12),.004,.003),steelMat);badge.position.set(mesh.position.x-w*.31,mesh.position.y+h*.43,faceZ-.014);group.add(badge);
     }
    }
   }
@@ -4787,9 +4791,9 @@ function ui(){
  const host=document.querySelector('#pv');if(!host)return;
  let panel=document.getElementById('hw-finish-workspace');if(!panel){panel=document.createElement('section');panel.id='hw-finish-workspace';host.appendChild(panel)}
  const u=ensure();if(!u)return;
- const sw=(key,group)=>Object.entries(colors).map(([id,c])=>'<button type="button" class="hw-fw-swatch" data-hw-color="'+group+'" data-hw-value="'+id+'" title="'+c.name+'" aria-label="'+c.name+'" aria-pressed="'+(u[key]===id)+'" style="background:'+c.hex+'"></button>').join('');
+ const sw=(key,group)=>Object.entries(colors).slice(0,8).map(([id,c])=>'<button type="button" class="hw-fw-swatch" data-hw-color="'+group+'" data-hw-value="'+id+'" title="'+c.name+'" aria-label="'+c.name+'" aria-pressed="'+(u[key]===id)+'" style="background:'+c.hex+'"></button>').join('');
  const bm=typeof MT==='function'?MT(u.bm,'b'):null,km=typeof MT==='function'?MT(u.km,'k'):null;
- panel.innerHTML='<div class="hw-fw-panel"><h3>تشطيب جسم الوحدة</h3><div class="hw-fw-row"><span class="hw-fw-label">لون الجسم</span><b>'+esc(colors[u.hwBodyColor]?.name||'أبيض')+'</b></div><div class="hw-fw-swatches">'+sw('hwBodyColor','body')+'</div><div class="hw-fw-material"><span>خامة الجسم المختارة</span><b>'+esc(bm?.n||'حسب إعدادات الوحدة')+'</b></div><div class="hw-fw-note">اللون يغيّر المظهر فقط؛ نوع اللوح والسمك والسعر يظل كما اخترته في إعدادات الخامات.</div></div><div class="hw-fw-panel"><h3>تشطيب الأبواب والضلف</h3><div class="hw-fw-row"><span class="hw-fw-label">لون الواجهة</span><b>'+esc(colors[u.hwDoorColor]?.name||'بلوط طبيعي')+'</b></div><div class="hw-fw-swatches">'+sw('hwDoorColor','door')+'</div><div class="hw-fw-material"><span>خامة الضلف المختارة</span><b>'+esc(km?.n||'حسب إعدادات الوحدة')+'</b></div><div class="hw-fw-note">اختيار لون مستقل للضلف، مع الحفاظ على خامتها وسعرها وإظهار العروق الخشبية في المعاينة.</div><div class="hw-fw-actions"><button type="button" data-hw-reset-colors>استعادة الأبيض + البلوط</button></div></div>';
+ panel.innerHTML='<details class="hw-fw-compact"><summary><b>ألوان الجسم والضلف</b><small>افتح لتغيير لون الواجهة أو الجسم</small></summary><div class="hw-fw-compact-grid"><div class="hw-fw-panel"><div class="hw-fw-row"><span class="hw-fw-label">لون الجسم</span><b>'+esc(colors[u.hwBodyColor]?.name||'أبيض')+'</b></div><div class="hw-fw-swatches">'+sw('hwBodyColor','body')+'</div></div><div class="hw-fw-panel"><div class="hw-fw-row"><span class="hw-fw-label">لون الضلف</span><b>'+esc(colors[u.hwDoorColor]?.name||'بلوط طبيعي')+'</b></div><div class="hw-fw-swatches">'+sw('hwDoorColor','door')+'</div></div></div></details>';
  host.querySelectorAll('#hw-global-finish').forEach(x=>x.remove());
  host.querySelectorAll('.hw3d-real svg').forEach(applySvg);
 }
@@ -4805,6 +4809,35 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)ui()});
 setTimeout(ui,0);setTimeout(ui,700);
 })();
 </script>
+
+
+<style id="HW_USER_FEEDBACK_POLISH_V1">
+/* Keep catalogue fallback drawings visible if a WebGL snapshot omits cabinet doors. */
+.hw3d-catalog-thumb.hw3d-thumb-ready>svg{visibility:visible!important;opacity:1!important;position:absolute!important;inset:0;z-index:0;pointer-events:none}
+.hw3d-catalog-canvas{z-index:1;background:transparent!important}
+.hw3d-catalog-canvas img{background:transparent!important}
+#hw-finish-workspace{display:block!important;margin:8px 0!important;padding:0!important}
+#hw-finish-workspace .hw-fw-compact{border:1px solid #e2d7c5;border-radius:10px;background:#fffdf8;padding:7px 10px}
+#hw-finish-workspace .hw-fw-compact>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;font-size:12px;color:#51432f}
+#hw-finish-workspace .hw-fw-compact>summary::-webkit-details-marker{display:none}
+#hw-finish-workspace .hw-fw-compact>summary small{font-size:10px;color:#8a7b65;font-weight:500}
+#hw-finish-workspace .hw-fw-compact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+#hw-finish-workspace .hw-fw-panel{min-width:0;padding:8px!important;margin:0!important;border:1px solid #eee5d8;border-radius:8px;background:#fff}
+#hw-finish-workspace .hw-fw-row{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:11px}
+#hw-finish-workspace .hw-fw-swatches{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+#hw-finish-workspace .hw-fw-swatch{width:23px!important;height:23px!important;min-width:23px!important;border-radius:50%;border:1px solid #b9ad9b;box-shadow:inset 0 0 0 1px #ffffff70}
+#hw-finish-workspace .hw-fw-swatch[aria-pressed=true]{outline:2px solid #8a6a37;outline-offset:2px}
+@media(max-width:520px){#hw-finish-workspace .hw-fw-compact-grid{grid-template-columns:1fr 1fr;gap:5px}#hw-finish-workspace .hw-fw-panel{padding:6px!important}#hw-finish-workspace .hw-fw-swatch{width:21px!important;height:21px!important;min-width:21px!important}}
+/* Clear, compact edge/groove workflow. */
+#cut-print-area .hw-cut-parts{max-height:190px;overflow:auto;padding:2px;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#cut-print-area .hw-cut-part{padding:6px 7px;font-size:11px;border-radius:8px}
+#cut-print-area .hw-cut-manual[aria-label="تعليم القطعة المحددة"]{margin:7px 0;padding:8px;border-radius:9px}
+#cut-print-area .hw-cut-actions{gap:5px;margin-top:7px}
+#cut-print-area .hw-cut-actions button{min-height:34px;padding:6px 8px;font-size:11px}
+#cut-print-area .hw-cut-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#cut-print-area .hw-cut-legend{padding:6px 8px;font-size:10px;border-radius:8px}
+@media(max-width:480px){#cut-print-area .hw-cut-parts{max-height:150px}#cut-print-area .hw-cut-actions button{flex:1 1 42%;min-width:0}}
+</style>
 
 </body>
 
