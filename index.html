@@ -4997,6 +4997,34 @@ setTimeout(ui,0);setTimeout(ui,700);
 #pv .hw3d-edit-fields .hw3d-shelf-height-control{grid-column:1/-1}
 @media(max-width:520px){#pv .hw3d-edit-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:7px}#pv .hw3d-edit-fields input{font-size:11px;padding:5px}#pv .hw3d-edit-fields button{grid-column:span 3}}
 </style>
+
+<style id="HW_COMPACT_ADDITIONS_TRAY_V2">
+/* Structural tools: one compact icon grid, with sizing fields kept in a quiet utility row. */
+.hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions{display:grid!important;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:7px 9px;padding:8px 9px;margin-top:8px}
+.hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions>[data-hw-add-toggle]{min-height:36px;padding:6px 10px;font-size:12px;white-space:nowrap}
+.hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions .hw3d-add-tray:not([hidden]){display:grid!important;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));align-items:stretch;gap:6px;min-width:0;width:100%;flex:1 1 auto}
+.hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions .hw3d-add-tray button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:53px;padding:4px 3px;border-radius:8px;font-size:10px;line-height:1.2}
+.hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions .hw3d-add-tray button svg{width:24px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions .hw3d-add-tray button b{font-size:10px;font-weight:650;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions .hw3d-add-tray label{display:flex;align-items:center;justify-content:flex-start;gap:5px;min-height:32px;padding:4px 7px;border:1px solid #e4ddd1;border-radius:7px;background:#fffefa;font-size:10px;white-space:nowrap}
+.hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions .hw3d-add-tray label input{width:48px;min-height:25px;padding:3px 4px;font-size:11px}
+.hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions .hw3d-add-tray [data-hw-add-cancel]{min-height:32px;align-self:center;padding:5px 8px;font-size:10px}
+.hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions [data-hw-add-status]{grid-column:1/-1;margin:0;font-size:10px;line-height:1.45;color:#756d60}
+.hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions>.hw3d-shelf-height-control{grid-column:1/-1;display:flex;align-items:center;gap:7px;font-size:11px}
+.hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions>.hw3d-shelf-height-control input{width:76px;min-height:30px}
+@media(max-width:600px){
+ .hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions{grid-template-columns:minmax(0,1fr);gap:7px;padding:7px}
+ .hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions>[data-hw-add-toggle]{width:auto;justify-self:start;min-height:34px}
+ .hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions .hw3d-add-tray:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .hw3d-real:not(:has(.hw-room-panel))>.hw3d-additions .hw3d-add-tray button{min-height:49px;padding:3px 2px}
+}
+</style>
+<style id="HW_CATALOG_THUMBNAIL_CARD_SIZE_FIX_V1">
+/* Keep catalog SVG and WebGL previews at the full thumbnail height; the generic card SVG rule must not shrink them. */
+.shp .hw3d-catalog-thumb>svg{width:100%!important;height:100%!important;max-height:none!important;padding:0!important;}
+.shp .hw3d-catalog-thumb{height:148px!important;}
+@media(max-width:430px){.shp .hw3d-catalog-thumb{height:118px!important;}}
+</style>
 </body>
 
 </html>
