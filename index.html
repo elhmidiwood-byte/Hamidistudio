@@ -5586,7 +5586,7 @@ window.sheetSvg=function(sh,i,r){
 function help(t){return '<details class="hw-cut-help"><summary aria-label="مساعدة">؟</summary><p>'+t+'</p></details>'}
 function selectedPanel(){
  const p=findSelected();if(!p)return '<p class="hw-cut-tip">فعّل التعليم اليدوي ثم اختر قطعة من الرسم أو القائمة.</p>';
- const m=markFor(p),edges=m.edges||{},names=[['longFront','أمامي'],['longBack','خلفي'],['shortLeft','يمين'],['shortRight','يسار']];
+ const m=markFor(p),edges=m.edges||{},names=[['longFront','أمامي'],['longBack','خلفي'],['shortLeft','يسار'],['shortRight','يمين']];
  return '<div class="hw-cut-manual" aria-label="تعليم القطعة المحددة"><b>'+p.n+' — '+(p.sourceName||'الوحدة')+'</b> <span class="mu">'+p.l+' × '+p.w+' سم</span><div class="hw-cut-actions">'+names.map(([k,n])=>'<button type="button" class="'+(edges[k]?'on':'')+'" onclick="cutMarkEdge(\''+k+'\')">شريط '+n+'</button>').join('')+'</div><div class="hw-cut-actions"><button type="button" class="'+(m.groove?'on':'')+'" onclick="cutMarkGroove('+(!m.groove)+')">'+(m.groove?'إزالة المفحار':'إضافة مفحار')+'</button></div>'+(m.groove?'<div class="hw-cut-fields"><label>جهة المفحار<select onchange="cutMarkGrooveEdge(this.value)"><option value="front" '+(m.groove.edge==='front'?'selected':'')+'>أمامي</option><option value="rear" '+(m.groove.edge==='rear'?'selected':'')+'>خلفي</option><option value="bottom" '+(m.groove.edge==='bottom'?'selected':'')+'>سفلي</option></select></label><label>البعد سم<input type="number" min=".1" step=".1" value="'+(m.groove.offset||1)+'" onchange="cutMarkGrooveOffset(this.value)"></label><label>العمق سم<input value="'+(m.groove.depth||.8)+'" disabled></label></div>':'')+'</div>';
 }
 function panel(){
