@@ -1668,7 +1668,7 @@ S.mats=S.mats.filter(x=>x.k!='f');
 /* ===== ضلف بخامة مختلفة + وزرة + ركنة L + أجهزة (ميكرويف/غسالة/ثلاجة) ===== */
 function fmid(u){const m=+u.fm?S.mats.find(x=>x.id==u.fm&&x.k=='b'):null;return m?m.id:undefined}
 function FD(u){return u.ty==='corner'?(+u.w2||+u.w||10):(+u.d||10)}
-const APD={micro:['ميكرويف',55,36,110,45],oven:['فرن بلت إن',60,60,85,55],wash:['غسالة',60,88,0,55],dish:['غسالة أطباق',60,86,0,58],fridge:['ثلاجة',70,185,0,62]};
+const APD={micro:['ميكرويف',55,36,110,45],oven:['فرن بلت إن',60,60,85,55],wash:['غسالة',60,88,0,55],dish:['غسالة أطباق',60,86,0,58],fridge:['ثلاجة',70,185,0,62]};window.hwApplianceDimensions=APD;
 function apInfo(u){const a=APD[u.ap];if(!a||u.ty)return null;const t=MT(u.bm,'b').t/10,pl=Math.max(0,+u.pl||0),dz=(u.drawers||0)*DH(u),dv=Math.max(0,Math.round(+u.divs||0)),
  aph=+u.aph||a[2],apw=+u.apw||a[1],ay=+u.apy,fMin=pl+dz+t,floor=!(ay>0),y=floor?(dv==0?0:fMin):Math.max(ay,fMin),c=Math.min(Math.max(Math.round(+u.apc||1),1),dv+1),
  lower=!floor&&y>fMin+.5,upper=y+aph<u.h-t-.5;
