@@ -3280,7 +3280,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   const sideMat=new THREE.MeshPhysicalMaterial({color:hexColor(sideColor,'#806243'),map:wood,bumpMap:wood,bumpScale:.0009,roughness:.68,metalness:0,clearcoat:.1,clearcoatRoughness:.68});
   const shelfMat=new THREE.MeshPhysicalMaterial({color:hexColor(lightColor,'#dfc399'),map:wood,bumpMap:wood,bumpScale:.0009,roughness:.66,metalness:0,clearcoat:.12,clearcoatRoughness:.66});
   const shelfEdgeMat=new THREE.MeshStandardMaterial({color:'#52351f',roughness:.58,metalness:0});
-  const frontMaterial=part=>{const map=wood.clone(),span=80;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span));map.offset.set((part.x+data.dimensions.width/2)/span,part.y/span);map.needsUpdate=true;return new THREE.MeshPhysicalMaterial({color:hexColor(part.kind==='door'?(data.finishColors?.[3]||baseColor):baseColor,'#b99568'),map,bumpMap:map,bumpScale:.001,roughness:.62,metalness:0,clearcoat:.16,clearcoatRoughness:.6})};
+  const doorColor=data.finishColors?.[3]||baseColor;const frontMaterial=part=>{const map=wood.clone(),span=80;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.02,part.width/span),Math.max(.02,part.height/span));map.offset.set((part.x+data.dimensions.width/2)/span,part.y/span);map.needsUpdate=true;const baseColor=part.kind==='door'?doorColor:data.finishColors?.[0]||'#b99568';return new THREE.MeshPhysicalMaterial({color:hexColor(baseColor,'#b99568'),map,bumpMap:map,bumpScale:.001,roughness:.62,metalness:0,clearcoat:.16,clearcoatRoughness:.6})};
   let shelfEdgeMeshCount=0,handlePostCount=0;
   const glassMat=new THREE.MeshPhysicalMaterial({color:'#b8d5df',transparent:true,opacity:.42,roughness:.18,metalness:.08,transmission:.22,thickness:.4});
   const steelMat=new THREE.MeshStandardMaterial({color:'#aeb8bf',metalness:.82,roughness:.27});
@@ -4817,7 +4817,7 @@ setTimeout(ui,0);setTimeout(ui,700);
 .hw-wizard-shape,.hw-room-library-card{min-width:0;overflow:hidden}
 .hw-wizard-shape .hw3d-catalog-thumb,.hw-room-library-card .hw3d-catalog-thumb{display:block!important;width:100%!important;min-width:0!important}
 .hw-wizard-shape .hw3d-catalog-thumb>svg,.hw-room-library-card .hw3d-catalog-thumb>svg{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:72px!important;max-height:72px!important}
-.hw-wizard-shape .hw3d-catalog-canvas,.hw-room-library-card .hw3d-catalog-canvas{display:none!important}
+ .hw-wizard-shape .hw3d-catalog-canvas,.hw-room-library-card .hw3d-catalog-canvas{display:block!important}
 .hw-wizard-shape>span:last-child,.hw-room-library-card>span:last-child{display:block!important;min-height:2.4em;line-height:1.25}
 @media(max-width:600px){.hw-wizard-shape{min-height:106px!important}.hw-wizard-shape .hw3d-catalog-thumb>svg{height:68px!important;max-height:68px!important}}
 /* Finish controls: two essential choices stay visible; secondary options are tucked away. */
