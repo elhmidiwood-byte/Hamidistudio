@@ -145,6 +145,33 @@ page.on('dialog',dialog=>dialog.accept());
 try {
     await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&document.querySelector('#hw-startup-splash')?.style.display==='none',null,{timeout:7000});
+    let kitchenBodyWhiteAudit;
+    try {
+      await page.evaluate(()=>{
+        window.__hwBodyWhiteTestRestore={cat:S.cat,tab:S.tab,u:S.u,sel:S.sel,room:S.room};
+        const name=CAT[0][1][0];S.tab='u';S.cat=0;S.u=[nu(name,TPL[name])];S.sel=0;S.room=null;sv();r();
+      });
+      await page.waitForSelector('#hw-finish-workspace [data-hw-body-white]',{timeout:7000});
+      kitchenBodyWhiteAudit=await page.evaluate(()=>{
+        const input=document.querySelector('#hw-finish-workspace [data-hw-body-white]');
+        const before=hwGetCurrentUnit3dData()?.finishColors?.[0]||null;
+        input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}));
+        const white=hwGetCurrentUnit3dData()?.finishColors?.[0]||null;
+        const saved=S.u[S.sel].hwBodyWhite===true;
+        S.cat=1;r();
+        return {controlVisible:!!input.isConnected,before,white,saved,doorPalette:!!document.querySelector('[data-hw-color="door"]')};
+      });
+      await page.waitForFunction(()=>!document.querySelector('#hw-finish-workspace [data-hw-body-white]'),null,{timeout:5000});
+      kitchenBodyWhiteAudit.nonKitchenControlHidden=true;
+    } finally {
+      await page.evaluate(()=>{
+        const old=window.__hwBodyWhiteTestRestore;if(!old)return;
+        S.cat=old.cat;S.tab=old.tab;S.u=old.u;S.sel=old.sel;S.room=old.room;delete window.__hwBodyWhiteTestRestore;sv();r();
+      });
+    }
+    if(!kitchenBodyWhiteAudit?.controlVisible||!kitchenBodyWhiteAudit.saved||kitchenBodyWhiteAudit.white!=='#f2f0e9'||kitchenBodyWhiteAudit.before==='#f2f0e9'||!kitchenBodyWhiteAudit.nonKitchenControlHidden||kitchenBodyWhiteAudit.doorPalette)
+      throw new Error('Kitchen-only white body finish behavior failed: '+JSON.stringify(kitchenBodyWhiteAudit));
+    console.log('KITCHEN_BODY_WHITE_ONLY_AUDIT '+JSON.stringify(kitchenBodyWhiteAudit));
     const catalog3dFixture=await page.evaluate(()=>{
       const unit=nu('دولاب 3 ضلف',TPL['دولاب 3 ضلف']);
       const host=document.createElement('div');host.id='hw-catalog-3d-regression-fixture';
