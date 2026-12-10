@@ -4838,6 +4838,15 @@ setTimeout(ui,0);setTimeout(ui,700);
 .hw-cut-fields label{min-width:0!important;font-size:10px!important}
 .hw-cut-fields input,.hw-cut-fields select{width:100%!important;min-width:0!important;box-sizing:border-box!important}
 .hw-cut-manual{padding:9px!important;border-radius:10px!important}
+.hw-cut-overlay{position:sticky;top:6px;z-index:30;display:grid;gap:8px;padding:10px;margin:8px 0;background:#fff;border:1px solid #d9d1c4;border-radius:12px;box-shadow:0 5px 22px #29282520}
+.hw-cut-overlay header,.hw-cut-overlay footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hw-cut-overlay header small{display:block;color:#756b5b;font-size:11px;margin-top:3px}
+.hw-cut-overlay button{border:1px solid #d8d1c5;border-radius:8px;background:#f8f6f1;padding:8px 12px;font-weight:700}
+.hw-cut-mode-switch{display:flex;gap:7px}.hw-cut-mode-switch button{flex:1}.hw-cut-mode-switch button.on,.hw-cut-overlay footer button{background:#292825;color:#fff;border-color:#292825}
+.hw-cut-selected{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px}.hw-cut-selected small{color:#756b5b}
+.hw-cut-edge-hit{pointer-events:all}
+.hw-cut-board-hit{pointer-events:all}
+
 @media(max-width:420px){.hw-cut-actions button{font-size:9px!important;padding:7px 2px!important}.hw-cut-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 </style>
 <script id="HW_COMPACT_FINISH_OPTIONS_V1">
@@ -5606,8 +5615,23 @@ function applyMarks(results){
  return results;
 }
 window.cutBuildResults=function(){return applyMarks(baseBuild())};
-window.cutSelectPiece=function(id){S.cutSelected=id;S.cutManualMarkMode=true;sv();r()};
-window.cutToggleManualMarks=function(){S.cutManualMarkMode=!S.cutManualMarkMode;if(!S.cutManualMarkMode)S.cutSelected='';sv();r()};
+window.cutSelectPiece=function(id){S.cutSelected=id;sv();r()};
+window.cutStartMarkMode=function(kind){
+ S.cutMarkDraft=JSON.stringify(S.cutMarks||{});
+ S.cutManualMarkMode=true;S.cutMarkMode=kind;S.cutSelected='';
+ sv();r();
+};
+window.cutFinishMarkMode=function(save){
+ if(!save&&S.cutMarkDraft){try{S.cutMarks=JSON.parse(S.cutMarkDraft);S.cutMarkOverrides={...S.cutMarks}}catch(e){}}
+ S.cutMarkDraft=null;S.cutManualMarkMode=false;S.cutMarkMode='';S.cutSelected='';
+ sv();r();
+};
+window.cutToggleManualMarks=function(){cutStartMarkMode('edge')};
+window.cutPickMarkEdge=function(id,edge){
+ S.cutSelected=id;
+ if(S.cutMarkMode==='groove'){cutMarkGroove(true);cutMarkGrooveEdge(({longFront:'front',longBack:'rear',shortLeft:'bottom',shortRight:'bottom'})[edge]||'front');}
+ else cutMarkEdge(edge);
+};
 window.cutMarkEdge=function(edge){
  const p=findSelected();if(!p||!p.cutId)return;
  const key=p.cutId;
@@ -5639,27 +5663,34 @@ function findSelected(){
 window.sheetSvg=function(sh,i,r){
  let svg=baseSheet(sh,i,r);
  if(S.cutManualMarkMode)svg=svg.replace('class="cut-board-svg"','class="cut-board-svg hw-cut-manual-active"');
- const hits=(sh.pl||[]).map(x=>'<rect class="hw-cut-board-hit '+(x.p.cutId===S.cutSelected?'selected':'')+'" x="'+x.x+'" y="'+x.y+'" width="'+x.w+'" height="'+x.h+'" onclick="cutSelectPiece(\''+x.p.cutId+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();cutSelectPiece(\''+x.p.cutId+'\')}" role="button" tabindex="0" aria-pressed="'+(x.p.cutId===S.cutSelected)+'" aria-label="اختيار '+String(x.p.n||'قطعة').replace(/["<>]/g,'')+'"/>').join('');
+ const hits=(sh.pl||[]).map(x=>{
+ const id=String(x.p.cutId||'').replace(/['"<>]/g,'');
+ const base='<rect class="hw-cut-board-hit '+(id===S.cutSelected?'selected':'')+'" x="'+x.x+'" y="'+x.y+'" width="'+x.w+'" height="'+x.h+'" onclick="cutSelectPiece(\''+id+'\')" role="button" tabindex="0" aria-pressed="'+(id===S.cutSelected)+'" aria-label="اختيار '+String(x.p.n||'قطعة').replace(/["<>]/g,'')+'"/>';
+ if(!S.cutManualMarkMode)return base+'/>';
+ const t=Math.max(2,Math.min(7,Math.min(x.w,x.h)*.07)),edgeRects=[
+ ['longFront',x.x,x.y,x.w,t],['longBack',x.x,x.y+x.h-t,x.w,t],
+ ['shortLeft',x.x,x.y,t,x.h],['shortRight',x.x+x.w-t,x.y,t,x.h]
+ ];
+ const marks=markFor(x.p),edges=marks?.edges||{};
+ return base+'/>'+edgeRects.map(([edge,ex,ey,ew,eh])=>'<rect class="hw-cut-edge-hit '+(edges[edge]?'marked':'')+'" x="'+ex+'" y="'+ey+'" width="'+ew+'" height="'+eh+'" onclick="event.stopPropagation();cutPickMarkEdge(\''+id+'\',\''+edge+'\')" style="fill:'+(edges[edge]?'#d97706':'#64748b')+';fill-opacity:'+(edges[edge]?'.85':'.22')+';stroke:#fff;stroke-width:1;cursor:pointer"/>').join('');
+ }).join('');
  if(hits){const layer='<g '+(S.cutViewRotate?'transform="translate('+r.UW+',0) rotate(90)"':'')+'>'+hits+'</g>';svg=svg.replace('</svg>',layer+'</svg>')}
  return svg;
 };
 function help(t){return '<details class="hw-cut-help"><summary aria-label="مساعدة">؟</summary><p>'+t+'</p></details>'}
 function selectedPanel(){
- const p=findSelected();if(!p)return '<p class="hw-cut-tip">فعّل التعليم واختر قطعة.</p>';
- const m=markFor(p),edges=m.edges||{},names=[['longFront','أمامي'],['longBack','خلفي'],['shortLeft','يسار'],['shortRight','يمين']];
- return '<div class="hw-cut-manual" aria-label="تعليم القطعة المحددة"><b>'+p.n+' — '+(p.sourceName||'الوحدة')+'</b> <span class="mu">'+p.l+' × '+p.w+' سم</span><div class="hw-cut-actions">'+names.map(([k,n])=>'<button type="button" class="'+(edges[k]?'on':'')+'" onclick="cutMarkEdge(\''+k+'\')">شريط '+n+'</button>').join('')+'</div><div class="hw-cut-actions"><button type="button" class="'+(m.groove?'on':'')+'" onclick="cutMarkGroove('+(!m.groove)+')">'+(m.groove?'إزالة المفحار':'إضافة مفحار')+'</button></div>'+(m.groove?'<div class="hw-cut-fields"><label>جهة المفحار<select onchange="cutMarkGrooveEdge(this.value)"><option value="front" '+(m.groove.edge==='front'?'selected':'')+'>أمامي</option><option value="rear" '+(m.groove.edge==='rear'?'selected':'')+'>خلفي</option><option value="bottom" '+(m.groove.edge==='bottom'?'selected':'')+'>سفلي</option></select></label><label>البعد سم<input type="number" min=".1" step=".1" value="'+(m.groove.offset||1)+'" onchange="cutMarkGrooveOffset(this.value)"></label><label>العمق سم<input value="'+(m.groove.depth||.8)+'" disabled></label></div>':'')+'</div>';
+ const p=findSelected();if(!p)return '<p class="hw-cut-tip">اضغط على القطعة ثم علّم أضلاعها مباشرة من الرسم.</p>';
+ const m=markFor(p),edges=m.edges||{};
+ return '<div class="hw-cut-selected"><b>'+p.n+'</b><span>'+p.l+' × '+p.w+' سم</span><small>المحدد: '+Object.values(edges).filter(Boolean).length+' أضلاع شريط</small></div>';
 }
 function panel(){
- const groups=S.cutOutput||[],parts=[];groups.forEach(g=>g.result.s.forEach((sh,si)=>sh.pl.forEach(x=>parts.push({p:x.p,board:g.mt.n+' — لوح '+(si+1)}))));
- const unique=parts.filter((x,i)=>parts.findIndex(y=>y.p.cutId===x.p.cutId)===i);
- const content=S.cutManualMarkMode
-  ? '<div class="hw-cut-legend"><span><i></i> شريط الحواف</span><span><i class="groove"></i> مفحار</span><span>اختر قطعة من الرسم أو القائمة</span></div><div class="hw-cut-parts">'+unique.map(x=>'<button type="button" class="hw-cut-part" aria-pressed="'+(S.cutSelected===x.p.cutId)+'" onclick="cutSelectPiece(\''+x.p.cutId+'\')"><span>'+x.p.n+'<small style="display:block;color:#88795f">'+x.p.l+' × '+x.p.w+' سم</small></span><span>'+((x.p.edgeBandEdges&&Object.values(x.p.edgeBandEdges).filter(Boolean).length)||0)+' شريط</span></button>').join('')+'</div>'+selectedPanel()
-  : '<p class="hw-cut-tip">فعّل التعليم اليدوي، ثم اختر قطعة من الرسم.</p>';
- return '<section class="hw-cut-manual"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>تعليم الشريط والمفحار</b><button type="button" class="chip '+(S.cutManualMarkMode?'on':'')+'" onclick="cutToggleManualMarks()">'+(S.cutManualMarkMode?'إيقاف التعليم':'تعليم يدوي')+'</button></div>'+content+'</section>';
+ if(!S.cutManualMarkMode)return '';
+ const title=S.cutMarkMode==='groove'?'وضع تعليم المفحار':'وضع تعليم الشريط';
+ return '<section class="hw-cut-overlay" role="dialog" aria-label="'+title+'"><header><div><b>'+title+'</b><small>اضغط على الأضلاع المطلوبة في رسم القطع</small></div><button type="button" onclick="cutFinishMarkMode(false)">إلغاء</button></header><div class="hw-cut-mode-switch"><button type="button" class="'+(S.cutMarkMode==='edge'?'on':'')+'" onclick="cutStartMarkMode(\'edge\')">شريط</button><button type="button" class="'+(S.cutMarkMode==='groove'?'on':'')+'" onclick="cutStartMarkMode(\'groove\')">مفحار</button></div>'+selectedPanel()+'<footer><button type="button" onclick="cutFinishMarkMode(true)">تم وحفظ</button></footer></section>';
 }
 window.cutViewTools=function(){
  const rot=!!S.cutViewRotate,color=S.cutColorMode!==false;
- return '<div class="cut-view-tools np" role="toolbar" aria-label="أدوات عرض التقطيع"><button type="button" onclick="cutToggleBoard()">↻ '+(rot?'أفقي':'رأسي')+'</button><button type="button" onclick="cutToggleColors()">'+(color?'ألوان':'رمادي')+'</button></div><div class="hw-cut-legend"><span><i></i> شريط '+help('علّم الضلع المطلوب فقط.')+'</span><span><i class="groove"></i> مفحار '+help('حدد القطعة ثم أضف المفحار.')+'</span><span>القياس سم</span></div>';
+ return '<div class="cut-view-tools np" role="toolbar" aria-label="أدوات عرض التقطيع"><button type="button" onclick="cutToggleBoard()">↻ '+(rot?'أفقي':'رأسي')+'</button><button type="button" onclick="cutToggleColors()">'+(color?'ألوان':'رمادي')+'</button><button type="button" onclick="cutStartMarkMode(\'edge\')">تعليم الشريط</button><button type="button" onclick="cutStartMarkMode(\'groove\')">تعليم المفحار</button></div>';
 };
 window.tCut=function(){
  const html=baseTCut();
