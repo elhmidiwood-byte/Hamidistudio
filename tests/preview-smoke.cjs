@@ -8,6 +8,11 @@ assert(appSource.includes("catalogFallback(host,'catalog-data-unavailable')") &&
 assert(appSource.includes('.hw3d-catalog-thumb.hw3d-thumb-ready>svg{display:none!important') && appSource.includes('.hw3d-catalog-thumb.hw3d-thumb-fallback .hw3d-catalog-canvas{display:none!important'), 'Catalog cards must show exactly one large visual: the finished 3D image or the SVG fallback, never both');
 assert(appSource.includes('.shp .hw3d-catalog-thumb{height:164px!important') && appSource.includes('.hw-room-library-card .hw3d-catalog-thumb{height:154px!important'), 'Unit catalog thumbnails must occupy the card image area instead of shrinking to a small icon');
 
+assert(appSource.includes('class="fr-tools"') && appSource.includes('<summary>＋ إضافة</summary>') && appSource.includes('<summary>↔ المقاس</summary>'), 'Free design must use a compact horizontal toolbar with dropdown tools instead of stacked controls');
+assert(appSource.includes('function frRemoveSelected()') && appSource.includes('function frApplyDimension(axis,value)') && appSource.includes('function frSplitNode(u,path,d,a)'), 'Free design add, remove and dimension tools must update the existing unit tree');
+assert(appSource.includes('frApplyDimension(\\'d\\'') && appSource.includes('frDragBegin(\\'v\\')') && appSource.includes('frMerge()'), 'Free design depth editing, divider movement and divider removal must remain available');
+assert(appSource.includes('⚙ خصائص الجزء المحدد') && appSource.includes('frSet(\\'c\\',this.value)'), 'Free design properties must be contextual and only open when requested');
+assert(!appSource.includes('نسخ الجزء') && !appSource.includes('أداة نسخ'), 'The free design toolbar must not add a copy tool');
 assert(appSource.includes('const dragTenth=value=>Math.round((Number(value)||0)*10)/10;'), 'Pointer dragging must preserve 1 mm placement increments instead of rounding to whole centimeters');
 assert(!appSource.includes('if(cancelled||!d.validMove)setPlacement(d.g,d.original'), 'A browser pointercancel after a valid drag must not roll the unit back to its original location');
 assert(appSource.includes('Math.hypot(e.clientX-dragCandidate.startX,e.clientY-dragCandidate.startY)>4'), 'A unit should respond to a short, deliberate pointer movement without requiring a large pickup gesture');
