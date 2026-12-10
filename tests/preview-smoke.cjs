@@ -51,7 +51,7 @@ assert(appSource.includes('thumbMode?280:200') && appSource.includes('thumbMode?
 assert(appSource.includes('const renderer=window.hwUnifiedThumbnailRenderer||catalogPreview') && appSource.includes('const currentRenderer=window.hwUnifiedThumbnailRenderer||catalogPreview') && appSource.includes('(window.hwUnifiedThumbnailRenderer||catalogPreview)(u)'), 'Library, wizard, saved-unit and quote thumbnails must use the canonical premium SVG renderer directly, with the original catalog renderer as fallback');
 assert(appSource.includes('HW_UNIFIED_REALISTIC_THUMBNAILS_V1') && appSource.includes('.hw-room-library-card svg{height:148px!important') && appSource.includes('.hw-rflow-preview svg{max-height:260px!important}'), 'Library, wizard, editor and saved-unit cards must display the enlarged canonical unit model');
 assert(appSource.includes('data-hw-visual-quality="premium"') && appSource.includes('feGaussianBlur') && appSource.includes('shape-rendering:geometricPrecision'), 'Shared unit previews must use premium depth shading and smooth geometry');
-assert(appSource.includes('window.hwGetCatalogUnit3dData=token=>unit3dDataFor(window.__hwCatalogUnitModels?.[token])') && appSource.includes('data-hw-unit-token=') && appSource.includes('renderer.domElement.toDataURL(\'image/png\')'), 'Catalog cards must render the same parametric unit model through the real Three.js material pipeline, not remain flat SVG-only thumbnails');
+assert(appSource.includes('window.hwGetCatalogUnit3dData=token=>unit3dDataFor(window.__hwCatalogUnitModels?.[token],{includeDoors:true})') && appSource.includes('data-hw-unit-token=') && appSource.includes('renderer.domElement.toDataURL(\'image/png\')'), 'Catalog cards must request a door-inclusive parametric model through the real Three.js material pipeline');
 assert(appSource.includes('function pumpCatalog()') && appSource.includes('new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting)') && appSource.includes('catalogBusy=false;pumpCatalog()'), 'Catalog 3D thumbnails must render lazily and sequentially so mobile devices do not exhaust WebGL contexts');
 assert(appSource.includes('isCatalog?1:1.65') && appSource.includes('renderer.shadowMap.enabled=!isCatalog'), 'Catalog snapshots must use a lightweight 1x render scale without shadow maps while interactive previews retain full quality');
 assert(appSource.includes('.hw3d-catalog-thumb>svg') && appSource.includes('.hw3d-catalog-canvas canvas,.hw3d-catalog-canvas img'), 'Catalog cards must retain an accessible SVG fallback until the realistic 3D snapshot is ready');
@@ -86,7 +86,7 @@ assert.deepEqual(appManifest.icons, [
 ], 'Android and desktop installs must receive the refreshed white-and-black brand icon');
 assert(appSource.includes('rel="icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"') && appSource.includes('rel="shortcut icon" type="image/svg+xml" href="./pwa-icon.svg?v=23"'), 'Browser favicon links must use the current versioned beige-and-black brand icon');
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, '../service-worker.js'), 'utf8');
-assert(serviceWorkerSource.includes('hamidi-studio-v32') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
+assert(serviceWorkerSource.includes('hamidi-studio-v33') && serviceWorkerSource.includes('self.clients.claim()') && !serviceWorkerSource.includes('client.navigate(client.url)'), 'New service worker must claim clients without interrupting active page execution');
 assert(appSource.includes('HW_PWA_UPDATE_V12') && appSource.includes('addEventListener(\'controllerchange\'') && appSource.includes('hadControllerAtStartup=!!navigator.serviceWorker.controller') && appSource.includes('window.location.reload()'), 'Existing PWA tabs must reload after updates without forcing a redundant first-install reload');
 assert(appManifest.start_url === './?app_version=28', 'Installed app start URL must be versioned to refresh its launch entry');
 assert(appSource.includes('visibilitychange') && appSource.includes('addEventListener(\'focus\',checkForUpdate)'), 'PWA must recheck for updates when the app returns to the foreground');
@@ -146,9 +146,9 @@ try {
       const host=document.createElement('div');host.id='hw-catalog-3d-regression-fixture';
       Object.assign(host.style,{position:'fixed',top:'6px',right:'6px',width:'230px',height:'170px',zIndex:'100000',background:'#fff'});
       host.innerHTML=qprev(unit);document.body.appendChild(host);
-      return {token:host.querySelector('[data-hw-unit-token]')?.dataset.hwUnitToken||'',fallback:!!host.querySelector('[data-hw-thumbnail]'),modelParts:hwGetDesignModel(unit).parts.length};
+      const token=host.querySelector('[data-hw-unit-token]')?.dataset.hwUnitToken||'',catalogData=hwGetCatalogUnit3dData(token);return {token,fallback:!!host.querySelector('[data-hw-thumbnail]'),modelParts:hwGetDesignModel(unit).parts.length,catalogDoorParts:catalogData?.parts?.filter(p=>p.kind==='door'||p.kind==='glass').length||0,catalogShowDoors:catalogData?.showDoors===true};
     });
-    if(!catalog3dFixture.token||!catalog3dFixture.fallback||catalog3dFixture.modelParts<3)throw new Error('Catalog 3D fixture did not create its model/fallback: '+JSON.stringify(catalog3dFixture));
+    if(!catalog3dFixture.token||!catalog3dFixture.fallback||catalog3dFixture.modelParts<3||catalog3dFixture.catalogDoorParts<1||!catalog3dFixture.catalogShowDoors)throw new Error('Catalog 3D fixture must include real door parts in its 3D model: '+JSON.stringify(catalog3dFixture));
     await page.waitForFunction(()=>{const host=document.querySelector('#hw-catalog-3d-regression-fixture [data-hw-unit-canvas]');return !!host?.querySelector('img')||host?.dataset.hwUnitError==='webgl-unavailable'},{timeout:20000});
     const catalog3dAudit=await page.evaluate(()=>{const root=document.querySelector('#hw-catalog-3d-regression-fixture'),thumb=root?.querySelector('.hw3d-catalog-thumb'),host=root?.querySelector('[data-hw-unit-canvas]'),img=host?.querySelector('img'),svg=thumb?.querySelector(':scope>svg'),imgRect=img?.getBoundingClientRect(),thumbRect=thumb?.getBoundingClientRect(),snapshotReady=!!img&&img.complete&&img.naturalWidth>0,svgHidden=!!svg&&getComputedStyle(svg).display==='none',imageCoverage=imgRect&&thumbRect?imgRect.width*imgRect.height/Math.max(1,thumbRect.width*thumbRect.height):0;const result={snapshotReady,webglError:host?.dataset.hwUnitError||null,svgHidden,imageCoverage,visibleVisualCount:Number(snapshotReady)+Number(!!svg&&getComputedStyle(svg).display!=='none'),readyClass:thumb?.classList.contains('hw3d-thumb-ready')||false};root?.remove();return result});
     if(!catalog3dAudit.snapshotReady&&!catalog3dAudit.webglError)throw new Error('Catalog thumbnail did not produce a real Three.js snapshot or an explicit WebGL fallback: '+JSON.stringify(catalog3dAudit));
@@ -1217,6 +1217,7 @@ try {
       dimensionText:document.querySelector('.hw3d-dimension-strip')?.textContent||''
     }));
     if(!workbench.views||!workbench.grid||!workbench.dimensions||!/العرض/.test(workbench.dimensionText))throw new Error('Unit preview workbench must expose camera presets, grid and live dimensions: '+JSON.stringify(workbench));
+    assert(appSource.includes('<details class="hw3d-edit-panel">') && appSource.includes('class="hw3d-part-delete" data-hw-delete'), 'Part sizing and deletion must live in one compact expandable editor');
     // Audit the actual rendered unit stage, not only the catalog thumbnail.
     await page.evaluate(()=>{showDoors=true;S.hwShowDoors=true;sv();r()});
     await page.waitForFunction(()=>{
@@ -1307,6 +1308,9 @@ try {
     await page.evaluate(()=>{const name='وحدة أرضية ضلفتين';S.u[S.sel]=nu(name,{...TPL[name]});S.tab='u';sv();r()});
     await page.locator('[data-hw-parts-toggle]').evaluate(el=>el.click());
     await page.locator('[data-hw-pick="left"]').evaluate(el=>el.click());
+    const partEditor=page.locator('.hw3d-edit-panel');
+    if(!(await partEditor.count())||await partEditor.evaluate(el=>el.open))throw new Error('Part dimensions must stay collapsed until the user opens the compact editor');
+    await partEditor.locator('summary').click();
     const originalSideHeight=Number(await page.locator('[data-hw-dim="height"]').inputValue());
     const originalCutSideHeight=await page.evaluate(()=>gen(U(),S.sel).find(x=>x.n==='جنب').l);
     const editedSideHeight=Math.max(20,originalSideHeight-7);
