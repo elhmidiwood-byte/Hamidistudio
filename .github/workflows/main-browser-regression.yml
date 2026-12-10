@@ -29,10 +29,13 @@ jobs:
         run: |
           npm init -y
           npm install --no-save playwright
-      - name: Install Chromium and system dependencies
+      - name: Install Chromium system dependencies
+        timeout-minutes: 10
+        run: npx playwright install-deps chromium
+      - name: Install Chromium browser binaries
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         timeout-minutes: 10
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Start local server
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/app-server.log 2>&1 &
@@ -73,10 +76,13 @@ jobs:
         run: |
           npm init -y
           npm install --no-save playwright
-      - name: Install Chromium and system dependencies
+      - name: Install Chromium system dependencies
+        timeout-minutes: 10
+        run: npx playwright install-deps chromium
+      - name: Install Chromium browser binaries
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         timeout-minutes: 10
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Start local server
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/app-server.log 2>&1 &
@@ -103,10 +109,13 @@ jobs:
         run: |
           npm init -y
           npm install --no-save playwright
-      - name: Install Chromium and system dependencies
+      - name: Install Chromium system dependencies
+        timeout-minutes: 10
+        run: npx playwright install-deps chromium
+      - name: Install Chromium browser binaries
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         timeout-minutes: 10
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Start local server
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/app-server.log 2>&1 &
