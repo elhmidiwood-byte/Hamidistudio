@@ -160,12 +160,13 @@ try {
       kitchenBodyWhiteAudit=await page.evaluate(()=>{
         const input=document.querySelector('#hw-finish-workspace [data-hw-body-white]');
         const controlVisible=!!input;
+        const layoutDisplay=getComputedStyle(document.querySelector('#hw-finish-workspace')).display;const controlRect=input.getBoundingClientRect();
         const beforeData=hwGetCurrentUnit3dData()||{},before=beforeData.finishColors?.[0]||null;
         input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}));
         const saved=S.u[S.sel].hwBodyWhite===true,after=hwGetCurrentUnit3dData()||{};
         const white=after.finishColors?.[0]||null,side=after.finishColors?.[1]||null,light=after.finishColors?.[2]||null,doorColorPreserved=after.finishColors?.[3]===beforeData.finishColors?.[3],whiteBody=after.whiteBody===true;
         S.cat=1;r();
-        const layoutDisplay=getComputedStyle(document.querySelector('#hw-finish-workspace')).display;const controlRect=input.getBoundingClientRect();return {controlVisible,layoutDisplay,controlWidth:Math.round(controlRect.width),before,white,side,light,doorColorPreserved,whiteBody,saved,doorPalette:!!document.querySelector('[data-hw-color="door"]')};
+        return {controlVisible,layoutDisplay,controlWidth:Math.round(controlRect.width),before,white,side,light,doorColorPreserved,whiteBody,saved,doorPalette:!!document.querySelector('[data-hw-color="door"]')};
       });
       await page.waitForFunction(()=>!document.querySelector('#hw-finish-workspace [data-hw-body-white]'),null,{timeout:5000});
       kitchenBodyWhiteAudit.nonKitchenControlHidden=true;
