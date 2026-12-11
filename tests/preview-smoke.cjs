@@ -160,7 +160,7 @@ try {
       kitchenBodyWhiteAudit=await page.evaluate(()=>{
         const input=document.querySelector('#hw-finish-workspace [data-hw-body-white]');
         const controlVisible=!!input;
-        const layoutDisplay=getComputedStyle(document.querySelector('#hw-finish-workspace')).display;const controlRect=input.getBoundingClientRect();
+        const layoutDisplay=getComputedStyle(document.querySelector('#hw-finish-workspace')).display;const controlRect=input.closest('.hw-body-white-control').getBoundingClientRect();
         const beforeData=hwGetCurrentUnit3dData()||{},before=beforeData.finishColors?.[0]||null;
         input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}));
         const saved=S.u[S.sel].hwBodyWhite===true,after=hwGetCurrentUnit3dData()||{};
