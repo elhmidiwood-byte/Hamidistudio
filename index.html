@@ -2889,6 +2889,7 @@ window.__HAMMIDI_APP_READY=true;window.dispatchEvent(new Event('hw:app-ready'));
  };
  // Canonical design model shared by the 3D renderer, editor and cutting reconciliation.
  const designModel=(u,opts={})=>{
+  if(!u||typeof u!=='object'||Array.isArray(u))return null;
   const g=geometry(u,opts.includeDoors===undefined?showDoors:!!opts.includeDoors);
   const parts=g.boards.map(b=>({id:b.id,label:b.label,x:b.x,y:b.y,z:b.z,width:b.w,height:b.h,depth:b.d,kind:b.kind||'panel',handle:b.handle||null}));
   const bounds=parts.length?parts.reduce((a,p)=>{a.minX=Math.min(a.minX,p.x);a.maxX=Math.max(a.maxX,p.x+p.width);a.minY=Math.min(a.minY,p.y);a.maxY=Math.max(a.maxY,p.y+p.height);const z0=g.D/2-(p.z+p.depth),z1=g.D/2-p.z;a.minZ=Math.min(a.minZ,z0);a.maxZ=Math.max(a.maxZ,z1);return a},{minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity,minZ:Infinity,maxZ:-Infinity}):{minX:-g.W/2,maxX:g.W/2,minY:0,maxY:g.H,minZ:-g.D/2,maxZ:g.D/2};
