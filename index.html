@@ -5465,8 +5465,29 @@ body .hw-room-wizard-actions .primary{border-color:#403d38;background:#292825;co
  };
  window.hwRoomEditOption=function(key,value){const u=S.u[S.sel];if(!u)return;u[key]=key==='sd'?Number(value):(['bm','km'].includes(key)?(Number(value)||value):key==='fm'?(Number(value)||0):value);sv();};
  window.hwRoomOpenCustomLayout=function(){
-  const panel=document.querySelector('#pv .hw-room-panel'),u=S.u[S.sel];if(!panel||!u)return;
-  if(!panel.querySelector('#frc')){frS='';panel.insertAdjacentHTML('beforeend',frCard(u));}
+  const panel=document.querySelector('#pv .hw-room-panel'),u=S.u[S.sel];
+  if(!panel||!u||u.ty==='door'||u.ty==='corner'||u.ty==='bed'||u.ty==='table'||u.ty==='desk'){
+   if(u&&['door','corner','bed','table','desk'].includes(u.ty))alert('الشكل ده له نظام تصنيع خاص؛ اختار وحدة دولاب/مطبخ أو وحدة تخزين لفتح التصميم الحر.');
+   return;
+  }
+  /* Convert the selected cabinet into the shared free-layout model before
+     opening the editor. Previously the panel rendered, but frUnit() rejected
+     ordinary templates because they had neither ty="free" nor a tree. */
+  if(!u.tree){
+   const doors=Math.max(0,Math.min(2,Math.round(+u.doors||0))),drawers=Math.max(0,Math.min(12,Math.round(+u.drawers||0))),shelves=Math.max(0,Math.min(20,Math.round(+u.shelves||0)));
+   if(drawers&&doors){
+    const split=Math.max(8,Math.min((+u.h||80)-8,drawers*(+u.dh||DH(u)||18)));
+    u.tree=fH(split,fD(drawers),doors===1?fR('r'):f2());
+   }else if(drawers)u.tree=fD(drawers);
+   else if(doors===1)u.tree=fR('r');
+   else if(doors>=2)u.tree=f2();
+   else if(shelves)u.tree=fO(shelves);
+   else u.tree=frNew();
+  }
+  u.ty='free';
+  const stats=frStat(u);u.doors=stats.doors;u.drawers=stats.drawers;
+  frS='';sv();
+  if(!panel.querySelector('#frc'))panel.insertAdjacentHTML('beforeend',frCard(u));
  };
  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&root()?.querySelector('.hw-room-wizard'))window.hwRoomWizardClose()});
 })();
