@@ -3775,9 +3775,17 @@ function mount(root){
    const marbleMap=new THREE.CanvasTexture(mapCanvas);marbleMap.colorSpace=THREE.SRGBColorSpace;marbleMap.wrapS=marbleMap.wrapT=THREE.RepeatWrapping;marbleMap.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
    const marbleMaterial=new THREE.MeshPhysicalMaterial({color:'#f5f2ec',map:marbleMap,roughness:.24,metalness:.015,clearcoat:.42,clearcoatRoughness:.22});
    const slabW=((item.geometryWidth||item.w)/100)+.018,slabD=((item.geometryDepth||item.d)/100)+.018,slabH=.018,slabY=(item.layoutH||item.h)/100+slabH/2;
-   const slab=new THREE.Mesh(new THREE.BoxGeometry(slabW,slabH,slabD),marbleMaterial);
-   slab.position.set(-(item.centerX||0)/100,slabY,-(item.centerZ||0)/100);slab.castShadow=true;slab.receiveShadow=true;slab.userData={key:item.key,kind:'marble-countertop',appearanceOnly:true};g.add(slab);
-   const fascia=new THREE.Mesh(new THREE.BoxGeometry(slabW,.012,.009),marbleMaterial);fascia.position.set(slab.position.x,slabY-.002,slab.position.z+slabD/2-.002);fascia.userData={key:item.key,kind:'marble-countertop-edge',appearanceOnly:true};g.add(fascia);
+   const slabX=-(item.centerX||0)/100,slabZ=-(item.centerZ||0)/100;
+   const addSlab=(w,d,x,z,kind='marble-countertop')=>{if(w<=.012||d<=.012)return;const slab=new THREE.Mesh(new THREE.BoxGeometry(w,slabH,d),marbleMaterial);slab.position.set(x,slabY,z);slab.castShadow=true;slab.receiveShadow=true;slab.userData={key:item.key,kind,appearanceOnly:true};g.add(slab);return slab};
+   if(item.sink===true){
+    const sinkW=Math.min((Number(item.sinkW)||50)/100,Math.max(.1,(item.w/100)-.08))+.012,sinkD=Math.min((Number(item.sinkD)||40)/100,Math.max(.1,(item.d/100)-.08))+.012;
+    const sideW=Math.max(.012,(slabW-sinkW)/2),frontD=Math.max(.012,(slabD-sinkD)/2);
+    addSlab(sideW,slabD,slabX-(sinkW+sideW)/2,slabZ,'marble-countertop');
+    addSlab(sideW,slabD,slabX+(sinkW+sideW)/2,slabZ,'marble-countertop');
+    addSlab(sinkW,frontD,slabX,slabZ-(sinkD+frontD)/2,'marble-countertop');
+    addSlab(sinkW,frontD,slabX,slabZ+(sinkD+frontD)/2,'marble-countertop');
+   }else addSlab(slabW,slabD,slabX,slabZ);
+   const fascia=new THREE.Mesh(new THREE.BoxGeometry(slabW,.012,.009),marbleMaterial);fascia.position.set(slabX,slabY-.002,slabZ+slabD/2-.002);fascia.userData={key:item.key,kind:'marble-countertop-edge',appearanceOnly:true};g.add(fascia);
   }
   const appliancePart=(item.parts||[]).find(p=>p.kind==='appliance');
   if(appliancePart){
@@ -3831,7 +3839,7 @@ function mount(root){
   }
   const hasSink=item.sink===true||/حوض/.test(String(item.name||''));
   if(hasSink){
-   const sw=Math.min((Number(item.sinkW)||50)/100,Math.max(.1,item.w/100-.08)),sd=Math.min((Number(item.sinkD)||40)/100,Math.max(.1,item.d/100-.08)),sx=0,sz=0,topY=(item.layoutH||item.h)/100+.006;
+   const sw=Math.min((Number(item.sinkW)||50)/100,Math.max(.1,item.w/100-.08)),sd=Math.min((Number(item.sinkD)||40)/100,Math.max(.1,item.d/100-.08)),sx=0,sz=0,topY=(item.layoutH||item.h)/100+(item.marbleTop===true?.009:.006);
    const steel=new THREE.MeshPhysicalMaterial({color:'#c4cdd0',metalness:.76,roughness:.28,clearcoat:.25,clearcoatRoughness:.28}),inner=new THREE.MeshStandardMaterial({color:'#46545a',metalness:.48,roughness:.32}),chrome=new THREE.MeshPhysicalMaterial({color:'#d5dcdf',metalness:.9,roughness:.16,clearcoat:.55}),dark=mat('#26343a',.3);
    const lip=Math.max(.009,Math.min(.016,Math.min(sw,sd)*.055));
    const rail=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),steel);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData={key:item.key,kind:'sink-basin-rim'};g.add(m);return m};
