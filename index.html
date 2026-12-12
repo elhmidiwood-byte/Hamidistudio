@@ -3707,6 +3707,20 @@ function mount(root){
    finishTextures.set(key,tex);
   }return finishTextures.get(key);
  };
+ const makeRoomMeasureLabel=text=>{
+  const canvas=document.createElement('canvas');canvas.width=384;canvas.height=96;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='rgba(255,253,248,.97)';ctx.strokeStyle='#b38b4b';ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(18,5);ctx.lineTo(366,5);ctx.quadraticCurveTo(379,5,379,18);ctx.lineTo(379,78);ctx.quadraticCurveTo(379,91,366,91);ctx.lineTo(18,91);ctx.quadraticCurveTo(5,91,5,78);ctx.lineTo(5,18);ctx.quadraticCurveTo(5,5,18,5);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#40372a';ctx.font='bold 38px Arial,Tahoma,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(text).slice(0,32),192,49);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  const material=new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false});
+  const sprite=new THREE.Sprite(material);sprite.scale.set(.78,.195,1);sprite.renderOrder=35;sprite.userData.kind='room-dimension-label';return sprite;
+ };
+ const addRoomMeasure=(group,a,b,label)=>{
+  const geometry=new THREE.BufferGeometry().setFromPoints([a,b]),material=new THREE.LineBasicMaterial({color:'#b18a4e',transparent:true,opacity:.98,depthTest:false});
+  const line=new THREE.Line(geometry,material);line.renderOrder=34;line.userData.kind='room-dimension-line';group.add(line);
+  const mid=a.clone().add(b).multiplyScalar(.5);mid.y+=.035;const sprite=makeRoomMeasureLabel(label);sprite.position.copy(mid);group.add(sprite);
+ };
  const makeUnit=item=>{
   const g=new THREE.Group();g.userData={...item};
   const colors=[item.bodyColor||state.finish?.colors?.[0]||'#a77b50',item.sideColor||state.finish?.colors?.[1]||'#735034',item.topColor||state.finish?.colors?.[2]||'#d0a574'],bodyWood=!!item.bodyWood,doorWood=!!item.doorWood,wood=(bodyWood||doorWood)?finishTexture():null;
@@ -3834,6 +3848,23 @@ function mount(root){
    const faucet=new THREE.Mesh(new THREE.TubeGeometry(faucetPath,28,.0065,10,false),chrome);faucet.castShadow=true;faucet.userData={key:item.key,kind:'sink-faucet'};g.add(faucet);
    const lever=new THREE.Mesh(new THREE.BoxGeometry(.009,.045,.009),chrome);lever.position.set(sx+sw*.20,topY+.04,faucetZ);lever.userData={key:item.key,kind:'sink-faucet'};g.add(lever);
   }
+  if(state.showDimensions===true&&item.key===state.selected){
+   const w=(Number(item.geometryWidth)||Number(item.w)||0)/100,d=(Number(item.geometryDepth)||Number(item.d)||0)/100,h=(Number(item.layoutH)||Number(item.h)||0)/100,cx=(Number(item.centerX)||0)/100,cz=(Number(item.centerZ)||0)/100;
+   const x1=-w/2-cx,x2=w/2-cx,zFront=d/2-cz,zBack=-d/2-cz;
+   addRoomMeasure(g,new THREE.Vector3(x1,h+.12,zFront+.045),new THREE.Vector3(x2,h+.12,zFront+.045),Math.round(Number(item.w)||0)+' سم');
+   addRoomMeasure(g,new THREE.Vector3(x1-.11,.005,zFront+.045),new THREE.Vector3(x1-.11,h,zFront+.045),Math.round(Number(item.h)||0)+' سم');
+   addRoomMeasure(g,new THREE.Vector3(x2+.10,h+.10,zBack),new THREE.Vector3(x2+.10,h+.10,zFront),Math.round(Number(item.d)||0)+' سم');
+   const wallName=item.wall||'back',wallLength=['back','front'].includes(wallName)?Number(state.W)||0:Number(state.L)||0,along=Number(item.x)||0,layoutWidth=Number(item.layoutW)||Number(item.w)||0;
+   const leftClear=Math.max(0,along),rightClear=Math.max(0,wallLength-along-layoutWidth);
+   const gapText='خلوص الحائط: '+Math.round(Math.min(leftClear,rightClear)*10)/10+' سم';
+   const openingGaps=(state.openings||[]).filter(o=>o.wall===wallName).map(o=>{
+    const a=Number(o.along)||0,b=a+(Number(o.width)||0),end=along+layoutWidth;
+    return b<=along?along-b:(a>=end?a-end:0);
+   }).filter(Number.isFinite);
+   const nearestOpening=openingGaps.length?Math.min(...openingGaps):null;
+   const label=makeRoomMeasureLabel(gapText);label.position.set(0,h+.34,zFront+.06);g.add(label);
+   if(nearestOpening!==null){const openingLabel=makeRoomMeasureLabel('باب / شباك: '+Math.round(nearestOpening*10)/10+' سم');openingLabel.position.set(0,h+.56,zFront+.06);g.add(openingLabel)}
+  }
   /* Placement uses the transformed world-space bounds below to put the lowest physical point exactly on the floor or requested wall height. */
   setPlacement(g,item,state);scene.add(g);groups.set(item.key,g);return g;
  };
@@ -3903,7 +3934,7 @@ function mount(root){
   return {key,withinRoom,sideBaseY,alongOffset,floorOffset,bounds:{min:{x:box.min.x,y:box.min.y,z:box.min.z},max:{x:box.max.x,y:box.max.y,z:box.max.z}},roomBounds,minY:box.min.y,maxY:box.max.y,requestedY:item.floor?0:(Number(item.y)||0)/100,wall:item.wall,floor:!!item.floor,wallClearance,floorDepth:item.floor?Math.max(0,state.L/100-((Number(item.y)||0)/100+floorD/100)):null,overflow:Math.max(0,-start,end-limit),screenCenter:toScreen(center),wallDropPoints,canvasRect:rect.toJSON()};
  });
  window.hwRoom3dTextureAudit=()=>{
-  let textureMapCount=0,loadedTextureCount=0,doorMeshCount=0,handleMeshCount=0,shelfEdgeMeshCount=0,boardOutlineCount=0,baseboardCount=0,grainMappedSurfaceCount=0,applianceDetailCount=0,sinkBasinCount=0,sinkFaucetCount=0,sinkDrainCount=0,hoodDetailCount=0,marbleTopCount=0;
+  let textureMapCount=0,loadedTextureCount=0,doorMeshCount=0,handleMeshCount=0,shelfEdgeMeshCount=0,boardOutlineCount=0,baseboardCount=0,grainMappedSurfaceCount=0,applianceDetailCount=0,sinkBasinCount=0,sinkFaucetCount=0,sinkDrainCount=0,hoodDetailCount=0,marbleTopCount=0,dimensionLineCount=0,dimensionLabelCount=0;
   groups.forEach(g=>g.traverse(o=>{
    if(o.userData?.kind==='board-outline')boardOutlineCount++;
    if(o.userData?.kind==='baseboard')baseboardCount++;
@@ -3918,6 +3949,8 @@ function mount(root){
    if(o.userData?.kind==='sink-drain')sinkDrainCount++;
    if(o.userData?.kind==='hood-detail')hoodDetailCount++;
    if(o.userData?.kind==='marble-countertop')marbleTopCount++;
+   if(o.userData?.kind==='room-dimension-line')dimensionLineCount++;
+   if(o.userData?.kind==='room-dimension-label')dimensionLabelCount++;
    const materials=Array.isArray(o.material)?o.material:[o.material];
    materials.forEach(m=>{
     const image=m?.map?.image;
@@ -3927,7 +3960,7 @@ function mount(root){
    });
   }));
   wallObjects.forEach(g=>g.traverse(o=>{if(o.userData?.kind==='baseboard')baseboardCount++}));
-  return {finishKey:state.finish?.key||null,finishTextureAvailable:!!state.finish?.texture,textureMapCount,loadedTextureCount,doorMeshCount,handleMeshCount,shelfEdgeMeshCount,boardOutlineCount,baseboardCount,grainMappedSurfaceCount,applianceDetailCount,sinkBasinCount,sinkFaucetCount,sinkDrainCount,hoodDetailCount,marbleTopCount};
+  return {finishKey:state.finish?.key||null,finishTextureAvailable:!!state.finish?.texture,textureMapCount,loadedTextureCount,doorMeshCount,handleMeshCount,shelfEdgeMeshCount,boardOutlineCount,baseboardCount,grainMappedSurfaceCount,applianceDetailCount,sinkBasinCount,sinkFaucetCount,sinkDrainCount,hoodDetailCount,marbleTopCount,dimensionLineCount,dimensionLabelCount};
  };
  window.hwRoom3dPointerAudit=(screenX,screenY)=>{
   const rect=renderer.domElement.getBoundingClientRect();
@@ -5753,8 +5786,31 @@ th{background:#eee5d6!important;color:#292825!important}
  window.hwRoomToggleBodyWhite=function(){const it=selected();if(!it)return;it.u.hwBodyWhite=it.u.hwBodyWhite!==true;refresh()};
  window.hwRoomToggleMarble=function(){const it=selected();if(!it)return;it.u.hwMarbleTop=it.u.hwMarbleTop!==true;refresh()};
  window.hwRoomToggleHood=function(){const it=selected();if(!it)return;it.u.hood=it.u.hood!==true;refresh()};
- window.hwRoomOpenDimensions=function(){const it=selected(),scene=document.querySelector('#pv [data-room-scene]');if(!it||!scene)return;const modal=scene.querySelector('[data-room-dim-modal]');if(modal){modal.hidden=false;modal.querySelector('[data-room-modal-w]')?.focus()}};
- window.hwRoomOpenSinkDimensions=function(){const it=selected();if(!it||!it.u.sink)return;const w=scene?.querySelector('[data-room-modal-w]');};
+ window.hwRoomOpenDimensions=function(){
+  const it=selected(),scene=document.querySelector('#pv [data-room-scene]');if(!it||!scene)return;
+  const modal=scene.querySelector('[data-room-dim-modal]');if(!modal)return;
+  modal.dataset.mode='unit';modal.querySelector('#hw-room-dim-title').textContent='تعديل مقاسات الوحدة';
+  const labels=modal.querySelectorAll('.hw-dim-fields label');
+  if(labels[0]){labels[0].firstChild.textContent='العرض (سم)';labels[0].style.display='flex'}
+  if(labels[1]){labels[1].firstChild.textContent='الارتفاع (سم)';labels[1].style.display='flex'}
+  if(labels[2]){labels[2].firstChild.textContent='العمق (سم)';labels[2].style.display='flex'}
+  modal.querySelector('[data-room-modal-w]').value=Number(it.u.w)||60;
+  modal.querySelector('[data-room-modal-h]').value=Number(it.u.h)||72;
+  modal.querySelector('[data-room-modal-d]').value=Number(FD(it.u))||55;
+  modal.hidden=false;modal.querySelector('[data-room-modal-w]')?.focus();
+ };
+ window.hwRoomOpenSinkDimensions=function(){
+  const it=selected(),scene=document.querySelector('#pv [data-room-scene]');if(!it||!it.u.sink||!scene)return;
+  const modal=scene.querySelector('[data-room-dim-modal]');if(!modal)return;
+  modal.dataset.mode='sink';modal.querySelector('#hw-room-dim-title').textContent='تعديل مقاس الحوض';
+  const labels=modal.querySelectorAll('.hw-dim-fields label');
+  if(labels[0]){labels[0].firstChild.textContent='عرض الحوض (سم)';labels[0].style.display='flex'}
+  if(labels[1]){labels[1].style.display='none'}
+  if(labels[2]){labels[2].firstChild.textContent='عمق الحوض (سم)';labels[2].style.display='flex'}
+  modal.querySelector('[data-room-modal-w]').value=Number(it.u.sinkW)||50;
+  modal.querySelector('[data-room-modal-d]').value=Number(it.u.sinkD)||40;
+  modal.hidden=false;modal.querySelector('[data-room-modal-w]')?.focus();
+ };
  window.hwRoomSelectUnit=function(key){if(!key)return;window.hwRoom3dSelect?.(key);redrawPanel()};
  document.addEventListener('click',ev=>{
   const scene=ev.target.closest('[data-room-scene]');if(!scene)return;
@@ -5774,7 +5830,13 @@ th{background:#eee5d6!important;color:#292825!important}
   if(ev.target.closest('[data-room-modal-cancel]')){scene.querySelector('[data-room-dim-modal]').hidden=true;return}
   if(ev.target.closest('[data-room-modal-apply]')){
    const it=selected();if(!it)return;
+   const modal=scene.querySelector('[data-room-dim-modal]'),mode=modal?.dataset.mode||'unit';
    const w=Number(scene.querySelector('[data-room-modal-w]')?.value),h=Number(scene.querySelector('[data-room-modal-h]')?.value),d=Number(scene.querySelector('[data-room-modal-d]')?.value);
+   if(mode==='sink'){
+    if(![w,d].every(v=>Number.isFinite(v)&&v>0)){alert('اكتب عرض وعمق صحيحين للحوض.');return}
+    if(w>Number(it.u.w)-8||d>Number(FD(it.u))-8){alert('مقاس الحوض لازم يترك حافة آمنة داخل الوحدة.');return}
+    it.u.sinkW=w;it.u.sinkD=d;modal.hidden=true;sv();window.hwRoom3dRefresh?.();redrawPanel();return;
+   }
    if(![w,h,d].every(v=>Number.isFinite(v)&&v>0)){alert('اكتب مقاسات صحيحة أكبر من صفر.');return}
    S.room.editKey=it.key;S.room.editDraft={w,h,depth:d};rmSaveEdit();scene.querySelector('[data-room-dim-modal]')?.remove();
    return;
