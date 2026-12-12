@@ -687,8 +687,8 @@ try {
     await canvas.scrollIntoViewIfNeeded();
     const bounds=await canvas.boundingBox();
     if(!bounds)throw new Error('Room canvas has no measurable bounds for orbit regression');
-    const viewport=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
-    const visibleTop=Math.max(0,bounds.y),visibleBottom=Math.min(viewport.height,bounds.y+bounds.height);
+    const roomViewport=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
+    const visibleTop=Math.max(0,bounds.y),visibleBottom=Math.min(roomViewport.height,bounds.y+bounds.height);
     if(visibleBottom-visibleTop<90)throw new Error('Room canvas has too little visible height for orbit regression: '+JSON.stringify({bounds,viewport}));
     const orbitBefore=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.camera||null);
     const orbitX=Math.max(bounds.x+12,Math.min(bounds.x+bounds.width-12,bounds.x+bounds.width*.13));
