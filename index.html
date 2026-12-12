@@ -6237,3 +6237,10 @@ window.tCut=function(){
 
 </script>
 </body></html>
+
+<!-- HW_ROOM_PREVIEW_TOOLBAR_STAGE_FIX_V1 -->
+<style id="HW_ROOM_PREVIEW_TOOLBAR_STAGE_FIX_V1">
+/* Keep the preview action row anchored to the actual stage on narrow phones. */
+#pv .hw3d-real:has(.hw-room-panel)>.hw3d-real-stage{position:relative!important;transform:none!important;contain:layout!important}
+#pv .hw3d-real:has(.hw-room-panel)>.hw3d-real-stage>.hw-room-preview-tools{position:absolute!important;inset:8px 8px auto auto!important;transform:none!important;margin:0!important;z-index:40!important}
+</style>
