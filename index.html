@@ -3714,11 +3714,11 @@ function mount(root){
   ctx.fillStyle='#40372a';ctx.font='bold 38px Arial,Tahoma,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(text).slice(0,32),192,49);
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
   const material=new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false});
-  const sprite=new THREE.Sprite(material);sprite.scale.set(.78,.195,1);sprite.renderOrder=35;sprite.userData.kind='room-dimension-label';return sprite;
+  const sprite=new THREE.Sprite(material);sprite.scale.set(.78,.195,1);sprite.renderOrder=35;sprite.userData={kind:'room-dimension-label'};return sprite;
  };
  const addRoomMeasure=(group,a,b,label)=>{
   const geometry=new THREE.BufferGeometry().setFromPoints([a,b]),material=new THREE.LineBasicMaterial({color:'#b18a4e',transparent:true,opacity:.98,depthTest:false});
-  const line=new THREE.Line(geometry,material);line.renderOrder=34;line.userData.kind='room-dimension-line';group.add(line);
+  const line=new THREE.Line(geometry,material);line.renderOrder=34;line.userData={kind:'room-dimension-line'};group.add(line);
   const mid=a.clone().add(b).multiplyScalar(.5);mid.y+=.035;const sprite=makeRoomMeasureLabel(label);sprite.position.copy(mid);group.add(sprite);
  };
  const makeUnit=item=>{
