@@ -702,7 +702,7 @@ try {
     await page.waitForTimeout(180);
     const orbitAfter=await page.evaluate(()=>window.hwRoom3dGestureAudit?.()?.camera||null);
     if(!orbitBefore||!orbitAfter||Math.hypot(...orbitAfter.map((v,i)=>v-orbitBefore[i]))<.015)
-      throw new Error('Dragging empty room canvas must orbit the camera: '+JSON.stringify({orbitBefore,orbitAfter}));
+      throw new Error('Dragging empty room canvas must orbit the camera: '+JSON.stringify({orbitBefore,orbitAfter,gesture:await page.evaluate(()=>window.hwRoom3dGestureAudit?.()||null),lastDown:await page.evaluate(()=>window.hwRoom3dDragDebug?.lastDown||null),lastMove:await page.evaluate(()=>window.hwRoom3dDragDebug?.lastMove||null),lastFinish:await page.evaluate(()=>window.hwRoom3dDragDebug?.lastFinish||null),debug:await page.evaluate(()=>window.hwRoom3dDragDebug||null)}));
     // A cancelled touch must release the gesture state and re-enable camera controls.
     const cancelAudit=await page.evaluate(()=>{
       const canvas=document.querySelector('#pv [data-room-canvas] canvas');
