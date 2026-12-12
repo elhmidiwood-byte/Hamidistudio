@@ -4158,7 +4158,10 @@ function mount(root){
   if(e.pointerType==='mouse'&&e.button!==0)return;
   const hit=pickUnit(e);
   window.hwRoom3dDragDebug.lastDown={x:e.clientX,y:e.clientY,pointerType:e.pointerType,hit:!!hit,canvas:renderer.domElement.getBoundingClientRect().toJSON?.()||null};
-  if(!hit){window.hwRoom3dSelect?.(null);return}
+  // Leave empty-canvas mouse gestures to OrbitControls. Clearing selection here
+  // can synchronously rebuild the preview and detach the canvas before its
+  // pointerdown reaches OrbitControls, making camera orbit appear unresponsive.
+  if(!hit)return;
   e.preventDefault();e.stopImmediatePropagation();beginUnitDrag(e,hit);controls.enabled=false;
   try{host.setPointerCapture(e.pointerId)}catch{}
  },{capture:true,passive:false});
