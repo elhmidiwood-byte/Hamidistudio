@@ -2097,6 +2097,8 @@ const FRP=[
  ['مكتبة: زجاج فوق + ضلف تحت',100,200,35,300,fH(120,fV(48.2,fG(),fG()),f2())]
 ];
 FRP.forEach(a=>{TPL[a[0]]={...FRT0(a[1],a[2],a[3],a[4]),tree:a[5]}});
+/* Make the proven free-layout starting shapes available in the main design library. */
+CAT.push(['تكوينات جاهزة',FRP.map(a=>a[0])]);
 Object.assign(TPL,{
  'دولاب ملابس ضلفتين وأدراج سفلية':{w:120,h:220,d:58,doors:2,divs:1,shelves:3,drawers:2,dh:20,acc:420},
  'دولاب ملابس 3 ضلف وأدراج وسطية':{w:180,h:230,d:60,doors:3,divs:2,shelves:4,drawers:3,dh:18,acc:520},
