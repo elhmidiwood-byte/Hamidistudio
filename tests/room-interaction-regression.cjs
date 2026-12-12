@@ -154,6 +154,15 @@ const assert = require('node:assert/strict');
     const editHasDoorMaterial=!!panel&&panel.textContent.includes('خامة الضلف ووشوش الأدراج');
     window.hwRoomEditOption('fm',0);
     const resetToSameBody=S.u[0].fm===0;
+    // The custom editor must convert a normal cabinet into the same free-layout
+    // model used by preview, cut generation and costing; a decorative panel alone
+    // is not sufficient.
+    window.hwRoomOpenCustomLayout();
+    const customEditorConnected=S.u[0].ty==='free'&&!!S.u[0].tree&&!!document.querySelector('#pv #frc');
+    const customDividerApplied=customEditorConnected&&window.hwStudioApply('',0,'divider')===true;
+    const customLayoutParts=customDividerApplied?gen(S.u[0],0):[];
+    const customLayoutManufacturingSync=customDividerApplied&&customLayoutParts.some(p=>p.n==='قائم رأسي (فاصل)')&&customLayoutParts.some(p=>p.n==='ضلفة');
+    if(!customEditorConnected||!customDividerApplied||!customLayoutManufacturingSync)throw new Error('Custom layout editor is not connected to the cabinet model and manufacturing parts: '+JSON.stringify({customEditorConnected,customDividerApplied,customLayoutManufacturingSync,unitType:S.u[0]?.ty,parts:customLayoutParts.map(p=>p.n)}));
     window.hwRoomWizardCategory(0);
     const sinkCatalogPreview=!!document.querySelector('.hw-wizard-shape[data-n="وحدة حوض"] .hw-sink-top-preview');
     window.hwRoomWizardClose();
