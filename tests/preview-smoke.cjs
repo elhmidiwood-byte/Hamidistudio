@@ -4,7 +4,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 assert(appSource.includes('HW_ROOM_PREMIUM_SIDE_PANEL_V1') && appSource.includes('data-room-side-close') && appSource.includes('data-room-side-reopen'), 'Room design must expose one collapsible side tool panel with a reopen control');
-assert(appSource.includes("marbleTop:it.u.hwMarbleTop===true") && appSource.includes("kind='marble-countertop'") && appSource.includes('appearanceOnly:true'), 'Optional marble top must render as an appearance-only surface for selected units');
+assert(appSource.includes("marbleTop:it.u.hwMarbleTop===true") && appSource.includes("kind='marble-countertop'") && appSource.includes('appearanceOnly:true') && appSource.includes("const addSlab=") , 'Optional marble top must render as an appearance-only surface for selected units');
 assert(appSource.includes("kind:'room-dimension-line'") && appSource.includes("kind:'room-dimension-label'") && appSource.includes('data-room-side-measure') && appSource.includes('data-room-side-grid'), 'Room measurement and alignment grid overlays must be independently switchable');
 assert(appSource.includes('hwRoomOpenSinkDimensions') && appSource.includes('hwRoomOpenRoomDimensions'), 'Temporary sink and room dimension dialogs must have functional entry points');
 assert(appSource.includes("const isKitchen=()=>typeof CAT!=='undefined'&&CAT[S?.cat]?.[0]==='مطابخ'") && appSource.includes('data-hw-body-white') && appSource.includes('u.hwBodyWhite=true'), 'The optional white body finish must be available only while designing kitchen units and must persist on the selected unit');
