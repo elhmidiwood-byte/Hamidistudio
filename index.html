@@ -2097,6 +2097,8 @@ const FRP=[
  ['مكتبة: زجاج فوق + ضلف تحت',100,200,35,300,fH(120,fV(48.2,fG(),fG()),f2())]
 ];
 FRP.forEach(a=>{TPL[a[0]]={...FRT0(a[1],a[2],a[3],a[4]),tree:a[5]}});
+/* Make the proven free-layout starting shapes available in the main design library. */
+CAT.push(['تكوينات جاهزة',FRP.map(a=>a[0])]);
 Object.assign(TPL,{
  'دولاب ملابس ضلفتين وأدراج سفلية':{w:120,h:220,d:58,doors:2,divs:1,shelves:3,drawers:2,dh:20,acc:420},
  'دولاب ملابس 3 ضلف وأدراج وسطية':{w:180,h:230,d:60,doors:3,divs:2,shelves:4,drawers:3,dh:18,acc:520},
@@ -5465,8 +5467,29 @@ body .hw-room-wizard-actions .primary{border-color:#403d38;background:#292825;co
  };
  window.hwRoomEditOption=function(key,value){const u=S.u[S.sel];if(!u)return;u[key]=key==='sd'?Number(value):(['bm','km'].includes(key)?(Number(value)||value):key==='fm'?(Number(value)||0):value);sv();};
  window.hwRoomOpenCustomLayout=function(){
-  const panel=document.querySelector('#pv .hw-room-panel'),u=S.u[S.sel];if(!panel||!u)return;
-  if(!panel.querySelector('#frc')){frS='';panel.insertAdjacentHTML('beforeend',frCard(u));}
+  const panel=document.querySelector('#pv .hw-room-panel'),u=S.u[S.sel];
+  if(!panel||!u||(u.ty&&u.ty!=='free'&&!u.tree)){
+   if(u&&u.ty&&u.ty!=='free'&&!u.tree)alert('الشكل ده له هندسة تصنيع خاصة؛ لن أحوّله تلقائياً حتى لا تتغير أبعاده أو طريقة تصنيعه.');
+   return;
+  }
+  /* Convert the selected cabinet into the shared free-layout model before
+     opening the editor. Previously the panel rendered, but frUnit() rejected
+     ordinary templates because they had neither ty="free" nor a tree. */
+  if(!u.tree){
+   const doors=Math.max(0,Math.min(2,Math.round(+u.doors||0))),drawers=Math.max(0,Math.min(12,Math.round(+u.drawers||0))),shelves=Math.max(0,Math.min(20,Math.round(+u.shelves||0)));
+   if(drawers&&doors){
+    const split=Math.max(8,Math.min((+u.h||80)-8,drawers*(+u.dh||DH(u)||18)));
+    u.tree=fH(split,fD(drawers),doors===1?fR('r'):f2());
+   }else if(drawers)u.tree=fD(drawers);
+   else if(doors===1)u.tree=fR('r');
+   else if(doors>=2)u.tree=f2();
+   else if(shelves)u.tree=fO(shelves);
+   else u.tree=frNew();
+  }
+  u.ty='free';
+  const stats=frStat(u);u.doors=stats.doors;u.drawers=stats.drawers;
+  frS='';sv();
+  if(!panel.querySelector('#frc'))panel.insertAdjacentHTML('beforeend',frCard(u));
  };
  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&root()?.querySelector('.hw-room-wizard'))window.hwRoomWizardClose()});
 })();
