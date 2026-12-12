@@ -5892,7 +5892,7 @@ th{background:#eee5d6!important;color:#292825!important}
  const obs=new MutationObserver(()=>{const scene=document.querySelector('#pv [data-room-scene]');if(scene&&!scene.querySelector('[data-room-side-panel]')){const wrap=document.createElement('div');wrap.innerHTML=window.hwRoomPremiumSidePanelMarkup();scene.appendChild(wrap.firstElementChild);const reopen=wrap.querySelector('[data-room-side-reopen]');if(reopen)scene.appendChild(reopen);const modal=wrap.querySelector('[data-room-dim-modal]');if(modal)scene.appendChild(modal)}});
  const pv=document.getElementById('pv');if(pv)obs.observe(pv,{childList:true,subtree:true});
 })();
-</script>
+<\/script>
 </body></html>');
   win.document.close();win.focus();setTimeout(()=>win.print(),500);
  };
