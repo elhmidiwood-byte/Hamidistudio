@@ -955,6 +955,13 @@ try {
     // Keep pointer coordinates inside the viewport after the larger room canvas changes the page scroll position.
     await page.locator('[data-room-scene]').evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));
     await page.waitForTimeout(120);
+    // The floating design panel is intentionally overlaid on the right edge of the scene.
+    // Collapse it before testing a cabinet drag so the pointer can reach the 3D canvas underneath.
+    const designToolsPanel=page.locator('#pv [data-room-side-panel]').first();
+    if(await designToolsPanel.count()){
+      await designToolsPanel.locator('[data-room-side-close]').evaluate(el=>el.click());
+      await page.waitForFunction(()=>!!document.querySelector('#pv [data-room-side-panel].is-collapsed'));
+    }
     // Exercise a real browser pointer gesture on the room canvas, not only the placement API.
     const realDragSetup=await page.evaluate(async()=>{
       const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor);
@@ -1001,6 +1008,8 @@ try {
         for(let dy=-radius;dy<=radius&&!source;dy+=8)for(let dx=-radius;dx<=radius&&!source;dx+=8){
           if(radius&&Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
           const x=center.x+dx,y=center.y+dy;if(x<rect.left||x>rect.right||y<rect.top||y>rect.bottom)continue;
+          const domTarget=document.elementFromPoint(x,y);
+          if(!domTarget?.closest?.('[data-room-canvas] canvas'))continue;
           const hits=window.hwRoom3dPointerAudit?.(x,y)||[];
           if(hits.some(h=>h.key===item.key)){source={x,y};sourceHits=hits}
         }
