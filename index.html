@@ -4161,7 +4161,12 @@ function mount(root){
   // Leave empty-canvas mouse gestures to OrbitControls. Clearing selection here
   // can synchronously rebuild the preview and detach the canvas before its
   // pointerdown reaches OrbitControls, making camera orbit appear unresponsive.
-  if(!hit)return;
+  if(!hit){
+   // A prior cancelled unit gesture must not leave OrbitControls disabled.
+   // Empty-canvas mouse input always belongs to the camera controller.
+   controls.enabled=true;
+   return;
+  }
   e.preventDefault();e.stopImmediatePropagation();beginUnitDrag(e,hit);controls.enabled=false;
   try{host.setPointerCapture(e.pointerId)}catch{}
  },{capture:true,passive:false});
