@@ -5468,8 +5468,8 @@ body .hw-room-wizard-actions .primary{border-color:#403d38;background:#292825;co
  window.hwRoomEditOption=function(key,value){const u=S.u[S.sel];if(!u)return;u[key]=key==='sd'?Number(value):(['bm','km'].includes(key)?(Number(value)||value):key==='fm'?(Number(value)||0):value);sv();};
  window.hwRoomOpenCustomLayout=function(){
   const panel=document.querySelector('#pv .hw-room-panel'),u=S.u[S.sel];
-  if(!panel||!u||u.ty==='door'||u.ty==='corner'||u.ty==='bed'||u.ty==='table'||u.ty==='desk'){
-   if(u&&['door','corner','bed','table','desk'].includes(u.ty))alert('الشكل ده له نظام تصنيع خاص؛ اختار وحدة دولاب/مطبخ أو وحدة تخزين لفتح التصميم الحر.');
+  if(!panel||!u||(u.ty&&u.ty!=='free'&&!u.tree)){
+   if(u&&u.ty&&u.ty!=='free'&&!u.tree)alert('الشكل ده له هندسة تصنيع خاصة؛ لن أحوّله تلقائياً حتى لا تتغير أبعاده أو طريقة تصنيعه.');
    return;
   }
   /* Convert the selected cabinet into the shared free-layout model before
