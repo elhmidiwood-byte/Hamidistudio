@@ -3679,7 +3679,7 @@ function mount(root){
   updateCameraSideWall();
   window.__hwRoomCameraState={signature:cameraSignature,position:camera.position.toArray(),target:controls.target.toArray(),up:camera.up.toArray(),zoom:camera.zoom};
  });
- const groups=new Map(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
+ const groups=new Map(),measurementsRoot=new THREE.Group(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();scene.add(measurementsRoot);
  const finishTextures=new Map();
  const proceduralRoomWoodTexture=()=>{
   const key='__hw_room_procedural_wood__';
@@ -3722,7 +3722,7 @@ function mount(root){
   const mid=a.clone().add(b).multiplyScalar(.5);mid.y+=.035;const sprite=makeRoomMeasureLabel(label);sprite.position.copy(mid);group.add(sprite);
  };
  const makeUnit=item=>{
-  const g=new THREE.Group();g.userData={...item};
+  const g=new THREE.Group();g.userData={...item};const dimensionGroup=new THREE.Group();
   const colors=[item.bodyColor||state.finish?.colors?.[0]||'#a77b50',item.sideColor||state.finish?.colors?.[1]||'#735034',item.topColor||state.finish?.colors?.[2]||'#d0a574'],bodyWood=!!item.bodyWood,doorWood=!!item.doorWood,wood=(bodyWood||doorWood)?finishTexture():null;
   const grainMat=(color,rough,width,height,useWood=bodyWood)=>{if(!useWood||!wood)return mat(color,rough);const map=wood.clone();map.wrapS=THREE.RepeatWrapping;map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.025,width/80),Math.max(.025,height/80));map.needsUpdate=true;return new THREE.MeshPhysicalMaterial({color,map,bumpMap:map,bumpScale:.001,roughness:Math.max(.56,rough-.08),metalness:0,clearcoat:.13,clearcoatRoughness:.64})};
   const sideMat=grainMat(colors[1]||'#735034',.78,item.geometryDepth||item.d,item.h,bodyWood),topMat=grainMat(colors[2]||'#d0a574',.82,item.w,item.geometryDepth||item.d,bodyWood);
@@ -3859,7 +3859,7 @@ function mount(root){
   if(state.showDimensions===true&&item.key===state.selected){
    const w=(Number(item.geometryWidth)||Number(item.w)||0)/100,d=(Number(item.geometryDepth)||Number(item.d)||0)/100,h=(Number(item.layoutH)||Number(item.h)||0)/100,cx=(Number(item.centerX)||0)/100,cz=(Number(item.centerZ)||0)/100;
    const x1=-w/2-cx,x2=w/2-cx,zFront=d/2-cz,zBack=-d/2-cz;
-   addRoomMeasure(g,new THREE.Vector3(x1,h+.12,zFront+.045),new THREE.Vector3(x2,h+.12,zFront+.045),Math.round(Number(item.w)||0)+' سم');
+   addRoomMeasure(dimensionGroup,new THREE.Vector3(x1,h+.12,zFront+.045),new THREE.Vector3(x2,h+.12,zFront+.045),Math.round(Number(item.w)||0)+' سم');
    addRoomMeasure(g,new THREE.Vector3(x1-.11,.005,zFront+.045),new THREE.Vector3(x1-.11,h,zFront+.045),Math.round(Number(item.h)||0)+' سم');
    addRoomMeasure(g,new THREE.Vector3(x2+.10,h+.10,zBack),new THREE.Vector3(x2+.10,h+.10,zFront),Math.round(Number(item.d)||0)+' سم');
    const wallName=item.wall||'back',wallLength=['back','front'].includes(wallName)?Number(state.W)||0:Number(state.L)||0,along=Number(item.x)||0,layoutWidth=Number(item.layoutW)||Number(item.w)||0;
@@ -3870,11 +3870,11 @@ function mount(root){
     return b<=along?along-b:(a>=end?a-end:0);
    }).filter(Number.isFinite);
    const nearestOpening=openingGaps.length?Math.min(...openingGaps):null;
-   const label=makeRoomMeasureLabel(gapText);label.position.set(0,h+.34,zFront+.06);g.add(label);
-   if(nearestOpening!==null){const openingLabel=makeRoomMeasureLabel('باب / شباك: '+Math.round(nearestOpening*10)/10+' سم');openingLabel.position.set(0,h+.56,zFront+.06);g.add(openingLabel)}
+   const label=makeRoomMeasureLabel(gapText);label.position.set(0,h+.34,zFront+.06);dimensionGroup.add(label);
+   if(nearestOpening!==null){const openingLabel=makeRoomMeasureLabel('باب / شباك: '+Math.round(nearestOpening*10)/10+' سم');openingLabel.position.set(0,h+.56,zFront+.06);dimensionGroup.add(openingLabel)}
   }
   /* Placement uses the transformed world-space bounds below to put the lowest physical point exactly on the floor or requested wall height. */
-  setPlacement(g,item,state);scene.add(g);groups.set(item.key,g);return g;
+  setPlacement(g,item,state);scene.add(g);groups.set(item.key,g);if(dimensionGroup.children.length){dimensionGroup.position.copy(g.position);dimensionGroup.quaternion.copy(g.quaternion);dimensionGroup.scale.copy(g.scale);measurementsRoot.add(dimensionGroup)}return g;
  };
  function setPlacement(g,item,s){
   const w=item.w/100,d=item.d/100,h=(item.layoutH||item.h)/100;
@@ -4241,7 +4241,7 @@ function mount(root){
  window.hwRoom3dDragHistory=window.hwRoom3dDragHistory||[];
 
   const roomStructureSignature=JSON.stringify({W:state.W,L:state.L,H:state.H,openings:state.openings||[],wallColor:state.wallColor||'',floorColor:state.floorColor||''});
-  const sync=()=>{const fresh=window.hwRoom3dState?.();if(!fresh)return;const nextRoomStructureSignature=JSON.stringify({W:fresh.W,L:fresh.L,H:fresh.H,openings:fresh.openings||[],wallColor:fresh.wallColor||'',floorColor:fresh.floorColor||''});if(nextRoomStructureSignature!==roomStructureSignature){dispose();mount(root);return;}state=fresh;for(const g of groups.values()){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(v=>v.dispose())}})}groups.clear();state.items.forEach(item=>makeUnit(item));};
+  const sync=()=>{const fresh=window.hwRoom3dState?.();if(!fresh)return;const nextRoomStructureSignature=JSON.stringify({W:fresh.W,L:fresh.L,H:fresh.H,openings:fresh.openings||[],wallColor:fresh.wallColor||'',floorColor:fresh.floorColor||''});if(nextRoomStructureSignature!==roomStructureSignature){dispose();mount(root);return;}state=fresh;for(const g of groups.values()){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(v=>{if(v.map)v.map.dispose();v.dispose()})}})}groups.clear();measurementsRoot.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(v=>{if(v.map)v.map.dispose();v.dispose()})}});measurementsRoot.clear();state.items.forEach(item=>makeUnit(item));};
  // Orbit limits keep the camera in the room; never clamp its coordinates per frame.
  let rafId=0,disposed=false;
  const dispose=()=>{
@@ -5753,6 +5753,7 @@ th{background:#eee5d6!important;color:#292825!important}
  window.hwRoomPremiumSidePanelMarkup=function(){
   const R=S.room||(S.room={W:400,L:300,H:270,p:{}}),items=typeof rmI==='function'?rmI():[],it=selected(),u=it?.u,key=it?.key||'';
   const p=key?(R.p?.[key]||{wall:'back',x:0,z:0}):null;
+  if(!rmSel&&items.length)rmSel=items[0].key;
   const unitOptions=items.map(x=>'<option value="'+safe(x.key)+'" '+(x.key===key?'selected':'')+'>'+safe(x.n)+' — '+(Number(x.u.w)||0)+'×'+(Number(x.u.h)||0)+'×'+(Number(FD(x.u))||0)+' سم</option>').join('');
   const wallLength=p&&['back','front'].includes(p.wall)?R.W:R.L;
   const leftGap=p?Math.max(0,Number(p.x)||0):0;
@@ -5760,7 +5761,7 @@ th{background:#eee5d6!important;color:#292825!important}
   const rightGap=p?Math.max(0,wallLength-(Number(p.x)||0)-selectedWidth):0;
   const openings=it?((R.openings||[]).filter(o=>o.wall===p?.wall).map(o=>Math.max(0,Math.min(Math.abs((Number(p.x)||0)-(Number(o.along)||0)-Number(o.width||0)),Math.abs((Number(o.along)||0)-(Number(p.x)||0)-selectedWidth))))).filter(n=>Number.isFinite(n)): [];
   const openingGap=openings.length?Math.min(...openings):null;
-  const white=u?.hwBodyWhite===true,marble=u?.hwMarbleTop===true;
+  const white=u?.hwBodyWhite===true,marble=u?.hwMarbleTop===true,marbleEligible=!!it&&Number(u?.h)>=60&&Number(FD(u))>=45&&!['door','bed','desk','table'].includes(u?.ty),kitchenEligible=!!it&&(CAT?.[S.cat]?.[0]==='مطابخ'||/(مطبخ|حوض|بوتاجاز|شفاط)/.test(String(it.n||u?.n||'')));
   return '<aside class="hw-room-side-panel" data-room-side-panel><div class="hw-room-side-head"><strong>أدوات التصميم</strong><button type="button" data-room-side-close aria-label="إغلاق لوحة الأدوات">×</button></div><div class="hw-room-side-body">'+
    '<details open><summary>إضافة وحدة</summary><div class="hw-room-side-content"><button type="button" class="primary" data-room-side-add>＋ إضافة وحدة</button><span class="hw-side-hint">اختار الشكل، وبعدها اكتب العرض والارتفاع والعمق ثم أكد الإضافة.</span></div></details>'+
    '<details open><summary>تعديل الوحدة</summary><div class="hw-room-side-content">'+
@@ -5769,7 +5770,7 @@ th{background:#eee5d6!important;color:#292825!important}
     '<button type="button" data-room-side-inner '+(it?'':'disabled')+'>التقسيم الداخلي</button>'+
     (p?'<div class="hw-side-hint">المسافة من بداية الحائط: '+leftGap+' سم<br>المسافة لنهاية الحائط: '+rightGap+' سم'+(openingGap!==null?'<br>أقرب فتحة باب/شباك: '+openingGap.toFixed(1)+' سم':'')+'</div>':'')+
    '</div></details>'+
-   '<details open><summary>الخامات والألوان</summary><div class="hw-room-side-content"><div class="hw-side-grid"><button type="button" data-room-side-white aria-pressed="'+white+'" '+(it?'':'disabled')+'>جسم أبيض / خشابي</button><button type="button" data-room-side-marble aria-pressed="'+marble+'" '+(it?'':'disabled')+'>سطح رخام شكلي</button></div><span class="hw-side-hint">الرخام اختياري لكل وحدة أرضية، ومظهر فقط ولا يضيف قطعة أو تكلفة تصنيع.</span></div></details>'+
+   '<details open><summary>الخامات والألوان</summary><div class="hw-room-side-content"><div class="hw-side-grid"><button type="button" data-room-side-white aria-pressed="'+white+'" '+(kitchenEligible?'':'disabled')+'>جسم أبيض / خشابي</button><button type="button" data-room-side-marble aria-pressed="'+marble+'" '+(marbleEligible?'':'disabled')+'>سطح رخام شكلي</button></div><span class="hw-side-hint">الرخام اختياري للوحدات الأرضية المناسبة فقط، ومظهر فقط ولا يضيف قطعة أو تكلفة تصنيع.</span></div></details>'+
    '<details><summary>الأجهزة والأحواض</summary><div class="hw-room-side-content"><button type="button" data-room-side-hood aria-pressed="'+(u?.hood===true)+'" '+(it?'':'disabled')+'>شفاط بلت إن '+(u?.hood===true?'✓':'＋')+'</button><button type="button" data-room-side-sink '+(u?.sink?'':'disabled')+'>مقاس الحوض</button><span class="hw-side-hint">الحوض والشفاط يظهران في المجسم ثلاثي الأبعاد عند وجودهما في الوحدة.</span></div></details>'+
    '<details><summary>إدارة الغرفة</summary><div class="hw-room-side-content"><div class="hw-side-grid"><button type="button" data-room-side-room-dims>أبعاد الغرفة</button><button type="button" data-room-side-auto>إعادة توزيع الوحدات</button></div></div></details>'+
    '<details><summary>إعدادات العرض</summary><div class="hw-room-side-content"><div class="hw-side-grid"><button type="button" data-room-side-measure aria-pressed="'+(R.hwShowDimensions===true)+'">إظهار المقاسات</button><button type="button" data-room-side-grid aria-pressed="'+(R.hwShowGrid===true)+'">شبكة المحاذاة</button></div><button type="button" data-room-control="toggle-doors">'+(S.hwRoomShowDoors!==false?'عرض الداخل':'إظهار الضلف')+'</button><div class="hw-side-grid"><button type="button" data-room-control="front">واجهة</button><button type="button" data-room-control="side">جانب</button><button type="button" data-room-control="home">منظور حر</button><button type="button" data-room-control="fullscreen">ملء الشاشة</button></div></div></details>'+
@@ -5791,8 +5792,8 @@ th{background:#eee5d6!important;color:#292825!important}
  };
  window.hwRoomPremiumRefreshPanel=redrawPanel;
  const refresh=()=>{try{if(typeof sv==='function')sv()}catch{};const scene=document.querySelector('#pv [data-room-scene]');if(scene){redrawPanel();requestAnimationFrame(()=>window.hwRoom3dRefresh?.())}};
- window.hwRoomToggleBodyWhite=function(){const it=selected();if(!it)return;it.u.hwBodyWhite=it.u.hwBodyWhite!==true;refresh()};
- window.hwRoomToggleMarble=function(){const it=selected();if(!it)return;it.u.hwMarbleTop=it.u.hwMarbleTop!==true;refresh()};
+ window.hwRoomToggleBodyWhite=function(){const it=selected();if(!it)return;const isKitchen=CAT?.[S.cat]?.[0]==='مطابخ'||/(مطبخ|حوض|بوتاجاز|شفاط)/.test(String(it.n||it.u.n||''));if(!isKitchen)return;it.u.hwBodyWhite=it.u.hwBodyWhite!==true;refresh()};
+ window.hwRoomToggleMarble=function(){const it=selected();if(!it)return;const eligible=Number(it.u.h)>=60&&Number(FD(it.u))>=45&&!['door','bed','desk','table'].includes(it.u.ty);if(!eligible)return;it.u.hwMarbleTop=it.u.hwMarbleTop!==true;refresh()};
  window.hwRoomToggleHood=function(){const it=selected();if(!it)return;it.u.hood=it.u.hood!==true;refresh()};
  window.hwRoomOpenDimensions=function(){
   const it=selected(),scene=document.querySelector('#pv [data-room-scene]');if(!it||!scene)return;
