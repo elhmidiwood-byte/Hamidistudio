@@ -3,6 +3,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+assert(appSource.includes('HW_ROOM_PREMIUM_SIDE_PANEL_V1') && appSource.includes('data-room-side-close') && appSource.includes('data-room-side-reopen'), 'Room design must expose one collapsible side tool panel with a reopen control');
+assert(appSource.includes("marbleTop:it.u.hwMarbleTop===true") && appSource.includes("kind:'marble-countertop'") && appSource.includes('appearanceOnly:true'), 'Optional marble top must render as an appearance-only surface for selected units');
+assert(appSource.includes("kind:'room-dimension-line'") && appSource.includes("kind:'room-dimension-label'") && appSource.includes('data-room-side-measure') && appSource.includes('data-room-side-grid'), 'Room measurement and alignment grid overlays must be independently switchable');
+assert(appSource.includes('hwRoomOpenSinkDimensions') && appSource.includes('hwRoomOpenRoomDimensions'), 'Temporary sink and room dimension dialogs must have functional entry points');
 assert(appSource.includes("const isKitchen=()=>typeof CAT!=='undefined'&&CAT[S?.cat]?.[0]==='مطابخ'") && appSource.includes('data-hw-body-white') && appSource.includes('u.hwBodyWhite=true'), 'The optional white body finish must be available only while designing kitchen units and must persist on the selected unit');
 assert(!appSource.includes('data-hw-color') && !appSource.includes('Object.entries(colors)') && !appSource.includes('تشطيب الأبواب والضلف') && !appSource.includes('استعادة الأبيض + البلوط'), 'The old always-visible multi-color body/door palette must be removed, not merely hidden');
 assert(appSource.includes("u?.hwBodyWhite===true&&typeof CAT!=='undefined'&&CAT[S?.cat]?.[0]==='مطابخ'") && appSource.includes("base='#f2f0e9'"), 'The white-body option must reach the shared 3D material palette only for kitchen previews');
@@ -500,6 +504,22 @@ try {
     if(await roomTools.count()!==1)throw new Error('Room preview must have one primary tools toggle');
     await roomTools.click();if(await page.locator('#pv .hw-room-view-controls').isHidden())throw new Error('Room view controls did not open from the primary toolbar button');
     await roomTools.click();if(!(await page.locator('#pv .hw-room-view-controls').isHidden()))throw new Error('Room view controls did not collapse from the primary toolbar button');
+    const roomSidePanel=page.locator('#pv [data-room-side-panel]').first();
+    if(await roomSidePanel.count()!==1)throw new Error('Room preview must expose one floating design side panel');
+    await roomSidePanel.locator('[data-room-side-close]').evaluate(el=>el.click());
+    if(!(await roomSidePanel.evaluate(el=>el.classList.contains('is-collapsed'))))throw new Error('Design side panel did not collapse');
+    await page.locator('#pv [data-room-side-reopen]').evaluate(el=>el.click());
+    if(await roomSidePanel.evaluate(el=>el.classList.contains('is-collapsed')))throw new Error('Design side panel did not reopen');
+    await page.evaluate(()=>{const items=rmI();if(items.length)window.hwRoom3dSelect(items[0].key);S.room.hwShowGrid=false;S.room.hwShowDimensions=false;sv();window.hwRoom3dRefresh?.()});
+    await page.locator('#pv [data-room-side-dim]').evaluate(el=>el.click());
+    await page.waitForFunction(()=>{const m=document.querySelector('#pv [data-room-dim-modal]');return !!m&&!m.hidden});
+    await page.locator('#pv [data-room-modal-cancel]').evaluate(el=>el.click());
+    await page.locator('#pv [data-room-side-grid]').evaluate(el=>el.click());
+    if(!(await page.locator('#pv .hw-room-grid-overlay').evaluate(el=>!el.hidden)))throw new Error('Alignment grid did not appear');
+    await page.locator('#pv [data-room-side-grid]').evaluate(el=>el.click());
+    await page.locator('#pv [data-room-side-measure]').evaluate(el=>el.click());
+    await page.waitForFunction(()=>Number(window.hwRoom3dTextureAudit?.().dimensionLabelCount||0)>0,null,{timeout:10000}).catch(async()=>{throw new Error('Selected-unit dimensions and clearances did not render: '+JSON.stringify(await page.evaluate(()=>window.hwRoom3dTextureAudit?.()||null)))});
+    await page.locator('#pv [data-room-side-measure]').evaluate(el=>el.click());
     if(await page.locator('#hw-global-unit-preview').count()) throw new Error('3D preview must not be injected outside the units page');
     if(await page.locator('#pv #hw-global-finish').count()) throw new Error('Finish picker must not appear in the design workspace');
     await page.evaluate(()=>{S.tab='s';sv();r()});
@@ -540,13 +560,14 @@ try {
       const saved=JSON.parse(JSON.stringify(S));
       try{
         const name='وحدة أرضية ضلفتين',u=nu(name,TPL[name]);u.shelves=3;u.doors=0;u.drawers=0;u.q=1;
+        const cutPartCountBefore=window.hwGetDesignModel?.(u,{includeDoors:true})?.parts?.length||0;u.hwMarbleTop=true;
         S.u=[u];S.sel=0;S.room={W:500,L:500,H:300,p:{'0:0':{wall:'back',x:100,z:0}},openings:[]};rmSel='0:0';rmInit();S.room.view=true;
         window.hwRoom3dRefresh();await new Promise(resolve=>setTimeout(resolve,500));
-        return window.hwRoom3dTextureAudit?.()||null;
+        return {...(window.hwRoom3dTextureAudit?.()||{}),cutPartCountBefore,cutPartCountAfter:window.hwGetDesignModel?.(u,{includeDoors:true})?.parts?.length||0};
       }finally{Object.assign(S,saved);rmInit();sv();r();requestAnimationFrame(()=>window.hwRoom3dRefresh?.())}
     });
-    if(!shelfEdgeAudit||shelfEdgeAudit.shelfEdgeMeshCount<1)
-      throw new Error('Open cabinet shelves must render a distinct finished front edge in the 3D room view: '+JSON.stringify(shelfEdgeAudit));
+    if(!shelfEdgeAudit||shelfEdgeAudit.shelfEdgeMeshCount<1||shelfEdgeAudit.marbleTopCount<1||shelfEdgeAudit.cutPartCountBefore!==shelfEdgeAudit.cutPartCountAfter)
+      throw new Error('Room shelves and optional appearance-only marble top must render without changing manufacturing part count: '+JSON.stringify(shelfEdgeAudit));
     // The standalone unit preview must use the selected finish texture, per-board grain,
     // shelf-edge geometry and complete handle hardware from the same canonical model.
     const unitVisualAudit=await page.evaluate(async()=>{
