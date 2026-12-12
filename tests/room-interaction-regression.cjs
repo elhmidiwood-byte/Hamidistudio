@@ -500,3 +500,7 @@ const assert = require('node:assert/strict');
   assert.ok(audit.roomVisualAudit.hoodDetailCount>=4,'The room 3D scene must render a physical cooker hood canopy, chimney and fascia');
   assert.equal(audit.blackHeader,'rgb(5, 5, 5)','The main header must be pure black, not green-tinted');
   assert.equal(audit.blackNav,'rgb(5, 5, 5)','The navigation strip must be pure black');
+  assert.deepEqual(errors,[],'Room interaction and material selection must not create browser runtime errors');
+  console.log('ROOM_INTERACTION_AND_DOOR_MATERIAL_TESTS_PASSED '+JSON.stringify(audit));
+  await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});
