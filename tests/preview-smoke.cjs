@@ -937,7 +937,7 @@ try {
           toolsControlsOverlap:overlap(boxes.tools,boxes.controls),toolsSizeOverlap:overlap(boxes.tools,boxes.size),
           controlsSizeOverlap:overlap(boxes.controls,boxes.size),
           controlsWithinScene:!!boxes.controls&&!!boxes.scene&&boxes.controls.left>=boxes.scene.left-1&&boxes.controls.right<=boxes.scene.right+1,
-          toolsWithinStage:!!boxes.tools&&!!boxes.stage&&boxes.tools.left>=boxes.stage.left-1&&boxes.tools.right<=boxes.stage.right+1&&boxes.tools.top>=boxes.stage.top-1&&boxes.tools.bottom<=boxes.stage.bottom+1,
+          toolsWithinScene:!!boxes.tools&&!!boxes.scene&&boxes.tools.left>=boxes.scene.left-1&&boxes.tools.right<=boxes.scene.right+1&&boxes.tools.top>=boxes.scene.top-1&&boxes.tools.bottom<=boxes.scene.bottom+1,
           toolbarCompact:!!boxes.tools&&toolButtons.length>0&&boxes.tools.width<=toolContentWidth+20};
       });
       mobileOverlayAudits.push(audit);
@@ -947,7 +947,7 @@ try {
     for(const audit of mobileOverlayAudits){
       if(!audit.boxes.tools||!audit.boxes.controls||audit.documentWidth>audit.width+2||
          audit.toolsControlsOverlap||audit.toolsSizeOverlap||audit.controlsSizeOverlap||
-         audit.buttonOverlaps.length||!audit.controlsWithinScene||!audit.toolsWithinStage||!audit.toolbarCompact)
+         audit.buttonOverlaps.length||!audit.controlsWithinScene||!audit.toolsWithinScene||!audit.toolbarCompact)
         throw new Error('Mobile room preview controls must stay separated, fully visible and non-overlapping at every phone width: '+JSON.stringify(audit));
     }
     console.log('MOBILE_ROOM_PREVIEW_OVERLAY_AUDIT '+JSON.stringify(mobileOverlayAudits));
