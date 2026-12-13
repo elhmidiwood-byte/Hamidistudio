@@ -1208,7 +1208,16 @@ try {
       const start=candidates.find(x=>x.screenCenter?.visible&&x.pointerHits?.[0]?.key===x.key);
       if(!start)return {error:'no visible unit face after camera reset',audit};
       const points=(start.wallDropPoints||[]).map(x=>({...x,hit:window.hwRoom3dWallHitAudit?.(x.x,x.y)||null}));
-      const target=points.find(x=>x.wall!==start.wall&&x.visible&&x.hit?.chosen?.wall===x.wall);
+      const target=points.find(x=>{
+        if(x.wall===start.wall||!x.visible||x.hit?.chosen?.wall!==x.wall)return false;
+        const st=window.hwRoom3dState?.(),item=st?.items?.find(v=>v.key===start.key);
+        if(!st||!item)return false;
+        const wallLength=(x.wall==='back'||x.wall==='front'?st.W:st.L)||0;
+        const edge=Math.min(5,Math.max(0,(wallLength-item.w)/2));
+        const along=(x.wall==='back'||x.wall==='front'?x.hit.chosen.point[0]:x.hit.chosen.point[2])*100;
+        const placeX=Math.max(edge,Math.min(Math.max(edge,wallLength-item.w-edge),along-item.w/2));
+        return window.hwRoom3dCanPlace?.(item.key,x.wall,placeX,item.y,item.rotation)!==false;
+      });
       return {start,points,target};
     });
     if(dragAfterCamera.error||!dragAfterCamera.target)throw new Error('Room drag target could not be projected from the current camera: '+JSON.stringify(dragAfterCamera));
