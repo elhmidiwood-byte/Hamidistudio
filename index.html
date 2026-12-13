@@ -1408,7 +1408,8 @@ function rmInit(){
   const limit=floor?R.W:((wall==='back'||wall==='front')?R.W:R.L),edge=floor?0:rmCornerClearance(limit,w);
   p.x=Math.max(edge,Math.min(Math.max(edge,limit-w-edge),+p.x||0));p.z=rmClamp(p.z,(floor?R.L:R.H)-h);
   
-  if(!fits(wall,p.x,p.z,w,h,floor,it)){
+  /* Manual placements are accepted by rmCanPlace during drag/drop and numeric edits. The room initializer's incremental occupied-list pass can temporarily disagree with that canonical validator while it is rebuilding neighboring placements; do not silently roll back a manually validated placement unless the canonical validator also rejects it. */
+  if(!fits(wall,p.x,p.z,w,h,floor,it)&&!(p.manual===true&&rmCanPlace(it.key,wall,p.x,p.z,p.rot))){
    const next=findFree(w,h,wall,floor,it);
    if(next){R.p[it.key]=next;changed=true}
    else{p.overlap=true;changed=true}
