@@ -1208,14 +1208,19 @@ try {
       const start=candidates.find(x=>x.screenCenter?.visible&&x.pointerHits?.[0]?.key===x.key);
       if(!start)return {error:'no visible unit face after camera reset',audit};
       const points=(start.wallDropPoints||[]).map(x=>({...x,hit:window.hwRoom3dWallHitAudit?.(x.x,x.y)||null}));
+      const st=window.hwRoom3dState?.(),item=st?.items?.find(v=>v.key===start.key);
+      const startHit=window.hwRoom3dWallHitAudit?.(start.screenCenter.x,start.screenCenter.y)?.chosen;
+      const startAlong=startHit?(start.wall==='back'||start.wall==='front'?startHit.point[0]:startHit.point[2])*100:null;
+      const startOffset=item&&Number.isFinite(startAlong)?(item.x+(item.layoutW||item.w)/2-startAlong):0;
+      const wallSign=wall=>wall==='front'||wall==='left'?-1:1;
       const target=points.find(x=>{
-        if(x.wall===start.wall||!x.visible||x.hit?.chosen?.wall!==x.wall)return false;
-        const st=window.hwRoom3dState?.(),item=st?.items?.find(v=>v.key===start.key);
-        if(!st||!item)return false;
+        if(!st||!item||x.wall===start.wall||!x.visible||x.hit?.chosen?.wall!==x.wall)return false;
         const wallLength=(x.wall==='back'||x.wall==='front'?st.W:st.L)||0;
-        const edge=Math.min(5,Math.max(0,(wallLength-item.w)/2));
+        const width=item.layoutW||item.w;
         const along=(x.wall==='back'||x.wall==='front'?x.hit.chosen.point[0]:x.hit.chosen.point[2])*100;
-        const placeX=Math.max(edge,Math.min(Math.max(edge,wallLength-item.w-edge),along-item.w/2));
+        // Match the production drag's preserved grab offset when crossing wall planes.
+        const offset=startOffset*wallSign(start.wall)*wallSign(x.wall);
+        const placeX=Math.round(Math.max(0,Math.min(Math.max(0,wallLength-width),along-width/2+offset))*10)/10;
         return window.hwRoom3dCanPlace?.(item.key,x.wall,placeX,item.y,item.rotation)!==false;
       });
       return {start,points,target};
