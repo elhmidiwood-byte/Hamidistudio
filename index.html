@@ -4141,7 +4141,7 @@ function mount(root){
   const activeGesture=window.__hwRoom3dActiveDrag;
   const localGestureKey=dragging?.key||dragCandidate?.key||null;
   /* A stale renderer may still hold a drag for another unit. Never let it overwrite the unit owned by the active pointer gesture. */
-  if(e&&activeGesture?.pointerId===e.pointerId&&(!localGestureKey||activeGesture.key!==localGestureKey))return;
+  if(e&&activeGesture&&(!localGestureKey||activeGesture.key!==localGestureKey||activeGesture.pointerId!==e.pointerId))return;
   const finishedPointers=window.__hwRoom3dFinishedPointerIds||(window.__hwRoom3dFinishedPointerIds=new Set());
   if(e&&finishedPointers.has(e.pointerId))return;
   if(e)finishedPointers.add(e.pointerId);
