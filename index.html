@@ -4044,6 +4044,8 @@ function mount(root){
  };
  const beginUnitDrag=(e,hit)=>{
   const key=hit.object.userData.key,g=groups.get(key);if(!g)return false;
+  /* One physical pointer gesture owns exactly one unit key across rebuilt renderer instances. */
+  window.__hwRoom3dActiveDrag={pointerId:e.pointerId,key};
   const original={...g.userData};window.hwRoom3dSelect?.(key);updateRay(e);
   const st=window.hwRoom3dState?.()||state,item=original,grabPoint=new THREE.Vector3();
   if(item.floor){const angle=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360),swap=Math.abs(Math.sin(angle))>.5,fw=swap?item.d:item.w,fd=swap?item.w:item.d,gotFloor=raycaster.ray.intersectPlane(floorPlane,grabPoint),grabOffset=gotFloor?{along:item.x+fw/2-grabPoint.x*100,height:item.y+fd/2-grabPoint.z*100}:{along:0,height:0};dragWall='floor';dragAlong=Number(item.x)||0;dragHeight=Number(item.y)||0;dragCandidate={key,g,original,partId:hit.object.userData.partId||null,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,wall:'floor',grabOffset};return true}
@@ -4134,10 +4136,15 @@ function mount(root){
   }
  };
  const finishUnitDrag=(e,cancelled=false)=>{
-  /* Rebuilt room renderers can receive one physical gesture through different canvas hosts, creating distinct pointerup Event objects. Deduplicate commits by pointer ID across renderer instances. */
+  /* Rebuilt room renderers can receive one physical gesture through different canvas hosts, creating distinct pointerup Event objects. */
+  const activeGesture=window.__hwRoom3dActiveDrag;
+  const localGestureKey=dragging?.key||dragCandidate?.key||null;
+  /* A stale renderer may still hold a drag for another unit. Never let it overwrite the unit owned by the active pointer gesture. */
+  if(e&&activeGesture?.pointerId===e.pointerId&&localGestureKey&&activeGesture.key!==localGestureKey)return;
   const finishedPointers=window.__hwRoom3dFinishedPointerIds||(window.__hwRoom3dFinishedPointerIds=new Set());
   if(e&&finishedPointers.has(e.pointerId))return;
   if(e)finishedPointers.add(e.pointerId);
+  if(e&&activeGesture?.pointerId===e.pointerId&&(!localGestureKey||activeGesture.key===localGestureKey))window.__hwRoom3dActiveDrag=null;
   flushUnitDragMove(e);
   window.hwRoom3dDragDebug.finish={id:e.pointerId,cancelled,mode:touchMode,candidate:!!dragCandidate,dragging:!!dragging,validMove:!!dragging?.validMove};
   if(dragCandidate&&e.pointerId===dragCandidate.pointerId){const picked=dragCandidate;dragCandidate=null;if(picked.partId){const m=String(picked.key).match(/^(\d+):/),index=m?Number(m[1]):-1,owner=index>=0?S.u[index]:null;window.__hwRoomSelectedPart={key:picked.key,partId:picked.partId};if(owner){S.sel=index;window.hwSelectDesignPart?.(owner,picked.partId)}r()}return}
