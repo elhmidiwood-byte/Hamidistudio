@@ -370,6 +370,20 @@ try {
     if(applianceFinishIsolationAudit.error||applianceFinishIsolationAudit.applianceType!=='fridge'||applianceFinishIsolationAudit.mappedMaterialCount!==0||applianceFinishIsolationAudit.shellColor==='#8b5a35')
       throw new Error('Refrigerator finish must remain appliance enamel/steel even when cabinet wood flags and colors are inherited: '+JSON.stringify(applianceFinishIsolationAudit));
     console.log('APPLIANCE_FINISH_ISOLATION_AUDIT '+JSON.stringify(applianceFinishIsolationAudit));
+    const darkRoomFinishAudit=await page.evaluate(()=>{
+      const saved={units:S.u,sel:S.sel,room:S.room,tab:S.tab,mats:S.mats};
+      try{
+        const darkId='__hw_regression_dark_finish__';
+        S.mats=[...(S.mats||[]),{id:darkId,k:'b',n:'أسود تجريبي',hexColor:'#111111'}];
+        const unit=nu('وحدة أرضية ضلفتين',TPL['وحدة أرضية ضلفتين']);unit.bm=darkId;unit.fm=darkId;
+        S.u=[unit];S.sel=0;S.tab='u';S.room={W:400,L:300,H:270,view:true,uiStep:'room',openings:[],p:{'0:0':{wall:'back',x:150,z:0}}};
+        const item=window.hwRoom3dState?.()?.items?.[0];
+        return {bodyColor:item?.bodyColor,doorColor:item?.doorColor};
+      }finally{S.u=saved.units;S.sel=saved.sel;S.room=saved.room;S.tab=saved.tab;S.mats=saved.mats;sv();r()}
+    });
+    if(darkRoomFinishAudit.bodyColor!=='#c5b49c'||darkRoomFinishAudit.doorColor!=='#c5b49c')
+      throw new Error('Near-black cabinet/door material selections must use the readable neutral wood finish in room preview: '+JSON.stringify(darkRoomFinishAudit));
+    console.log('DARK_ROOM_FINISH_AUDIT '+JSON.stringify(darkRoomFinishAudit));
 
 
 
