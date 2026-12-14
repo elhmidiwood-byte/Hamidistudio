@@ -16,6 +16,7 @@ assert(appSource.includes('id="HW_FINAL_DESIGN_CASCADE_V1"') && appSource.includ
 assert(appSource.includes('.shp .hw3d-catalog-thumb>svg{width:100%!important;height:100%!important;max-height:none!important;padding:0!important;}') && appSource.includes('.shp .hw3d-catalog-thumb{height:148px!important;}') && appSource.includes('@media(max-width:430px){.shp .hw3d-catalog-thumb{height:118px!important;}}'), 'Catalog unit previews must fill the card height on desktop and mobile instead of being shrunk by the generic card SVG rule');
 assert(appSource.includes('id="HW_COMPACT_ADDITIONS_TRAY_V2"') && appSource.includes('grid-template-columns:repeat(auto-fit,minmax(76px,1fr))') && appSource.includes('grid-template-columns:repeat(4,minmax(0,1fr))'), 'Structural additions must use a compact responsive icon grid instead of a tall wrapped button list');
 assert(appSource.includes('[data-hw-add-status]{grid-column:1/-1') && appSource.includes('[data-hw-add-cancel]{min-height:32px'), 'Structural additions guidance and cancel action must remain visible and compact');
+assert(appSource.includes('HW_SIMPLE_ADDITIONS_DROPDOWN_V1') && appSource.includes('data-hw-add-select') && appSource.includes('hwChooseAddTool'), 'Structural additions must use one compact dropdown while retaining working legacy tool actions');
 assert(appSource.includes('function catalogFallback(host,reason,error)') && appSource.includes("host.closest('.hw3d-catalog-thumb');thumb?.classList.add('hw3d-thumb-fallback')"), 'A failed catalog 3D render must keep a visible SVG fallback and release the card instead of leaving a blank canvas');
 assert(appSource.includes("catalogFallback(host,'catalog-data-unavailable')") && !appSource.includes('delete window.__hwCatalogUnitModels?.[catalog]'), 'A temporary missing catalog model must not be deleted before its thumbnail can recover');
 assert(appSource.includes('.hw3d-catalog-thumb.hw3d-thumb-ready>svg{display:none!important') && appSource.includes('.hw3d-catalog-thumb.hw3d-thumb-fallback .hw3d-catalog-canvas{display:none!important'), 'Catalog cards must show exactly one large visual: the finished 3D image or the SVG fallback, never both');
@@ -1379,6 +1380,11 @@ try {
     if(await page.locator('.hw3d-dimension-strip').isVisible())throw new Error('Dimension strip toggle did not hide dimensions');
     await page.locator('[data-hw-dims-toggle]').evaluate(el=>el.click());
     const addToggleStyle=await page.locator('[data-hw-add-toggle]').evaluate(el=>({height:el.getBoundingClientRect().height,fontSize:getComputedStyle(el).fontSize}));
+    await page.locator('[data-hw-add-toggle]').evaluate(el=>el.click());
+    const additionsDropdown=page.locator('[data-hw-add-select]');
+    if(await additionsDropdown.count()!==1||!await additionsDropdown.isVisible()||await additionsDropdown.locator('option').count()<8)
+      throw new Error('Structural tools must be offered through one compact dropdown instead of a visible icon grid');
+    await page.locator('[data-hw-add-toggle]').evaluate(el=>el.click());
     if(addToggleStyle.height>36||parseFloat(addToggleStyle.fontSize)>12)throw new Error('Additions toggle should be compact: '+JSON.stringify(addToggleStyle));
     const additionsPlacement=await page.evaluate(()=>{
       const stage=document.querySelector('#pv .hw3d-real-stage'),menu=document.querySelector('#pv .hw3d-real>.hw3d-additions');
