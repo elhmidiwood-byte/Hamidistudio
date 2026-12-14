@@ -4045,6 +4045,10 @@ function mount(root){
  const beginUnitDrag=(e,hit)=>{
   const key=hit.object.userData.key,g=groups.get(key);if(!g)return false;
   /* One physical pointer gesture owns exactly one unit key across rebuilt renderer instances. */
+  const finishedBeforeStart=window.__hwRoom3dFinishedPointerIds?.has(e.pointerId);
+  const activeBeforeStart=window.__hwRoom3dActiveDrag;
+  /* A stale renderer may see the same pointerdown after a scene rebuild. The first renderer owns that pointer until its matching pointerup/cancel. */
+  if(activeBeforeStart?.pointerId===e.pointerId&&!finishedBeforeStart&&activeBeforeStart.key!==key)return false;
   window.__hwRoom3dFinishedPointerIds?.delete(e.pointerId);
   window.__hwRoom3dActiveDrag={pointerId:e.pointerId,key};
   const original={...g.userData};window.hwRoom3dSelect?.(key);updateRay(e);
