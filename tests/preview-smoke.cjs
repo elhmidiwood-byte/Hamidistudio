@@ -17,6 +17,7 @@ assert(appSource.includes('.shp .hw3d-catalog-thumb>svg{width:100%!important;hei
 assert(appSource.includes('id="HW_COMPACT_ADDITIONS_TRAY_V2"') && appSource.includes('grid-template-columns:repeat(auto-fit,minmax(76px,1fr))') && appSource.includes('grid-template-columns:repeat(4,minmax(0,1fr))'), 'Structural additions must use a compact responsive icon grid instead of a tall wrapped button list');
 assert(appSource.includes('[data-hw-add-status]{grid-column:1/-1') && appSource.includes('[data-hw-add-cancel]{min-height:32px'), 'Structural additions guidance and cancel action must remain visible and compact');
 assert(appSource.includes('HW_SIMPLE_ADDITIONS_DROPDOWN_V1') && appSource.includes('data-hw-add-select') && appSource.includes('hwChooseAddTool'), 'Structural additions must use one compact dropdown while retaining working legacy tool actions');
+assert(appSource.includes('data-room-side-lock') && appSource.includes("reason:'unit-locked'"), 'Room units must support locking and unlocking movement from the design panel');
 assert(appSource.includes('function catalogFallback(host,reason,error)') && appSource.includes("host.closest('.hw3d-catalog-thumb');thumb?.classList.add('hw3d-thumb-fallback')"), 'A failed catalog 3D render must keep a visible SVG fallback and release the card instead of leaving a blank canvas');
 assert(appSource.includes("catalogFallback(host,'catalog-data-unavailable')") && !appSource.includes('delete window.__hwCatalogUnitModels?.[catalog]'), 'A temporary missing catalog model must not be deleted before its thumbnail can recover');
 assert(appSource.includes('.hw3d-catalog-thumb.hw3d-thumb-ready>svg{display:none!important') && appSource.includes('.hw3d-catalog-thumb.hw3d-thumb-fallback .hw3d-catalog-canvas{display:none!important'), 'Catalog cards must show exactly one large visual: the finished 3D image or the SVG fallback, never both');
@@ -556,6 +557,12 @@ try {
     await page.locator('#pv [data-room-side-grid]').evaluate(el=>el.click());
     if(!(await page.locator('#pv .hw-room-grid-overlay').evaluate(el=>!el.hidden)))throw new Error('Alignment grid did not appear');
     await page.locator('#pv [data-room-side-grid]').evaluate(el=>el.click());
+    await page.locator('#pv [data-room-side-lock]').evaluate(el=>el.click());
+    const lockedMoveAudit=await page.evaluate(()=>{const key=window.hwRoom3dState?.()?.items?.[0]?.key,p=S.room?.p?.[key];return {key,locked:p?.locked===true,moveAccepted:p?window.hwRoom3dMove?.(key,p.wall,p.x,p.z,p.rot):null,reason:window.hwRoom3dMoveAudit?.reason}});
+    if(!lockedMoveAudit.locked||lockedMoveAudit.moveAccepted!==false||lockedMoveAudit.reason!=='unit-locked')throw new Error('A locked room unit must not move through the placement API: '+JSON.stringify(lockedMoveAudit));
+    await page.locator('#pv [data-room-side-lock]').evaluate(el=>el.click());
+    const unlocked=await page.evaluate(()=>S.room?.p?.[rmSel]?.locked!==true);
+    if(!unlocked)throw new Error('The room unit lock control did not unlock the selected unit');
     await page.locator('#pv [data-room-side-measure]').evaluate(el=>el.click());
     await page.waitForFunction(()=>Number(window.hwRoom3dTextureAudit?.().dimensionLabelCount||0)>0,null,{timeout:10000}).catch(async()=>{throw new Error('Selected-unit dimensions and clearances did not render: '+JSON.stringify(await page.evaluate(()=>window.hwRoom3dTextureAudit?.()||null)))});
     await page.locator('#pv [data-room-side-measure]').evaluate(el=>el.click());
