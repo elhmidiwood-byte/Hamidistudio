@@ -3723,11 +3723,13 @@ function mount(root){
  };
  const makeUnit=item=>{
   const g=new THREE.Group();g.userData={...item};const dimensionGroup=new THREE.Group();
-  const colors=[item.bodyColor||state.finish?.colors?.[0]||'#a77b50',item.sideColor||state.finish?.colors?.[1]||'#735034',item.topColor||state.finish?.colors?.[2]||'#d0a574'],bodyWood=!!item.bodyWood,doorWood=!!item.doorWood,wood=(bodyWood||doorWood)?finishTexture():null;
+  const isAppliance=!!item.applianceType,applianceShellColor=({fridge:'#e9eceb',wash:'#dce1e2',dish:'#dce1e2',oven:'#41494d',micro:'#41494d'})[item.applianceType]||'#e9eceb';
+  /* Appliances are finished products, never cabinet boards: ignore inherited cabinet wood/door flags and colors. */
+  const colors=isAppliance?[applianceShellColor,applianceShellColor,applianceShellColor]:[item.bodyColor||state.finish?.colors?.[0]||'#a77b50',item.sideColor||state.finish?.colors?.[1]||'#735034',item.topColor||state.finish?.colors?.[2]||'#d0a574'],bodyWood=!isAppliance&&!!item.bodyWood,doorWood=!isAppliance&&!!item.doorWood,wood=(bodyWood||doorWood)?finishTexture():null;
   const grainMat=(color,rough,width,height,useWood=bodyWood)=>{if(!useWood||!wood)return mat(color,rough);const map=wood.clone();map.wrapS=THREE.RepeatWrapping;map.wrapT=THREE.RepeatWrapping;map.repeat.set(Math.max(.025,width/80),Math.max(.025,height/80));map.needsUpdate=true;return new THREE.MeshPhysicalMaterial({color,map,bumpMap:map,bumpScale:.001,roughness:Math.max(.56,rough-.08),metalness:0,clearcoat:.13,clearcoatRoughness:.64})};
   const sideMat=grainMat(colors[1]||'#735034',.78,item.geometryDepth||item.d,item.h,bodyWood),topMat=grainMat(colors[2]||'#d0a574',.82,item.w,item.geometryDepth||item.d,bodyWood);
   const makeFrontMat=part=>{
-   const isDoor=part.kind==='door',color=isDoor?(item.doorColor||colors[0]):(item.bodyColor||colors[0]),useWood=isDoor?item.doorWood:item.bodyWood;
+   const isDoor=part.kind==='door',color=isAppliance?applianceShellColor:(isDoor?(item.doorColor||colors[0]):(item.bodyColor||colors[0])),useWood=!isAppliance&&(isDoor?doorWood:bodyWood);
    if(!useWood||!wood)return mat(color||'#a77b50',.72);
    const map=wood.clone(),span=80,geometryWidth=item.geometryWidth||item.w;
    map.wrapS=THREE.RepeatWrapping;map.wrapT=THREE.RepeatWrapping;
