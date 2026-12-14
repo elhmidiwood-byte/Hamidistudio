@@ -4134,6 +4134,8 @@ function mount(root){
   }
  };
  const finishUnitDrag=(e,cancelled=false)=>{
+  /* A rebuilt room scene can leave more than one pointer listener attached to the same canvas host. A single native pointerup event must commit only once across those listeners; otherwise a stale renderer can overwrite the selected unit's canonical placement with another instance. */
+  if(e&&typeof e==='object'){const seen=window.__hwRoom3dFinishedPointerEvents||(window.__hwRoom3dFinishedPointerEvents=new WeakSet());if(seen.has(e))return;seen.add(e)}
   flushUnitDragMove(e);
   window.hwRoom3dDragDebug.finish={id:e.pointerId,cancelled,mode:touchMode,candidate:!!dragCandidate,dragging:!!dragging,validMove:!!dragging?.validMove};
   if(dragCandidate&&e.pointerId===dragCandidate.pointerId){const picked=dragCandidate;dragCandidate=null;if(picked.partId){const m=String(picked.key).match(/^(\d+):/),index=m?Number(m[1]):-1,owner=index>=0?S.u[index]:null;window.__hwRoomSelectedPart={key:picked.key,partId:picked.partId};if(owner){S.sel=index;window.hwSelectDesignPart?.(owner,picked.partId)}r()}return}
