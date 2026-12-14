@@ -345,6 +345,30 @@ try {
        !appSource.includes("kind==='wash'")||!appSource.includes("kind==='dish'")||!appSource.includes("kind==='fridge'"))
       throw new Error('The real 3D renderer must build distinct detailed models for microwave, oven, washer, dishwasher and refrigerator');
     console.log('ALL_APPLIANCE_VISUAL_AUDIT '+JSON.stringify(applianceVisualAudit));
+    const applianceFinishIsolationAudit=await page.evaluate(async()=>{
+      const saved={units:S.u,sel:S.sel,room:S.room,tab:S.tab};
+      try{
+        const name=Object.keys(TPL).find(n=>/ثلاجة/.test(n));
+        if(!name)return {error:'fridge template missing'};
+        const fridge=nu(name,TPL[name]);fridge.ap='fridge';
+        // Deliberately poison inherited cabinet finish flags to prove the appliance renderer ignores them.
+        fridge.bodyColor='#8b5a35';fridge.doorColor='#8b5a35';fridge.bodyWood=true;fridge.doorWood=true;
+        S.u=[fridge];S.sel=0;S.tab='u';S.room={W:400,L:300,H:270,view:true,uiStep:'room',openings:[],p:{'0:0':{wall:'back',x:150,z:0}}};
+        sv();r();
+        for(let i=0;i<30;i++){
+          await new Promise(resolve=>setTimeout(resolve,100));
+          const audit=window.hwRoom3dMaterialAudit?.();
+          if(audit?.length)return {name,applianceType:window.hwRoom3dState?.()?.items?.[0]?.applianceType,
+            mappedMaterialCount:audit.find(x=>x.key==='0:0')?.mappedMaterialCount??-1,
+            meshCount:audit.find(x=>x.key==='0:0')?.meshCount??0,
+            shellColor:window.hwRoom3dState?.()?.items?.[0]?.bodyColor};
+        }
+        return {error:'3D material audit did not mount'};
+      }finally{S.u=saved.units;S.sel=saved.sel;S.room=saved.room;S.tab=saved.tab;sv();r()}
+    });
+    if(applianceFinishIsolationAudit.error||applianceFinishIsolationAudit.applianceType!=='fridge'||applianceFinishIsolationAudit.mappedMaterialCount!==0||applianceFinishIsolationAudit.shellColor==='#8b5a35')
+      throw new Error('Refrigerator finish must remain appliance enamel/steel even when cabinet wood flags and colors are inherited: '+JSON.stringify(applianceFinishIsolationAudit));
+    console.log('APPLIANCE_FINISH_ISOLATION_AUDIT '+JSON.stringify(applianceFinishIsolationAudit));
 
 
 
