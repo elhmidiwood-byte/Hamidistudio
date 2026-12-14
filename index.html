@@ -4134,8 +4134,10 @@ function mount(root){
   }
  };
  const finishUnitDrag=(e,cancelled=false)=>{
-  /* A rebuilt room scene can leave more than one pointer listener attached to the same canvas host. A single native pointerup event must commit only once across those listeners; otherwise a stale renderer can overwrite the selected unit's canonical placement with another instance. */
-  if(e&&typeof e==='object'){const seen=window.__hwRoom3dFinishedPointerEvents||(window.__hwRoom3dFinishedPointerEvents=new WeakSet());if(seen.has(e))return;seen.add(e)}
+  /* Rebuilt room renderers can receive one physical gesture through different canvas hosts, creating distinct pointerup Event objects. Deduplicate commits by pointer ID across renderer instances. */
+  const finishedPointers=window.__hwRoom3dFinishedPointerIds||(window.__hwRoom3dFinishedPointerIds=new Set());
+  if(e&&finishedPointers.has(e.pointerId))return;
+  if(e)finishedPointers.add(e.pointerId);
   flushUnitDragMove(e);
   window.hwRoom3dDragDebug.finish={id:e.pointerId,cancelled,mode:touchMode,candidate:!!dragCandidate,dragging:!!dragging,validMove:!!dragging?.validMove};
   if(dragCandidate&&e.pointerId===dragCandidate.pointerId){const picked=dragCandidate;dragCandidate=null;if(picked.partId){const m=String(picked.key).match(/^(\d+):/),index=m?Number(m[1]):-1,owner=index>=0?S.u[index]:null;window.__hwRoomSelectedPart={key:picked.key,partId:picked.partId};if(owner){S.sel=index;window.hwSelectDesignPart?.(owner,picked.partId)}r()}return}
@@ -4166,6 +4168,8 @@ function mount(root){
   }else if(touchPts.size===2){beginPinch()}
  };
  host.addEventListener('pointerdown',e=>{
+  /* Pointer IDs are reusable; each new gesture re-arms the cross-renderer finish guard. */
+  window.__hwRoom3dFinishedPointerIds?.delete(e.pointerId);
   if(e.pointerType==='touch'){handleTouchDown(e);return}
   if(e.pointerType==='mouse'&&e.button!==0)return;
   const hit=pickUnit(e);
