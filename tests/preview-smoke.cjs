@@ -1280,7 +1280,7 @@ try {
     await page.waitForTimeout(180);
     const dragged=await page.evaluate(key=>window.hwRoom3dState?.()?.items?.find(x=>x.key===key)||null,liveDragKey);
     const draggedPlacement=await page.evaluate(key=>S.room?.p?.[key]||null,liveDragKey);
-    if(!dragged||dragged.wall!==liveDragTarget.wall||draggedPlacement?.wall!==liveDragTarget.wall||draggedPlacement?.manual!==true)throw new Error('Dragging a room unit to another visible wall did not persist its validated placement in canonical project state: '+JSON.stringify({liveDragKey,liveDragStart,liveDragTarget,dragged,draggedPlacement,moveAudit:await page.evaluate(()=>window.hwRoom3dMoveAudit||null),debug:await page.evaluate(()=>window.hwRoom3dDragDebug),history:await page.evaluate(()=>window.hwRoom3dDragHistory)}));
+    if(!dragged||dragged.wall!==liveDragTarget.wall||draggedPlacement?.wall!==liveDragTarget.wall||draggedPlacement?.manual!==true)throw new Error('Dragging a room unit to another visible wall did not persist its validated placement in canonical project state: '+JSON.stringify({liveDragKey,liveDragStart,liveDragTarget,dragged,draggedPlacement,commitAudit:await page.evaluate(()=>window.hwRoom3dCommitAudit||null),moveAudit:await page.evaluate(()=>window.hwRoom3dMoveAudit||null),debug:await page.evaluate(()=>window.hwRoom3dDragDebug),history:await page.evaluate(()=>window.hwRoom3dDragHistory)}));
     if(!Number.isFinite(dragged.x)||!Number.isFinite(dragged.y)||dragged.x<0||dragged.y<0)throw new Error('Room drag produced invalid unit coordinates: '+JSON.stringify(dragged));
     await page.evaluate(key=>window.hwRoom3dMove?.(key,'back',0,0),liveDragKey);
     await page.waitForTimeout(180); // Let the room renderer sync the reset placement before the next pointer sequence.
