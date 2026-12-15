@@ -161,6 +161,17 @@ page.on('dialog',dialog=>dialog.accept());
 try {
     await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&document.querySelector('#hw-startup-splash')?.style.display==='none',null,{timeout:7000});
+    const darkCatalogMaterialAudit=await page.evaluate(()=>{
+      const savedMats=S.mats,token='dark-material-regression',name=Object.keys(TPL)[0],unit=nu(name,TPL[name]);
+      try{
+        S.mats=[{id:unit.bm,n:'أسود',hexColor:'#101010'},{id:unit.fm,n:'أسود',hexColor:'#101010'}];
+        window.__hwCatalogUnitModels[token]=JSON.parse(JSON.stringify(unit));
+        const data=window.hwGetCatalogUnit3dData(token),colors=data?.finishColors||[];
+        const luminance=color=>{const h=String(color||'').replace('#',''),v=h.length===3?h.split('').map(c=>parseInt(c+c,16)):h.match(/../g)?.map(c=>parseInt(c,16))||[0,0,0];return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+        return {name,colors,luminance:luminance(colors[0]),bodyIsNeutral:luminance(colors[0])>=80};
+      }finally{S.mats=savedMats;delete window.__hwCatalogUnitModels[token]}
+    });
+    assert.ok(darkCatalogMaterialAudit.bodyIsNeutral,'A black material selection must not turn every unit-library thumbnail black: '+JSON.stringify(darkCatalogMaterialAudit));
     let kitchenBodyWhiteAudit;
     try {
       await page.evaluate(()=>{
