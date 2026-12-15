@@ -240,8 +240,11 @@ const assert = require('node:assert/strict');
     const exteriorDoorRestoreAudit=beforeDoorPressed===afterDoorPressed&&interiorDoorMeshCount===0&&exteriorDoorMeshCount>0;
     const toolTray=document.querySelector('#pv .hw3d-add-tray');
     if(toolTray?.hidden)document.querySelector('#pv [data-hw-add-toggle]')?.click();
-    const toolRects=[...document.querySelectorAll('#pv .hw3d-add-tray [data-hw-add]')].map(el=>el.getBoundingClientRect());
-    const addToolSizingAudit={count:toolRects.length,widths:toolRects.map(x=>Math.round(x.width*10)/10),heights:toolRects.map(x=>Math.round(x.height*10)/10),pass:toolRects.length>=8&&Math.max(...toolRects.map(x=>x.width))-Math.min(...toolRects.map(x=>x.width))<1&&Math.min(...toolRects.map(x=>x.height))>=72};
+    const addToolSelect=document.querySelector('#pv .hw3d-add-tray [data-hw-add-select]');
+    const addToolSelectRect=addToolSelect?.getBoundingClientRect();
+    const addToolLabel=addToolSelect?.closest('.hw3d-add-select-label');
+    const addToolLabelRect=addToolLabel?.getBoundingClientRect();
+    const addToolSizingAudit={count:toolTray?.querySelectorAll('[data-hw-add]').length||0,selectCount:document.querySelectorAll('#pv .hw3d-add-tray [data-hw-add-select]').length,optionCount:addToolSelect?.options?.length||0,selectWidth:Math.round((addToolSelectRect?.width||0)*10)/10,selectHeight:Math.round((addToolSelectRect?.height||0)*10)/10,labelWidth:Math.round((addToolLabelRect?.width||0)*10)/10,pass:!!addToolSelect&&addToolSelect.options.length>=8&&(addToolSelectRect?.width||0)>0&&(addToolSelectRect?.height||0)>=38&&(addToolLabelRect?.width||0)>0};
     // Exercise the actual add-drawer UI path: select a compartment, choose drawer, then tap its target zone.
     document.querySelector('#pv [data-hw-interior-toggle]')?.click();
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
