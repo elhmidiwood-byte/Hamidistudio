@@ -1252,7 +1252,7 @@ try {
       throw new Error('Manual room camera angle must persist when the 3D preview refreshes: '+JSON.stringify({cameraBeforeRefresh,cameraAfterRefresh}));
     await page.evaluate(()=>window.hwRoom3dControl?.('home'));
     await page.waitForTimeout(450);
-    const sideClose=page.locator('#pv [data-room-side-close]');if(await sideClose.count()){await sideClose.click();await page.waitForFunction(()=>document.querySelector('#pv [data-room-side-panel]')?.classList.contains('is-collapsed'))}
+    const sideClose=page.locator('#pv [data-room-side-close]');if(await sideClose.count()){await page.evaluate(()=>document.querySelector('#pv [data-room-side-close]')?.click());await page.waitForFunction(()=>document.querySelector('#pv [data-room-side-panel]')?.classList.contains('is-collapsed'))}
     const dragAfterCamera=await page.evaluate(()=>{
       const audit=window.hwRoom3dAudit?.()||[];
       const candidates=audit.map(x=>({...x,pointerHits:window.hwRoom3dPointerAudit?.(x.screenCenter?.x,x.screenCenter?.y)||[]}));
