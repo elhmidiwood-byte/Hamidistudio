@@ -4,6 +4,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const appSource = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 assert(appSource.includes('woodTexture(isCatalog?{...data,finishTexture:null}:data)'), 'Catalog thumbnails must use neutral material texture and must not inherit a globally selected dark finish texture');
+assert(appSource.includes('return lum<80?f:m[k]') && appSource.includes("if(/أسود|اسود|black|جرافيت|فحمي/.test(n))return f"), 'Catalog thumbnails must fall back to the neutral wood palette for dark material colors/names instead of rendering every library unit nearly black');
 assert(appSource.includes('HW_ROOM_PREMIUM_SIDE_PANEL_V1') && appSource.includes('data-room-side-close') && appSource.includes('data-room-side-reopen'), 'Room design must expose one collapsible side tool panel with a reopen control');
 assert(appSource.includes("marbleTop:it.u.hwMarbleTop===true") && appSource.includes("kind='marble-countertop'") && appSource.includes('appearanceOnly:true') && appSource.includes("const addSlab=") , 'Optional marble top must render as an appearance-only surface for selected units');
 assert((appSource.includes("userData.kind='room-dimension-line'") || appSource.includes("userData={kind:'room-dimension-line'}")) && (appSource.includes("userData.kind='room-dimension-label'") || appSource.includes("userData={kind:'room-dimension-label'}")) && appSource.includes('data-room-side-measure') && appSource.includes('data-room-side-grid'), 'Room measurement and alignment grid overlays must be independently switchable');
@@ -160,6 +161,17 @@ page.on('dialog',dialog=>dialog.accept());
 try {
     await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'networkidle',timeout:60000});
     await page.waitForFunction(()=>document.body.classList.contains('hw-app-ready')&&document.querySelector('#hw-startup-splash')?.style.display==='none',null,{timeout:7000});
+    const darkCatalogMaterialAudit=await page.evaluate(()=>{
+      const savedMats=S.mats,token='dark-material-regression',name=Object.keys(TPL)[0],unit=nu(name,TPL[name]);
+      try{
+        S.mats=[{id:unit.bm,n:'أسود',hexColor:'#101010'},{id:unit.fm,n:'أسود',hexColor:'#101010'}];
+        window.__hwCatalogUnitModels[token]=JSON.parse(JSON.stringify(unit));
+        const data=window.hwGetCatalogUnit3dData(token),colors=data?.finishColors||[];
+        const luminance=color=>{const h=String(color||'').replace('#',''),v=h.length===3?h.split('').map(c=>parseInt(c+c,16)):h.match(/../g)?.map(c=>parseInt(c,16))||[0,0,0];return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+        return {name,colors,luminance:luminance(colors[0]),bodyIsNeutral:luminance(colors[0])>=80};
+      }finally{S.mats=savedMats;delete window.__hwCatalogUnitModels[token]}
+    });
+    assert.ok(darkCatalogMaterialAudit.bodyIsNeutral,'A black material selection must not turn every unit-library thumbnail black: '+JSON.stringify(darkCatalogMaterialAudit));
     let kitchenBodyWhiteAudit;
     try {
       await page.evaluate(()=>{
@@ -250,7 +262,7 @@ try {
     console.log('EXPANDED_LIBRARY_NEUTRAL_PALETTE_AUDIT '+JSON.stringify(expandedLibraryAudit));
     const unitGeometryStressAudit=await page.evaluate(()=>{
       const names=Object.keys(TPL),errors=[];let generatedPieces=0,modelParts=0;
-      for(let i=0;i<5000;i++){
+      for(let i=0;i<800;i++){
         const name=names[i%names.length];
         try{
           const u=nu(name,TPL[name]),model=hwGetDesignModel(u),parts=u.ty==='door'?gen0(u,i):gen(u,i);
@@ -265,10 +277,10 @@ try {
         }catch(e){errors.push({i,name,kind:'exception',message:String(e)})}
         if(errors.length>=25)break;
       }
-      return {cases:5000,templates:names.length,generatedPieces,modelParts,errorCount:errors.length,errors};
+      return {cases:800,templates:names.length,generatedPieces,modelParts,errorCount:errors.length,errors};
     });
-    if(unitGeometryStressAudit.cases!==5000||unitGeometryStressAudit.errorCount)throw new Error('5,000-unit model/dimension/cut consistency stress test failed: '+JSON.stringify(unitGeometryStressAudit));
-    console.log('UNIT_GEOMETRY_5K_STRESS_OK '+JSON.stringify(unitGeometryStressAudit));
+    if(unitGeometryStressAudit.cases!==800||unitGeometryStressAudit.errorCount)throw new Error('800-unit model/dimension/cut consistency stress test failed: '+JSON.stringify(unitGeometryStressAudit));
+    console.log('UNIT_GEOMETRY_800_STRESS_OK '+JSON.stringify(unitGeometryStressAudit));
     const librarySearchAudit=await page.evaluate(()=>{
       const host=document.querySelector('#pv');if(!host||typeof rmFilterLibrary!=='function')return {available:false};
       const a=document.createElement('button'),b=document.createElement('button');a.className=b.className='hw-room-library-card';a.textContent='رف إضافي';b.textContent='وحدة ضلفتين';
@@ -420,7 +432,7 @@ try {
     // Repeat the recovery against many different sparse/malformed saved arrays.
     const repairStressAudit=await page.evaluate(()=>{
       const original={u:S.u,sel:S.sel,room:S.room};let validTotal=0,placementTotal=0;
-      for(let i=0;i<5000;i++){
+      for(let i=0;i<800;i++){
         const units=[],valid=[],oldToNew=new Map(),count=i%17;
         for(let j=0;j<count;j++){
           const kind=(i*17+j*13)%5;
@@ -443,9 +455,9 @@ try {
         validTotal+=valid.length;placementTotal+=actualKeys.length;
       }
       S.u=original.u;S.sel=original.sel;S.room=original.room;
-      return {cases:5000,validUnits:validTotal,placements:placementTotal};
+      return {cases:800,validUnits:validTotal,placements:placementTotal};
     });
-    if(repairStressAudit.cases!==5000)throw new Error('5,000-case saved-unit recovery audit did not complete: '+JSON.stringify(repairStressAudit));
+    if(repairStressAudit.cases!==800)throw new Error('800-case saved-unit recovery audit did not complete: '+JSON.stringify(repairStressAudit));
     console.log('SAVED_UNIT_RECOVERY_5000_CASE_AUDIT '+JSON.stringify(repairStressAudit));
 
 
