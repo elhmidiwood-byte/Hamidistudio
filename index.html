@@ -4103,7 +4103,7 @@ function mount(root){
   /* The same bubbling pointerdown Event can reach nested/stale room canvas hosts. Pointer IDs are reused (mouse commonly uses 1), so finished-ID bookkeeping cannot distinguish that duplicate from a genuinely new gesture. Claim the exact Event object once across all renderer instances. */
   if(window.__hwRoom3dPointerDownEvent===e)return false;
   window.__hwRoom3dPointerDownEvent=e;
-  const key=hit.object.userData.key,g=groups.get(key);if(!g)return false;
+  const key=hit.object.userData.key,g=groups.get(key);if(!g)return false;if(S.room?.hwMoveMode!==true||g.userData?.locked===true){window.hwRoom3dSelect?.(key);return false;}
   /* One physical pointer gesture owns exactly one unit key across rebuilt renderer instances. */
   /* Pointer IDs are reused by browsers (mouse commonly remains pointerId=1). A prior finished gesture must not permanently block a later pointerdown with the same ID. Clear that completed ID at the start of the new physical gesture, then arbitrate only against a genuinely active gesture. */
   const activeBeforeStart=window.__hwRoom3dActiveDrag;
@@ -4246,7 +4246,7 @@ function mount(root){
   if(touchPts.size===1){
    updateRay(e);const hits=pick(e),hit=pickUnit(e);
    window.hwRoom3dDragDebug.touchDown={x:e.clientX,y:e.clientY,pointerId:e.pointerId,hits:hits.slice(0,4).map(h=>({key:h.object.userData.key,partId:h.object.userData.partId,distance:h.distance})),hit:hit?.object.userData.key||null};
-   if(hit){touchMode='unit';beginUnitDrag(e,hit);controls.enabled=false}
+   if(hit){const key=hit.object.userData.key,canMove=S.room?.hwMoveMode===true&&groups.get(key)?.userData?.locked!==true;if(canMove){touchMode='unit';if(!beginUnitDrag(e,hit))touchMode='select'}else{window.hwRoom3dSelect?.(key);touchMode='select'}controls.enabled=false}
    else{window.hwRoom3dSelect?.(null);touchMode='orbit';controls.enabled=false;setOrbitFromPoint(pointerPosition(e))}
   }else if(touchPts.size===2){beginPinch()}
  };
@@ -4257,7 +4257,7 @@ function mount(root){
   if(e.pointerType==='mouse'&&e.button!==0)return;
   const hit=pickUnit(e);
   window.hwRoom3dDragDebug.lastDown={x:e.clientX,y:e.clientY,pointerType:e.pointerType,hit:!!hit,canvas:renderer.domElement.getBoundingClientRect().toJSON?.()||null};
-  if(hit&&groups.get(hit.object.userData.key)?.userData?.locked===true){window.hwRoom3dSelect?.(hit.object.userData.key);return}
+  if(hit&&groups.get(hit.object.userData.key)?.userData?.locked===true){window.hwRoom3dSelect?.(hit.object.userData.key);return}if(hit&&S.room?.hwMoveMode!==true){window.hwRoom3dSelect?.(hit.object.userData.key);e.preventDefault();e.stopImmediatePropagation();return}
   // Leave empty-canvas mouse gestures to OrbitControls. Clearing selection here
   // can synchronously rebuild the preview and detach the canvas before its
   // pointerdown reaches OrbitControls, making camera orbit appear unresponsive.
@@ -6198,7 +6198,7 @@ window.tCut=function(){
   return '<aside class="hw-room-side-panel" data-room-side-panel><div class="hw-room-side-head"><strong>أدوات التصميم</strong><button type="button" data-room-side-close aria-label="إغلاق لوحة الأدوات">×</button></div><div class="hw-room-side-body">'+
    '<details open><summary>إضافة وحدة</summary><div class="hw-room-side-content"><button type="button" class="primary" data-room-side-add>＋ إضافة وحدة</button><span class="hw-side-hint">اختار الشكل، وبعدها اكتب العرض والارتفاع والعمق ثم أكد الإضافة.</span></div></details>'+
    '<details open><summary>تعديل الوحدة</summary><div class="hw-room-side-content">'+
-    (items.length?'<label class="hw-side-hint">الوحدة المحددة<select data-room-side-select><option value="">اختار وحدة</option>'+unitOptions+'</select></label>':'<span class="hw-side-hint">أضف وحدة عشان تظهر أدوات تعديلها.</span>')+
+    (items.length?'<label class="hw-side-hint">الوحدة المحددة<select data-room-side-select><option value="">اختار وحدة</option>'+unitOptions+'</select></label>':'<span class="hw-side-hint">أضف وحدة عشان تظهر أدوات تعديلها.</span>')+'<div class="hw-side-move-wrap"><button type="button" data-room-side-move '+(it?'':'disabled')+' aria-pressed="'+(R.hwMoveMode===true)+'">'+(R.hwMoveMode===true?'إيقاف وضع التحريك':'تفعيل وضع التحريك')+'</button><span class="hw-side-hint">اختار الوحدة أولاً، ثم فعّل التحريك واسحبها للمكان المطلوب. عند الإيقاف تقدر تختار وتعدّل بدون تحريك بالغلط.</span></div>'+ 
     '<div class="hw-side-grid"><button type="button" data-room-side-dim '+(it?'':'disabled')+'>تغيير المقاس</button><button type="button" data-room-side-shape '+(it?'':'disabled')+'>تغيير الشكل</button></div>'+
     '<div class="hw-side-grid"><button type="button" data-room-side-lock '+(it?'':'disabled')+' aria-pressed="'+(p?.locked===true)+'">'+(p?.locked===true?'فك تثبيت الوحدة':'تثبيت الوحدة')+'</button><button type="button" data-room-side-inner '+(it?'':'disabled')+'>التقسيم الداخلي</button></div>'+(partRows?'<details><summary>قياسات الضلف والجوانب</summary><div class="hw-room-side-content">'+partRows+'</div></details>':'')+
     (p?'<div class="hw-side-hint">المسافة من بداية الحائط: '+leftGap+' سم<br>المسافة لنهاية الحائط: '+rightGap+' سم'+(openingGap!==null?'<br>أقرب فتحة باب/شباك: '+openingGap.toFixed(1)+' سم':'')+'</div>':'')+
@@ -6274,7 +6274,7 @@ window.tCut=function(){
   if(ev.target.closest('[data-room-side-add]')){rmOpenLibrary();return}
   if(ev.target.closest('[data-room-side-dim]')){window.hwRoomOpenDimensions();return}
   if(ev.target.closest('[data-room-side-shape]')){const it=selected();if(it)rmEditUnit(it.key);return}
-  if(ev.target.closest('[data-room-side-lock]')){const it=selected(),place=it&&S.room?.p?.[it.key];if(place){place.locked=place.locked!==true;sv();redrawPanel();window.hwRoom3dRefresh?.()}return}
+  if(ev.target.closest('[data-room-side-move]')){S.room.hwMoveMode=S.room.hwMoveMode!==true;sv();redrawPanel();return}\n  if(ev.target.closest('[data-room-side-lock]')){const it=selected(),place=it&&S.room?.p?.[it.key];if(place){place.locked=place.locked!==true;sv();redrawPanel();window.hwRoom3dRefresh?.()}return}
   if(ev.target.closest('[data-room-side-inner]')){const it=selected();if(it){S.sel=it.i;S.room.view=false;S.room.editing=true;sv();r()}return}
   if(ev.target.closest('[data-room-side-white]')){window.hwRoomToggleBodyWhite();redrawPanel();return}
   if(ev.target.closest('[data-room-side-marble]')){window.hwRoomToggleMarble();redrawPanel();return}
@@ -6345,3 +6345,5 @@ window.tCut=function(){
 #pv .hw3d-real:has(.hw-room-panel)>.hw3d-real-stage{position:relative!important;transform:none!important;contain:layout!important}
 #pv .hw3d-real:has(.hw-room-panel)>.hw3d-real-stage>.hw-room-preview-tools{position:absolute!important;inset:8px 8px auto auto!important;transform:none!important;margin:0!important;z-index:40!important}
 </style>
+
+<style id="HW_ROOM_EXPLICIT_MOVE_MODE_V1">#pv [data-room-side-move]{display:block;width:100%;min-height:39px;border:1px solid #292825;border-radius:9px;background:#f4efe6;color:#292825;font-weight:800;cursor:pointer}#pv [data-room-side-move][aria-pressed="true"]{background:#292825;color:#fff;box-shadow:0 2px 8px rgba(41,40,37,.18)}#pv [data-room-side-move]:disabled{opacity:.45;cursor:not-allowed}.hw-side-move-wrap{display:grid;gap:5px;margin:8px 0}</style>
