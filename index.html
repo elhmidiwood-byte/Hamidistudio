@@ -4046,9 +4046,8 @@ function mount(root){
   const key=hit.object.userData.key,g=groups.get(key);if(!g)return false;
   /* One physical pointer gesture owns exactly one unit key across rebuilt renderer instances. */
   /* Pointer IDs are reused by browsers (mouse commonly remains pointerId=1). A prior finished gesture must not permanently block a later pointerdown with the same ID. Clear that completed ID at the start of the new physical gesture, then arbitrate only against a genuinely active gesture. */
-  window.__hwRoom3dFinishedPointerIds?.delete(e.pointerId);
   const activeBeforeStart=window.__hwRoom3dActiveDrag;
-  /* A single physical gesture may never be claimed by another renderer or pointer, even if stale hosts report different pointer IDs. */
+  /* Check whether a previous renderer's gesture has already finished BEFORE clearing this pointer ID. Clearing it first made a stale active record look live and rejected every subsequent mouse drag (mouse pointerId is commonly reused as 1). */
   if(activeBeforeStart&&!window.__hwRoom3dFinishedPointerIds?.has(activeBeforeStart.pointerId))return false;
   if(activeBeforeStart)window.__hwRoom3dActiveDrag=null;
   window.__hwRoom3dFinishedPointerIds?.delete(e.pointerId);
