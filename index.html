@@ -6274,7 +6274,8 @@ window.tCut=function(){
   if(ev.target.closest('[data-room-side-add]')){rmOpenLibrary();return}
   if(ev.target.closest('[data-room-side-dim]')){window.hwRoomOpenDimensions();return}
   if(ev.target.closest('[data-room-side-shape]')){const it=selected();if(it)rmEditUnit(it.key);return}
-  if(ev.target.closest('[data-room-side-move]')){S.room.hwMoveMode=S.room.hwMoveMode!==true;sv();redrawPanel();return}\n  if(ev.target.closest('[data-room-side-lock]')){const it=selected(),place=it&&S.room?.p?.[it.key];if(place){place.locked=place.locked!==true;sv();redrawPanel();window.hwRoom3dRefresh?.()}return}
+  if(ev.target.closest('[data-room-side-move]')){S.room.hwMoveMode=S.room.hwMoveMode!==true;sv();redrawPanel();return}
+  if(ev.target.closest('[data-room-side-lock]')){const it=selected(),place=it&&S.room?.p?.[it.key];if(place){place.locked=place.locked!==true;sv();redrawPanel();window.hwRoom3dRefresh?.()}return}
   if(ev.target.closest('[data-room-side-inner]')){const it=selected();if(it){S.sel=it.i;S.room.view=false;S.room.editing=true;sv();r()}return}
   if(ev.target.closest('[data-room-side-white]')){window.hwRoomToggleBodyWhite();redrawPanel();return}
   if(ev.target.closest('[data-room-side-marble]')){window.hwRoomToggleMarble();redrawPanel();return}
