@@ -4151,7 +4151,7 @@ function mount(root){
   if(e&&finishedPointers.has(e.pointerId))return;
   if(e)finishedPointers.add(e.pointerId);
   /* Keep the global gesture owner until this renderer has flushed and committed. Other mounted canvases can receive the same release event; clearing ownership before commit lets a stale renderer commit its own cached unit. */
-  const releaseGesture=()=>{if(e&&window.__hwRoom3dActiveDrag?.pointerId===e.pointerId&&window.__hwRoom3dActiveDrag?.key===localGestureKey)window.__hwRoom3dActiveDrag=null};
+  const releaseGesture=()=>{if(e&&window.__hwRoom3dActiveDrag?.pointerId===e.pointerId&&window.__hwRoom3dActiveDrag?.key===localGestureKey){/* Retain the finished gesture's key until the next pointerdown. A second, stale renderer can receive a delayed pointerup after this renderer commits; clearing ownership here would let that renderer commit its cached unit. beginUnitDrag already recognizes the finished pointer ID and clears this marker safely when a genuinely new gesture starts. */window.__hwRoom3dActiveDrag.finished=true}};
   flushUnitDragMove(e);
   window.hwRoom3dDragDebug.finish={id:e.pointerId,cancelled,mode:touchMode,candidate:!!dragCandidate,dragging:!!dragging,validMove:!!dragging?.validMove};
   if(dragCandidate&&e.pointerId===dragCandidate.pointerId){const picked=dragCandidate;dragCandidate=null;if(picked.partId){const m=String(picked.key).match(/^(\d+):/),index=m?Number(m[1]):-1,owner=index>=0?S.u[index]:null;window.__hwRoomSelectedPart={key:picked.key,partId:picked.partId};if(owner){S.sel=index;window.hwSelectDesignPart?.(owner,picked.partId)}r()}releaseGesture();return}
