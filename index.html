@@ -4127,6 +4127,16 @@ function mount(root){
  const setDragFeedback=(g,valid)=>{g?.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(!m?.emissive)return;m.userData=m.userData||{};if(valid===null){if(m.userData.hwDragEmissive!==undefined){m.emissive.setHex(m.userData.hwDragEmissive);delete m.userData.hwDragEmissive}m.emissiveIntensity=m.userData.hwDragIntensity??0;delete m.userData.hwDragIntensity;return}if(m.userData.hwDragEmissive===undefined){m.userData.hwDragEmissive=m.emissive.getHex();m.userData.hwDragIntensity=m.emissiveIntensity||0}m.emissive.set(valid?'#b99a65':'#6d1b18');m.emissiveIntensity=valid ? 0.22 : 0.3})})};
  const dragTenth=value=>Math.round((Number(value)||0)*10)/10;
  const moveUnitDrag=e=>{
+  /* The room move toggle can be switched off after a pointermove has queued an animation-frame callback. Re-check at the final mutation boundary so a stale frame can never move a unit in selection mode. */
+  if(S.room?.hwMoveMode!==true){
+   if(dragMoveFrame){cancelAnimationFrame(dragMoveFrame);dragMoveFrame=0}
+   pendingDragEvent=null;
+   if(dragging){setPlacement(dragging.g,dragging.original,window.hwRoom3dState?.()||state);setDragFeedback(dragging.g,null);dragging=null}
+   dragCandidate=null;
+   if(e&&window.__hwRoom3dActiveDrag?.pointerId===e.pointerId)window.__hwRoom3dActiveDrag=null;
+   controls.enabled=true;
+   return false;
+  }
   /* Every renderer instance may still have a cached candidate after a room refresh. Only the renderer that owns the active physical pointer may process its move; otherwise a stale canvas can flush a second unit's queued drag on pointerup. */
   const gestureOwner=window.__hwRoom3dActiveDrag,localKey=dragging?.key||dragCandidate?.key||null;
   if(gestureOwner&&(!localKey||gestureOwner.key!==localKey||gestureOwner.pointerId!==e.pointerId)){const trace=window.__hwRoom3dOwnershipTrace||(window.__hwRoom3dOwnershipTrace=[]);trace.push({phase:'move-reject',key:localKey,pointerId:e.pointerId,owner:{...gestureOwner}});if(trace.length>40)trace.splice(0,trace.length-40);return false}
