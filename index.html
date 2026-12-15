@@ -4003,8 +4003,10 @@ function mount(root){
  };
  const pickUnit=e=>{
   const hits=pick(e).filter(h=>h.object.userData.key);
-  const selected=window.hwRoom3dState?.()?.selected;
-  return hits.find(h=>['shelf','shelf-edge'].includes(h.object.userData.kind))||hits[0]||null;
+  /* A ray can pass through a nearer cabinet face and intersect a shelf on a different unit behind it. Never let a farther shelf steal the gesture from the nearest visible unit. Keep shelf/part selection within the nearest unit only. */
+  const nearest=hits[0]||null;
+  if(!nearest)return null;
+  return hits.find(h=>h.object.userData.key===nearest.object.userData.key&&['shelf','shelf-edge'].includes(h.object.userData.kind))||nearest;
  };
  const wallPlaneFor=(name,st=state)=>{
   const specs={
