@@ -3412,7 +3412,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   renderer.domElement.setAttribute('aria-label',host.getAttribute('aria-label')||'مجسم ثلاثي الأبعاد للوحدة');renderer.domElement.setAttribute('role','img');host.replaceChildren(renderer.domElement);
   const group=new THREE.Group();scene.add(group);
   const [baseColor,sideColor,lightColor]=data.finishColors||['#b99568','#806243','#dfc399'];
-  const wood=woodTexture(data),bodyTexture=data.whiteBody?null:wood;
+  const wood=woodTexture(isCatalog?{...data,finishTexture:null}:data),bodyTexture=data.whiteBody?null:wood;
   const bodyMat=new THREE.MeshPhysicalMaterial({color:hexColor(baseColor,'#b99568'),map:bodyTexture,bumpMap:bodyTexture,bumpScale:.00045,roughness:.78,metalness:0,clearcoat:.035,clearcoatRoughness:.78});
   const sideMat=new THREE.MeshPhysicalMaterial({color:hexColor(sideColor,'#806243'),map:bodyTexture,bumpMap:bodyTexture,bumpScale:.0004,roughness:.8,metalness:0,clearcoat:.025,clearcoatRoughness:.8});
   const shelfMat=new THREE.MeshPhysicalMaterial({color:hexColor(lightColor,'#dfc399'),map:bodyTexture,bumpMap:bodyTexture,bumpScale:.0004,roughness:.8,metalness:0,clearcoat:.025,clearcoatRoughness:.8});
