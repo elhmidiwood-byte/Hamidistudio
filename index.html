@@ -6316,7 +6316,7 @@ window.tCut=function(){
   window.hwRoomSelectUnit(ev.target.value);
  },true);
  const oldSelect=window.hwRoom3dSelect;
- if(typeof oldSelect==='function')window.hwRoom3dSelect=function(key){oldSelect(key);redrawPanel()};
+ if(typeof oldSelect==='function')window.hwRoom3dSelect=function(key){oldSelect(key);const panel=document.querySelector('#pv [data-room-side-panel]');if(!panel)return;panel.dataset.selectedUnit=key||'';const has=!!key;panel.querySelectorAll('[data-room-side-dim],[data-room-side-shape],[data-room-side-lock],[data-room-side-inner],[data-room-side-white],[data-room-side-marble],[data-room-side-hood]').forEach(el=>{el.disabled=!has});const place=S.room?.p?.[key],lock=panel.querySelector('[data-room-side-lock]');if(lock){lock.setAttribute('aria-pressed',place?.locked===true?'true':'false');lock.textContent=place?.locked===true?'فك تثبيت الوحدة':'تثبيت الوحدة'};};
  const oldUpdate=window.rmUpdatePlacement;
  if(typeof oldUpdate==='function')window.rmUpdatePlacement=function(){oldUpdate();redrawPanel()};
  const oldRender=window.rmSaveDraft;
