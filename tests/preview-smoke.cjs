@@ -1127,7 +1127,7 @@ try {
       return {item:item?{wall:item.wall,x:item.x,y:item.y}:null,finish,history};
     },{key:realTouchSetup.key,historyStart:touchHistoryStart});
     if(realTouchResult.finish?.valid!==true||realTouchResult.finish?.wall!==realTouchSetup.target.wall||realTouchResult.item?.wall!==realTouchSetup.target.wall)
-      throw new Error('A real touch drag must move a selected cabinet to the visible target wall: '+JSON.stringify({setup:realTouchSetup,result:realTouchResult}));
+      throw new Error('A real touch drag must move a selected cabinet to the visible target wall: '+JSON.stringify({setup:realTouchSetup,result:realTouchResult,debug:await page.evaluate(()=>({touchDown:window.hwRoom3dDragDebug?.touchDown,touchMove:window.hwRoom3dDragDebug?.touchMove,finish:window.hwRoom3dDragDebug?.finish,lastDown:window.hwRoom3dDragDebug?.lastDown,active:window.__hwRoom3dActiveDrag,trace:(window.__hwRoom3dOwnershipTrace||[]).slice(-12),history:(window.hwRoom3dDragHistory||[]).slice(-12)}))}));
     await page.evaluate(async({key,original})=>{window.hwRoom3dMove?.(key,original.wall,original.x,original.y,original.rotation);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));},{key:realTouchSetup.key,original:realDragSetup.original});
     const wallFaceAudit=floorMeshAudit.filter(x=>!x.floor);
     if(wallFaceAudit.some(x=>!Number.isFinite(x.wallClearance)||Math.abs(x.wallClearance-.002)>.0015))throw new Error('Every wall-mounted unit must remain flush to the interior wall face after rotation: '+JSON.stringify(wallFaceAudit));
