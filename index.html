@@ -4186,6 +4186,7 @@ function mount(root){
  };
  let pendingDragEvent=null,dragMoveFrame=0;
  const queueUnitDragMove=e=>{
+  if(S.room?.hwMoveMode!==true){if(dragMoveFrame){cancelAnimationFrame(dragMoveFrame);dragMoveFrame=0}pendingDragEvent=null;if(dragging){setPlacement(dragging.g,dragging.original,window.hwRoom3dState?.()||state);setDragFeedback(dragging.g,null);dragging=null}dragCandidate=null;if(window.__hwRoom3dActiveDrag?.pointerId===e.pointerId)window.__hwRoom3dActiveDrag=null;controls.enabled=true;return false;}
   const trace=window.__hwRoom3dOwnershipTrace||(window.__hwRoom3dOwnershipTrace=[]),owner=window.__hwRoom3dActiveDrag,localKey=dragging?.key||dragCandidate?.key||null;
   trace.push({phase:'queue',key:localKey,pointerId:e.pointerId,pointerType:e.pointerType,targetTag:e.target?.tagName||'',owner:owner?{...owner}:null,hasCandidate:!!dragCandidate,hasDragging:!!dragging});if(trace.length>40)trace.splice(0,trace.length-40);
   if(!dragCandidate&&!dragging)return false;
@@ -4209,6 +4210,7 @@ function mount(root){
   }
  };
  const finishUnitDrag=(e,cancelled=false)=>{
+  if(S.room?.hwMoveMode!==true){if(dragMoveFrame){cancelAnimationFrame(dragMoveFrame);dragMoveFrame=0}pendingDragEvent=null;if(dragging){setPlacement(dragging.g,dragging.original,window.hwRoom3dState?.()||state);setDragFeedback(dragging.g,null);dragging=null}dragCandidate=null;if(e&&window.__hwRoom3dActiveDrag?.pointerId===e.pointerId)window.__hwRoom3dActiveDrag=null;controls.enabled=true;return;}
   const trace=window.__hwRoom3dOwnershipTrace||(window.__hwRoom3dOwnershipTrace=[]),owner=window.__hwRoom3dActiveDrag,local=dragging?.key||dragCandidate?.key||null;
   trace.push({phase:'finish',key:local,pointerId:e?.pointerId,cancelled,owner:owner?{...owner}:null,hasCandidate:!!dragCandidate,hasDragging:!!dragging});if(trace.length>40)trace.splice(0,trace.length-40);
   /* Rebuilt room renderers can receive one physical gesture through different canvas hosts, creating distinct pointerup Event objects. */
