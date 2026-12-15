@@ -4050,11 +4050,12 @@ function mount(root){
   /* One physical pointer gesture owns exactly one unit key across rebuilt renderer instances. */
   /* Pointer IDs are reused by browsers (mouse commonly remains pointerId=1). A prior finished gesture must not permanently block a later pointerdown with the same ID. Clear that completed ID at the start of the new physical gesture, then arbitrate only against a genuinely active gesture. */
   const activeBeforeStart=window.__hwRoom3dActiveDrag;
-  /* Check whether a previous renderer's gesture has already finished BEFORE clearing this pointer ID. Clearing it first made a stale active record look live and rejected every subsequent mouse drag (mouse pointerId is commonly reused as 1). */
+  /* Distinguish duplicate delivery of this same physical pointerdown from a new gesture that reuses the browser's pointerId (mouse commonly uses 1). The timestamp belongs to the event, so nested/stale hosts cannot reset ownership during one bubbling dispatch. */
+  if(activeBeforeStart&&activeBeforeStart.pointerId===e.pointerId&&activeBeforeStart.timeStamp===e.timeStamp)return false;
   if(activeBeforeStart&&!window.__hwRoom3dFinishedPointerIds?.has(activeBeforeStart.pointerId))return false;
   if(activeBeforeStart)window.__hwRoom3dActiveDrag=null;
   window.__hwRoom3dFinishedPointerIds?.delete(e.pointerId);
-  window.__hwRoom3dActiveDrag={pointerId:e.pointerId,key};
+  window.__hwRoom3dActiveDrag={pointerId:e.pointerId,key,timeStamp:e.timeStamp};
   const original={...g.userData};window.hwRoom3dSelect?.(key);updateRay(e);
   const st=window.hwRoom3dState?.()||state,item=original,grabPoint=new THREE.Vector3();
   if(item.floor){const angle=THREE.MathUtils.degToRad(((Number(item.rotation)||0)%360+360)%360),swap=Math.abs(Math.sin(angle))>.5,fw=swap?item.d:item.w,fd=swap?item.w:item.d,gotFloor=raycaster.ray.intersectPlane(floorPlane,grabPoint),grabOffset=gotFloor?{along:item.x+fw/2-grabPoint.x*100,height:item.y+fd/2-grabPoint.z*100}:{along:0,height:0};dragWall='floor';dragAlong=Number(item.x)||0;dragHeight=Number(item.y)||0;dragCandidate={key,g,original,partId:hit.object.userData.partId||null,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,wall:'floor',grabOffset};return true}
