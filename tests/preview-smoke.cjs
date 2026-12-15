@@ -1114,8 +1114,9 @@ try {
     if(realTouchSetup.error)throw new Error('Real touch drag setup failed: '+JSON.stringify(realTouchSetup));
     const touchHistoryStart=await page.evaluate(()=>window.hwRoom3dDragHistory?.length||0);
     await page.evaluate(({source,target})=>{
-      const host=document.querySelector('[data-room-canvas]');if(!host)throw new Error('Room canvas host missing for touch drag');
-      const send=(type,x,y)=>host.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:29,pointerType:'touch',isPrimary:true,clientX:x,clientY:y,button:0}));
+      const host=document.querySelector('[data-room-canvas]'),canvas=host?.querySelector('canvas');if(!host||!canvas)throw new Error('Active room canvas missing for touch drag');
+      /* Dispatch from the actual canvas, not its DIV wrapper: a real phone touch targets the drawing surface, and bubbled sibling/container events must be rejected by the production gesture guard. */
+      const send=(type,x,y)=>canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:29,pointerType:'touch',isPrimary:true,clientX:x,clientY:y,button:0}));
       send('pointerdown',source.x,source.y);
       for(let i=1;i<=14;i++){const t=i/14;send('pointermove',source.x+(target.x-source.x)*t,source.y+(target.y-source.y)*t)}
       send('pointerup',target.x,target.y);
