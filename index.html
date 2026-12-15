@@ -668,6 +668,25 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  #pv [data-room-scene] .hw-room-side-panel{height:min(50%,300px)!important;max-height:50%!important}
 }
 </style>
+<style id="HW_ROOM_MOBILE_PANEL_USABILITY_V3">
+/* Keep the room visible on phones: tools dock to one side instead of covering the lower half. */
+@media(max-width:760px){
+ #pv [data-room-scene] .hw-room-side-panel{
+  top:8px!important;right:8px!important;bottom:8px!important;left:auto!important;
+  width:min(232px,72%)!important;height:auto!important;max-height:calc(100% - 16px)!important;
+  display:flex!important;flex-direction:column!important;overflow:hidden!important;
+  border-radius:14px!important;
+ }
+ #pv [data-room-scene] .hw-room-side-panel.is-collapsed{
+  transform:translateX(calc(100% + 18px))!important;opacity:0!important;pointer-events:none!important;
+ }
+ #pv [data-room-scene] .hw-room-side-body{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+ #pv [data-room-scene] [data-room-side-reopen]{top:8px!important;right:8px!important;bottom:auto!important;left:auto!important;z-index:45!important}
+}
+@media(max-width:380px){
+ #pv [data-room-scene] .hw-room-side-panel{width:min(210px,74%)!important}
+}
+</style>
 </head><body>
 <div id="hw-startup-splash" role="status" aria-live="polite"><img src="./pwa-icon.svg?v=23" alt="شعار الحميدي وود"><div id="hw-startup-message"><strong>الحميدي وود</strong><span>اختيارك المظبوط</span></div></div>
 <script>
