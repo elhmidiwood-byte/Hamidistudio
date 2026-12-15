@@ -634,6 +634,40 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #pv .hw3d-additions .hw3d-add-tray button[data-hw-add]{display:none!important}
 @media(max-width:600px){#pv .hw3d-additions .hw3d-add-select-label{width:100%;min-width:0}#pv .hw3d-additions .hw3d-add-tray:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr)!important}}
 </style>
+
+<style id="HW_ROOM_WORKSPACE_MOBILE_REPAIR_V2">
+/* One room-first workspace: keep the 3D canvas full width and remove the duplicate legacy controls. */
+#pv .hw-room-only-preview{width:100%;max-width:100%;min-width:0;overflow:hidden;box-sizing:border-box}
+#pv .hw3d-real:has(.hw-room-panel){width:100%;max-width:100%;min-width:0;box-sizing:border-box;grid-template-columns:minmax(0,1fr)!important}
+#pv .hw3d-real:has(.hw-room-panel)>.hw3d-real-head{grid-column:1/-1!important}
+#pv .hw3d-real:has(.hw-room-panel)>.hw3d-real-stage{grid-column:1/-1!important;width:100%;min-width:0;box-sizing:border-box}
+#pv .hw3d-real:has(.hw-room-panel)>.hw-room-panel.is-room-home{display:none!important}
+#pv .hw3d-real:has(.hw-room-panel:not(.is-room-home)) [data-room-side-panel] details:first-child{display:none!important}
+#pv [data-room-scene] .hw-room-side-panel{box-sizing:border-box}
+@media(max-width:760px){
+ #pv .hw3d-real:has(.hw-room-panel){display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;gap:7px!important}
+ #pv .hw3d-real:has(.hw-room-panel)>.hw3d-real-head{grid-row:1!important;min-width:0}
+ #pv .hw3d-real:has(.hw-room-panel)>.hw3d-real-stage{grid-row:2!important;height:auto!important;min-height:0!important;max-height:none!important}
+ #pv [data-room-scene]{height:clamp(430px,68svh,620px)!important;min-height:430px!important;max-height:620px!important}
+ #pv [data-room-scene] .hw-room-side-panel{
+  top:auto!important;left:8px!important;right:8px!important;bottom:8px!important;
+  width:auto!important;height:min(48%,320px)!important;max-height:48%!important;
+  border-radius:14px!important;box-shadow:0 8px 26px rgba(35,27,17,.24)!important;
+ }
+ #pv [data-room-scene] .hw-room-side-panel.is-collapsed{transform:translateY(calc(100% + 18px))!important}
+ #pv [data-room-scene] .hw-room-side-head{min-height:40px!important;padding:5px 10px!important}
+ #pv [data-room-scene] .hw-room-side-body{padding:6px!important;gap:5px!important}
+ #pv [data-room-scene] .hw-room-side-panel details>summary{min-height:34px!important;padding:7px 9px!important}
+ #pv [data-room-scene] .hw-room-side-content{padding:7px!important;gap:6px!important}
+ #pv [data-room-scene] .hw-room-side-content button{min-height:34px!important;padding:6px 7px!important}
+ #pv [data-room-scene] [data-room-side-reopen]{top:auto!important;bottom:10px!important;right:10px!important}
+ #pv .hw3d-real:has(.hw-room-panel:not(.is-room-home))>.hw-room-panel{grid-column:1/-1!important;grid-row:3!important;max-height:48svh!important;overflow:auto!important}
+}
+@media(max-width:390px){
+ #pv [data-room-scene]{height:clamp(410px,66svh,560px)!important;min-height:410px!important}
+ #pv [data-room-scene] .hw-room-side-panel{height:min(50%,300px)!important;max-height:50%!important}
+}
+</style>
 </head><body>
 <div id="hw-startup-splash" role="status" aria-live="polite"><img src="./pwa-icon.svg?v=23" alt="شعار الحميدي وود"><div id="hw-startup-message"><strong>الحميدي وود</strong><span>اختيارك المظبوط</span></div></div>
 <script>
@@ -1514,7 +1548,7 @@ function rmPanelHTML(){
  if(step==='edit-category')body=back+'<b>تغيير قسم الوحدة</b><div class="hw-rflow-grid">'+CAT.map((c,i)=>'<button type="button" onclick="rmEditChooseCategory('+i+')">'+rmSafe(c[0])+'</button>').join('')+'</div>';
  if(step==='edit-shapes')body=back+'<b>اختار الشكل الجديد — '+rmSafe(CAT[ci][0])+'</b><input class="hw-library-search" type="search" placeholder="ابحث عن شكل الوحدة أو اسمها..." aria-label="ابحث في مكتبة الوحدات" oninput="rmFilterLibrary(this.value)"><div class="hw-room-library-grid">'+CAT[ci][1].map(n=>'<button type="button" class="hw-room-library-card" onclick="rmEditChooseShape(this.dataset.n)" data-n="'+rmSafe(n)+'">'+qprev(nu(n,TPL[n]))+'<span>'+rmSafe(n)+'</span></button>').join('')+'</div>';
  if(step==='edit'){const d=R.editDraft||(R.editDraft={w:it?.u.w||60,h:it?.u.h||80,depth:FD(it?.u)||55}),u=it?.u;body=back+'<b>تعديل '+rmSafe(it?.n||'الوحدة')+'</b><button type="button" class="hw-rflow-btn" onclick="window.hwRoomShowEditCategories()">تغيير شكل الوحدة</button><div class="hw-rflow-preview">'+(u?qprev(u):'')+'</div><div class="hw-rflow-dims"><label>العرض (سم)<input type="number" value="'+d.w+'" oninput="S.room.editDraft.w=this.value"></label><label>الارتفاع (سم)<input type="number" value="'+d.h+'" oninput="S.room.editDraft.h=this.value"></label><label>العمق (سم)<input type="number" value="'+d.depth+'" oninput="S.room.editDraft.depth=this.value"></label></div><div class="hw-room-edit-error" role="status" style="color:#a33;font-size:12px;margin:8px 0">'+(R.editError?rmSafe(R.editError):'')+'</div><button class="hw-rflow-btn primary" onclick="rmSaveEdit()">حفظ التعديل</button>';}
- return '<div class="hw-room-panel">'+dims+body+(typeof window.hwRoomOpeningEditorHTML==='function'?window.hwRoomOpeningEditorHTML():'')+'<div class="hw-room-actions"><button type="button" data-rm-camera="home">منظور حر</button><button type="button" data-rm-camera="front">أمامي</button><button type="button" data-rm-camera="side">جانبي</button><button type="button" data-rm-camera="top">علوي</button></div></div>';
+ return '<div class="hw-room-panel '+(step==='room'?'is-room-home':'')+'">'+dims+body+(typeof window.hwRoomOpeningEditorHTML==='function'?window.hwRoomOpeningEditorHTML():'')+'<div class="hw-room-actions"><button type="button" data-rm-camera="home">منظور حر</button><button type="button" data-rm-camera="front">أمامي</button><button type="button" data-rm-camera="side">جانبي</button><button type="button" data-rm-camera="top">علوي</button></div></div>';
 }
 function rmUpdatePlacement(){sv();const panel=document.querySelector('#pv .hw-room-panel');if(panel)panel.outerHTML=rmPanelHTML();if(S.room?.view)requestAnimationFrame(()=>window.hwRoom3dRefresh?.())}
 function rmSetDim(k,v){if(!['W','L','H'].includes(k))return;S.room=S.room||{};const R=S.room;const n=Number(v);if(!Number.isFinite(n))return;R[k]=Math.max(k==='H'?200:100,n);rmInit();sv();rp()}
