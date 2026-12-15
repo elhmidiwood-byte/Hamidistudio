@@ -20,6 +20,7 @@ assert(appSource.includes('id="HW_COMPACT_ADDITIONS_TRAY_V2"') && appSource.incl
 assert(appSource.includes('[data-hw-add-status]{grid-column:1/-1') && appSource.includes('[data-hw-add-cancel]{min-height:32px'), 'Structural additions guidance and cancel action must remain visible and compact');
 assert(appSource.includes('HW_SIMPLE_ADDITIONS_DROPDOWN_V1') && appSource.includes('data-hw-add-select') && appSource.includes('hwChooseAddTool'), 'Structural additions must use one compact dropdown while retaining working legacy tool actions');
 assert(appSource.includes('data-room-side-lock') && appSource.includes("reason:'unit-locked'"), 'Room units must support locking and unlocking movement from the design panel');
+assert(appSource.includes('data-room-side-move') && appSource.includes('hwMoveMode') && appSource.includes("S.room?.hwMoveMode!==true"), 'Room units must stay selectable/editable without moving until the explicit move mode is enabled');
 assert(appSource.includes('function catalogFallback(host,reason,error)') && appSource.includes("host.closest('.hw3d-catalog-thumb');thumb?.classList.add('hw3d-thumb-fallback')"), 'A failed catalog 3D render must keep a visible SVG fallback and release the card instead of leaving a blank canvas');
 assert(appSource.includes("catalogFallback(host,'catalog-data-unavailable')") && !appSource.includes('delete window.__hwCatalogUnitModels?.[catalog]'), 'A temporary missing catalog model must not be deleted before its thumbnail can recover');
 assert(appSource.includes('.hw3d-catalog-thumb.hw3d-thumb-ready>svg{display:none!important') && appSource.includes('.hw3d-catalog-thumb.hw3d-thumb-fallback .hw3d-catalog-canvas{display:none!important'), 'Catalog cards must show exactly one large visual: the finished 3D image or the SVG fallback, never both');
@@ -1089,6 +1090,21 @@ try {
       return {key:item.key,original:{wall:item.wall,x:item.x,y:item.y,rotation:item.rotation},source:{x:source.x,y:source.y},target:{x:target.point.x,y:target.point.y,wall:target.point.wall}};
     });
     if(realDragSetup.error)throw new Error('Real room drag setup failed: '+JSON.stringify(realDragSetup));
+    // In normal mode a tap selects the unit but dragging it must not change its placement.
+    await page.evaluate(()=>{S.room.hwMoveMode=false;sv()});
+    await page.mouse.move(realDragSetup.source.x,realDragSetup.source.y);
+    await page.mouse.down();
+    await page.mouse.move(realDragSetup.target.x,realDragSetup.target.y,{steps:14});
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+    const moveModeOffAudit=await page.evaluate(key=>{const p=S.room?.p?.[key];return {mode:S.room?.hwMoveMode===true,wall:p?.wall,x:p?.x,z:p?.z,selected:rmSel===key}},realDragSetup.key);
+    if(moveModeOffAudit.mode||moveModeOffAudit.wall!==realDragSetup.original.wall||Math.abs(moveModeOffAudit.x-realDragSetup.original.x)>.01||Math.abs(moveModeOffAudit.z-realDragSetup.original.y)>.01||!moveModeOffAudit.selected)
+      throw new Error('Normal mode must select a room unit without moving it: '+JSON.stringify({setup:realDragSetup,moveModeOffAudit}));
+    await page.locator('#pv [data-room-side-reopen]').evaluate(el=>el.click());
+    await page.locator('#pv [data-room-side-move]').evaluate(el=>el.click());
+    await page.waitForFunction(()=>S.room?.hwMoveMode===true);
+    await page.locator('#pv [data-room-side-close]').evaluate(el=>el.click());
+    await page.waitForFunction(()=>document.querySelector('#pv [data-room-side-panel]')?.classList.contains('is-collapsed'));
     await page.mouse.move(realDragSetup.source.x,realDragSetup.source.y);
     await page.mouse.down();
     await page.mouse.move(realDragSetup.target.x,realDragSetup.target.y,{steps:14});
