@@ -762,7 +762,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const cornerClearanceAudit=await page.evaluate(()=>{
       const state=window.hwRoom3dState?.(),item=state?.items?.find(x=>!x.floor);
       if(!item)return {skipped:true};
-      window.hwRoom3dMove(item.key,'back',0,0);
+      window.hwRoom3dMove(item.key,'back',150,0);
       const after=window.hwRoom3dState().items.find(x=>x.key===item.key),limit=state.W,edge=Math.min(5,Math.max(0,(limit-after.w)/2));
       return {x:after.x,edge,wall:after.wall,limit,width:after.w};
     });
@@ -1059,7 +1059,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(exhaustiveRoomPlacementAudit.templates<170||exhaustiveRoomPlacementAudit.wallPlacements<650||exhaustiveRoomPlacementAudit.floorPlacements<1||exhaustiveRoomPlacementAudit.failures.length)
       throw new Error('Exhaustive room movement matrix failed: '+JSON.stringify(exhaustiveRoomPlacementAudit));
-    await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove?.(item.key,'back',0,0)});
+    await page.evaluate(()=>{const item=window.hwRoom3dState()?.items?.[0];if(item)window.hwRoom3dMove?.(item.key,'back',150,0)});
     // Reproduce the exact touch gesture paths used on phones: one finger orbits;
     // two fingers pan and pinch; touching a unit and moving it drags that unit.
     const roomTouchCanvas=page.locator('[data-room-canvas] canvas');
@@ -1149,7 +1149,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     const dragged=await page.evaluate(key=>window.hwRoom3dState?.()?.items?.find(x=>x.key===key)||null,liveDragKey);
     if(!dragged||dragged.wall!==liveDragTarget.wall)throw new Error('Dragging a room unit to another visible wall did not change its wall: '+JSON.stringify({liveDragKey,liveDragStart,liveDragTarget,dragged,debug:await page.evaluate(()=>window.hwRoom3dDragDebug),history:await page.evaluate(()=>window.hwRoom3dDragHistory)}));
     if(!Number.isFinite(dragged.x)||!Number.isFinite(dragged.y)||dragged.x<0||dragged.y<0)throw new Error('Room drag produced invalid unit coordinates: '+JSON.stringify(dragged));
-    await page.evaluate(key=>window.hwRoom3dMove?.(key,'back',0,0),liveDragKey);
+    await page.evaluate(key=>window.hwRoom3dMove?.(key,'back',150,0),liveDragKey);
     await page.waitForTimeout(180); // Let the room renderer sync the reset placement before the next pointer sequence.
     // Exercise the same one-finger unit-drag path used by touch devices.
     await page.waitForTimeout(220);
@@ -1188,7 +1188,7 @@ console.log('SHAHIN_FREE_DESIGN_FALLBACK_TESTS passed: labelled dimensions, shel
     });
     if(touchUnitDrag.error||touchUnitDrag.actualWall!==touchUnitDrag.expectedWall||touchUnitDrag.dragDebug?.lastFinish?.key!==touchUnitDrag.key||!Number.isFinite(touchUnitDrag.x)||!Number.isFinite(touchUnitDrag.y))
       throw new Error('One-finger touch dragging did not place a visible unit on the target wall: '+JSON.stringify({...touchUnitDrag,debug:await page.evaluate(()=>window.hwRoom3dDragDebug)}));
-    await page.evaluate(key=>window.hwRoom3dMove?.(key,'back',0,0),touchUnitDrag.key);
+    await page.evaluate(key=>window.hwRoom3dMove?.(key,'back',150,0),touchUnitDrag.key);
         const roomModel=await page.evaluate(()=>{const state=window.hwRoom3dState?.(),item=state?.items?.[0];return {parts:item?.parts?.length||0,finish:state?.finish?.key,expectedFinish:window.hwGetRoomFinishData?.().key}});
     if(!roomModel.parts) throw new Error('Room unit is missing canonical design parts');
     if(roomModel.finish!==roomModel.expectedFinish) throw new Error('Room finish does not match the active unit finish');
