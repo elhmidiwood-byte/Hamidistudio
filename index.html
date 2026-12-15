@@ -4198,10 +4198,10 @@ function mount(root){
   }else if(touchPts.size===2){beginPinch()}
  };
  host.addEventListener('pointerdown',e=>{
+  /* A room renderer may receive bubbled pointer events from sibling controls or a replaced canvas. Only the live canvas that actually received the pointer may claim a gesture, for mouse and touch alike. */
+  if(!renderer.domElement.isConnected||(e.target!==renderer.domElement&&!renderer.domElement.contains(e.target)))return;
   if(e.pointerType==='touch'){handleTouchDown(e);return}
   if(e.pointerType==='mouse'&&e.button!==0)return;
-  /* Nested/retired room hosts can observe a bubbling pointerdown from a different renderer's canvas. Only the canvas that actually received the pointer may claim a mouse drag. */
-  if(e.pointerType==='mouse'&&e.target!==renderer.domElement&&!renderer.domElement.contains(e.target))return;
   const hit=pickUnit(e);
   window.hwRoom3dDragDebug.lastDown={x:e.clientX,y:e.clientY,pointerType:e.pointerType,hit:!!hit,canvas:renderer.domElement.getBoundingClientRect().toJSON?.()||null};
   if(hit&&groups.get(hit.object.userData.key)?.userData?.locked===true){window.hwRoom3dSelect?.(hit.object.userData.key);return}
