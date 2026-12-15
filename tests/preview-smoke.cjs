@@ -2801,6 +2801,8 @@ try {
     await page.waitForFunction(()=>!!document.querySelector('#pv [data-room-canvas] canvas'),{timeout:15000});
     // Room 3D shelf selection must reach the existing parametric dimension editor.
     await page.locator('#pv [data-room-canvas] canvas').scrollIntoViewIfNeeded();
+    await page.evaluate(()=>document.querySelector('#pv [data-room-side-close]')?.click());
+    await page.waitForFunction(()=>document.querySelector('#pv [data-room-side-panel]')?.classList.contains('is-collapsed'));
     const roomShelfTarget=await page.evaluate(()=>{
       const state=window.hwRoom3dState?.(),canvas=document.querySelector('#pv [data-room-canvas] canvas');
       if(!state||!canvas)return {error:'room canvas/state unavailable'};
@@ -2815,6 +2817,7 @@ try {
       const rect=canvas.getBoundingClientRect(),left=Math.max(8,rect.left),right=Math.min(innerWidth-8,rect.right),top=Math.max(8,rect.top),bottom=Math.min(innerHeight-8,rect.bottom);let target=null;
       for(let y=top;y<bottom&&!target;y+=5){
         for(let x=left;x<right&&!target;x+=5){
+          if(document.elementFromPoint(x,y)!==canvas)continue;
           const hits=window.hwRoom3dPointerAudit?.(x,y)||[];
           const firstShelf=hits.find(h=>['shelf','shelf-edge'].includes(h.kind));
           const hit=firstShelf&&shelfParts.some(p=>p.key===firstShelf.key&&p.id===firstShelf.partId)?firstShelf:null;
