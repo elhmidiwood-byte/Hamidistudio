@@ -1255,11 +1255,15 @@ try {
     const dragAfterCamera=await page.evaluate(()=>{
       const audit=window.hwRoom3dAudit?.()||[];
       const candidates=audit.map(x=>({...x,pointerHits:window.hwRoom3dPointerAudit?.(x.screenCenter?.x,x.screenCenter?.y)||[]}));
+      const canvas=document.querySelector('[data-room-canvas] canvas');
       const start=candidates.find(x=>x.screenCenter?.visible&&x.pointerHits?.[0]?.key===x.key);
-      if(!start)return {error:'no visible unit face after camera reset',audit};
+      if(!start||!canvas)return {error:'no visible unit face after camera reset',audit};
+      /* The projected center can be covered by a floating DIV overlay. Choose an exposed canvas pixel that still ray-picks the selected unit. */
+      let startPoint=null;for(let radius=0;radius<=100&&!startPoint;radius+=4)for(let dy=-radius;dy<=radius&&!startPoint;dy+=4)for(let dx=-radius;dx<=radius&&!startPoint;dx+=4){if(radius&&Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;const x=start.screenCenter.x+dx,y=start.screenCenter.y+dy;if(document.elementFromPoint(x,y)!==canvas)continue;if((window.hwRoom3dPointerAudit?.(x,y)||[]).some(h=>h.key===start.key))startPoint={x,y}}
+      if(!startPoint)return {error:'no exposed canvas pixel on the selected unit',start:start.key,center:start.screenCenter};
       const points=(start.wallDropPoints||[]).map(x=>({...x,hit:window.hwRoom3dWallHitAudit?.(x.x,x.y)||null}));
       const st=window.hwRoom3dState?.(),item=st?.items?.find(v=>v.key===start.key);
-      const startHit=window.hwRoom3dWallHitAudit?.(start.screenCenter.x,start.screenCenter.y)?.chosen;
+      const startHit=window.hwRoom3dWallHitAudit?.(startPoint.x,startPoint.y)?.chosen;
       const startAlong=startHit?(start.wall==='back'||start.wall==='front'?startHit.point[0]:startHit.point[2])*100:null;
       const startOffset=item&&Number.isFinite(startAlong)?(item.x+(item.layoutW||item.w)/2-startAlong):0;
       const wallSign=wall=>wall==='front'||wall==='left'?-1:1;
@@ -1273,11 +1277,11 @@ try {
         const placeX=Math.round(Math.max(0,Math.min(Math.max(0,wallLength-width),along-width/2+offset))*10)/10;
         return window.hwRoom3dCanPlace?.(item.key,x.wall,placeX,item.y,item.rotation)!==false;
       });
-      return {start,points,target};
+      return {start:{...start,startPoint},points,target};
     });
     if(dragAfterCamera.error||!dragAfterCamera.target)throw new Error('Room drag target could not be projected from the current camera: '+JSON.stringify(dragAfterCamera));
     const liveDragStart=dragAfterCamera.start,liveDragTarget=dragAfterCamera.target,liveDragKey=liveDragStart.key;
-    await page.mouse.move(liveDragStart.screenCenter.x,liveDragStart.screenCenter.y);
+    await page.mouse.move(liveDragStart.startPoint.x,liveDragStart.startPoint.y);
     await page.mouse.down();
     await page.mouse.move(liveDragTarget.x,liveDragTarget.y,{steps:8});
     await page.mouse.up();
