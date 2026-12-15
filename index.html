@@ -4133,8 +4133,9 @@ function mount(root){
  };
  let pendingDragEvent=null,dragMoveFrame=0;
  const queueUnitDragMove=e=>{
+  const trace=window.__hwRoom3dOwnershipTrace||(window.__hwRoom3dOwnershipTrace=[]),owner=window.__hwRoom3dActiveDrag,localKey=dragging?.key||dragCandidate?.key||null;
+  trace.push({phase:'queue',key:localKey,pointerId:e.pointerId,pointerType:e.pointerType,targetTag:e.target?.tagName||'',owner:owner?{...owner}:null,hasCandidate:!!dragCandidate,hasDragging:!!dragging});if(trace.length>40)trace.splice(0,trace.length-40);
   if(!dragCandidate&&!dragging)return false;
-  const owner=window.__hwRoom3dActiveDrag,localKey=dragging?.key||dragCandidate?.key||null;
   if(owner&&(!localKey||owner.key!==localKey||owner.pointerId!==e.pointerId))return false;
   e.preventDefault?.();
   window.hwRoom3dDragDebug.queuedMoves=(window.hwRoom3dDragDebug.queuedMoves||0)+1;
@@ -4155,6 +4156,8 @@ function mount(root){
   }
  };
  const finishUnitDrag=(e,cancelled=false)=>{
+  const trace=window.__hwRoom3dOwnershipTrace||(window.__hwRoom3dOwnershipTrace=[]),owner=window.__hwRoom3dActiveDrag,local=dragging?.key||dragCandidate?.key||null;
+  trace.push({phase:'finish',key:local,pointerId:e?.pointerId,cancelled,owner:owner?{...owner}:null,hasCandidate:!!dragCandidate,hasDragging:!!dragging});if(trace.length>40)trace.splice(0,trace.length-40);
   /* Rebuilt room renderers can receive one physical gesture through different canvas hosts, creating distinct pointerup Event objects. */
   const activeGesture=window.__hwRoom3dActiveDrag;
   const localGestureKey=dragging?.key||dragCandidate?.key||null;
